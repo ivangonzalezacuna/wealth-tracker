@@ -498,7 +498,7 @@ function _renderGoalCards(): void {
     goalEl.innerHTML = `
       <div class="card" style="margin-bottom:.75rem" id="nw-goal-card">
         <div class="card-title">Goals</div>
-        <div class="range-toggle" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
+        <div class="range-toggle segmented" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
         <div id="nw-goal-panel">${panels[_activeGoalIdx].html}</div>
       </div>`;
 
@@ -834,7 +834,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     <div class="card" id="nw-planning-card">
       <div class="card-title">Projections</div>
       <div class="proj-head">
-        <div class="range-toggle" id="nw-planning-tabs" role="tablist" aria-label="Projections">
+        <div class="range-toggle segmented" id="nw-planning-tabs" role="tablist" aria-label="Projections">
           <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-fc-panel" data-planning-tab="forecast">Forecast</button>
           <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-dd-panel" data-planning-tab="drawdown">Retirement withdrawals</button>
         </div>
@@ -1692,7 +1692,7 @@ function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]): void {
         </div>
         <div class="proj-field proj-field-wide">
           <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
-          <div class="range-toggle" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
+          <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
             ${strategyBtn('fixed', 'Fixed €')}${strategyBtn('four-pct', 'Inflation-linked €')}${strategyBtn('pct', '% of balance')}
           </div>
         </div>

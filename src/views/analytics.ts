@@ -995,7 +995,7 @@ function _renderAcctAllocation(): void {
   const wrapEl = document.getElementById('an-alloc-acct-toggle-wrap') as
     (HTMLElement & { _acctBound?: boolean }) | null;
   if (!wrapEl) return;
-  wrapEl.innerHTML = `<div class="range-toggle alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
+  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
     .map(
       (d) =>
         `<button type="button" class="btn btn-sm btn-ghost${_acctGroupDim === d.id ? ' active' : ''}" data-acct-group="${d.id}" aria-pressed="${_acctGroupDim === d.id}">${d.label}</button>`,
@@ -1031,7 +1031,7 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
     (HTMLElement & { _holdBound?: boolean }) | null;
   if (!wrapEl) return;
   const showInactive = _hasInactiveHoldingCost(holdings, pd);
-  wrapEl.innerHTML = `<div class="range-toggle alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
+  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
     .map(
       (d) =>
         `<button type="button" class="btn btn-sm btn-ghost${dim === d.id ? ' active' : ''}" data-hold-dim="${d.id}" aria-pressed="${dim === d.id}">${d.label}</button>`,

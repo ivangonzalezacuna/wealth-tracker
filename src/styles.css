@@ -6313,7 +6313,7 @@ html {
   background: transparent;
 }
 /* Segmented sub-tabs. */
-.subnav.range-toggle {
+.range-toggle:is(.subnav, .segmented) {
   display: inline-flex;
   width: max-content;
   max-width: 100%;
@@ -6323,21 +6323,21 @@ html {
   border-radius: 7px;
   background: var(--surface-3);
 }
-.subnav.range-toggle > .btn {
+.range-toggle:is(.subnav, .segmented) > .btn {
   padding: 3px 9px;
   border: 0;
   border-radius: 5px;
   background: transparent;
 }
-.subnav.range-toggle > .btn.active,
-.subnav.range-toggle.tab-indicator::before {
+.range-toggle:is(.subnav, .segmented) > .btn.active,
+.range-toggle:is(.subnav, .segmented).tab-indicator::before {
   border: 0;
   border-radius: 5px;
   background: var(--surface);
   color: var(--brand);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
-.subnav.range-toggle.tab-indicator > .btn.active {
+.range-toggle:is(.subnav, .segmented).tab-indicator > .btn.active {
   background: transparent;
   box-shadow: none;
 }
