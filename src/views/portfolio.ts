@@ -1,3 +1,4 @@
+import { holdingColor } from '../utils';
 import {
   fmtEur,
   fmtEur2,
@@ -103,11 +104,13 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
     });
   }
   const order = getISIN_ORDERList();
-  return [...rows.values()].sort((a, b) => {
-    const ai = order.indexOf(a.isin);
-    const bi = order.indexOf(b.isin);
-    return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
-  });
+  return [...rows.values()]
+    .sort((a, b) => {
+      const ai = order.indexOf(a.isin);
+      const bi = order.indexOf(b.isin);
+      return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
+    })
+    .map((row, i) => ({ ...row, color: holdingColor(row.color, i) }));
 }
 
 function isExitedRow(row: HoldingRow): boolean {
@@ -326,7 +329,7 @@ function holdingsColumns(
         const mv = snapEtfValues[e.isin];
         return mv !== undefined ? mv - e.cost : -Infinity;
       },
-      tip: 'Market value minus cost basis. Positive means the position is in profit.',
+      tip: 'Market value minus purchase cost. Positive means the position is in profit.',
       cellAttrs: (e) => {
         const mv = snapEtfValues[e.isin];
         const pnl = mv !== undefined ? mv - e.cost : null;
@@ -710,7 +713,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
     ${detailColRows}
     ${
       _holdingSnapshot && positionAccounts(e.isin).length > 1
-        ? `<details class="hold-detail-accounts"><summary>Account values · ${fmtMon(_holdingSnapshot!.date)}</summary><div class="hold-account-heading"><span class="note">Values only; cost basis and P&amp;L remain portfolio-wide.</span></div>${getAccounts()
+        ? `<details class="hold-detail-accounts"><summary>Account values · ${fmtMon(_holdingSnapshot!.date)}</summary><div class="hold-account-heading"><span class="note">Values only; purchase cost and gains remain portfolio-wide.</span></div>${getAccounts()
             .map((account) => {
               const id = account.id || account.key || '';
               const value = accountPositionValues(_holdingSnapshot!, id)[e.isin];
@@ -993,7 +996,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     valuation.mode === 'market'
       ? `Actual from market values (snapshot: ${fmtMon(latSnap!.date)}). Legacy = inactive positions still held.`
       : hasSnapValues
-        ? `Actual from cost basis (partial ETF snapshot coverage). Legacy = inactive positions still held.`
+        ? `Actual from purchase cost (partial ETF snapshot coverage). Legacy = inactive positions still held.`
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const costModeBanner = hasCostMode
@@ -1347,7 +1350,7 @@ function _renderCostBasisChart(
   if (!host) return;
   if (rows.length === 0) {
     disposeChart('c-port-donut');
-    host.innerHTML = '<div class="chart-empty">No open positions with a cost basis yet.</div>';
+    host.innerHTML = '<div class="chart-empty">No open positions with a purchase cost yet.</div>';
     return;
   }
   host.querySelector('.chart-empty')?.remove();
@@ -1375,7 +1378,7 @@ function _renderCostBasisChart(
             name
               ? `<div class="ec-tt-note" style="font-style:normal;margin:0 0 4px">${esc(name)}</div>`
               : ''
-          }<div class="ec-tt-row"><span class="ec-tt-name">Cost basis</span><span class="ec-tt-val">${esc(
+          }<div class="ec-tt-row"><span class="ec-tt-name">Purchase cost</span><span class="ec-tt-val">${esc(
             fmtEur2(e.cost),
           )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(
             share(e.cost),
@@ -1404,7 +1407,7 @@ function _renderCostBasisChart(
       },
       series: [
         {
-          name: 'Cost basis',
+          name: 'Purchase cost',
           type: 'bar',
           barMaxWidth: 22,
           label: {

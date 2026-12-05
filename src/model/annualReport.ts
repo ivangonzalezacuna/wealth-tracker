@@ -682,7 +682,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     <colgroup>
       <col class="col-isin"><col><col class="col-shares"><col class="col-num"><col class="col-num">
     </colgroup>
-    <thead>${_th(['ISIN', 'Name', 'Shares held', `Cost basis (${currency})`, `Realised gain/loss ${year} (${currency})`])}</thead>
+    <thead>${_th(['ISIN', 'Name', 'Shares held', `Purchase cost (${currency})`, `Realized gain/loss ${year} (${currency})`])}</thead>
     <tbody>${holdingsRows}</tbody>
   </table></div>
 </section>`

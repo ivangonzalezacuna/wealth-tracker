@@ -844,7 +844,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, [snap]);
     const note = document.getElementById('port-drift')!.innerHTML;
     expect(note).toContain('Allocation is based on purchase cost');
-    expect(note).toContain('Actual from cost basis (partial ETF snapshot coverage)');
+    expect(note).toContain('Actual from purchase cost (partial ETF snapshot coverage)');
   });
 
   it('draws drift as diverging bars, largest gap first, with the alert band', () => {
