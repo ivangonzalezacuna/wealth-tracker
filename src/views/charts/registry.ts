@@ -55,6 +55,7 @@ export interface ChartDrill {
 }
 
 interface Entry {
+  sliderOn?: boolean;
   id: string;
   host: HTMLElement;
   chart: ChartInstance;
@@ -171,7 +172,7 @@ function zoomComponents(entry: Entry): DataZoomComponentOption[] {
       ...win,
     },
   ];
-  if (entry.opts.slider !== false) {
+  if (entry.sliderOn) {
     out.push({
       id: 'slider',
       type: 'slider',
@@ -323,7 +324,11 @@ function compose(entry: Entry): ChartOption {
   const wrap = entry.host.closest<HTMLElement>('.chart-wrap');
   wrap?.style.setProperty('--chart-head-extra', `${Math.max(0, top - (HEADER_H + HEADER_GAP))}px`);
 
-  const sliderOn = Boolean(opts.zoom) && opts.slider !== false;
+  // A range slider only earns its space once there is more than two years of points.
+  const series = [out.series ?? []].flat() as Array<{ data?: unknown[] }>;
+  const longest = Math.max(0, ...series.map((x) => x.data?.length ?? 0));
+  const sliderOn = Boolean(opts.zoom) && opts.slider !== false && longest > 24;
+  entry.sliderOn = sliderOn;
   const timeAxis =
     out.xAxis && !Array.isArray(out.xAxis) && (out.xAxis as { type?: string }).type === 'time'
       ? (out.xAxis as Record<string, unknown>)
@@ -412,7 +417,7 @@ function render(entry: Entry, keepState: boolean): void {
   const wrap = entry.host.closest('.chart-wrap');
   if (wrap) {
     // Wrapper padding reserves room for the slider / header around the fixed plot height.
-    const slider = Boolean(entry.opts.zoom) && entry.opts.slider !== false;
+    const slider = entry.sliderOn;
     wrap.classList.toggle('chart-zoomable', slider);
     wrap.classList.toggle('chart-touch', slider && entry.ctx.touch);
     wrap.classList.toggle('chart-tools', !slider && entry.opts.toolbox !== false);
