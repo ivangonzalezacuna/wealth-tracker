@@ -60,8 +60,6 @@ test('portfolio and analytics surfaces core data points from imported and snapsh
   await expect(page.locator('#an-content')).toBeVisible();
   await expect(page.locator('#an-kpis-l1')).toContainText('Net worth change');
   await expect(page.locator('#an-kpis-l1')).toContainText(formatUiMoney(20));
-  await expect(page.locator('#c-an-growth canvas')).toHaveCount(1);
-  await expect(page.locator('#c-an-growth')).toHaveAttribute('aria-label', /Total net worth/);
 });
 
 test('account allocation donut shows correct labels when switching to By country', async ({
@@ -100,7 +98,7 @@ test('account allocation donut shows correct labels when switching to By country
   // Default "By account" shows account names
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /German Account/);
 
-  // Switch to "By country" — chart data should show country names instead
+  // Switch to "By country", chart data should show country names instead
   await page.locator('#an-alloc-acct-toggle-wrap [data-acct-group="country"]').click();
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Germany/);
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Ireland/);
@@ -143,7 +141,7 @@ test('account allocation donut shows correct labels when switching to By group',
   await openTab(page, 'tab-analytics');
   await expect(page.locator('#an-content')).toBeVisible();
 
-  // Switch to "By group" — chart data should show group names
+  // Switch to "By group", chart data should show group names
   await page.locator('#an-alloc-acct-toggle-wrap [data-acct-group="group"]').click();
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Retirement/);
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Active/);

@@ -44,7 +44,7 @@ test.describe('Theme menu', () => {
     await pick(page, 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    // Reload — the addInitScript re-runs but does NOT write wt-theme, so the
+    // Reload, the addInitScript re-runs but does NOT write wt-theme, so the
     // value persisted by setUserTheme() in localStorage survives
     await page.reload();
     await expect(page.locator('#tab-networth')).toBeVisible();
@@ -64,7 +64,7 @@ test.describe('Auth state', () => {
   test('unauthenticated with no prior grant shows sign-in controls and hides sign-out', async ({
     page,
   }) => {
-    // Deliberately do NOT call preparePage — no gtoken, no ggranted in
+    // Deliberately do NOT call preparePage, no gtoken, no ggranted in
     // localStorage, so the app boots without a valid session.
     // Route external scripts to avoid flaky network failures.
     await page.route('https://accounts.google.com/**', (route) =>
