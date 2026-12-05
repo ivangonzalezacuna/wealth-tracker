@@ -1,3 +1,4 @@
+import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
@@ -2147,7 +2148,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
-    parts.push(`Transactions imported ${state.importMeta.last_import}`);
+    parts.push(`Transactions imported ${formatEnglishDay(state.importMeta.last_import)}`);
   }
   if (state.snaps.length > 0) {
     parts.push(
