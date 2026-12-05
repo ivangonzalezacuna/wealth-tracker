@@ -357,7 +357,7 @@ button.sync-chip:focus-visible {
     }
   }
 }
-/* Pagination: "x–y of n" · Rows select · ← page / pages → — same layout for every table. */
+/* Pagination: "x–y of n" · Rows select · ← page / pages →, same layout for every table. */
 .pagination {
   display: flex;
   align-items: center;

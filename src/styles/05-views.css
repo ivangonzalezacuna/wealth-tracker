@@ -596,7 +596,7 @@
     border-radius: var(--radius-md);
     background: var(--surface-2);
   }
-  /* Date + Type header row — relative so action icons anchor to it */
+  /* Date + Type header row, relative so action icons anchor to it */
   :is(#tx-ledger-list, #import-preview-list) .tx-card-header {
     display: flex;
     align-items: center;
@@ -636,7 +636,7 @@
   :is(#tx-ledger-list, #import-preview-list) .tx-actions::before {
     display: none;
   }
-  /* Body cells — no dotted separator between rows */
+  /* Body cells, no dotted separator between rows */
   :is(#tx-ledger-list, #import-preview-list) .tx-row > [role='cell'] {
     display: flex;
     align-items: baseline;
@@ -859,4 +859,59 @@
   #snaps-list .snap-detail-actions {
     display: none;
   }
+}
+
+.an-block-title {
+  font-size: var(--fs-7);
+  font-weight: 600;
+  margin: var(--space-3) 0;
+}
+.an-insight:empty {
+  display: none;
+}
+.an-insight {
+  margin: 0 0 var(--space-3);
+}
+
+.settings-list:empty {
+  display: none;
+}
+.an-more-ratios {
+  margin-bottom: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .hold-grid.hold-grid--no-values {
+    grid-template-columns: repeat(6, minmax(8ch, 1fr));
+  }
+  #port-table .hold-grid--no-values .hold-total > *:nth-child(n + 7) {
+    display: none;
+  }
+}
+.settings-attn-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.settings-attn-note[hidden] {
+  display: none;
+}
+#an-kpis-risk {
+  display: block;
+}
+#an-kpis-risk .kpi-group {
+  margin-bottom: var(--space-3);
+}
+.settings-list:not(:has(*)) {
+  display: none;
+}
+@media (min-width: 600px) {
+  #port-table .hold-grid--no-values .th-label {
+    white-space: nowrap;
+  }
+}
+.settings-list:not(:has(*)) + .form-actions {
+  border-top: 0;
 }

@@ -523,7 +523,7 @@
 .tx-actions-mobile {
   display: none;
 }
-/* On desktop the header wrapper is invisible to the subgrid — children participate directly */
+/* On desktop the header wrapper is invisible to the subgrid, children participate directly */
 .tx-card-header {
   display: contents;
 }
