@@ -3,7 +3,6 @@ import {
   fmtEur,
   fmtEur2,
   fmtMon,
-  fmtPctNeg,
   fmtEurSigned,
   fmtPctSigned,
   fmtPctVal,
@@ -652,7 +651,7 @@ export function renderNW(snaps: Snapshot[]): void {
       if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
       const cagr =
         acctCagr && acctCagr.cagrValue !== null
-          ? ` · <span class="${acctCagr.cagrValue >= 0 ? 'pos' : 'neg'}">${fmtPctNeg(acctCagr.cagrValue * 100)} per year, incl. deposits</span>`
+          ? ` · balance ${acctCagr.cagrValue >= 0 ? 'up' : 'down'} ${fmtPctVal(Math.abs(acctCagr.cagrValue * 100))} a year, deposits included`
           : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}${cagr}</span></span></div>
