@@ -149,20 +149,17 @@ header #app-sub {
 
 /* Tabular numerics */
 .kpi-val,
-.metric-val,
 td,
 th,
 .tbl td,
 .tbl th,
-.kpi-sub,
-.chart-tick {
+.kpi-sub {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Monospace for code-like identifiers */
 code,
 .isin,
-.tx-id,
 .acct-key {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
   font-size: 0.9em;
@@ -663,14 +660,6 @@ code,
   padding-top: 1rem;
   border-top: 1px solid var(--line-2);
 }
-.card-section-title {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink-2);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.75rem;
-}
 
 /* Collapsible cards */
 .card-collapsible .card-header {
@@ -1158,15 +1147,6 @@ details[open] > summary .card-chevron {
 .hold-account-row > .hold-detail-value {
   flex-shrink: 0;
   white-space: nowrap;
-}
-.hold-account-status {
-  display: block;
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 400;
-}
-.hold-account-status:empty {
-  display: none;
 }
 .hold-account-total {
   border-top: 1px solid var(--line);
@@ -2237,17 +2217,6 @@ body.chart-expanded-open {
   font-size: 12px;
   color: var(--ink-2);
 }
-.leg-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  max-width: 100%;
-}
-.leg-label {
-  color: inherit;
-  overflow-wrap: anywhere;
-}
 .leg-sq {
   width: 10px;
   height: 10px;
@@ -2440,10 +2409,6 @@ body.chart-expanded-open {
   padding: 5px 7px;
   font-size: 12px;
 }
-.form-input-compact {
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
 
 .hold-empty {
   grid-column: 1 / -1;
@@ -2451,18 +2416,8 @@ body.chart-expanded-open {
   font-size: 12px;
   color: var(--ink-3);
 }
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
 #snap-acct-fields {
   grid-column: 1 / -1;
-}
-@media (max-width: 520px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ── Checkbox ──────────────────────────────────────── */
@@ -3823,10 +3778,6 @@ summary.section-label {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
   .form-group {
     margin-bottom: 0.6rem;
   }
@@ -4693,44 +4644,10 @@ input[type='color'] {
   gap: 3px;
   flex: 1 1 180px;
 }
-.settings-field:not(.settings-field-inline) > *:last-child {
-  margin-top: auto;
-}
-.settings-item-fields > .settings-field-inline,
-.settings-item-fields > .settings-field-checkbox-group {
-  align-self: center;
-}
 .settings-field-label {
   font-size: 11px;
   color: var(--ink-3);
   font-weight: 500;
-}
-.settings-field-inline {
-}
-.settings-field-inline .settings-field-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.settings-field-inline .settings-field-label input[type='checkbox'] {
-  margin: 0;
-}
-.settings-field-inline,
-.settings-field-compact {
-  flex: 0 1 auto;
-}
-.settings-field-checkbox-group {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 0 1 auto;
-}
-.settings-field-checkbox-row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 20px;
 }
 @media (max-width: 480px) {
   .settings-item-fields > .settings-field {
@@ -4766,11 +4683,6 @@ input[type='color'] {
   height: 34px;
   padding-top: 0;
   padding-bottom: 0;
-}
-@media (max-width: 480px) {
-  .settings-item-fields > .settings-field-checkbox-group {
-    flex-basis: 100%;
-  }
 }
 
 /* Collapsible individual items */
@@ -4842,27 +4754,6 @@ input[type='color'] {
   font-variant-numeric: tabular-nums;
   white-space: normal;
   word-break: break-word;
-}
-.item-chevron {
-  width: 14px;
-  height: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-  flex-shrink: 0;
-}
-.item-chevron::before {
-  content: '';
-  border: solid var(--ink-3);
-  border-width: 0 1.5px 1.5px 0;
-  display: inline-block;
-  padding: 2.5px;
-  transform: rotate(45deg);
-  margin-top: -2px;
-}
-.item-collapsible.item-collapsed .item-chevron {
-  transform: rotate(-90deg);
 }
 
 /* ── Setup banner (onboarding) ────────────────────────── */
