@@ -303,11 +303,9 @@ code,
 }
 .attn-card--warn {
   border-color: var(--warn);
-  box-shadow: inset 3px 0 0 var(--warn);
 }
 .attn-card--alert {
   border-color: var(--neg);
-  box-shadow: inset 3px 0 0 var(--neg);
 }
 /* Sections */
 .section {
@@ -632,10 +630,6 @@ code,
   border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
   margin-bottom: 1rem;
-}
-.card-primary {
-  border-top: 2px solid var(--brand);
-  padding: 1.5rem;
 }
 .card-title {
   font-size: 11px;
@@ -1758,7 +1752,7 @@ details[open] > summary .card-chevron {
   text-decoration: line-through;
 }
 .import-row-blocked {
-  box-shadow: inset 3px 0 0 var(--neg);
+  background: var(--err-bg);
 }
 .tx-ledger-chip-unknown {
   color: var(--warn-fg);
@@ -3021,7 +3015,6 @@ summary.section-label {
   flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--line-2);
-  border-top: 2px solid var(--brand);
   border-radius: var(--radius-md);
   padding: 12px 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
@@ -4386,7 +4379,6 @@ input[type='color'] {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line-2);
-  border-left: 3px solid var(--brand);
   border-radius: var(--radius-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   font-size: var(--fs-6);
@@ -4394,10 +4386,10 @@ input[type='color'] {
   animation: toast-in 0.16s ease-out;
 }
 .toast[data-variant='success'] {
-  border-left-color: var(--pos);
+  border-color: var(--pos);
 }
 .toast[data-variant='error'] {
-  border-left-color: var(--neg);
+  border-color: var(--neg);
 }
 .toast-text {
   flex: 1;
@@ -5098,12 +5090,12 @@ input[type='color'] {
   text-align: left;
 }
 .info-tip-pop--warn {
-  border-left: 3px solid var(--warn);
+  border: 1px solid var(--warn);
   color: var(--ink-2);
   max-width: 220px;
 }
 .info-tip-pop--alert {
-  border-left: 3px solid var(--neg);
+  border: 1px solid var(--neg);
   color: var(--ink-2);
   max-width: 220px;
 }
@@ -5642,12 +5634,12 @@ textarea.dialog-input {
 }
 .snap-dialog-overlay input[data-field-status='copied'],
 .snap-dialog-overlay input[data-field-status='missing'] {
-  border-inline-start: 2px solid var(--warn);
+  border-color: var(--warn);
 }
 .snap-dialog-overlay input[data-field-status='modified'],
 .snap-dialog-overlay input[data-field-status='new'],
 .snap-dialog-overlay input[data-field-status='imported'] {
-  border-inline-start: 2px solid var(--pos);
+  border-color: var(--pos);
 }
 .snapd-review {
   display: flex;

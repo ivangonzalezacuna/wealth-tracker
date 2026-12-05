@@ -56,7 +56,7 @@ export function appTemplate(): string {
   </div></div></div>
   <div id="nw-content" style="display:none">
     <div class="kpi-row" id="nw-kpis"></div>
-    <div class="card card-primary">
+    <div class="card">
       <div class="card-title" id="nw-chart-title">Net worth: stacked by account</div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
     </div>
@@ -112,7 +112,7 @@ export function appTemplate(): string {
     </div></div></div>
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
-      <div class="card card-primary">
+      <div class="card">
         <div class="card-title">Monthly purchases by ETF (savings plan executions)</div>
         <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Monthly contributions bar chart"></div></div>
       </div>
@@ -172,7 +172,7 @@ export function appTemplate(): string {
       <div id="an-kpis-l2"></div>
     </details>
 
-    <div class="card card-primary">
+    <div class="card">
       <div class="card-title">Net worth over time</div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-an-growth" class="chart-host" role="img" aria-label="Portfolio growth chart"></div></div>
     </div>
