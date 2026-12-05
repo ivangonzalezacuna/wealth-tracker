@@ -27,8 +27,6 @@ import {
   formatMonthsEta,
   forecastMultiAccountSeries,
   forecastMonthsToTargetMulti,
-  decumulationSeries,
-  decumulationDuration,
 } from '../model/forecast';
 import type { AccountForecastInput, DecumulationStrategy } from '../model/forecast';
 import type { Snapshot, Account, GoalMilestone } from '../types';
@@ -37,7 +35,6 @@ import { infoTip, attachInfoTips } from '../ui/infoTip';
 import {
   addMonths,
   axisTooltip,
-  disposeChart,
   keepChartHosts,
   drillHint,
   fmtEurCompact,
@@ -52,10 +49,11 @@ import {
 } from './charts';
 import { drillToSnapshot } from './drill';
 import { renderPropertyOverview } from './properties';
+import { _ensureRetirementDate, _renderDecumulationCard } from './networth/decumulation';
 
-type Pt = [number, number];
+export type Pt = [number, number];
 let _fcMonths = 60; // visible forecast horizon (follows the chart zoom)
-let _inflationRate = 0; // annual inflation % for real-return forecast overlay
+export let _inflationRate = 0; // annual inflation % for real-return forecast overlay
 let _lastSnaps: Snapshot[] = [];
 let _lastAccounts: Account[] = [];
 let _activeGoalIdx = 0; // which goal tab is selected in the consolidated goals card
@@ -132,12 +130,16 @@ function _defaultForecastScenarios(): ForecastScenario[] {
 let _scenarios: ForecastScenario[] = _defaultForecastScenarios();
 
 // ── Decumulation card state ──────────────────────────────
-let _ddRetirementDate = ''; // e.g. "2060-01"; empty = not set
-let _ddStrategy: DecumulationStrategy = 'fixed';
+export const dd = {
+  retirementDate: '', // e.g. "2060-01"; empty = not set
+  strategy: 'fixed' as DecumulationStrategy,
+  returnPct: 0, // annual return % during retirement; 0 = derive from accounts on each render
+  returnPctManual: false, // true once user has edited the return-rate input
+};
 // Typed withdrawal per strategy (€/month for fixed/four-pct, annual % for pct). Strategies
 // without a typed value use the suggestion derived from the balance at retirement.
-let _ddManualWithdrawal: Partial<Record<DecumulationStrategy, number>> = {};
-const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
+export let _ddManualWithdrawal: Partial<Record<DecumulationStrategy, number>> = {};
+export const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
   fixed: 'dd_withdrawal_fixed',
   'four-pct': 'dd_withdrawal_four_pct',
   pct: 'dd_withdrawal_pct',
@@ -145,8 +147,6 @@ const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
 // Stage fast planning edits synchronously so a reload cannot outrun IndexedDB.
 const DD_PENDING_SETTING_PREFIX = 'wealth-tracker-pending-drawdown-';
 const DD_UNSET_SETTING = '__unset__';
-let _ddReturnPct = 0; // annual return % during retirement; 0 = derive from accounts on each render
-let _ddReturnPctManual = false; // true once user has edited the return-rate input
 let _stateLoaded = false; // tracks whether persisted settings have been loaded into module state
 let _planningTab: 'forecast' | 'drawdown' = 'forecast'; // active tab in the combined planning card
 let _showScenarioComparison = false; // forecast comparison panel + scenario lines visibility
@@ -178,9 +178,9 @@ function _loadPersistedState(): void {
   const infl = getNumberSetting('nw_inflation_rate', NaN);
   if (isFinite(infl) && infl >= 0) _inflationRate = Math.min(infl, 20);
   const ddDate = (s['dd_retirement_date'] || '').trim();
-  if (/^\d{4}-\d{2}$/.test(ddDate)) _ddRetirementDate = ddDate;
+  if (/^\d{4}-\d{2}$/.test(ddDate)) dd.retirementDate = ddDate;
   const ddStrat = (s['dd_strategy'] || '').trim() as DecumulationStrategy;
-  if (ddStrat === 'fixed' || ddStrat === 'four-pct' || ddStrat === 'pct') _ddStrategy = ddStrat;
+  if (ddStrat === 'fixed' || ddStrat === 'four-pct' || ddStrat === 'pct') dd.strategy = ddStrat;
   _ddManualWithdrawal = {};
   for (const [strategy, key] of Object.entries(DD_WITHDRAWAL_KEYS)) {
     const v = Number(s[key]);
@@ -191,12 +191,12 @@ function _loadPersistedState(): void {
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
   const ddRet = Number(s['dd_return_pct']);
   if (isFinite(ddRet) && ddRet > 0) {
-    _ddReturnPct = Math.min(ddRet, 20);
-    _ddReturnPctManual = true;
+    dd.returnPct = Math.min(ddRet, 20);
+    dd.returnPctManual = true;
   }
 }
 
-function _persistDrawdownSetting(key: string, value: string | null): void {
+export function _persistDrawdownSetting(key: string, value: string | null): void {
   const storageKey = DD_PENDING_SETTING_PREFIX + key;
   const pending = value ?? DD_UNSET_SETTING;
   sessionStorage.setItem(storageKey, pending);
@@ -207,7 +207,7 @@ function _persistDrawdownSetting(key: string, value: string | null): void {
 }
 
 /** Apply annual inflation to convert a nominal forecast series to real values. */
-function _deflateByInflation(
+export function _deflateByInflation(
   series: Array<{ month: string; value: number }>,
   inflationPct: number,
 ): Array<{ month: string; value: number }> {
@@ -222,7 +222,10 @@ function _isPrimaryInvestmentAccount(a: Account): boolean {
   return !!a.isPrimaryInvestment && (a.moneyType || '').toLowerCase() === 'investment';
 }
 
-function _buildAccountForecastInputs(snap: Snapshot, accounts: Account[]): AccountForecastInput[] {
+export function _buildAccountForecastInputs(
+  snap: Snapshot,
+  accounts: Account[],
+): AccountForecastInput[] {
   const globalContribInterval = getContributionInterval();
   const globalContribAmount = getContributionBudgetAmount();
   return accounts.map((a) => {
@@ -538,8 +541,8 @@ export function _resetPlanningTabForTest(): void {
   // Re-read persisted settings on the next render, as after a page reload.
   _stateLoaded = false;
   _inflationRate = 0;
-  _ddRetirementDate = '';
-  _ddStrategy = 'fixed';
+  dd.retirementDate = '';
+  dd.strategy = 'fixed';
   _ddManualWithdrawal = {};
   for (const key of [
     'dd_retirement_date',
@@ -549,8 +552,8 @@ export function _resetPlanningTabForTest(): void {
   ]) {
     sessionStorage.removeItem(DD_PENDING_SETTING_PREFIX + key);
   }
-  _ddReturnPct = 0;
-  _ddReturnPctManual = false;
+  dd.returnPct = 0;
+  dd.returnPctManual = false;
 }
 
 export function renderNW(snaps: Snapshot[]): void {
@@ -898,7 +901,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
 }
 
 /** Rewrite a panel, keeping its chart host and the `<details>` the user opened. */
-function _setPanelHtml(panel: HTMLElement, html: string): void {
+export function _setPanelHtml(panel: HTMLElement, html: string): void {
   const openDetails = new Set(
     [...panel.querySelectorAll<HTMLDetailsElement>('details[open]')].map(_detailsKey),
   );
@@ -1343,487 +1346,4 @@ function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
 
   // The panel re-renders on its own (scenario toggle/edits), so bind its infoTips every time.
   attachInfoTips(forecastEl);
-}
-
-// ── Decumulation chart ──
-
-function _renderDecumulationChart(
-  ddSeries: ReturnType<typeof decumulationSeries>,
-  ddRealSeries: Array<{ month: string; value: number }> | null,
-  startingCorpus: number,
-  endMonth: string | null,
-): void {
-  const times = ddSeries.map((p) => monthToTime(p.month));
-  const balanceName = ddRealSeries
-    ? `Portfolio balance (real, ${_inflationRate}% inflation)`
-    : 'Portfolio balance';
-  const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
-  const last = times[times.length - 1];
-  const depletion = endMonth ? monthToTime(endMonth) : null;
-
-  renderChart(
-    'c-nw-decumulation',
-    ({ tokens: t }) => ({
-      legend: {},
-      tooltip: {
-        trigger: 'axis',
-        confine: true,
-        formatter: axisTooltip({ value: (v) => fmtEur2(v) }),
-      },
-      xAxis: monthTimeAxis(),
-      yAxis: [
-        { type: 'value', min: 0, axisLabel: { formatter: fmtEurCompact } },
-        {
-          type: 'value',
-          min: 0,
-          // Headroom so a flat withdrawal line does not sit on the top edge.
-          max: (v: { max: number }) => Math.ceil(v.max * 1.4),
-          splitLine: { show: false },
-          axisLabel: { formatter: fmtEurCompact },
-        },
-      ],
-      series: [
-        {
-          name: balanceName,
-          type: 'line',
-          z: 3,
-          data: balance,
-          showSymbol: false,
-          smooth: 0.3,
-          lineStyle: { width: 2, color: t.brand },
-          itemStyle: { color: t.brand },
-          areaStyle: { color: toRgba(t.brand, 0.08) },
-          markArea:
-            depletion !== null && depletion < last
-              ? {
-                  silent: true,
-                  itemStyle: { color: toRgba(t.neg, 0.07) },
-                  // Centred in the empty zone: the top is taken by the starting-balance label.
-                  label: { show: true, position: 'inside', color: t.neg, fontSize: 10 },
-                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: last }]],
-                }
-              : undefined,
-          markLine: {
-            silent: true,
-            symbol: 'none',
-            lineStyle: { type: [4, 4], color: t.ink4, width: 1 },
-            label: {
-              formatter: `Starting balance ${fmtEurCompact(startingCorpus)}`,
-              color: t.ink3,
-              fontSize: 10,
-              position: 'insideEndTop',
-            },
-            data: [{ yAxis: startingCorpus }],
-          },
-        },
-        ...(ddRealSeries
-          ? [
-              {
-                name: 'Portfolio balance (nominal)',
-                type: 'line' as const,
-                data: ddSeries.map((p, i) => [times[i], p.value] as Pt),
-                showSymbol: false,
-                smooth: 0.3,
-                lineStyle: { width: 1.25, type: [5, 3], color: t.ink4 },
-                itemStyle: { color: t.ink4 },
-              },
-            ]
-          : []),
-        {
-          name: 'Monthly withdrawal',
-          type: 'line',
-          yAxisIndex: 1,
-          data: ddSeries.map((p, i) => [times[i], p.withdrawal] as Pt),
-          showSymbol: false,
-          smooth: 0.3,
-          lineStyle: { width: 1.25, color: t.warn },
-          itemStyle: { color: t.warn },
-        },
-      ],
-    }),
-    {
-      zoom: true,
-      xAxisType: 'time',
-      valueFormatter: fmtEur2,
-    },
-  );
-}
-
-/** Retirement month for the Retirement tab and the Forecast marker (default: 20 years ahead). */
-function _ensureRetirementDate(latestSnap: Snapshot): string {
-  if (!_ddRetirementDate) {
-    const [ly, lm] = latestSnap.date.split('-').map(Number);
-    _ddRetirementDate = `${ly + 20}-${String(lm).padStart(2, '0')}`;
-  }
-  return _ddRetirementDate;
-}
-
-/**
- * Builds the projected balance at the given retirement month by running the
- * accumulation forecast forward from the latest snapshot date to retirementDate.
- * Splits accounts into liquid (accessible at retirement) and still-locked ones.
- */
-function _buildCorpusAtRetirement(
-  snaps: Snapshot[],
-  accounts: Account[],
-  retirementDate: string,
-): {
-  liquidCorpus: number;
-  lockedCorpus: number;
-  lockedGroups: Array<{ unlockYear: string; corpus: number }>;
-} | null {
-  if (snaps.length === 0) return null;
-  const latestSnap = snaps[snaps.length - 1];
-  const latestDate = latestSnap.date;
-
-  // retirementDate must be strictly after latest snapshot (compare month-only to handle YYYY-MM-DD dates)
-  if (retirementDate <= latestDate.substring(0, 7)) return null;
-
-  const retirementYear = parseInt(retirementDate.split('-')[0], 10);
-
-  // Partition accounts
-  const liquidAccounts = accounts.filter(
-    (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= retirementYear : true),
-  );
-  const stillLockedAccounts = accounts.filter(
-    (a) => a.locked && a.lockedUntil && parseInt(a.lockedUntil, 10) > retirementYear,
-  );
-
-  // Count months from latestDate to retirementDate
-  const [ly, lm] = latestDate.split('-').map(Number);
-  const [ry, rm] = retirementDate.split('-').map(Number);
-  const monthsToRetirement = (ry - ly) * 12 + (rm - lm);
-  if (monthsToRetirement <= 0) return null;
-
-  // Project liquid accounts forward
-  const liquidInputs = _buildAccountForecastInputs(latestSnap, liquidAccounts);
-  const liquidSeries = forecastMultiAccountSeries(liquidInputs, monthsToRetirement, latestDate);
-  const liquidCorpus = liquidSeries.length > 0 ? liquidSeries[liquidSeries.length - 1].value : 0;
-
-  // Project still-locked accounts forward (so user can see the future total)
-  const lockedInputs = _buildAccountForecastInputs(latestSnap, stillLockedAccounts);
-  const lockedSeries =
-    lockedInputs.length > 0
-      ? forecastMultiAccountSeries(lockedInputs, monthsToRetirement, latestDate)
-      : [];
-  const lockedCorpus = lockedSeries.length > 0 ? lockedSeries[lockedSeries.length - 1].value : 0;
-
-  // Group still-locked by unlock year
-  const unlockYears = [
-    ...new Set(stillLockedAccounts.map((a) => a.lockedUntil!).filter(Boolean)),
-  ].sort();
-  const lockedGroups = unlockYears.map((yr) => {
-    const grpAccounts = stillLockedAccounts.filter((a) => a.lockedUntil === yr);
-    const grpInputs = _buildAccountForecastInputs(latestSnap, grpAccounts);
-    const grpSeries =
-      grpInputs.length > 0
-        ? forecastMultiAccountSeries(grpInputs, monthsToRetirement, latestDate)
-        : [];
-    const corpus = grpSeries.length > 0 ? grpSeries[grpSeries.length - 1].value : 0;
-    return { unlockYear: yr, corpus };
-  });
-
-  return { liquidCorpus, lockedCorpus, lockedGroups };
-}
-
-function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]): void {
-  const el = document.getElementById('nw-dd-panel');
-  if (!el) return;
-
-  if (snaps.length === 0) {
-    _setPanelHtml(el, '');
-    return;
-  }
-
-  const latestSnap = snaps[snaps.length - 1];
-  _ensureRetirementDate(latestSnap);
-
-  // Derive return % from the value-weighted average of configured account returns,
-  // unless the user has manually edited the field.
-  if (!_ddReturnPctManual) {
-    let totalValue = 0;
-    let weightedReturn = 0;
-    for (const a of accounts) {
-      const val = (latestSnap[a.id || ''] as number) || 0;
-      totalValue += val;
-      weightedReturn += val * (a.annualReturnPct || 0);
-    }
-    const derived = totalValue > 0 ? Math.round((weightedReturn / totalValue) * 10) / 10 : 0;
-    _ddReturnPct = derived > 0 ? derived : 4; // fall back to 4% if no return configured
-  }
-
-  const corpus = _buildCorpusAtRetirement(snaps, accounts, _ddRetirementDate);
-  const liquid = corpus?.liquidCorpus ?? 0;
-
-  // A typed value is kept per strategy; otherwise the suggestion follows the balance at retirement.
-  const suggestedWithdrawal =
-    _ddStrategy === 'pct' ? 4 : liquid > 0 ? Math.round((liquid * 0.04) / 12) : 0;
-  const manualWithdrawal = _ddManualWithdrawal[_ddStrategy];
-  const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
-
-  // Horizon: simulate up to 40 years after retirement (480 months)
-  const DD_MONTHS = 480;
-
-  let ddSeries: ReturnType<typeof decumulationSeries> = [];
-  let endMonth: string | null = null;
-  let answerHtml = '';
-
-  if (liquid > 0 && withdrawal > 0) {
-    // Simulate with the nominal return. The chart's real-value overlay (ddRealSeries below)
-    // is produced by _deflateByInflation, applying inflation twice (once here and once there)
-    // would incorrectly double-count it.
-    // For 'four-pct' (inflation-linked), pass inflation so withdrawals are indexed annually.
-    ddSeries = decumulationSeries(
-      liquid,
-      _ddStrategy,
-      withdrawal,
-      _ddReturnPct,
-      DD_MONTHS,
-      _ddRetirementDate,
-      _inflationRate,
-    );
-    endMonth = decumulationDuration(ddSeries);
-    const lastsTip = infoTip(
-      'When the projected liquid balance reaches zero. "40+ years" means it does not run out within the 40-year model, which is not a guarantee that it never will.',
-    );
-    if (endMonth) {
-      const [ey, em] = endMonth.split('-').map(Number);
-      const [ry, rm] = _ddRetirementDate.split('-').map(Number);
-      const totalMonths = (ey - ry) * 12 + (em - rm);
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
-          <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
-    } else {
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
-          <span class="proj-answer-delta">after retiring in ${fmtMon(_ddRetirementDate)}${lastsTip}</span></div>`;
-    }
-  }
-
-  const firstMonthWithdrawal = ddSeries.length > 0 ? ddSeries[0].withdrawal : 0;
-  const withdrawalCaption =
-    _ddStrategy === 'pct'
-      ? 'first year; shrinks as balance falls'
-      : _ddStrategy === 'four-pct'
-        ? _inflationRate > 0
-          ? `rises ${_inflationRate}% each year`
-          : 'set inflation above to index it'
-        : 'same amount every month';
-
-  // Inflation-adjusted (real) drawdown series
-  const ddShowReal = _inflationRate > 0 && ddSeries.length > 0;
-  const ddRealSeries = ddShowReal ? _deflateByInflation(ddSeries, _inflationRate) : null;
-
-  // Break-even (sustainable) monthly withdrawal: the amount where growth exactly offsets withdrawals.
-  // Above this level the balance declines; near this level small changes have an outsized effect.
-  const breakEvenMonthly =
-    liquid > 0 && _ddReturnPct > 0
-      ? Math.round(liquid * (Math.pow(1 + _ddReturnPct / 100, 1 / 12) - 1))
-      : 0;
-
-  const lockedTip = infoTip(
-    'Locked accounts (e.g. pensions) that are still locked at retirement are projected but left out of the withdrawal simulation.',
-  );
-  const lockedParts = corpus
-    ? corpus.lockedGroups.map(
-        (g, i, all) =>
-          `<span class="proj-balance-locked">${fmtEur(g.corpus)} locked until ${esc(g.unlockYear)}${i === all.length - 1 ? lockedTip : ''}</span>`,
-      )
-    : [];
-  const balanceLine = corpus
-    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> available in ${fmtMon(_ddRetirementDate)}</span>${lockedParts.join('')}</div>`
-    : '';
-
-  const isPct = _ddStrategy === 'pct';
-  const withdrawalLabel = isPct ? 'Withdrawal rate' : 'Monthly withdrawal';
-  const withdrawalUnit = isPct ? '%/yr' : '€/mo';
-  const withdrawalStep = isPct ? '0.1' : '100';
-  const withdrawalMin = isPct ? '0.1' : '0';
-  const withdrawalMax = isPct ? '100' : '';
-
-  // Warn when within ±20% of break-even, in this zone, €/month changes cause nonlinear outcomes.
-  const nearBreakEven =
-    !isPct &&
-    breakEvenMonthly > 0 &&
-    withdrawal > 0 &&
-    Math.abs(withdrawal - breakEvenMonthly) / breakEvenMonthly < 0.2;
-
-  const strategyBtn = (id: DecumulationStrategy, label: string) =>
-    `<button class="btn btn-sm btn-ghost${_ddStrategy === id ? ' active' : ''}" type="button" data-dd-strategy="${id}" aria-pressed="${_ddStrategy === id}">${label}</button>`;
-  const resetBtn = (id: string, title: string) =>
-    `<button id="${id}" class="btn btn-sm btn-ghost proj-reset" type="button" title="${title}" aria-label="${title}">↺</button>`;
-
-  _setPanelHtml(
-    el,
-    `
-      ${answerHtml ? `<div class="proj-answer" id="nw-dd-answer">${answerHtml}</div>` : ''}
-      ${
-        liquid > 0 && withdrawal > 0
-          ? `<div class="proj-stats">
-              <div class="proj-stat">
-                <span class="proj-stat-label">First withdrawal</span>
-                <span class="proj-stat-value">${fmtEur(firstMonthWithdrawal)}/mo</span>
-                <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
-              </div>
-              ${
-                breakEvenMonthly > 0 && !isPct
-                  ? `<div class="proj-stat">
-                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
-                      <span class="proj-stat-value">${fmtEur(breakEvenMonthly)}/mo</span>
-                      <span class="proj-stat-sub">${withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
-                    </div>`
-                  : ''
-              }
-            </div>
-            ${
-              nearBreakEven
-                ? `<p class="proj-warn" role="note">Close to break-even: small changes here make a big difference over 40 years.</p>`
-                : ''
-            }`
-          : ''
-      }
-      <div class="proj-controls">
-        <div class="proj-field">
-          <label class="planning-label" for="dd-retirement-date">Start</label>
-          <input id="dd-retirement-date" class="planning-input" type="month"
-                 value="${_ddRetirementDate}" min="${latestSnap.date.substring(0, 7)}"
-                 aria-label="Retirement start date">
-        </div>
-        <div class="proj-field proj-field-wide">
-          <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
-          <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
-            ${strategyBtn('fixed', 'Fixed €')}${strategyBtn('four-pct', 'Inflation-linked €')}${strategyBtn('pct', '% of balance')}
-          </div>
-        </div>
-        <div class="proj-field">
-          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel}</label>
-          <div class="proj-input-row">
-            <input id="dd-withdrawal" class="planning-input" type="number" inputmode="decimal"
-                   min="${withdrawalMin}"${withdrawalMax ? ` max="${withdrawalMax}"` : ''} step="${withdrawalStep}" value="${withdrawal}"
-                   aria-label="${withdrawalLabel} (${withdrawalUnit})">
-            <span class="proj-unit">${withdrawalUnit}</span>
-            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', 'Reset to suggested (4% of balance)') : ''}
-          </div>
-        </div>
-        <div class="proj-field">
-          <label class="planning-label" for="dd-return">Return in retirement</label>
-          <div class="proj-input-row">
-            <input id="dd-return" class="planning-input" type="number" inputmode="decimal"
-                   min="0" max="20" step="0.1" value="${_ddReturnPct}"
-                   aria-label="Expected annual return in retirement (%/yr)">
-            <span class="proj-unit">%/yr</span>
-            ${_ddReturnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : '<span class="proj-hint">from accounts</span>'}
-          </div>
-        </div>
-      </div>
-      ${
-        liquid > 0 && withdrawal > 0
-          ? `${balanceLine}
-            <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-decumulation" class="chart-host" role="img" aria-label="Retirement drawdown chart"></div></div>`
-          : `<p class="note" style="color:var(--ink-3)">
-              ${
-                liquid <= 0
-                  ? 'Set a retirement date that is after your latest snapshot to project the starting balance.'
-                  : 'Enter a withdrawal amount to see the retirement withdrawal projection.'
-              }
-             </p>`
-      }
-      <p class="note planning-caveat">Pre-tax amounts with a fixed yearly return${_inflationRate > 0 ? `; balances in today's euros (${_inflationRate}% inflation)` : ''}.</p>
-      <details class="inline-details">
-        <summary>Model limitations</summary>
-        <ul class="proj-limits">
-          <li>Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.</li>
-          <li>One fixed return every year: no sequence-of-returns risk. A market fall early in retirement would deplete the balance faster than shown.</li>
-          <li>Only accounts accessible at the start date are drawn down; the return defaults to the value-weighted average of your configured account returns.</li>
-        </ul>
-      </details>
-    `,
-  );
-
-  if (ddSeries.length > 0 && liquid > 0) {
-    _renderDecumulationChart(ddSeries, ddRealSeries, liquid, endMonth);
-  } else {
-    disposeChart('c-nw-decumulation');
-  }
-
-  // Bind controls (only once per render; old listeners are discarded with innerHTML replacement)
-  const dateInput = document.getElementById('dd-retirement-date') as HTMLInputElement | null;
-  const withdrawalInput = document.getElementById('dd-withdrawal') as HTMLInputElement | null;
-  const returnInput = document.getElementById('dd-return') as HTMLInputElement | null;
-  const strategyToggle = document.getElementById('dd-strategy-toggle') as HTMLElement | null;
-
-  const rerender = () => _renderDecumulationCard(snaps, accounts);
-  const saveManualWithdrawal = (value: string): boolean => {
-    const v = parseFloat(value);
-    if (!isFinite(v) || v <= 0 || (isPct && v > 100)) return false;
-    withdrawalInput?.removeAttribute('aria-invalid');
-    _ddManualWithdrawal[_ddStrategy] = v;
-    _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[_ddStrategy], String(v));
-    return true;
-  };
-
-  dateInput?.addEventListener('change', () => {
-    const v = dateInput.value.trim();
-    if (/^\d{4}-\d{2}$/.test(v) && v > latestSnap.date.substring(0, 7)) {
-      _ddRetirementDate = v;
-      _persistDrawdownSetting('dd_retirement_date', _ddRetirementDate);
-      rerender();
-    }
-  });
-
-  withdrawalInput?.addEventListener('change', () => {
-    if (!saveManualWithdrawal(withdrawalInput.value)) {
-      withdrawalInput.setAttribute('aria-invalid', 'true');
-      return;
-    }
-    // A change can fire while focus moves to a strategy button. Let its click
-    // handler run before replacing the card.
-    queueMicrotask(() => {
-      if (!strategyToggle?.contains(document.activeElement)) rerender();
-    });
-  });
-
-  document.getElementById('dd-withdrawal-reset')?.addEventListener('click', () => {
-    delete _ddManualWithdrawal[_ddStrategy];
-    _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[_ddStrategy], null);
-    rerender();
-  });
-
-  returnInput?.addEventListener('change', () => {
-    const v = parseFloat(returnInput.value);
-    if (isFinite(v) && v >= 0) {
-      returnInput.removeAttribute('aria-invalid');
-      _ddReturnPct = Math.min(v, 20);
-      _ddReturnPctManual = true;
-      _persistDrawdownSetting('dd_return_pct', String(_ddReturnPct));
-      rerender();
-    } else {
-      returnInput.setAttribute('aria-invalid', 'true');
-    }
-  });
-
-  const resetReturnBtn = document.getElementById('dd-return-reset') as HTMLButtonElement | null;
-  resetReturnBtn?.addEventListener('click', () => {
-    _ddReturnPctManual = false;
-    _ddReturnPct = 0; // will be re-derived on next render
-    _persistDrawdownSetting('dd_return_pct', null);
-    rerender();
-  });
-
-  strategyToggle?.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('[data-dd-strategy]') as HTMLElement | null;
-    if (!btn) return;
-    const newStrategy = btn.dataset.ddStrategy as DecumulationStrategy;
-    if (newStrategy === _ddStrategy) return;
-    if (withdrawalInput && !saveManualWithdrawal(withdrawalInput.value)) {
-      withdrawalInput.setAttribute('aria-invalid', 'true');
-      return;
-    }
-    _ddStrategy = newStrategy;
-    _persistDrawdownSetting('dd_strategy', _ddStrategy);
-    rerender();
-  });
-
-  // Re-bind any infoTips rendered in this card (needed on every re-render)
-  attachInfoTips(el);
 }
