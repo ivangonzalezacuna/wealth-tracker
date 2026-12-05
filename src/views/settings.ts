@@ -3109,7 +3109,7 @@ function renderReportCard(): string {
     <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
       ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.85rem">Download a self-contained HTML summary of your portfolio for any calendar year, net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
+        <p class="note" style="margin-bottom:.85rem">Download a self-contained HTML summary of your portfolio for any calendar year: net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <label for="report-year-select" style="font-size:13px;color:var(--ink-2)">Year</label>
           <select id="report-year-select" class="planning-input" style="width:auto;min-width:90px;max-width:100%;text-align:left" disabled><option value="">Loading…</option></select>

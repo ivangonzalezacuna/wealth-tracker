@@ -45,7 +45,7 @@ export function toBase(amount: number, currency: string, fxRate: number): number
   if (!fxRate || fxRate <= 0 || !isFinite(fxRate)) {
     console.warn(
       `[FX] Non-base transaction (${cur}) has invalid fxRate=${fxRate}; ` +
-        `using NaN sentinel, portfolio calculations may be incorrect.`,
+        `using NaN sentinel; portfolio calculations may be incorrect.`,
     );
     return Number.NaN;
   }
