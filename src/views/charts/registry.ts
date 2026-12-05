@@ -34,7 +34,7 @@ export interface RenderChartOpts {
   slider?: boolean;
   /** Formatter for the data view table values. */
   valueFormatter?: (value: number) => string;
-  /** Axis type of xAxis[0] — used to format slider labels. */
+  /** Axis type of xAxis[0], used to format slider labels. */
   xAxisType?: 'time' | 'category' | 'value';
   /** Connect hover/zoom with other charts in the same group. */
   group?: string;
@@ -259,7 +259,7 @@ function compose(entry: Entry): ChartOption {
   const toolbox = useToolbox
     ? buildToolbox({
         id: entry.id,
-        compact: ctx.compact && !ctx.expanded,
+        compact: !ctx.expanded,
         zoom: Boolean(opts.zoom),
         valueFormatter,
         surface: t.surface,

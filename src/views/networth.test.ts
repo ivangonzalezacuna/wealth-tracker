@@ -217,7 +217,7 @@ describe('renderNW', () => {
         option.series.find((series: AnyRec) => series.name === 'Baseline') ?? option.series[1];
       expect(baseline.data[12][1]).toBe(2200);
       expect(document.getElementById('nw-planning')!.textContent).toContain(
-        'closed — contributions paused',
+        'closed, contributions paused',
       );
       // Zero out return deltas so only contribution routing is under test.
       for (const id of ['optimistic', 'pessimistic']) {
@@ -398,7 +398,7 @@ describe('renderNW', () => {
     const snaps = makeMonthlySnaps(14);
     renderNW(snaps);
     const kpis = document.getElementById('nw-detail')!.innerHTML;
-    expect(kpis).toContain('CAGR');
+    expect(kpis).toContain('per year, incl. deposits');
     expect(kpis).not.toContain('TWR');
     expect(kpis).not.toContain('IRR (investments)');
   });
