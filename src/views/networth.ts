@@ -666,7 +666,7 @@ export function renderNW(snaps: Snapshot[]): void {
   det += `<div class="row nw-acct-row" style="border-top:1px solid var(--line-2);margin-top:4px">
     <div class="row-label"><span class="nw-acct-text"><span class="nw-acct-name" style="font-weight:500">Total</span>${totalChange}</span></div>
     <div class="row-val" style="font-weight:500">${fmtEur2(total)}</div></div>`;
-  if (s.notes) det += `<p class="note" style="margin-top:.5rem">${esc(s.notes)}</p>`;
+  if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)

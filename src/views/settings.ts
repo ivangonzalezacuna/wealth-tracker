@@ -1114,7 +1114,7 @@ function renderAccountsCard(accounts: Account[]): string {
     <div class="card card-collapsible" id="settings-card-accounts" data-card-key="accounts">
       ${settingsCardHeader('accounts', 'Accounts', `${accounts.length} account${accounts.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.5rem">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
+        <p class="note mb-2">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
         <div class="filter-bar filter-bar-stacked settings-acct-filter-bar"${accountFilterHidden(accounts) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-acct-search',
@@ -1496,7 +1496,7 @@ function renderHoldingsCard(holdings: Holding[]): string {
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
       ${settingsCardHeader('holdings', 'Holdings (ETFs)', `${holdings.length} holdings · ${activeCount} active for allocation`)}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.5rem">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
+        <p class="note mb-2">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-hold-search',
@@ -1811,7 +1811,7 @@ function renderContributionsCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
       ${settingsCardHeader('contributions', 'Portfolio contributions', 'Amount, cadence, and calibration')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.75rem">Your recurring contribution, and how often the rebalance plan is shown.</p>
+        <p class="note mb-3">Your recurring contribution, and how often the rebalance plan is shown.</p>
         <div class="form-group">
           <label class="form-label" for="set-contrib-budget">
             Contribution amount (€)${infoTip('Recurring amount you invest each contribution cycle across all ETFs. Used to size suggested contribution amounts in the drift rebalance plan and forecasts.')}
@@ -1885,14 +1885,14 @@ function renderCalcAssumptionsCard(settings: Settings): string {
       ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', 'Cost basis and risk parameters')}
       <div class="card-body">
         <div class="card-section-head">COST-BASIS METHOD</div>
-        <p class="note" style="margin-bottom:.75rem">Choose how realized gains are calculated when you sell shares.</p>
+        <p class="note mb-3">Choose how realized gains are calculated when you sell shares.</p>
         <div id="settings-costbasis-fields">${costBasisFieldsHtml(current)}</div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">Save cost-basis method</button>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
         <div class="card-section-head" style="margin-top:1.25rem">ANALYTICS</div>
-        <p class="note" style="margin-bottom:.75rem">Configure parameters used in performance and risk calculations.</p>
+        <p class="note mb-3">Configure parameters used in performance and risk calculations.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="analytics-risk-free-rate">
             Risk-free rate (%)
@@ -2005,7 +2005,7 @@ function renderGoalCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
       ${settingsCardHeader('goal', 'Goals', `${goals.length} goal${goals.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.5rem">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
+        <p class="note mb-2">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
         <div id="settings-goals-tbl" class="settings-items settings-list">
           ${rows}
         </div>
@@ -2131,7 +2131,7 @@ function renderPortfolioBehaviorCard(settings: Settings): string {
       ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', 'Drift alerts and reinvestment rules')}
       <div class="card-body">
         <div class="card-section-head">ALERTS</div>
-        <p class="note" style="margin-bottom:.75rem">Configure alert conditions for drift and other notifications.</p>
+        <p class="note mb-3">Configure alert conditions for drift and other notifications.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="alert-drift-threshold">
             Drift alert threshold (percentage points)
@@ -2154,7 +2154,7 @@ function renderPortfolioBehaviorCard(settings: Settings): string {
           <span id="alerts-msg" class="form-msg"></span>
         </div>
         <div class="card-section-head" style="margin-top:1.25rem">REINVESTMENT RULES</div>
-        <p class="note" style="margin-bottom:.75rem">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
+        <p class="note mb-3">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
         <div id="settings-rules-tbl" class="settings-items">
           ${rows}
         </div>
@@ -2717,7 +2717,7 @@ function renderFxIntegrationsCard(settings: Settings): string {
       <div class="card-body">
         ${renderStatementMapping(settings)}
         <div class="card-section-head" style="margin-top:1.25rem">FRANKFURTER</div>
-        <p class="note" style="margin-bottom:.75rem">On-demand FX rates for mixed-currency accounts.</p>
+        <p class="note mb-3">On-demand FX rates for mixed-currency accounts.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="fx-integration-enabled">
             Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
@@ -3034,14 +3034,14 @@ function renderCacheCard(): string {
     <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
       ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.75rem">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
+        <p class="note mb-3">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
         <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'} style="margin-bottom:.75rem;color:var(--warn-fg)">Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
         <div style="display:flex;gap:10px;margin-top:.5rem;align-items:center;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
           <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
-        <p class="note" style="margin-top:.75rem">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
+        <p class="note mt-3">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
       </div>
     </div>`;
 }
@@ -3436,7 +3436,7 @@ function renderConfigHistoryRow(entry: ConfigHistoryEntry): string {
 export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
   let body: string;
   if (entries.length === 0) {
-    body = '<p class="note" style="margin-top:.5rem">No changes recorded yet.</p>';
+    body = '<p class="note mt-2">No changes recorded yet.</p>';
   } else {
     const rows = groupConfigHistoryEntries(entries)
       .map((e, idx) => {
@@ -3465,7 +3465,7 @@ export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
     <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
       ${settingsCardHeader('config-history', 'Config history', 'Recent configuration changes')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.5rem">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
+        <p class="note mb-2">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
         ${body}
       </div>
     </div>`;
