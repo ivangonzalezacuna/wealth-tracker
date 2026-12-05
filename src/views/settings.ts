@@ -8,7 +8,6 @@ import {
   setHoldings,
   setSettings,
   setSetting,
-  saveSnapshotMapping,
   isConfigLoaded,
   getCostBasisMethod,
   getGoals,
@@ -19,29 +18,8 @@ import {
   getContributionInterval,
   getCalibrationInterval,
 } from '../store/config';
-import {
-  getSnapshotMapping,
-  updateSnapshotMapping,
-  SNAPSHOT_MAPPINGS_KEY,
-} from '../import/snapshotMapping';
-import { getSnapshotParser, snapshotParsers } from '../import/snapshotParsers';
-import {
-  snapshotMappingFields,
-  wireSnapshotMappingFields,
-  readSnapshotMappingFields,
-} from '../ui/snapshotMappingFields';
 import type { ConfigChangeKind } from '../store/config';
-import {
-  loadTransactions,
-  loadConfigHistory,
-  loadSnapshots,
-  saveSnapshots,
-  getFxTelemetry,
-  getFxTelemetryMonthly,
-  loadAllFxRates,
-  restoreAllFxRates,
-} from '../db';
-import type { ConfigHistoryEntry } from '../db';
+import { loadConfigHistory, loadSnapshots, saveSnapshots } from '../db';
 import {
   validatePrimaryInvestment,
   validateAccountRanges,
@@ -63,30 +41,18 @@ import {
   fmtEur2,
   fmtPctNeg,
 } from '../utils';
-import { buildAnnualReport, renderAnnualReportHtml } from '../model/annualReport';
-import type {
-  Account,
-  FxTelemetry,
-  FxTelemetryMonthly,
-  Holding,
-  Settings,
-  NamedGoal,
-  Transaction,
-  Snapshot,
-} from '../types';
-import { formatEnglishDate, formatEnglishDateTime, formatEnglishMonth } from '../dateFormat';
+import type { Account, Holding, Settings, NamedGoal, Transaction, Snapshot } from '../types';
+import { formatEnglishMonth } from '../dateFormat';
 import { accountSuggestions } from '../model/accountSuggestions';
 import { isCollapsed, setCollapsed, toggleCollapsed } from '../ui/collapseState';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../ui/filterBar';
-import { confirmDialog } from '../ui/confirmDialog';
 import { notify, type ToastVariant } from '../ui/toast';
 import { accountDialog } from '../ui/accountDialog';
 import { holdingDialog } from '../ui/holdingDialog';
 import { goalDialog } from '../ui/goalDialog';
 import { ACCOUNT_TYPES } from '../model/accountTypes';
 import { isSignedIn, hasEverGranted } from '../auth/google';
-import { isBackupStale } from '../backup/exportImport';
 import { applyAttention, refreshAttention } from '../ui/attention';
 import { isBusy, setBusy } from '../sync/lock';
 import { isSyncing } from '../sync/engine';
@@ -105,6 +71,20 @@ import {
   serializeProperties,
   type Property,
 } from '../model/properties';
+import { renderConfigHistoryCard } from './settings/history';
+import { backupNudgeHtml, renderBackupCard, attachBackupListeners } from './settings/backup';
+import { renderReportCard, attachReportListeners } from './settings/report';
+import {
+  renderFxIntegrationsCard,
+  refreshFxIntegrationStatus,
+  attachFxIntegrationListeners,
+  renderCacheCard,
+  refreshSyncRecoveryControls,
+  attachCacheListeners,
+} from './settings/integrations';
+export { refreshSyncRecoveryControls } from './settings/integrations';
+export { _getEligibleYears } from './settings/report';
+export { renderConfigHistoryCard } from './settings/history';
 
 /** Card key: identifies which settings card an action belongs to. */
 type CardKey =
@@ -121,7 +101,7 @@ type CardKey =
   | 'reports'
   | 'config-history';
 
-function settingsCardHeader(key: CardKey, title: string, summary = ''): string {
+export function settingsCardHeader(key: CardKey, title: string, summary = ''): string {
   const collapsed = key === 'config-history' || isCollapsed('card:' + key);
   return `<h3 class="settings-card-heading">
     <button type="button" class="card-header js-card-toggle" id="settings-heading-${key}"
@@ -213,7 +193,7 @@ interface FormDirtyTracker {
 /** Trackers whose section can be re-rendered from the store outside its own listeners. */
 const _formDirty = new Map<string, FormDirtyTracker>();
 
-function trackFormDirty(
+export function trackFormDirty(
   root: HTMLElement,
   button: string,
   selector: string | HTMLElement | null,
@@ -294,19 +274,19 @@ function fieldValues(scope: ParentNode | null): string {
   );
 }
 
-function clearInlineMsg(id: string): void {
+export function clearInlineMsg(id: string): void {
   const inline = document.getElementById(id);
   if (!inline) return;
   inline.textContent = '';
   inline.classList.remove('msg-ok', 'msg-err');
 }
 
-function toastResult(source: string, text: string, variant: ToastVariant): void {
+export function toastResult(source: string, text: string, variant: ToastVariant): void {
   clearInlineMsg(source);
   notify(text, { variant, source });
 }
 
-function errorText(err: unknown): string {
+export function errorText(err: unknown): string {
   return (err as Error)?.message || 'unknown error';
 }
 
@@ -376,7 +356,7 @@ const SYNC_LOCK_EXEMPT_IDS = new Set([
   'btn-add-property',
   'btn-retry-report',
 ]);
-const SYNC_BUSY_TITLE = 'Sync in progress, try again in a moment';
+export const SYNC_BUSY_TITLE = 'Sync in progress, try again in a moment';
 const SETTINGS_DEFAULT_COLLAPSE_MARKER = 'settings-defaults-v1';
 const SETTINGS_DEFAULT_COLLAPSED_CARDS: ReadonlySet<CardKey> = new Set([
   'portfolio-behavior',
@@ -655,7 +635,7 @@ function refreshGoalData(): void {
   if (card && !card.classList.contains('settings-dirty')) rerenderGoalsTable(card, getGoals());
 }
 
-function refreshBackupData(): void {
+export function refreshBackupData(): void {
   const el = document.getElementById('settings-backup-nudge');
   if (el) el.innerHTML = backupNudgeHtml(getSettings());
   refreshAttention();
@@ -2717,768 +2697,4 @@ function subtractMonths(dateStr: string, months: number): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-// ── Integrations ──────────────────────────────────────────
-
-function renderFxIntegrationsCard(settings: Settings): string {
-  const enabled = settings.fx_integration_enabled !== '0';
-  return `
-    <div class="card card-collapsible" id="settings-card-integrations" data-card-key="integrations">
-      ${settingsCardHeader('integrations', 'Integrations', 'Statement imports and exchange rates')}
-      <div class="card-body">
-        ${renderStatementMapping(settings)}
-        <div class="card-section-head" style="margin-top:1.25rem">FRANKFURTER</div>
-        <p class="note mb-3">On-demand FX rates for mixed-currency accounts.</p>
-        <div class="settings-field">
-          <label class="settings-field-label" for="fx-integration-enabled">
-            Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
-          </label>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <input type="checkbox" id="fx-integration-enabled" ${enabled ? 'checked' : ''}>
-            <button class="btn btn-primary btn-sm" id="btn-save-fx-integration">Save FX preference</button>
-            <span id="fx-int-msg" class="form-msg"></span>
-          </div>
-        </div>
-        <div class="card-section-head" style="margin-top:1rem">STATUS</div>
-        <div class="settings-items settings-items-compact" id="fx-status-items">
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Status</span><span id="fx-status-enabled" class="settings-item-value">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Cached rates</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last successful fetch</span><span id="fx-status-last-fetch" class="settings-item-value">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last error</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
-        </div>
-        <details class="settings-details">
-          <summary>FX diagnostics</summary>
-          <div class="settings-items settings-items-compact">
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">This month</span><span id="fx-status-month-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Prefetch</span><span id="fx-status-prefetch-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Normalize</span><span id="fx-status-normalize-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-        </div>
-        </details>
-        <div class="form-actions">
-          <button class="btn btn-danger btn-sm" id="btn-fx-clear-cache">Clear FX cache</button>
-        </div>
-      </div>
-    </div>`;
-}
-
-function renderStatementMappingDetails(settings: Settings, type: string): string {
-  let mapping;
-  let issue = '';
-  try {
-    mapping = getSnapshotMapping(settings[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
-  } catch (error) {
-    issue = (error as Error).message;
-  }
-  return `
-    <p class="note">${esc(getSnapshotParser(type).label)} · ${mapping ? 'Mapping remembered' : 'Set up on first import or here'}. Preferences follow backups and sync; PDF contents and draft values do not.</p>
-    ${issue ? `<p class="dialog-error" role="alert">${esc(issue)}</p>` : ''}
-    ${snapshotMappingFields(getAccounts(), 'settings-statement', mapping, type)}
-    <div class="form-actions">
-      <button class="btn btn-primary btn-sm" id="btn-save-statement-mapping">Save mapping</button>
-      <button class="btn btn-outline btn-sm" id="btn-reset-statement-mapping">Reset mapping</button>
-      <span id="statement-mapping-msg" class="form-msg" role="status"></span>
-    </div>
-  `;
-}
-
-function renderStatementMapping(settings: Settings): string {
-  const type = snapshotParsers[0].id;
-  return `<section id="statement-mapping" data-document-type="${esc(type)}">
-    <div class="card-section-head">STATEMENT IMPORTS</div>
-    ${
-      snapshotParsers.length > 1
-        ? `<div class="dialog-field">
-      <label class="dialog-label" for="statement-report-type">Report type</label>
-      <select id="statement-report-type" class="form-input dialog-input">
-        ${snapshotParsers.map((parser) => `<option value="${esc(parser.id)}">${esc(parser.label)}</option>`).join('')}
-      </select>
-    </div>`
-        : ''
-    }
-    <div data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
-  </section>`;
-}
-
-async function refreshFxIntegrationStatus(root: HTMLElement): Promise<void> {
-  const telemetry = await loadFxTelemetrySafe();
-  const currentMonth = (() => {
-    const now = new Date();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    return `${now.getFullYear()}-${mm}`;
-  })();
-  const monthly = await loadFxTelemetryMonthlySafe(currentMonth);
-  const rates = await loadAllFxRates();
-  const enabled = (getSettings().fx_integration_enabled ?? '1') !== '0';
-  const statusEnabled = root.querySelector('#fx-status-enabled') as HTMLElement | null;
-  const cacheEntries = root.querySelector('#fx-status-cache-entries') as HTMLElement | null;
-  const lastFetch = root.querySelector('#fx-status-last-fetch') as HTMLElement | null;
-  const lastError = root.querySelector('#fx-status-last-error') as HTMLElement | null;
-  const monthSummary = root.querySelector('#fx-status-month-summary') as HTMLElement | null;
-  const prefetchSummary = root.querySelector('#fx-status-prefetch-summary') as HTMLElement | null;
-  const normalizeSummary = root.querySelector('#fx-status-normalize-summary') as HTMLElement | null;
-
-  const cachedTimes = rates
-    .map((r) => r.fetchedAt)
-    .filter(Boolean)
-    .sort();
-  const lastCacheAt = cachedTimes.length > 0 ? cachedTimes[cachedTimes.length - 1] : '';
-  if (statusEnabled) statusEnabled.textContent = enabled ? 'Enabled' : 'Disabled';
-  if (cacheEntries) {
-    cacheEntries.textContent = `${rates.length} entr${rates.length === 1 ? 'y' : 'ies'}${lastCacheAt ? ` (last updated ${formatEnglishDateTime(new Date(lastCacheAt))})` : ''}`;
-  }
-  if (lastFetch) {
-    lastFetch.textContent = telemetry.lastFetchAt
-      ? formatEnglishDateTime(new Date(telemetry.lastFetchAt))
-      : '-';
-  }
-  if (lastError) {
-    const hasError = !!(telemetry.lastErrorAt && telemetry.lastError);
-    lastError.textContent = hasError
-      ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
-      : '-';
-    lastError.classList.toggle('settings-item-value-error--active', hasError);
-  }
-  if (monthSummary) {
-    monthSummary.textContent = `${monthly.fetchCount} req / ${monthly.cacheHitCount} hits / ${monthly.errorCount} err`;
-  }
-  if (prefetchSummary) {
-    prefetchSummary.textContent = `${telemetry.prefetchSuccessCount} ok / ${telemetry.prefetchFailureCount} failed`;
-  }
-  if (normalizeSummary) {
-    normalizeSummary.textContent = `${telemetry.normalizeSuccessCount} ok / ${telemetry.normalizeFailureCount} failed`;
-  }
-}
-
-async function loadFxTelemetrySafe(): Promise<FxTelemetry> {
-  try {
-    return await getFxTelemetry();
-  } catch (err) {
-    if (String(err).includes('no such table: fx_telemetry')) {
-      return {
-        lastFetchAt: '',
-        lastRequestUrl: '',
-        lastErrorAt: '',
-        lastError: '',
-        fetchCount: 0,
-        cacheHitCount: 0,
-        prefetchAttemptCount: 0,
-        prefetchSuccessCount: 0,
-        prefetchFailureCount: 0,
-        normalizeAttemptCount: 0,
-        normalizeSuccessCount: 0,
-        normalizeFailureCount: 0,
-      };
-    }
-    throw err;
-  }
-}
-
-async function loadFxTelemetryMonthlySafe(month: string): Promise<FxTelemetryMonthly> {
-  try {
-    return await getFxTelemetryMonthly(month);
-  } catch {
-    return { month, fetchCount: 0, cacheHitCount: 0, errorCount: 0 };
-  }
-}
-
-function mappingRemembered(type: string): boolean {
-  try {
-    return !!getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
-  } catch {
-    return false;
-  }
-}
-
-function attachFxIntegrationListeners(root: HTMLElement): void {
-  const mappingRoot = root.querySelector<HTMLElement>('#statement-mapping');
-  if (mappingRoot) wireSnapshotMappingFields(mappingRoot);
-  const mappingDirty = mappingRoot
-    ? trackFormDirty(
-        mappingRoot,
-        'statement-mapping',
-        '[data-statement-details]',
-        undefined,
-        // A suggested, never-saved mapping is worth saving as-is.
-        () => !mappingRemembered(mappingRoot.dataset.documentType!),
-      )
-    : null;
-  const fxDirty = trackFormDirty(
-    root,
-    'fx-integration',
-    root.querySelector('#fx-integration-enabled')?.parentElement ?? null,
-  );
-  mappingRoot
-    ?.querySelector<HTMLSelectElement>('#statement-report-type')
-    ?.addEventListener('change', (event) => {
-      const type = (event.currentTarget as HTMLSelectElement).value;
-      mappingRoot.dataset.documentType = type;
-      mappingRoot.querySelector<HTMLElement>('[data-statement-details]')!.innerHTML =
-        renderStatementMappingDetails(getSettings(), type);
-      wireSnapshotMappingFields(mappingRoot);
-      mappingDirty?.commit();
-    });
-  mappingRoot?.addEventListener('click', async (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-      '#btn-save-statement-mapping',
-    );
-    if (!button) return;
-    const type = mappingRoot.dataset.documentType!;
-    try {
-      const mapping = readSnapshotMappingFields(mappingRoot, getAccounts(), type);
-      const saved = await withCardGuard('integrations', button, async () => {
-        await saveSnapshotMapping(type, mapping);
-        return true;
-      });
-      if (!saved) throw new Error('A sync or save is in progress. Try again in a moment.');
-      if (mappingRoot.dataset.documentType !== type) return;
-      mappingDirty?.commit();
-      toastResult(
-        'statement-mapping-msg',
-        'Mapping saved. Future imports fill the draft automatically.',
-        'success',
-      );
-    } catch (error) {
-      if (mappingRoot.dataset.documentType === type)
-        showMsg('statement-mapping-msg', (error as Error).message, false);
-    }
-  });
-  mappingRoot?.addEventListener('click', async (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-      '#btn-reset-statement-mapping',
-    );
-    if (!button) return;
-    const type = mappingRoot.dataset.documentType!;
-    const label = getSnapshotParser(type).label;
-    let resetAll = false;
-    try {
-      updateSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, null, getAccounts());
-    } catch {
-      resetAll = true;
-    }
-    const ok = await confirmDialog({
-      title: resetAll ? 'Reset unreadable import preferences?' : `Reset ${label} mapping?`,
-      body: resetAll
-        ? 'The preferences cannot be read. This explicitly removes ALL statement mappings, including other providers. Your snapshots and accounts are unchanged.'
-        : `The next ${label} import will ask for a mapping again. Other providers and snapshots are unchanged.`,
-      confirmLabel: 'Reset mapping',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      const reset = await withCardGuard('integrations', button, async () => {
-        await setSettings({
-          [SNAPSHOT_MAPPINGS_KEY]: resetAll
-            ? ''
-            : updateSnapshotMapping(
-                getSettings()[SNAPSHOT_MAPPINGS_KEY],
-                type,
-                null,
-                getAccounts(),
-              ),
-        });
-        return true;
-      });
-      if (!reset) throw new Error('A sync or save is in progress. Try again in a moment.');
-      if (mappingRoot.dataset.documentType !== type) return;
-      mappingDirty?.commit();
-      toastResult(
-        'statement-mapping-msg',
-        'Mapping reset. Set up your next import again.',
-        'success',
-      );
-    } catch (error) {
-      if (mappingRoot.dataset.documentType === type)
-        showMsg('statement-mapping-msg', (error as Error).message, false);
-    }
-  });
-  void refreshFxIntegrationStatus(root).catch((err) => {
-    showMsg('fx-int-msg', 'Status load failed: ' + (err as Error).message, false);
-  });
-
-  root.querySelector('#btn-save-fx-integration')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-save-fx-integration') as HTMLButtonElement;
-    const enabled = !!(root.querySelector('#fx-integration-enabled') as HTMLInputElement | null)
-      ?.checked;
-    try {
-      await withCardGuard(
-        'integrations',
-        btn,
-        () => setSetting('fx_integration_enabled', enabled ? '1' : '0'),
-        {
-          busyText: 'Saving...',
-        },
-      );
-      await refreshFxIntegrationStatus(root);
-      fxDirty.commit();
-      toastResult('fx-int-msg', 'FX preference saved', 'success');
-    } catch (err) {
-      toastResult('fx-int-msg', 'Could not save FX preference: ' + errorText(err), 'error');
-    }
-  });
-
-  root.querySelector('#btn-fx-clear-cache')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-fx-clear-cache') as HTMLButtonElement;
-    const ok = await confirmDialog({
-      title: 'Clear cached FX rates?',
-      body: 'This removes cached rates. Future mixed-currency snapshots may need a new fetch.',
-      confirmLabel: 'Clear cache',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await withCardGuard('integrations', btn, () => restoreAllFxRates([]), {
-        busyText: 'Clearing...',
-      });
-      await refreshFxIntegrationStatus(root);
-      toastResult('fx-int-msg', 'FX cache cleared', 'success');
-    } catch (err) {
-      toastResult('fx-int-msg', 'Could not clear FX cache: ' + errorText(err), 'error');
-    }
-  });
-}
-
-// ── Cache / Force resync ──────────────────────────────────
-
-function renderCacheCard(): string {
-  const hasConflict = window.__hasSyncConflict?.() ?? false;
-  return `
-    <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
-      ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
-      <div class="card-body">
-        <p class="note mb-3">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
-        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'} style="margin-bottom:.75rem;color:var(--warn-fg)">Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
-        <div style="display:flex;gap:10px;margin-top:.5rem;align-items:center;flex-wrap:wrap">
-          <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
-          <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
-          <span id="resync-msg" class="form-msg"></span>
-        </div>
-        <p class="note mt-3">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
-      </div>
-    </div>`;
-}
-
-export function refreshSyncRecoveryControls(): void {
-  const pending = window.__hasSyncConflict?.() ?? false;
-  const button = document.getElementById('btn-resolve-sync-conflict');
-  if (button) button.hidden = !pending;
-  const note = document.querySelector<HTMLElement>('.js-sync-conflict-note');
-  if (note) note.hidden = !pending;
-}
-
-function attachCacheListeners(root: HTMLElement): void {
-  root.querySelector('#btn-resolve-sync-conflict')?.addEventListener('click', async () => {
-    try {
-      await window.__openSyncConflictResolver?.();
-    } catch (err: any) {
-      toastResult('resync-msg', 'Could not open the conflict resolver: ' + errorText(err), 'error');
-    }
-  });
-  root.querySelector('#btn-force-resync')?.addEventListener('click', async () => {
-    if (!navigator.onLine) {
-      toastResult('resync-msg', 'Unavailable offline. Connect to the internet first.', 'error');
-      return;
-    }
-    const btn = root.querySelector('#btn-force-resync') as HTMLButtonElement;
-    try {
-      await withCardGuard('cache', btn, () => window.__forceFullResync!(), {
-        busyText: 'Resyncing...',
-      });
-      toastResult('resync-msg', 'Full resync complete', 'success');
-    } catch (err: any) {
-      toastResult('resync-msg', 'Resync failed: ' + errorText(err), 'error');
-    }
-  });
-}
-
-// ── Annual portfolio report ────────────────────────────────
-
-/**
- * Return the set of calendar years that have at least one snapshot or
- * transaction entry, sorted descending. Used to populate the year selector.
- */
-export function _getEligibleYears(txs: Transaction[], snaps: Snapshot[]): number[] {
-  const years = new Set<number>();
-  for (const s of snaps) years.add(parseInt(s.date.substring(0, 4), 10));
-  for (const t of txs) years.add(parseInt(t.date.substring(0, 4), 10));
-  return Array.from(years).sort((a, b) => b - a);
-}
-
-function renderReportCard(): string {
-  return `
-    <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
-      ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
-      <div class="card-body">
-        <p class="note" style="margin-bottom:.85rem">Download a self-contained HTML summary of your portfolio for any calendar year: net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label for="report-year-select" style="font-size:13px;color:var(--ink-2)">Year</label>
-          <select id="report-year-select" class="planning-input" style="width:auto;min-width:90px;max-width:100%;text-align:left" disabled><option value="">Loading…</option></select>
-          <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>Download HTML report</button>
-        </div>
-        <div id="report-msg" class="settings-inline-msg" role="status"></div>
-        <button class="btn btn-outline btn-sm settings-inline-retry" id="btn-retry-report" hidden>Retry loading years</button>
-      </div>
-    </div>`;
-}
-
-function attachReportListeners(root: HTMLElement): void {
-  let yearsLoaded = false;
-  let loading: Promise<void> | undefined;
-  const yearEl = root.querySelector<HTMLSelectElement>('#report-year-select');
-  const btn = root.querySelector<HTMLButtonElement>('#btn-download-report');
-  const retry = root.querySelector<HTMLButtonElement>('#btn-retry-report');
-  const card = root.querySelector<HTMLElement>('#settings-card-reports');
-  if (!yearEl || !btn || !retry || !card) return;
-
-  const ensureYearsLoaded = (): Promise<void> => {
-    if (loading) return loading;
-    if (yearsLoaded) return Promise.resolve();
-    retry.hidden = true;
-    yearEl.disabled = true;
-    btn.disabled = true;
-    btn.dataset.reportReady = 'false';
-    showMsg('report-msg', 'Loading report years...', true);
-    loading = (async () => {
-      try {
-        const [txs, snaps] = await Promise.all([loadTransactions(), loadSnapshots()]);
-        const years = _getEligibleYears(txs, snaps);
-        yearsLoaded = true;
-        if (!years.length) {
-          yearEl.innerHTML = '<option value="">No years available</option>';
-          showMsg(
-            'report-msg',
-            'No data found. Add snapshots or transactions to generate a report.',
-            false,
-          );
-          return;
-        }
-        yearEl.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join('');
-        yearEl.disabled = false;
-        btn.dataset.reportReady = 'true';
-        btn.disabled = isBusy();
-        if (isBusy()) btn.title = SYNC_BUSY_TITLE;
-        clearInlineMsg('report-msg');
-      } catch (error) {
-        yearEl.innerHTML = '<option value="">Unable to load years</option>';
-        retry.hidden = false;
-        showMsg(
-          'report-msg',
-          'Report years could not be loaded: ' + (error as Error).message,
-          false,
-        );
-      } finally {
-        loading = undefined;
-      }
-    })();
-    return loading;
-  };
-
-  card.querySelector('.js-card-toggle')?.addEventListener('click', () => {
-    if (!card.classList.contains('collapsed')) void ensureYearsLoaded();
-  });
-  retry.addEventListener('click', () => void ensureYearsLoaded());
-  if (!card.classList.contains('collapsed')) void ensureYearsLoaded();
-
-  root.querySelector('#btn-download-report')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-download-report') as HTMLButtonElement;
-    const yearEl = root.querySelector('#report-year-select') as HTMLSelectElement | null;
-    try {
-      btn.disabled = true;
-      btn.textContent = 'Generating…';
-
-      // Ensure year options are loaded (covers keyboard-only or programmatic clicks).
-      await ensureYearsLoaded();
-
-      const year = yearEl && yearEl.value ? parseInt(yearEl.value, 10) : NaN;
-      const [txs, snaps] = await Promise.all([loadTransactions(), loadSnapshots()]);
-
-      // Revalidate: ensure the selected year still has real data.
-      if (isNaN(year) || !_getEligibleYears(txs, snaps).includes(year)) {
-        showMsg(
-          'report-msg',
-          `No data found for ${isNaN(year) ? 'the selected year' : year}. Please select a valid year.`,
-          false,
-        );
-        return;
-      }
-
-      const accounts = getAccounts();
-      const holdings = getHoldings();
-      const method = getCostBasisMethod();
-      const report = buildAnnualReport(year, txs, snaps, holdings, accounts, method);
-      const html = renderAnnualReportHtml(report, 'EUR');
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `wealth-tracker-report-${year}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toastResult('report-msg', `Report for ${year} downloaded.`, 'success');
-    } catch (err: any) {
-      toastResult('report-msg', 'Report generation failed: ' + errorText(err), 'error');
-    } finally {
-      btn.disabled = isBusy() || btn.dataset.reportReady !== 'true';
-      btn.textContent = 'Download HTML report';
-    }
-  });
-}
-
-// ── Backup & restore ──────────────────────────────────────
-
-function backupNudgeHtml(settings: Settings): string {
-  const lastBackupAt = settings['last_backup_at'];
-  const stale = isBackupStale(lastBackupAt ?? undefined);
-  if (!stale) return '';
-  const nudgeText = !lastBackupAt
-    ? 'No backup yet. Takes just a few seconds, worth doing now.'
-    : "It's been over 30 days since your last backup. A quick export keeps your data safe.";
-  return `<p class="note" style="margin-bottom:.75rem;color:var(--ink-2)">${nudgeText}</p>`;
-}
-
-function renderBackupCard(): string {
-  return `
-    <div class="card card-collapsible" id="settings-card-backup" data-card-key="backup">
-      ${settingsCardHeader('backup', 'Backup &amp; restore', 'Export a copy or restore your data')}
-      <div class="card-body">
-        <p class="note" style="margin-bottom:.85rem">Export your data as one file you can keep somewhere safe and restore later.</p>
-        <div id="settings-backup-nudge">${backupNudgeHtml(getSettings())}</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          <button class="btn btn-outline btn-sm" id="btn-export-backup">Export backup</button>
-          <button class="btn btn-ghost btn-sm" id="btn-restore-backup">Restore from file\u2026</button>
-          <input type="file" id="backup-file-input" accept="application/json" style="display:none">
-        </div>
-      </div>
-    </div>`;
-}
-
-function attachBackupListeners(root: HTMLElement): void {
-  root.querySelector('#btn-export-backup')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-export-backup') as HTMLButtonElement;
-    try {
-      await withCardGuard('backup', btn, () => window.__exportBackup!(), {
-        busyText: 'Exporting...',
-        allowDuringConflict: true,
-      });
-      refreshBackupData();
-      toastResult('backup-msg', 'Backup downloaded.', 'success');
-    } catch (err: any) {
-      toastResult('backup-msg', 'Export failed: ' + errorText(err), 'error');
-    }
-  });
-  const fileInput = root.querySelector('#backup-file-input') as HTMLInputElement | null;
-  root.querySelector('#btn-restore-backup')?.addEventListener('click', () => fileInput?.click());
-  fileInput?.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    fileInput.value = '';
-    if (!file) return;
-    const btn = root.querySelector('#btn-restore-backup') as HTMLButtonElement;
-    try {
-      const result = await withCardGuard('backup', btn, () => window.__restoreFromBackup!(file), {
-        busyText: 'Restoring...',
-      });
-      if (result === 'cancelled') {
-        toastResult('backup-msg', 'Restore cancelled.', 'info');
-      } else if (result === 'done') {
-        toastResult('backup-msg', 'Restore complete.', 'success');
-      }
-    } catch (err: any) {
-      toastResult('backup-msg', 'Restore failed: ' + errorText(err), 'error');
-    }
-  });
-}
-
-// ── Config history (audit log) ──────────────────────────────────────────────
-
-function fmtHistoryTimestamp(iso: string): string {
-  if (!iso) return '';
-  try {
-    return formatEnglishDateTime(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
-
-function parseHistoryDate(iso: string): Date | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return isNaN(date.getTime()) ? null : date;
-}
-
-function fmtHistoryGroupLabel(iso: string): string {
-  const date = parseHistoryDate(iso);
-  if (!date) return fmtHistoryTimestamp(iso) || 'Unknown date';
-  return formatEnglishDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function fmtHistoryTime(iso: string): string {
-  const date = parseHistoryDate(iso);
-  if (!date) return fmtHistoryTimestamp(iso);
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
-
-const HISTORY_ENTITY_LABELS: Record<string, string> = {
-  accounts: 'Accounts',
-  holdings: 'Holdings',
-  settings: 'Settings',
-  restore: 'Restore',
-  migration: 'Migration',
-};
-
-function formatHistoryEntity(entity: string): string {
-  const normalized = String(entity || '')
-    .trim()
-    .toLowerCase();
-  return HISTORY_ENTITY_LABELS[normalized] || entity || 'Other';
-}
-
-interface ConfigHistoryGroup {
-  key: string;
-  label: string;
-  entries: ConfigHistoryEntry[];
-}
-
-interface HistorySummaryDisplay {
-  text: string;
-  title: string;
-  detail?: string;
-}
-
-function parseJsonHistorySummary(summary: string): HistorySummaryDisplay | null {
-  const match = /^\s*([^=]+?)\s*=\s*(\{[\s\S]*\}|\[[\s\S]*\])\s*$/.exec(summary);
-  if (!match) return null;
-  const label = match[1].trim();
-  const payload = match[2].trim();
-  if (!label || !payload) return null;
-  try {
-    const parsed = JSON.parse(payload);
-    const countLabel = Array.isArray(parsed)
-      ? `${parsed.length} item${parsed.length === 1 ? '' : 's'}`
-      : `${Object.keys(parsed).length} key${Object.keys(parsed).length === 1 ? '' : 's'}`;
-    return {
-      text: `${label} (${countLabel})`,
-      title: summary,
-      detail: JSON.stringify(parsed, null, 2),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function groupConfigHistoryEntries(entries: ConfigHistoryEntry[]): ConfigHistoryGroup[] {
-  const groups: ConfigHistoryGroup[] = [];
-  entries.forEach((entry) => {
-    const date = parseHistoryDate(entry.timestamp);
-    const key = date
-      ? `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-      : `raw:${entry.timestamp}`;
-    const lastGroup = groups[groups.length - 1];
-    if (lastGroup && lastGroup.key === key) {
-      lastGroup.entries.push(entry);
-      return;
-    }
-    groups.push({
-      key,
-      label: fmtHistoryGroupLabel(entry.timestamp),
-      entries: [entry],
-    });
-  });
-  return groups;
-}
-
-function describeHistorySummary(summary: string): HistorySummaryDisplay {
-  const trimmed = String(summary || '').trim();
-  const maxInlineChars = 56;
-  if (!trimmed) {
-    return { text: '', title: '' };
-  }
-  const key = trimmed.split('=')[0].trim();
-  const friendly: Record<string, string> = {
-    ui_collapse_state: 'Section visibility changed',
-    last_backup_at: 'Backup export recorded',
-    monthly_contrib_budget: 'Contribution amount changed',
-    contribution_interval: 'Contribution cadence changed',
-    calibration_interval: 'Calibration interval changed',
-    costBasisMethod: 'Cost-basis method changed',
-    riskFreeRate: 'Risk-free rate changed',
-    fx_integration_enabled: 'FX preference changed',
-  };
-  if (trimmed.includes('=') && friendly[key]) {
-    return { text: friendly[key], title: trimmed, detail: trimmed };
-  }
-  const parsedJsonSummary = parseJsonHistorySummary(trimmed);
-  if (parsedJsonSummary) return parsedJsonSummary;
-  if (trimmed.length <= maxInlineChars) return { text: trimmed, title: trimmed };
-  return {
-    text: `${trimmed.slice(0, maxInlineChars - 1)}…`,
-    title: trimmed,
-    detail: trimmed,
-  };
-}
-
-function renderConfigHistoryRow(entry: ConfigHistoryEntry): string {
-  const kindLabel = formatHistoryEntity(entry.entity);
-  const summary = describeHistorySummary(entry.summary);
-  const rowMain = `
-    <span class="config-history-kind" title="${esc(kindLabel)}">${esc(kindLabel)}</span>
-    <span class="config-history-summary-text">${esc(summary.text)}</span>
-    <span class="config-history-when">${esc(fmtHistoryTime(entry.timestamp))}</span>`;
-  if (summary.detail) {
-    return `
-          <details class="config-history-row config-history-row-expandable">
-            <summary class="config-history-row-main" title="${esc(summary.title)}">
-              ${rowMain}
-            </summary>
-            <pre class="config-history-row-detail">${esc(summary.detail)}</pre>
-          </details>`;
-  }
-  return `
-          <div class="config-history-row">
-            <div class="config-history-row-main" title="${esc(summary.title)}">
-              ${rowMain}
-            </div>
-          </div>`;
-}
-
-export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
-  let body: string;
-  if (entries.length === 0) {
-    body = '<p class="note mt-2">No changes recorded yet.</p>';
-  } else {
-    const rows = groupConfigHistoryEntries(entries)
-      .map((e, idx) => {
-        const groupRows = e.entries.map((entry) => renderConfigHistoryRow(entry)).join('');
-        const count = e.entries.length;
-        return `
-        <details class="config-history-group"${idx === 0 ? ' open' : ''}>
-          <summary class="config-history-group-row">
-            <span class="config-history-group-date">${esc(e.label)}</span>
-            <span class="config-history-group-count">${count} change${count === 1 ? '' : 's'}</span>
-          </summary>
-          <div class="config-history-group-body">
-            ${groupRows}
-          </div>
-        </details>`;
-      })
-      .join('');
-    body = `
-      <div class="config-history-wrap">
-        ${rows}
-      </div>
-      <p class="note config-history-note">Showing the last ${entries.length} change${entries.length === 1 ? '' : 's'}.</p>`;
-  }
-
-  return `
-    <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
-      ${settingsCardHeader('config-history', 'Config history', 'Recent configuration changes')}
-      <div class="card-body">
-        <p class="note mb-2">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
-        ${body}
-      </div>
-    </div>`;
 }
