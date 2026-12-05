@@ -803,8 +803,18 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       net - (pd.taxBySource[src] || 0),
     ]),
   );
+  // One unrealized figure for both cards. Per-position values win; the account balance is the fallback.
+  const unrealized = hasKnownPositionValues ? gain : summaryGain;
+  const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
+  const unrealizedBasis = hasKnownPositionValues
+    ? hasPartialPositionValues
+      ? 'valued holdings only'
+      : ''
+    : unrealized !== null
+      ? 'from account balance, may include cash'
+      : '';
   const totalReturn =
-    (summaryGain ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.totalFees;
+    (unrealized ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.totalFees;
   const unrealizedTip = hasKnownPositionValues
     ? 'Gain or loss on ETF positions still held. Computed as position market value (from ETF breakdown) minus invested capital (cost basis). Not locked in until you sell.'
     : 'Gain or loss on your portfolio. Computed as account market value (from snapshot) minus invested capital (cost basis). Not locked in until you sell.';
@@ -843,14 +853,11 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
         },
         {
           label: `Unrealized P&amp;L${infoTip('Gain or loss on positions still held. Computed as market value minus invested capital (cost basis). Not locked in until you sell.')}`,
-          value: gain !== null ? fmtEurNeg(gain, 2) : '-',
-          valueClass: gain === null ? '' : gain >= 0 ? 'pos' : 'neg',
-          sub:
-            gainPct !== null
-              ? `${fmtPctNeg(gainPct)}${hasPartialPositionValues ? ' · valued holdings only' : ''}`
-              : hasPartialPositionValues
-                ? 'valued holdings only'
-                : '',
+          value: unrealized !== null ? fmtEurNeg(unrealized, 2) : '-',
+          valueClass: unrealized === null ? '' : unrealized >= 0 ? 'pos' : 'neg',
+          sub: [unrealizedPct !== null ? fmtPctNeg(unrealizedPct) : '', unrealizedBasis]
+            .filter(Boolean)
+            .join(' · '),
         },
         {
           label: `Realized P&amp;L${infoTip('Gain or loss already locked in from shares you have sold. Computed as sell proceeds minus the cost basis of those shares, including fees.')}`,
@@ -904,11 +911,11 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   const sectionHead = (label: string) =>
     `<div style="padding-top:8px;padding-bottom:2px"><span style="font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--ink-4)">${label}</span></div>`;
   const unrealizedRow =
-    summaryGain !== null
-      ? `<div class="row"><div class="row-label" style="font-weight:500">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="row-val ${summaryGain >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${fmtEurNeg(summaryGain, 2)} (${fmtPctNeg(summaryGainPct!)})</div></div>`
+    unrealized !== null
+      ? `<div class="row"><div class="row-label" style="font-weight:500">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="row-val ${unrealized >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${fmtEurNeg(unrealized, 2)} ${unrealizedPct !== null ? `(${fmtPctNeg(unrealizedPct)})` : ''}</div></div>`
       : '';
   const totalReturnRow =
-    summaryGain !== null
+    unrealized !== null
       ? `<div class="row" style="border-top:1px solid var(--line-2);margin-top:4px"><div class="row-label" style="font-weight:600">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="row-val ${totalReturn >= 0 ? 'pos' : 'neg'}" style="font-weight:600">${fmtEurNeg(totalReturn, 2)}</div></div>`
       : '';
 
