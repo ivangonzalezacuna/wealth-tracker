@@ -85,7 +85,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="dialog-label" for="holdd-isin">
-                ISIN${infoTip('International Securities Identification Number: 12-character unique ID.')}
+                ISIN${infoTip('The 12-character ID of a security, for example IE00B4L5Y983.')}
               </label>
               <input type="text" id="holdd-isin" class="form-input dialog-input dialog-input-uppercase"
                 value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
@@ -104,7 +104,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="dialog-label" for="holdd-name">
-                Name${infoTip('Full instrument name, as shown in your broker statements.')}
+                Name
               </label>
               <input type="text" id="holdd-name" class="form-input dialog-input"
                 value="${esc(existing?.name || '')}" placeholder="e.g. iShares Core MSCI World UCITS ETF"
@@ -114,13 +114,13 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-row">
             <div class="dialog-field">
               <label class="dialog-label" for="holdd-class">
-                Asset class${infoTip('The category this holding belongs to. Used to group your allocation.')}
+                Asset class
               </label>
               <select id="holdd-class" class="form-input dialog-input">${assetClassOptions}</select>
             </div>
             <div class="dialog-field">
               <label class="dialog-label" for="holdd-region">
-                Region${infoTip('The geographic focus of this holding.')}
+                Region
               </label>
               <select id="holdd-region" class="form-input dialog-input">${regionOptions}</select>
             </div>
@@ -151,7 +151,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
               <div class="dialog-row dialog-row-center">
                 <div class="dialog-field">
                   <label class="dialog-label" for="holdd-ter">
-                    TER (%)${infoTip('Total Expense Ratio: the annual fund fee as a percentage (e.g. 0.20 for 0.20%).')}
+                    TER (%)${infoTip('What the fund charges per year, for example 0.20 for 0.20%.')}
                   </label>
                   <input type="number" id="holdd-ter" class="form-input dialog-input"
                     value="${esc(String(existing?.ter ?? ''))}" min="0" step="0.01" max="5" placeholder="e.g. 0.20">
@@ -162,7 +162,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                       <input type="checkbox" id="holdd-acc" ${existing?.acc !== false ? 'checked' : ''}>
                       Accumulating
                     </label>
-                    ${infoTip('Acc ETFs reinvest dividends; Dist ETFs pay them out.')}
+                    ${infoTip('Accumulating (Acc) funds reinvest dividends. Distributing (Dist) funds pay them to you.')}
                   </div>
                 </div>
               </div>
