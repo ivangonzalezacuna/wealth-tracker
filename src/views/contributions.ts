@@ -44,14 +44,11 @@ export function renderDCA(pd: PortfolioData | null): void {
 
   const total = pd.totalInv;
   const n = pd.months.length;
-  const avg = n > 0 ? total / n : 0;
   const lastM = pd.months[n - 1];
   const lastAmt = pd.monthly[lastM] || 0;
 
   document.getElementById('dca-kpis')!.innerHTML = `
-    ${kpiTile({ label: `Current cost basis${infoTip('The sum of purchase costs for all current open positions, net of any sold shares. Does not include positions fully exited.')}`, value: fmtEur(total), sub: 'shares still owned' })}
-    ${kpiTile({ label: 'Active months', value: String(n), sub: `${fmtMon(pd.months[0])} \u2192 ${fmtMon(lastM)}` })}
-    ${kpiTile({ label: `Avg / month${infoTip('Current cost basis divided by the number of active months. Sold shares are excluded, so this is not your lifetime average contribution.')}`, value: fmtEur(avg), sub: 'cost basis ÷ active months' })}
+    ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur(total), sub: 'shares still owned' })}
     ${kpiTile({ label: 'Latest month', value: fmtEur(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
   `;
   attachInfoTips(document.getElementById('dca-kpis')!);
@@ -274,7 +271,8 @@ function renderDCAChart(
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.map((sym, i) => {
-        const color = META[sym]?.color ? safeColor(META[sym].color) : t.ink4;
+        const fallback = ['#2a78d6', '#1f8a65', '#c27c0e', '#8a5cd6', '#c2476b', t.ink4];
+        const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
         return {
           name: ISIN[sym] || sym,
           type: 'bar' as const,
