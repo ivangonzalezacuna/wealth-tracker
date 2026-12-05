@@ -1153,7 +1153,7 @@ function renderTxList(txs: Transaction[]): void {
       ${renderTableHeader(columns, _txTableState.sort)}
       ${
         showActions
-          ? `<div role="columnheader" style="text-align:right">${showSelection ? 'Select' : 'Actions'}</div>`
+          ? `<div class="u-right" role="columnheader">${showSelection ? 'Select' : 'Actions'}</div>`
           : ''
       }
     </div>

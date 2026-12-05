@@ -32,7 +32,7 @@ export function appTemplate(): string {
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
-    <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Log your first monthly entry to start tracking net worth across all accounts. Takes ~2 minutes per month.</p>
+    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Log your first monthly entry to start tracking net worth across all accounts. Takes ~2 minutes per month.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
   </div></div></div>
   <div id="nw-content" style="display:none">
@@ -61,7 +61,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title">No transaction data imported</div>
-      <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
+      <p class="u-font-size-13px u-margin-bottom-1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="port-content" style="display:none">
@@ -108,7 +108,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title" id="div-empty-title">No transaction data imported</div>
-      <p id="div-empty-body" style="font-size:13px;margin-bottom:1rem;max-width:360px;margin-left:auto;margin-right:auto">Import your broker CSV to unlock dividend and interest tracking.</p>
+      <p class="u-font-size-13px u-margin-bottom-1rem u-max-width-360px u-margin-left-auto u-margin-right-auto" id="div-empty-body">Import your broker CSV to unlock dividend and interest tracking.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="div-content" style="display:none">
@@ -136,7 +136,7 @@ export function appTemplate(): string {
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
-    <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
+    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
   </div></div></div>
   <div id="an-content" style="display:none">
@@ -163,7 +163,7 @@ export function appTemplate(): string {
         <div id="an-heatmap-note" class="note" style="display:none"></div>
         <div id="an-heatmap-pager" style="display:none;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ink-2)">
           <button class="btn btn-sm btn-ghost" id="an-heatmap-prev" aria-label="Older heatmap years">&#8249;</button>
-          <span id="an-heatmap-page-label" style="min-width:80px;text-align:center"></span>
+          <span class="u-min-width-80px u-text-align-center" id="an-heatmap-page-label"></span>
           <button class="btn btn-sm btn-ghost" id="an-heatmap-next" aria-label="Newer heatmap years">&#8250;</button>
         </div>
         <div id="an-heatmap"></div>
@@ -202,11 +202,11 @@ export function appTemplate(): string {
     </div>
 
     <!-- Level 3: Advanced Analytics (collapsible) -->
-    <details id="an-advanced" class="card-collapsible inline-details" style="margin-top:1rem">
+    <details id="an-advanced" class="u-margin-top-1rem card-collapsible inline-details">
       <summary class="section-label">
         How risky was it?
       </summary>
-      <div id="an-advanced-content" style="padding-top:.75rem">
+      <div class="u-padding-top-p75rem" id="an-advanced-content">
         <div class="card" id="an-risk-metrics-note-card" style="margin:0 0 1rem;display:none">
           <div class="card-title">Investment risk analytics</div>
           <div id="an-risk-metrics-note" class="note"></div>
@@ -214,12 +214,12 @@ export function appTemplate(): string {
         <p class="note an-insight" id="an-insight-risk"></p>
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
 
-        <div class="card" id="an-drawdown-card" style="margin:0 0 1rem">
+        <div class="u-margin-0-0-1rem card" id="an-drawdown-card">
           <div class="card-title">Investment drawdown history</div>
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-drawdown" class="chart-host" role="img" aria-label="Portfolio drawdown chart"></div></div>
         </div>
 
-        <div class="card" id="an-rolling-cagr-card" style="margin:0 0 1rem">
+        <div class="u-margin-0-0-1rem card" id="an-rolling-cagr-card">
           <div class="card-title">Rolling 3-year investment CAGR</div>
           <div id="an-rolling-cagr-note" class="note" style="display:none"></div>
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="Rolling CAGR chart"></div></div>
@@ -230,9 +230,9 @@ export function appTemplate(): string {
 
         <div id="an-income" style="display:none">
           <h2 class="an-block-title">What income did I get?</h2>
-          <div id="an-kpis-income" style="margin-top:8px"></div>
+          <div class="u-margin-top-8px" id="an-kpis-income"></div>
           <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
-          <div class="card" style="margin:0">
+          <div class="u-margin-0 card">
             <div class="card-title">
               Income by month (dividends and interest)
             </div>
@@ -253,7 +253,7 @@ export function appTemplate(): string {
   <div id="auth-prompt" class="card" style="display:none">
     <div class="empty-state">
       <div class="empty-title">Sign in to sync data</div>
-      <p style="font-size:13px;margin-bottom:1.25rem;color:var(--ink-2)">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
+      <p class="u-font-size-13px u-margin-bottom-1p25rem u-color-ink-2">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
       <button id="btn-signin" class="btn btn-primary">Sign in with Google</button>
     </div>
   </div>

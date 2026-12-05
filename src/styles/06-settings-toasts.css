@@ -8,7 +8,7 @@ input[type='color'] {
 .color-picker-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .color-picker-swatch {
   width: 36px;
@@ -349,7 +349,7 @@ input[type='color'] {
   }
   .settings-list .settings-item-facts {
     margin-left: auto;
-    gap: 2px 8px;
+    gap: 2px var(--space-3);
   }
   .settings-list .settings-item-header > .settings-row-actions {
     position: absolute;
@@ -369,7 +369,7 @@ input[type='color'] {
 .settings-items {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .settings-item {
   background: var(--surface-2);
@@ -381,7 +381,7 @@ input[type='color'] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-height: 40px;
   margin-bottom: 0;
 }
@@ -421,7 +421,7 @@ input[type='color'] {
 .settings-row-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex-shrink: 0;
   margin-left: auto;
 }
@@ -480,7 +480,7 @@ input[type='color'] {
 .settings-item-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .settings-field {
   display: flex;
@@ -608,7 +608,7 @@ input[type='color'] {
 .setup-step {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--ink-3);
 }
 .setup-step.step-done {
@@ -749,7 +749,7 @@ input[type='color'] {
   font-style: normal;
   cursor: help;
   vertical-align: middle;
-  margin-left: 4px;
+  margin-left: var(--space-1);
   user-select: none;
   -webkit-user-select: none;
   flex-shrink: 0;
@@ -763,19 +763,19 @@ input[type='color'] {
   outline: none;
 }
 .info-tip--warn {
-  background: var(--warn-weak, #fff8e6);
+  background: var(--warn-bg);
   color: var(--warn);
   border-color: var(--warn);
 }
 .info-tip--warn:hover,
 .info-tip--warn:focus-visible {
   background: var(--warn);
-  color: #fff;
+  color: var(--on-solid);
   border-color: var(--warn);
   outline: none;
 }
 .info-tip--alert {
-  background: var(--neg-bg, #fef0f0);
+  background: color-mix(in srgb, var(--neg) 10%, var(--surface));
   color: var(--neg);
   border-color: var(--neg);
 }

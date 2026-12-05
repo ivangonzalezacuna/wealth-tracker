@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
  * Promise-based add/edit holding modal. All fields visible at once with inline validation.
  * Resolves with the Holding draft on submit, or null on cancel/dismiss.
@@ -58,7 +59,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
       (existing.ter != null ||
         existing.acc === false ||
         !!existing.notes ||
-        (existing.color || '#888888').toLowerCase() !== '#888888');
+        (existing.color || DEFAULT_ITEM_COLOR).toLowerCase() !== DEFAULT_ITEM_COLOR);
 
     const assetClassOptions = ASSET_CLASSES.map(
       (c) =>
@@ -180,9 +181,9 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                   <label class="dialog-label" for="holdd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="holdd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || '#888888')}" aria-label="Color picker">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="holdd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || '#888888')}" placeholder="#888888" maxlength="7">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="#888888" maxlength="7">
                   </div>
                 </div>
               </div>
@@ -234,7 +235,7 @@ function _submit(): void {
   const regionVal = get('holdd-region') || 'developed';
   const targetPctRaw = get('holdd-target-pct');
   const terRaw = get('holdd-ter');
-  const colorVal = get('holdd-color-hex') || get('holdd-color') || '#888888';
+  const colorVal = get('holdd-color-hex') || get('holdd-color') || DEFAULT_ITEM_COLOR;
   const isAcc = getChecked('holdd-acc');
   const isActive = getChecked('holdd-active');
   const notesVal = get('holdd-notes');
@@ -266,7 +267,7 @@ function _submit(): void {
     isin: isinVal,
     shortName: shortNameVal.slice(0, 10),
     name: nameVal,
-    color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || '#888888',
+    color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || DEFAULT_ITEM_COLOR,
     acc: isAcc,
     active: isActive,
     targetPct: targetPctRaw !== '' ? parseFloat(targetPctRaw) || 0 : undefined,

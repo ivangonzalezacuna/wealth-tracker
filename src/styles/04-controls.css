@@ -1,7 +1,7 @@
 /* Buttons */
 .btn {
   font-family: inherit;
-  padding: 8px 16px;
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
@@ -122,7 +122,7 @@ summary.section-label {
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -136,9 +136,9 @@ summary.section-label {
 .inline-details > summary {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 32px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   cursor: pointer;
   list-style: none;
   font-size: 12px;
@@ -177,7 +177,7 @@ summary.section-label {
 .nw-acct-row .row-label {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .nw-acct-swatch {
@@ -211,7 +211,7 @@ summary.section-label {
 .goal-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-3);
 }
 .goal-stat {
   display: flex;
@@ -231,7 +231,7 @@ summary.section-label {
 .goal-progress {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0.6rem 0;
 }
 .goal-progress-bar {
@@ -250,7 +250,7 @@ summary.section-label {
   overflow-wrap: break-word;
 }
 .goal-eta .goal-stat-label {
-  margin-right: 4px;
+  margin-right: var(--space-1);
 }
 .goal-eta .note {
   display: block;
@@ -281,7 +281,7 @@ summary.section-label {
 
 /* ETF breakdown section in snapshot form */
 .snap-etf-wrap {
-  margin-top: 8px;
+  margin-top: var(--space-3);
   overflow: hidden;
 }
 .snap-etf-toggle {
@@ -292,17 +292,17 @@ summary.section-label {
   padding: 3px 9px;
 }
 .snap-etf-section {
-  margin-top: 8px;
+  margin-top: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   width: 100%;
 }
 .snap-etf-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background: var(--surface-2);
   border-radius: var(--radius-sm);
   width: 100%;
@@ -317,10 +317,10 @@ summary.section-label {
   cursor: pointer;
 }
 .snap-etf-other[open] > summary {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .snap-etf-other > .snap-etf-group + .snap-etf-group {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 .snap-etf-group-label {
   font-size: 10px;
@@ -333,7 +333,7 @@ summary.section-label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(96px, 118px);
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   width: 100%;
   min-width: 0;
   overflow: hidden;
@@ -341,7 +341,7 @@ summary.section-label {
 .snap-etf-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .snap-etf-row.snap-etf-extra {
@@ -352,7 +352,7 @@ summary.section-label {
   width: 100%;
 }
 .snap-etf-extra .js-snapd-remove {
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: 11px;
 }
 .snap-etf-name-col {
@@ -368,7 +368,7 @@ summary.section-label {
   white-space: nowrap;
   cursor: help;
   width: auto;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
 }
 .snap-etf-name {
   font-size: 12px;
@@ -392,11 +392,11 @@ summary.section-label {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-4);
   font-size: 11px;
   color: var(--ink-2);
-  margin-top: 4px;
-  padding: 4px 8px;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   background: var(--surface-2);
   border-radius: var(--radius-sm);
 }
@@ -409,13 +409,13 @@ summary.section-label {
 .snap-etf-recon-remain.snap-etf-recon-ok {
   color: var(--pos);
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .snap-etf-row {
     grid-template-columns: minmax(0, 1fr) minmax(84px, 104px);
-    gap: 6px;
+    gap: var(--space-2);
   }
   .snap-etf-input {
-    padding: 6px 7px;
+    padding: var(--space-2) 7px;
     font-size: 12px;
   }
 }
@@ -438,7 +438,7 @@ summary.section-label {
 }
 .status-bar {
   font-size: 12px;
-  padding: 8px 12px;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   margin-bottom: 1rem;
 }
@@ -446,7 +446,7 @@ summary.section-label {
   font-size: var(--fs-7);
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: 2px var(--space-3);
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
@@ -490,12 +490,12 @@ summary.section-label {
   z-index: 1000;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-4);
   flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: var(--radius-md);
-  padding: 12px 16px;
+  padding: var(--space-4) var(--space-5);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   color: var(--ink);
   max-width: 480px;
@@ -517,7 +517,7 @@ summary.section-label {
   border-radius: var(--radius-round);
   animation: spin 0.7s linear infinite;
   vertical-align: middle;
-  margin-right: 6px;
+  margin-right: var(--space-2);
 }
 @keyframes spin {
   to {
@@ -529,7 +529,7 @@ summary.section-label {
 .filter-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin-bottom: 0.75rem;
   flex-wrap: wrap;
 }
@@ -603,7 +603,7 @@ summary.section-label {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-3);
   margin: -0.35rem 0 0.6rem;
   font-size: 11px;
   color: var(--ink-3);
@@ -612,7 +612,7 @@ summary.section-label {
   display: none;
 }
 .filter-status-note {
-  padding: 1px 6px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--brand-weak);
   color: var(--brand);
@@ -634,20 +634,20 @@ summary.section-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
   flex-wrap: wrap;
 }
 .filter-bar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin-left: auto;
 }
 .bulk-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .bulk-actions .btn {
   white-space: nowrap;
@@ -656,7 +656,7 @@ summary.section-label {
 .planning-label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--ink-2);
   font-size: 12px;
   font-weight: 500;
@@ -684,13 +684,13 @@ summary.section-label {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--space-3) var(--space-4);
   margin-bottom: 0.75rem;
 }
 .proj-inflation {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -707,7 +707,7 @@ summary.section-label {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: var(--space-3) var(--space-4);
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
 }
@@ -745,7 +745,7 @@ summary.section-label {
 .proj-answer-delta {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: 12px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -763,7 +763,7 @@ summary.section-label {
 .scenario-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 .scenario-toggle-btn svg {
@@ -786,19 +786,19 @@ summary.section-label {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 7rem) minmax(0, 7rem);
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--space-2) 10px;
 }
 .forecast-scenario-head {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: 11px;
   color: var(--ink-3);
 }
 .forecast-scenario-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
@@ -811,14 +811,14 @@ summary.section-label {
 }
 .proj-details {
   display: grid;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 .proj-sub {
   font-size: 11px;
   font-weight: 600;
   color: var(--ink-3);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 .proj-table {
   width: 100%;

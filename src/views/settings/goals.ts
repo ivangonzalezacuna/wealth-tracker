@@ -1,0 +1,164 @@
+import { setSettings, getGoals } from '../../store/config';
+import { validateGoalLabels } from '../../model/goals';
+import { showMsg, esc, fmtEur } from '../../utils';
+import type { Settings, NamedGoal } from '../../types';
+import { formatEnglishMonth } from '../../dateFormat';
+import { goalDialog } from '../../ui/goalDialog';
+import { ss } from './state';
+import {
+  settingsCardHeader,
+  setListDraftState,
+  bindDraftActions,
+  toastResult,
+  errorText,
+  isCardBusy,
+  withCardGuard,
+} from './shared';
+import {
+  keptItems,
+  clearDraftMarks,
+  draftRowClass,
+  draftBadge,
+  rowActionsHtml,
+  EditableListController,
+  createEditableListController,
+} from './editableList';
+import { settingsItemFacts } from './accounts';
+
+// ── Goal / target net worth ──────────────────────────────
+
+/** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
+
+function _fmtGoalNW(raw: string): string {
+  const n = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
+  return isFinite(n) ? fmtEur(n) : `\u20AC${raw}`;
+}
+
+function renderGoalRow(goal: NamedGoal, idx: number): string {
+  const fmtNW = goal.targetNetWorth ? _fmtGoalNW(goal.targetNetWorth) : '';
+  const title = goal.label || fmtNW || `Goal ${idx + 1}`;
+  const metaParts: string[] = [];
+  if (goal.targetDate) metaParts.push(esc(formatEnglishMonth(goal.targetDate)));
+  const msCount = goal.milestones?.length ?? 0;
+  if (msCount > 0) metaParts.push(`${msCount} milestone${msCount === 1 ? '' : 's'}`);
+  const metaStr = metaParts.join(' \u00B7 ');
+  return `
+    <div class="settings-item settings-goal-row${draftRowClass(goal)}" data-idx="${idx}">
+      <div class="settings-item-header">
+        <span class="settings-item-copy">
+          <span class="settings-item-title">${esc(title)}</span>
+          ${metaStr ? `<span class="settings-item-meta">${metaStr}</span>` : ''}
+        </span>
+        ${settingsItemFacts(fmtNW && title !== fmtNW ? [esc(fmtNW)] : [], draftBadge(goal))}
+        ${rowActionsHtml(goal, idx, 'goal', 'goal', esc(title))}
+      </div>
+    </div>`;
+}
+
+export function renderGoalCard(_settings: Settings): string {
+  const goals = getGoals();
+  ss._goals = goals.slice();
+  const rows = goals.map((g, i) => renderGoalRow(g, i)).join('');
+  return `
+    <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
+      ${settingsCardHeader('goal', 'Goals', `${goals.length} goal${goals.length === 1 ? '' : 's'}`)}
+      <div class="card-body">
+        <p class="note mb-2">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
+        <div id="settings-goals-tbl" class="settings-items settings-list">
+          ${rows}
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-outline btn-sm" id="btn-add-goal">+ Add goal</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-goal" data-save-for="goal-msg" data-dirty="false" title="No changes to save" disabled>Save goals</button>
+          <span class="settings-draft-status" role="status"></span>
+          <span id="goal-msg" class="form-msg"></span>
+        </div>
+      </div>
+    </div>`;
+}
+
+export function rerenderGoalsTable(root: HTMLElement, goals: NamedGoal[]): void {
+  ss._goals = goals.slice();
+  const summary = root.querySelector('#settings-heading-goal .settings-card-summary');
+  if (summary) summary.textContent = `${goals.length} goal${goals.length === 1 ? '' : 's'}`;
+  const tbl = root.querySelector('#settings-goals-tbl') as HTMLElement | null;
+  if (!tbl) return;
+  tbl.innerHTML = goals.map((g, i) => renderGoalRow(g, i)).join('');
+}
+
+/** Mark a goal for removal (or undo the mark); Save goals commits it. */
+function toggleGoalRemoval(controller: EditableListController<NamedGoal>, idx: number): void {
+  if (isCardBusy('goal')) return;
+  controller.toggleRemoval(idx);
+}
+
+export function attachGoalListeners(root: HTMLElement): void {
+  bindDraftActions(root.querySelector('#btn-save-goal'), () => {
+    clearDraftMarks(ss._goals ?? []);
+    rerenderGoalsTable(root, getGoals().slice());
+    setListDraftState('goal-msg', false);
+  });
+  const controller = createEditableListController<NamedGoal>({
+    getItems: () => ss._goals ?? [],
+    apply: (updated) => rerenderGoalsTable(root, updated),
+    msgId: 'goal-msg',
+  });
+  root.querySelector('#btn-add-goal')?.addEventListener('click', async () => {
+    const draft = await goalDialog({
+      existingLabels: controller.items().map((goal) => goal.label),
+    });
+    if (!draft) return;
+    controller.previewAdd(draft);
+  });
+
+  root.querySelector('#settings-goals-tbl')?.addEventListener('click', async (e) => {
+    const editBtn = (e.target as Element).closest('.js-edit-goal') as HTMLButtonElement | null;
+    if (editBtn) {
+      const idx = parseInt(editBtn.dataset.idx ?? '');
+      if (!isNaN(idx)) {
+        const goals = controller.items();
+        const existing = goals[idx];
+        if (!existing) return;
+        const draft = await goalDialog({
+          existing,
+          existingLabels: goals.filter((_, i) => i !== idx).map((goal) => goal.label),
+          onRemove: () => toggleGoalRemoval(controller, idx),
+        });
+        if (!draft) return;
+        controller.previewUpdate(idx, draft);
+      }
+      return;
+    }
+
+    const delBtn = (e.target as Element).closest('.js-del-goal') as HTMLButtonElement | null;
+    if (!delBtn) return;
+    const idx = parseInt(delBtn.dataset.idx ?? '');
+    if (!isNaN(idx)) toggleGoalRemoval(controller, idx);
+  });
+
+  root.querySelector('#btn-save-goal')?.addEventListener('click', async () => {
+    const btn = root.querySelector('#btn-save-goal') as HTMLButtonElement;
+    const all = ss._goals ?? [];
+    const goals = keptItems(all).filter((g) => g.targetNetWorth);
+    const labelErr = validateGoalLabels(goals);
+    if (labelErr) {
+      showMsg('goal-msg', labelErr, false);
+      return;
+    }
+    try {
+      const saved = await withCardGuard(
+        'goal',
+        btn,
+        () => setSettings({ goals: JSON.stringify(goals) }).then(() => true),
+        { busyText: 'Saving...' },
+      );
+      if (!saved) return;
+      clearDraftMarks(all);
+      rerenderGoalsTable(root, goals);
+      setListDraftState('goal-msg', false);
+      toastResult('goal-msg', 'Goals saved', 'success');
+    } catch (err) {
+      toastResult('goal-msg', 'Could not save goals: ' + errorText(err), 'error');
+    }
+  });
+}

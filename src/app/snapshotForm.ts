@@ -1,0 +1,441 @@
+import { app } from './state';
+import { getACCTSList } from '../constants';
+import {
+  saveSnapshots,
+  upsertSnapshot,
+  loadTransactions,
+  insertTransaction,
+  updateTransaction,
+  deleteTransaction,
+  deleteTransactions,
+} from '../db';
+import { scheduleUpload } from '../sync/engine';
+import {
+  getCostBasisMethod,
+  getHoldings,
+  getAccounts,
+  getSettings,
+  saveSnapshotMapping,
+} from '../store/config';
+import { getSnapshotMapping, SNAPSHOT_MAPPINGS_KEY } from '../import/snapshotMapping';
+import { parsePositionKey } from '../model/snapshotPositions';
+import { isAccountClosedInMonth } from '../model/accounts';
+import { computePD } from '../portfolio';
+import { accountCurrencyList } from '../model/accountSuggestions';
+import { fmtMon, showMsg, currentMonth } from '../utils';
+import {
+  setCachedSnapshots,
+  setCachedTransactions,
+  setCachedAggregates,
+  setInputsHash,
+  computeInputsHash,
+  holdingsSignature,
+} from '../cache/db';
+import { confirmDialog } from '../ui/confirmDialog';
+import { transactionDialog } from '../ui/transactionDialog';
+import { snapshotDialog } from '../ui/snapshotDialog';
+import type { Snapshot, Transaction, PortfolioData } from '../types';
+import { buildAppSecuritySuggestions } from '../securitySuggestions';
+import { getNonBaseCurrencies } from '../model/snapshotFx';
+import { APP_CURRENCY } from '../fx';
+import { prefetchMonthEndRates, type FxPrefetchResult } from '../services/fxRateService';
+import {
+  state,
+  ensureWriteAccess,
+  runSynchronizedWrite,
+  performWriteAction,
+  showSection,
+  showLogView,
+  renderAll,
+  showCacheWriteWarning,
+} from '../main';
+
+// ── Snapshot form ─────────────────────────────────────────
+export function initSnapForm() {
+  document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
+}
+
+async function saveSnapshot(snap: Snapshot): Promise<boolean> {
+  const date = snap.date;
+  if (!date) {
+    showMsg('snap-msg', 'Please select a month.', false);
+    return false;
+  }
+  if (date > currentMonth()) {
+    showMsg('snap-msg', 'Cannot log a future month.', false);
+    return false;
+  }
+
+  const btn = document.getElementById('btn-add-snap') as HTMLButtonElement;
+  return performWriteAction({
+    msgId: 'snap-msg',
+    button: btn,
+    busyText: 'Saving...',
+    action: async () => {
+      await upsertSnapshot(snap);
+      scheduleUpload();
+      const idx = state.snaps.findIndex((s) => s.date === date);
+      if (idx >= 0) state.snaps[idx] = snap;
+      else {
+        state.snaps.push(snap);
+        state.snaps.sort((a, b) => a.date.localeCompare(b.date));
+      }
+      const snapCached = await setCachedSnapshots(state.snaps);
+      if (!snapCached) showCacheWriteWarning();
+      renderAll();
+      // Show the saved month in the history right away.
+      if (app._activeSection === 'log') showLogView('snapshots');
+    },
+    onlineMessage: 'Saved ✓',
+    offlineMessage: 'Saved locally. Will sync to Drive when back online.',
+  });
+}
+
+/**
+ * saveMonthlyUpdate - single orchestrator for the "Monthly update" flow.
+ * Saves balances (snapshot) via the existing upsert path.
+ * CSV import remains a separate confirm action within the same card.
+ * Both paths run under the unified sync lock.
+ */
+async function saveMonthlyUpdate(editDate?: string) {
+  if (!(await ensureWriteAccess('snap-msg'))) return;
+
+  const accounts = getAccounts();
+  const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
+
+  await snapshotDialog({
+    mode: existing ? 'edit' : 'add',
+    existing,
+    prefill: existing ? undefined : prefillSnapFormFromLatest(),
+    accounts,
+    holdings: state.pd?.etfs || {},
+    configHoldings: getHoldings(),
+    existingMonths: state.snaps.map((s) => s.date),
+    copiedFromMonth: existing ? undefined : state.snaps[state.snaps.length - 1]?.date,
+    onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
+    importAccounts: getAccounts,
+    importMapping: (type) =>
+      getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts()),
+    onSaveImportMapping: async (type, mapping) => {
+      if (!(await ensureWriteAccess('snap-msg')))
+        throw new Error(
+          'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
+        );
+      await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
+    },
+    onSave: saveSnapshot,
+  });
+}
+
+async function prefetchSnapshotFxMonth(
+  accounts: ReturnType<typeof getAccounts>,
+  yearMonth: string,
+): Promise<FxPrefetchResult> {
+  return prefetchMonthEndRates(getNonBaseCurrencies(accounts), APP_CURRENCY, yearMonth);
+}
+
+export function editSnap(date: string) {
+  const s = state.snaps.find((snap) => snap.date === date);
+  if (!s) return;
+
+  showSection('log', document.querySelector('.nav button[data-section="log"]'));
+  showLogView('snapshots');
+  void saveMonthlyUpdate(date);
+}
+
+export async function delSnap(date: string, btn?: HTMLButtonElement) {
+  if (!(await ensureWriteAccess('snap-msg'))) return;
+  const ok = await confirmDialog({
+    title: `Delete snapshot for ${fmtMon(date)}?`,
+    body: 'This cannot be undone.',
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!ok) return;
+  await performWriteAction({
+    msgId: 'snap-msg',
+    button: btn,
+    busyText: 'Removing...',
+    keepDisabledOnSuccess: true,
+    errorPrefix: 'Delete failed: ',
+    action: async () => {
+      const previous = state.snaps;
+      state.snaps = state.snaps.filter((s) => s.date !== date);
+      try {
+        await saveSnapshots(state.snaps);
+        scheduleUpload();
+        const snapCachedDel = await setCachedSnapshots(state.snaps);
+        if (!snapCachedDel) showCacheWriteWarning();
+        renderAll();
+      } catch (err) {
+        state.snaps = previous;
+        throw err;
+      }
+    },
+    onlineMessage: 'Snapshot deleted.',
+    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
+  });
+}
+
+export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
+  if (!(await ensureWriteAccess('snap-msg'))) return;
+  const existingDates = new Set(state.snaps.map((s) => s.date));
+  const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
+  if (!selectedDates.length) return;
+  const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
+  const summary =
+    summaryItems.join(', ') +
+    (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
+  const ok = await confirmDialog({
+    title: `Delete ${selectedDates.length} snapshots?`,
+    body: `This cannot be undone. Selected months: ${summary}.`,
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!ok) return;
+  await performWriteAction({
+    msgId: 'snap-msg',
+    button: btn,
+    busyText: 'Removing...',
+    keepDisabledOnSuccess: true,
+    errorPrefix: 'Delete failed: ',
+    action: async () => {
+      const previous = state.snaps;
+      const selected = new Set(selectedDates);
+      state.snaps = state.snaps.filter((s) => !selected.has(s.date));
+      try {
+        await saveSnapshots(state.snaps);
+        const snapCachedDel = await setCachedSnapshots(state.snaps);
+        scheduleUpload();
+        if (!snapCachedDel) showCacheWriteWarning();
+        renderAll();
+      } catch (err) {
+        state.snaps = previous;
+        throw err;
+      }
+    },
+    onlineMessage: `${selectedDates.length} snapshots deleted.`,
+    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
+  });
+}
+
+export function computePdOrThrow(txs: Transaction[]): PortfolioData | null {
+  if (!txs.length) return null;
+  return computePD(txs, { method: getCostBasisMethod() });
+}
+
+export async function persistTransactionsState(nextPd: PortfolioData | null): Promise<void> {
+  state.txs = await loadTransactions();
+  state.pd = nextPd;
+  const txCached = await setCachedTransactions(state.txs);
+  const aggCached = nextPd ? await setCachedAggregates(nextPd) : true;
+  const hashCached = nextPd
+    ? await setInputsHash(
+        computeInputsHash(
+          state.txs.length,
+          state.txs[state.txs.length - 1]?.date || '',
+          getCostBasisMethod(),
+          holdingsSignature(getHoldings()),
+        ),
+      )
+    : true;
+  if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();
+}
+
+export async function addManualTransaction(): Promise<void> {
+  if (!(await ensureWriteAccess('tx-msg'))) return;
+  try {
+    const suggestions = buildAppSecuritySuggestions(state.txs);
+    const draft = await transactionDialog({
+      suggestions,
+      currencySuggestions: accountCurrencyList(
+        getAccounts(),
+        state.txs.map((t) => t.currency),
+      ),
+    });
+    if (!draft) return;
+    const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
+    const nextPd = computePdOrThrow(candidate);
+    await performWriteAction({
+      msgId: 'tx-msg',
+      action: async () => {
+        await insertTransaction(draft);
+        scheduleUpload();
+        await persistTransactionsState(nextPd);
+        renderAll();
+      },
+      onlineMessage: 'Transaction added.',
+      offlineMessage: 'Transaction saved locally. Will sync to Drive when back online.',
+    });
+  } catch (err) {
+    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
+  }
+}
+
+export async function editManualTransaction(rowId: bigint): Promise<void> {
+  if (!(await ensureWriteAccess('tx-msg'))) return;
+  const existing = state.txs.find((t) => t.rowId === rowId);
+  if (!existing) {
+    showMsg('tx-msg', 'Transaction not found.', false);
+    return;
+  }
+
+  try {
+    const suggestions = buildAppSecuritySuggestions(state.txs);
+    const draft = await transactionDialog({
+      existing,
+      suggestions,
+      currencySuggestions: accountCurrencyList(
+        getAccounts(),
+        state.txs.map((t) => t.currency),
+      ),
+    });
+    if (!draft) return;
+    const candidate = state.txs.map((t) => (t.rowId === rowId ? { ...draft, rowId } : t));
+    const nextPd = computePdOrThrow(candidate);
+    await performWriteAction({
+      msgId: 'tx-msg',
+      action: async () => {
+        await updateTransaction(rowId, draft);
+        scheduleUpload();
+        await persistTransactionsState(nextPd);
+        renderAll();
+      },
+      onlineMessage: 'Transaction updated.',
+      offlineMessage: 'Transaction updated locally. Will sync to Drive when back online.',
+    });
+  } catch (err) {
+    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
+  }
+}
+
+export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
+  if (!(await ensureWriteAccess('tx-msg'))) return;
+  const tx = state.txs.find((t) => t.rowId === rowId);
+  if (!tx) {
+    showMsg('tx-msg', 'Transaction not found.', false);
+    return;
+  }
+
+  const ok = await confirmDialog({
+    title: `Delete transaction on ${tx.date}?`,
+    body: `${tx.type} ${tx.isin || tx.name || ''}`.trim() || 'This cannot be undone.',
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!ok) return;
+  const candidate = state.txs.filter((t) => t.rowId !== rowId);
+  const nextPd = computePdOrThrow(candidate);
+  await performWriteAction({
+    msgId: 'tx-msg',
+    button: btn,
+    busyText: 'Deleting...',
+    keepDisabledOnSuccess: true,
+    errorPrefix: 'Delete failed: ',
+    action: async () => {
+      await deleteTransaction(rowId);
+      scheduleUpload();
+      await persistTransactionsState(nextPd);
+      renderAll();
+    },
+    onlineMessage: 'Transaction deleted.',
+    offlineMessage: 'Transaction deleted locally. Will sync to Drive when back online.',
+  });
+}
+
+export async function delTransactionsBulk(
+  rowIds: bigint[],
+  btn?: HTMLButtonElement,
+): Promise<void> {
+  if (!(await ensureWriteAccess('tx-msg'))) return;
+  const selectedKeys = new Set(rowIds.map((id) => id.toString()));
+  const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
+  const uniqueIds = [
+    ...new Map(selectedTxs.map((tx) => [tx.rowId!.toString(), tx.rowId!])).values(),
+  ];
+  if (!uniqueIds.length) return;
+  const summaryItems = selectedTxs
+    .slice(0, 3)
+    .map((tx) => `${tx.date} ${tx.type}`)
+    .join(', ');
+  const summary =
+    summaryItems + (selectedTxs.length > 3 ? ` and ${selectedTxs.length - 3} more` : '');
+  const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
+  const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
+  const nextPd = computePdOrThrow(candidate);
+  const ok = await confirmDialog({
+    title: `Delete ${uniqueIds.length} transactions?`,
+    body: `This cannot be undone. Selected transactions: ${summary}.`,
+    confirmLabel: 'Delete',
+    danger: true,
+  });
+  if (!ok) return;
+  await performWriteAction({
+    msgId: 'tx-msg',
+    button: btn,
+    busyText: 'Deleting...',
+    keepDisabledOnSuccess: true,
+    errorPrefix: 'Delete failed: ',
+    action: async () => {
+      await deleteTransactions(uniqueIds);
+      await persistTransactionsState(nextPd);
+      scheduleUpload();
+      renderAll();
+    },
+    onlineMessage: `${uniqueIds.length} transactions deleted.`,
+    offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
+  });
+}
+
+function getLatestSnapshotValues(): Record<string, number | string | undefined> | null {
+  if (state.snaps.length === 0) return null;
+  return state.snaps[state.snaps.length - 1];
+}
+
+function prefillSnapFormFromLatest(): Snapshot | undefined {
+  const latest = getLatestSnapshotValues();
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  const prefill: Snapshot = {
+    date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+  };
+  if (!latest) return prefill;
+
+  for (const a of getACCTSList()) {
+    const account = getAccounts().find((account) => (account.id || account.key) === a.key);
+    if (account && isAccountClosedInMonth(account, prefill.date)) {
+      prefill[a.key] = 0;
+      continue;
+    }
+    if (
+      account?.closedPeriods?.some(
+        (period) =>
+          period.closedFromMonth > String(latest.date).slice(0, 7) &&
+          period.closedFromMonth <= prefill.date,
+      )
+    )
+      continue;
+    const value = latest[a.key];
+    if (typeof value === 'number') prefill[a.key] = value;
+  }
+
+  for (const [key, val] of Object.entries(latest)) {
+    const parsed = parsePositionKey(key);
+    if (parsed && typeof val === 'number') {
+      const account = getAccounts().find((a) => (a.id || a.key) === parsed.accountId);
+      if (
+        account &&
+        !isAccountClosedInMonth(account, prefill.date) &&
+        !(account.closedPeriods || []).some(
+          (period) =>
+            period.closedFromMonth > String(latest.date).slice(0, 7) &&
+            period.closedFromMonth <= prefill.date,
+        )
+      )
+        prefill[key] = val;
+      continue;
+    }
+  }
+  return prefill;
+}

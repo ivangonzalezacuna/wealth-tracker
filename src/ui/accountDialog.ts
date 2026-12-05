@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
  * Promise-based add/edit account modal. All fields visible at once with inline validation.
  * Resolves with the Account draft on submit, or null on cancel/dismiss.
@@ -91,7 +92,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
         (existing.contribAmount ?? 0) !== 0 ||
         (existing.contribInterval || 'monthly') !== 'monthly' ||
         !!existing.group ||
-        (existing.color || '#888888').toLowerCase() !== '#888888');
+        (existing.color || DEFAULT_ITEM_COLOR).toLowerCase() !== DEFAULT_ITEM_COLOR);
 
     overlay.innerHTML = `
       <div class="dialog-card acct-dialog-card">
@@ -217,9 +218,9 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   <label class="dialog-label" for="acctd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="acctd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || '#888888')}" aria-label="Color picker">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="acctd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || '#888888')}" placeholder="#888888" maxlength="7">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="#888888" maxlength="7">
                   </div>
                 </div>
               </div>
@@ -341,7 +342,7 @@ function _submit(): void {
   const groupVal = get('acctd-group');
   const currencyRaw = get('acctd-currency');
   const currencyVal = (currencyRaw || 'EUR').trim().toUpperCase() || 'EUR';
-  const colorVal = get('acctd-color-hex') || get('acctd-color') || '#888888';
+  const colorVal = get('acctd-color-hex') || get('acctd-color') || DEFAULT_ITEM_COLOR;
   const returnRaw = get('acctd-return');
   const isPrimary = getChecked('acctd-primary');
   const isLocked = getChecked('acctd-locked');
@@ -390,7 +391,7 @@ function _submit(): void {
     institution: institutionVal,
     country: countryVal,
     group: groupVal,
-    color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || '#888888',
+    color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || DEFAULT_ITEM_COLOR,
     isPrimaryInvestment: isPrimary,
     order: existing?.order,
     annualReturnPct: isNaN(returnPct) ? 0 : returnPct,

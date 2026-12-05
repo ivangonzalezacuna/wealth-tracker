@@ -1,7 +1,7 @@
 .info-tip--alert:hover,
 .info-tip--alert:focus-visible {
   background: var(--neg);
-  color: #fff;
+  color: var(--on-solid);
   border-color: var(--neg);
   outline: none;
 }
@@ -24,7 +24,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   pointer-events: none;
   color: var(--ink);
-  padding: 6px 10px;
+  padding: var(--space-2) 10px;
   font-weight: 400;
   font-style: normal;
   width: max-content;
@@ -54,7 +54,7 @@
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: var(--space-2) 10px;
   font-size: 11px;
   line-height: 1.4;
   white-space: normal;
@@ -109,7 +109,7 @@
   font-weight: 600;
   font-size: 15px;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .confirm-body {
   font-size: 13px;
@@ -121,7 +121,7 @@
 .confirm-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-3);
 }
 @keyframes confirm-fade {
   from {
@@ -145,7 +145,7 @@
   font-weight: 600;
   font-size: 15px;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .conflict-body,
 .conflict-note {
@@ -159,7 +159,7 @@
 .conflict-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: 14px;
 }
@@ -203,10 +203,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-4);
   font-size: 12px;
   font-weight: 600;
-  padding: 5px 12px;
+  padding: 5px var(--space-4);
 }
 #storage-warn-banner ~ #app {
   margin-top: 30px;
@@ -329,7 +329,7 @@ input:is([type='date'], [type='month']) {
     display: block;
     width: 14px;
     height: 14px;
-    margin: 0 0 0 4px;
+    margin: 0 0 0 var(--space-1);
     padding: 0;
     background: none;
     opacity: 0;
@@ -383,7 +383,7 @@ input:is([type='date'], [type='month']) {
   z-index: 1100;
   box-sizing: border-box;
   margin: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   list-style: none;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -403,7 +403,7 @@ input:is([type='date'], [type='month']) {
 .combo-list [role='option'] {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-3);
   padding: 7px 10px;
   font-size: 13px;
   color: var(--ink);
@@ -454,7 +454,7 @@ input:is([type='date'], [type='month']) {
   .combo-list [role='option'] {
     min-height: 40px;
     align-items: center;
-    padding: 8px 12px;
+    padding: var(--space-3) var(--space-4);
   }
 }
 .dialog-error {
@@ -472,7 +472,7 @@ input:is([type='date'], [type='month']) {
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-3);
   margin-top: 1rem;
 }
 .dialog-actions > .dialog-remove {
@@ -491,7 +491,7 @@ input:is([type='date'], [type='month']) {
   gap: 10px;
 }
 .dialog-fields-relaxed {
-  gap: 8px;
+  gap: var(--space-3);
 }
 
 /* ── Snapshot dialog overrides ──────────────────────────── */
@@ -509,14 +509,14 @@ input:is([type='date'], [type='month']) {
   border: 1px solid var(--line-2);
   background: var(--surface);
   border-radius: var(--radius-sm);
-  padding: 12px;
+  padding: var(--space-4);
   overflow-wrap: anywhere;
 }
 .snap-pdf-panel .form-actions {
   flex-wrap: wrap;
 }
 .snap-pdf-panel .dialog-field {
-  margin: 8px 0;
+  margin: var(--space-3) 0;
   min-width: 0;
 }
 .snap-pdf-panel select {
@@ -553,7 +553,7 @@ textarea.dialog-input {
 }
 .snapd-review-more summary {
   cursor: pointer;
-  padding: 8px 0;
+  padding: var(--space-3) 0;
 }
 .snapd-review-values > div[hidden] {
   display: none;
@@ -562,7 +562,7 @@ textarea.dialog-input {
   display: inline-block;
   width: 5px;
   height: 5px;
-  margin-left: 6px;
+  margin-left: var(--space-2);
   border-radius: 50%;
   background: var(--ink-3);
   vertical-align: middle;
@@ -617,7 +617,7 @@ textarea.dialog-input {
   font-size: 11px;
 }
 .snapd-review-section .section-label {
-  padding: 0 0 4px;
+  padding: 0 0 var(--space-1);
 }
 .snapd-review-values {
   margin: 0;
@@ -657,7 +657,7 @@ textarea.dialog-input {
 .snap-dialog-account {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   padding-top: 5px;
 }
 .snapd-fx-status--warn {
@@ -715,7 +715,7 @@ textarea.dialog-input {
   color: var(--ink-2);
   display: flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .ms-opt {
   font-weight: 400;
@@ -724,7 +724,7 @@ textarea.dialog-input {
 .ms-date-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 /* Clear button sits inside the input's right edge. */
