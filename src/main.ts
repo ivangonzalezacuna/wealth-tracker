@@ -17,18 +17,7 @@ import {
 } from './auth/google';
 import { NeedsAuthError } from './auth/errors';
 import { fetchAccountEmail } from './sync/drive';
-import {
-  loadSnapshots,
-  loadTransactions,
-  loadSettings,
-  saveImportMeta,
-  loadImportMeta,
-  restoreAllData,
-  logConfigChange,
-  clearSyncMetadata,
-  loadAllFxRates,
-  restoreAllFxRates,
-} from './db';
+import { loadSnapshots, loadTransactions, loadSettings, loadImportMeta } from './db';
 import {
   pullFromCloud,
   pushToCloud,
@@ -36,11 +25,9 @@ import {
   cancelPendingUpload,
   SyncConflictError,
   getPendingSyncConflict,
-  overwriteCloudWithLocal,
   hasPendingChanges,
   onPendingChange,
   loadPendingState,
-  markLocalChange,
   getSyncStatus,
   getSyncError,
   hasPendingLocalChanges,
@@ -58,16 +45,8 @@ import {
   getAlertSettings,
   isConfigLoaded,
   hydrateConfigFromCache,
-  setSetting,
 } from './store/config';
 import type { ConfigChangeKind } from './store/config';
-import {
-  buildBackup,
-  backupFilename,
-  validateBackup,
-  summarizeBackup,
-  migrateBackup,
-} from './backup/exportImport';
 import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
 import { computePD } from './portfolio';
@@ -105,17 +84,16 @@ import {
   setInputsHash,
   computeInputsHash,
   holdingsSignature,
-  setCollapseState,
 } from './cache/db';
 import { onThemeChange, setUserTheme, getUserThemePref } from './theme';
 import { loadCharts, refreshChartsTheme } from './views/charts';
 import { shouldAutoResync } from './sync/policy';
-import { loadCollapseState, replaceCollapseState } from './ui/collapseState';
+import { loadCollapseState } from './ui/collapseState';
 import { restoreCollapseFromSettings, backupCollapseToSettings } from './ui/collapseSync';
 import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
 import { showSigninOverlay, hideSigninOverlay } from './ui/signinOverlay';
-import { initHeaderMenu, type HeaderMenu } from './ui/headerMenu';
+import { initHeaderMenu } from './ui/headerMenu';
 import { initMobileNavigation, isMobileLayout, touchInput } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
 import { replaceRoute } from './ui/overlayHistory';
@@ -139,6 +117,15 @@ import {
   delManualTransaction,
   delTransactionsBulk,
 } from './app/snapshotForm';
+import { app } from './app/state';
+import {
+  exportBackup,
+  refreshStateFromLocalDb,
+  openSyncConflictResolver,
+  setSyncStatus,
+  settleSyncStatus,
+} from './app/restore';
+export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
 // ── App state ────────────────────────────────────────────
@@ -159,32 +146,22 @@ export const state: {
 };
 
 // ── Render-on-show state ─────────────────────────────────
-export let _activeSection = 'networth';
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
 // ── Portfolio sub-view state ─────────────────────────────
-let _portfolioSubview: 'holdings' | 'contributions' | 'dividends' = 'holdings';
-let _logView: LogView = 'transactions';
-let _analyticsRenderTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Subview to encode in the URL hash for a top-level section. */
 function sectionSubview(id: string): string | undefined {
-  if (id === 'portfolio') return _portfolioSubview;
-  if (id === 'log') return _logView;
+  if (id === 'portfolio') return app._portfolioSubview;
+  if (id === 'log') return app._logView;
   if (id === 'settings') return getSettingsView();
   return undefined;
 }
 
 // ── Unified sync/write lock (shared with settings.ts - see sync/lock.ts) ──
-let _lastSyncAt = 0;
 // Header state (declared before boot runs initHeader()).
-let _syncStatus: SyncStatus = '';
-let _syncStatusMsg = '';
-let _lastSyncOkAt: number | null = null;
-let _headerMenu: HeaderMenu | null = null;
-let _navScrollHint: (() => void) | null = null;
-const _conflictRecovery = createConflictRecovery({
+export const _conflictRecovery = createConflictRecovery({
   localIsEmpty: async () => {
     const [snapshots, transactions, settings] = await Promise.all([
       loadSnapshots(),
@@ -200,7 +177,7 @@ const _conflictRecovery = createConflictRecovery({
   setBusy: setSyncing,
   setStatus: setSyncStatus,
   onComplete: () => {
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     settleSyncStatus();
     renderAll();
   },
@@ -226,9 +203,8 @@ export function isSyncBusy(): boolean {
 
 // Set when the user dismisses the Google popup, so later saves in this page
 // session stay local instead of reopening it every time.
-let _autoConnectDeclined = false;
 
-function allowSyncWrite(): boolean {
+export function allowSyncWrite(): boolean {
   if (!getPendingSyncConflict() && !_conflictRecovery.needsRefresh()) return true;
   notify(
     'Resolve the sync conflict or finish recovery first, then retry saving. Nothing was saved.',
@@ -258,7 +234,7 @@ export async function ensureWriteAccess(msgId: string): Promise<boolean> {
     return false;
   }
   if (!allowSyncWrite()) return false;
-  if (!isSignedIn() && !_autoConnectDeclined && navigator.onLine && !isSyncBusy()) {
+  if (!isSignedIn() && !app._autoConnectDeclined && navigator.onLine && !isSyncBusy()) {
     await connectAndSync({ auto: true });
   }
   if (!allowSyncWrite()) return false;
@@ -334,7 +310,7 @@ export async function performWriteAction(opts: {
   }
 }
 
-function refreshConflictAccess(): void {
+export function refreshConflictAccess(): void {
   renderHeaderStatus();
   refreshSyncRecoveryControls();
 }
@@ -440,9 +416,8 @@ function applyReadOnlyMode(): void {
 }
 
 // ── Initial load overlay state ───────────────────────────
-let _initialLoad = false;
 export function isInitialLoad(): boolean {
-  return _initialLoad;
+  return app._initialLoad;
 }
 
 // ── Boot ─────────────────────────────────────────────────
@@ -479,7 +454,7 @@ function initNav() {
     });
   });
   const mainNav = document.querySelector<HTMLElement>('.nav[role="tablist"]');
-  if (mainNav) _navScrollHint = attachScrollHint(mainNav);
+  if (mainNav) app._navScrollHint = attachScrollHint(mainNav);
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.goto!;
@@ -559,7 +534,7 @@ function resolveInitialSection(): void {
 export function showSection(id: string, btn: Element | null) {
   mobileNavigation.reset();
   const alreadyActive =
-    _activeSection === id && document.getElementById(id)?.classList.contains('active');
+    app._activeSection === id && document.getElementById(id)?.classList.contains('active');
   // Settings always repaints to reflect live config edits; others are no-ops when re-clicking.
   if (alreadyActive && id !== 'settings') {
     // Still worth a defensive re-sync of the hash in case it drifted (e.g. via
@@ -567,7 +542,7 @@ export function showSection(id: string, btn: Element | null) {
     replaceRoute(navHash(id, sectionSubview(id)));
     return;
   }
-  if (resetShowMore() && _activeSection) _dirty.add(_activeSection);
+  if (resetShowMore() && app._activeSection) _dirty.add(app._activeSection);
   document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach((b) => {
     b.classList.remove('active');
@@ -578,15 +553,15 @@ export function showSection(id: string, btn: Element | null) {
   btn?.classList.add('active');
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
-  _activeSection = id;
+  app._activeSection = id;
   if (_dirty.has(id)) {
     _dirty.delete(id);
     renderSection(id);
   } else if (id === 'settings') {
     renderSection('settings');
   } // settings reflects live config; always repaint
-  if (id === 'portfolio') showPortfolioSubview(_portfolioSubview);
-  if (id === 'log') applyLogView(_logView);
+  if (id === 'portfolio') showPortfolioSubview(app._portfolioSubview);
+  if (id === 'log') applyLogView(app._logView);
   replaceRoute(navHash(id, sectionSubview(id)));
   if (isMobileLayout() && !alreadyActive) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -596,9 +571,9 @@ export function showSection(id: string, btn: Element | null) {
 
 /** Switch the Log tab between the transaction ledger and the snapshot history. */
 export function showLogView(view: LogView): void {
-  _logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
-  applyLogView(_logView);
-  if (_activeSection === 'log') replaceRoute(navHash('log', _logView));
+  app._logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
+  applyLogView(app._logView);
+  if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
 }
 
 // ── PWA update detection ──────────────────────────────────
@@ -714,7 +689,7 @@ function initHeader(): void {
       !isSyncBusy() &&
       !_conflictRecovery.needsRefresh() &&
       getSyncStatus() === 'done' &&
-      ['syncing', 'checking', 'uploading', 'downloading'].includes(_syncStatus)
+      ['syncing', 'checking', 'uploading', 'downloading'].includes(app._syncStatus)
     ) {
       settleSyncStatus();
     }
@@ -738,14 +713,14 @@ function initHeader(): void {
     applySyncBusyState();
     applyReadOnlyMode();
   });
-  _headerMenu = initHeaderMenu({
+  app._headerMenu = initHeaderMenu({
     getTheme: getUserThemePref,
     onTheme: (pref) => setUserTheme(pref),
     onSignOut: () => void confirmSignOut(),
   });
   // Keep "Synced · x min ago" current, and notice when the ~1h token expires.
   window.setInterval(() => {
-    if (_syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
+    if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
   }, 60_000);
   onPendingChange(() => renderHeaderStatus());
 }
@@ -787,12 +762,12 @@ function renderHeaderStatus(): void {
       status:
         state.offline || !navigator.onLine
           ? 'offline'
-          : getPendingSyncConflict() && !isSyncBusy() && _syncStatus !== 'error'
+          : getPendingSyncConflict() && !isSyncBusy() && app._syncStatus !== 'error'
             ? 'conflict'
-            : disconnectedStatus(_syncStatus),
-      msg: _syncStatusMsg,
+            : disconnectedStatus(app._syncStatus),
+      msg: app._syncStatusMsg,
       busy: isSyncBusy(),
-      lastOkAt: _lastSyncOkAt,
+      lastOkAt: app._lastSyncOkAt,
       now: Date.now(),
       pending: hasPendingChanges(),
       conflict: !!getPendingSyncConflict(),
@@ -809,8 +784,8 @@ function autoResyncIfNeeded(): void {
       signedIn: isSignedIn(),
       online: navigator.onLine,
       // Closing the Google popup focuses the page: don't race connectAndSync.
-      syncing: isSyncBusy() || _connecting,
-      lastSyncAt: _lastSyncAt,
+      syncing: isSyncBusy() || app._connecting,
+      lastSyncAt: app._lastSyncAt,
       now: Date.now(),
       minIntervalMs: AUTO_RESYNC_MIN_INTERVAL_MS,
     })
@@ -867,7 +842,6 @@ async function openLocalData(): Promise<void> {
 
 const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
-let _connecting = false;
 
 /**
  * Get a Google token from a click, check the account, then sync. With
@@ -875,8 +849,8 @@ let _connecting = false;
  * the rest of the page session instead of reopening it.
  */
 export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
-  if (_connecting) return false;
-  _connecting = true;
+  if (app._connecting) return false;
+  app._connecting = true;
   let cancelled = false;
   showSigninOverlay(() => {
     cancelled = true;
@@ -887,11 +861,11 @@ export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boo
     hideSigninOverlay();
     setAuthStatus('');
     if (!(await verifyAccount())) {
-      _autoConnectDeclined = true;
+      app._autoConnectDeclined = true;
       updateAuthUI(false);
       return false;
     }
-    _autoConnectDeclined = false;
+    app._autoConnectDeclined = false;
     updateAuthUI(true);
     if (state.cacheLoaded) await syncInBackground({ userInitiated: !opts.auto });
     else await loadAllData();
@@ -899,7 +873,7 @@ export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boo
   } catch (err) {
     hideSigninOverlay();
     const msg = (err as Error).message;
-    if (opts.auto || cancelled || SIGNIN_CANCELLED.has(msg)) _autoConnectDeclined = true;
+    if (opts.auto || cancelled || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
     if (cancelled) {
       setAuthStatus('');
     } else if (msg === 'popup_closed') {
@@ -923,7 +897,7 @@ export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boo
     renderHeaderStatus();
     return false;
   } finally {
-    _connecting = false;
+    app._connecting = false;
   }
 }
 
@@ -950,7 +924,7 @@ async function verifyAccount(): Promise<boolean> {
     }
   }
   rememberAccount(email);
-  _headerMenu?.setAccount(email);
+  app._headerMenu?.setAccount(email);
   return true;
 }
 
@@ -959,8 +933,8 @@ function updateAuthUI(signedIn: boolean) {
   const content = document.getElementById('log-content');
   const signinGlobal = document.getElementById('btn-signin-global');
   const setUp = signedIn || hasEverGranted();
-  _headerMenu?.setSignedIn(setUp);
-  _headerMenu?.setAccount(getRememberedAccount());
+  app._headerMenu?.setSignedIn(setUp);
+  app._headerMenu?.setAccount(getRememberedAccount());
 
   if (setUp) {
     prompt?.style.setProperty('display', 'none');
@@ -1129,7 +1103,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
     }
   } finally {
     setSyncing(false);
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     renderAllIfChanged(forceRender);
   }
 }
@@ -1169,7 +1143,7 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
 
 // ── Data loading (full, used for first sign-in or force resync) ──
 async function loadAllData() {
-  _initialLoad = !state.cacheLoaded;
+  app._initialLoad = !state.cacheLoaded;
   setSyncStatus('loading');
   setSyncing(true);
   try {
@@ -1193,9 +1167,9 @@ async function loadAllData() {
       setSyncStatus('error', (err as Error).message);
     }
   } finally {
-    _initialLoad = false;
+    app._initialLoad = false;
     setSyncing(false);
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     renderAll();
   }
 }
@@ -1246,209 +1220,6 @@ export async function forceFullResync() {
 // Make it available on window for the settings button
 window.__forceFullResync = forceFullResync;
 
-// ── Backup export ─────────────────────────────────────────
-export async function exportBackup(): Promise<void> {
-  const fxRates = await loadAllFxRates();
-  const backup = buildBackup({
-    accounts: getAccounts(),
-    holdings: getHoldings(),
-    settings: getSettings(),
-    snapshots: state.snaps,
-    transactions: state.txs,
-    importMeta: state.importMeta,
-    fxRates,
-  });
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = backupFilename();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  await setSetting('last_backup_at', new Date().toISOString());
-}
-window.__exportBackup = exportBackup;
-
-async function refreshStateFromLocalDb(
-  opts: { clearCaches?: boolean; requireCache?: boolean } = {},
-): Promise<void> {
-  if (opts.clearCaches) await clearCache();
-
-  await loadConfig();
-  restoreCollapseFromSettings();
-  const [snaps, txs, meta] = await Promise.all([
-    loadSnapshots(),
-    loadTransactions(),
-    loadImportMeta(),
-  ]);
-  state.snaps = snaps;
-  state.txs = txs;
-  state.importMeta = meta;
-  state.pd = txs.length ? computePD(txs, { method: getCostBasisMethod() }) : null;
-  state.cacheLoaded = true;
-
-  const cached = await Promise.all([
-    setCachedConfig({
-      accounts: getAccounts(),
-      holdings: getHoldings(),
-      settings: getSettings(),
-    }),
-    setCachedSnapshots(snaps),
-    setCachedTransactions(txs),
-    setCachedImportMeta(meta),
-    state.pd ? setCachedAggregates(state.pd) : Promise.resolve(true),
-    state.pd
-      ? setInputsHash(
-          computeInputsHash(
-            txs.length,
-            txs[txs.length - 1]?.date || '',
-            getCostBasisMethod(),
-            holdingsSignature(getHoldings()),
-          ),
-        )
-      : Promise.resolve(true),
-  ]);
-  if (cached.some((saved) => saved === false)) {
-    showCacheWriteWarning();
-    if (opts.requireCache)
-      throw new Error('Local cache could not be saved. Retry updating local data.');
-  }
-}
-
-function openSyncConflictResolver(): Promise<void> {
-  return _conflictRecovery.open();
-}
-window.__openSyncConflictResolver = openSyncConflictResolver;
-window.__hasSyncConflict = () => !!getPendingSyncConflict();
-
-// ── Backup restore ────────────────────────────────────────
-export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
-  if (!isSignedIn())
-    throw new Error('Connect to Google first: select the sync status at the top of the page.');
-  if (!allowSyncWrite()) return 'cancelled';
-  // Note: no isSyncBusy() check here - the caller (withCardGuard) already
-  // holds the busy lock, so checking it would always self-deadlock.
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await file.text());
-  } catch {
-    throw new Error('That file is not valid JSON.');
-  }
-  const parsed = validateBackup(raw);
-  if (!parsed) throw new Error('That file is not a recognized Wealth Tracker backup.');
-  const backup = migrateBackup(parsed);
-
-  const ok = await confirmDialog({
-    title: 'Restore from backup?',
-    body: summarizeBackup(backup),
-    confirmLabel: 'Restore',
-    danger: true,
-  });
-  if (!ok) return 'cancelled';
-  if (!allowSyncWrite()) return 'cancelled';
-
-  setSyncing(true);
-  // Cancel any in-flight pre-restore upload so stale data is never pushed.
-  cancelPendingUpload();
-  try {
-    const { accounts, holdings, settings, snapshots, transactions, importMeta, fxRates } =
-      backup.data;
-
-    // Replace core financial data atomically; auxiliary metadata is restored below.
-    await restoreAllData({ accounts, holdings, settings, snapshots, transactions });
-
-    // Restore FX rate cache (non-critical; failures are tolerated).
-    // Only call when there are rates to restore, restoreAllFxRates always
-    // runs DELETE FROM fx_rates first, so passing [] would wipe the cache.
-    if (fxRates && fxRates.length > 0) {
-      await restoreAllFxRates(fxRates);
-    }
-
-    // Reload in-memory config store from the freshly written SQLite tables.
-    await loadConfig();
-    await logConfigChange('Restore', 'restored from backup');
-
-    // Reapply collapse/expand UI state from the backup
-    const rawCollapse = settings['ui_collapse_state'];
-    if (rawCollapse) {
-      try {
-        const parsedCollapse = JSON.parse(rawCollapse);
-        if (parsedCollapse && typeof parsedCollapse === 'object') {
-          replaceCollapseState(parsedCollapse);
-          await setCollapseState(parsedCollapse);
-        }
-      } catch {
-        /* malformed; leave current collapse state as-is */
-      }
-    }
-
-    if (importMeta.last_import) await saveImportMeta(importMeta.last_import);
-    // The restored data replaces Drive by design, so overwrite it explicitly.
-    await clearSyncMetadata();
-    markLocalChange();
-    if (!(await overwriteCloudWithLocal())) scheduleUpload();
-
-    state.snaps = snapshots;
-    state.txs = transactions;
-    state.importMeta = importMeta;
-    state.pd = transactions.length
-      ? computePD(transactions, { method: getCostBasisMethod() })
-      : null;
-
-    await Promise.all([
-      setCachedConfig({
-        accounts: getAccounts(),
-        holdings: getHoldings(),
-        settings: getSettings(),
-      }),
-      setCachedSnapshots(snapshots),
-      setCachedTransactions(transactions),
-      setCachedImportMeta(importMeta),
-      state.pd ? setCachedAggregates(state.pd) : Promise.resolve(),
-      state.pd
-        ? setInputsHash(
-            computeInputsHash(
-              transactions.length,
-              transactions[transactions.length - 1]?.date || '',
-              getCostBasisMethod(),
-              holdingsSignature(getHoldings()),
-            ),
-          )
-        : Promise.resolve(),
-    ]);
-    await setSetting('last_backup_at', new Date().toISOString());
-    renderAll();
-    return 'done';
-  } finally {
-    setSyncing(false);
-    _lastSyncAt = Date.now();
-  }
-}
-window.__restoreFromBackup = restoreFromBackup;
-
-function setSyncStatus(status: SyncStatus, msg = '') {
-  // "ok" with a message (e.g. "Back online") is a state change, not a completed sync.
-  if (status === 'ok' && !msg) _lastSyncOkAt = Date.now();
-  _syncStatus = status;
-  _syncStatusMsg = msg;
-  refreshConflictAccess();
-}
-
-function settleSyncStatus(): void {
-  const status = getSyncStatus();
-  if (getPendingSyncConflict()) {
-    setSyncStatus(status === 'error' ? 'error' : 'conflict', getSyncError());
-  } else if (status === 'pending') {
-    setSyncStatus('pending');
-  } else if (status === 'error') {
-    setSyncStatus('error', getSyncError());
-  } else {
-    setSyncStatus('ok');
-  }
-}
 // ── Update subtitle ───────────────────────────────────────
 function updateSub() {
   const parts = [];
@@ -1468,13 +1239,13 @@ function updateSub() {
 function showPortfolioSubview(sub: string, force = false): void {
   const alreadyActive =
     !force &&
-    _portfolioSubview === sub &&
+    app._portfolioSubview === sub &&
     document.getElementById(`subview-${sub}`)?.style.display === 'block';
   if (alreadyActive) {
     replaceRoute(navHash('portfolio', sub));
     return;
   }
-  _portfolioSubview = sub as typeof _portfolioSubview;
+  app._portfolioSubview = sub as typeof app._portfolioSubview;
   ['holdings', 'contributions', 'dividends'].forEach((s) => {
     const el = document.getElementById(`subview-${s}`);
     if (el) el.style.display = s === sub ? 'block' : 'none';
@@ -1517,7 +1288,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
         renderNW(state.snaps);
         break;
       case 'portfolio':
-        renderPortfolioSubview(_portfolioSubview);
+        renderPortfolioSubview(app._portfolioSubview);
         break;
       case 'settings':
         if (changed) {
@@ -1527,7 +1298,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
         }
         break;
       case 'analytics': {
-        clearTimeout(_analyticsRenderTimer);
+        clearTimeout(app._analyticsRenderTimer);
         const anContent = document.getElementById('an-content');
         if (anContent && state.snaps.length > 0) {
           if (!anContent.dataset.rendered && !anContent.querySelector('.an-computing')) {
@@ -1538,9 +1309,9 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
               'display:flex;align-items:center;gap:0.5rem;padding:2rem 1rem;font-size:13px;color:var(--ink-2)';
             anContent.prepend(placeholder);
           }
-          _analyticsRenderTimer = setTimeout(() => {
-            _analyticsRenderTimer = undefined;
-            if (_activeSection !== 'analytics') {
+          app._analyticsRenderTimer = setTimeout(() => {
+            app._analyticsRenderTimer = undefined;
+            if (app._activeSection !== 'analytics') {
               _dirty.add('analytics');
               return;
             }
@@ -1587,7 +1358,6 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
 
 // ── Render all ────────────────────────────────────────────
 /** Fingerprint of the inputs behind the last full render (null: nothing rendered yet). */
-let _renderedSignature: string | null = null;
 
 function currentRenderSignature(): string {
   return renderSignature({
@@ -1604,7 +1374,11 @@ function currentRenderSignature(): string {
 
 /** Repaint only when the render inputs changed, so a no-op sync does not rebuild the charts. */
 function renderAllIfChanged(force = false): void {
-  if (force || _renderedSignature === null || currentRenderSignature() !== _renderedSignature) {
+  if (
+    force ||
+    app._renderedSignature === null ||
+    currentRenderSignature() !== app._renderedSignature
+  ) {
     renderAll();
     return;
   }
@@ -1616,18 +1390,18 @@ function renderAllIfChanged(force = false): void {
 
 export function renderAll(changed?: ConfigChangeKind) {
   // Sections show a loading overlay during the initial load, so nothing real is on screen yet.
-  _renderedSignature = isInitialLoad() ? null : currentRenderSignature();
+  app._renderedSignature = isInitialLoad() ? null : currentRenderSignature();
   updateSub();
   renderSetupBanner(); // update onboarding checklist
   _dirty.clear();
   for (const s of ALL_SECTIONS) _dirty.add(s);
-  _dirty.delete(_activeSection);
-  renderSection(_activeSection, changed);
+  _dirty.delete(app._activeSection);
+  renderSection(app._activeSection, changed);
   applyReadOnlyMode();
   // Re-inject transient feedback message if still within its display window
   reinjectPendingMsg();
   refreshAttention();
-  _navScrollHint?.();
+  app._navScrollHint?.();
 }
 
 setAttentionSource(() => ({

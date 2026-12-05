@@ -1,7 +1,7 @@
 import type { ConfigHistoryEntry } from '../../db';
 import { esc } from '../../utils';
 import { formatEnglishDate, formatEnglishDateTime } from '../../dateFormat';
-import { settingsCardHeader } from '../settings';
+import { settingsCardHeader } from './shared';
 
 // ── Config history (audit log) ──────────────────────────────────────────────
 

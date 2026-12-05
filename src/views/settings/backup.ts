@@ -1,13 +1,8 @@
 import { getSettings } from '../../store/config';
 import type { Settings } from '../../types';
 import { isBackupStale } from '../../backup/exportImport';
-import {
-  settingsCardHeader,
-  toastResult,
-  errorText,
-  withCardGuard,
-  refreshBackupData,
-} from '../settings';
+import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
+import { refreshBackupData } from '../settings';
 
 // ── Backup & restore ──────────────────────────────────────
 

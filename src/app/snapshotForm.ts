@@ -1,3 +1,4 @@
+import { app } from './state';
 import { getACCTSList } from '../constants';
 import {
   saveSnapshots,
@@ -40,7 +41,6 @@ import { APP_CURRENCY } from '../fx';
 import { prefetchMonthEndRates, type FxPrefetchResult } from '../services/fxRateService';
 import {
   state,
-  _activeSection,
   ensureWriteAccess,
   runSynchronizedWrite,
   performWriteAction,
@@ -84,7 +84,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
       if (!snapCached) showCacheWriteWarning();
       renderAll();
       // Show the saved month in the history right away.
-      if (_activeSection === 'log') showLogView('snapshots');
+      if (app._activeSection === 'log') showLogView('snapshots');
     },
     onlineMessage: 'Saved ✓',
     offlineMessage: 'Saved locally. Will sync to Drive when back online.',

@@ -10,7 +10,7 @@ import {
   toastResult,
   errorText,
   SYNC_BUSY_TITLE,
-} from '../settings';
+} from './shared';
 
 // ── Annual portfolio report ────────────────────────────────
 

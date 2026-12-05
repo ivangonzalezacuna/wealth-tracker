@@ -20,7 +20,7 @@ import {
   setSetting,
   setSettings,
 } from '../store/config';
-import { annualizeContrib, INTERVAL_LABELS } from '../model/contributions';
+import { annualizeContrib } from '../model/contributions';
 import { isAccountOpenNow } from '../model/accounts';
 import { cagrPerAccount } from '../model/insights';
 import {
@@ -30,10 +30,8 @@ import {
 } from '../model/forecast';
 import type { AccountForecastInput, DecumulationStrategy } from '../model/forecast';
 import type { Snapshot, Account, GoalMilestone } from '../types';
-import { SCENARIOS_ICON, SCENARIOS_OFF_ICON } from './icons';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import {
-  addMonths,
   axisTooltip,
   keepChartHosts,
   drillHint,
@@ -41,23 +39,16 @@ import {
   monthTimeAxis,
   monthToTime,
   nearestMonth,
-  horizonLabel,
-  horizonMonths,
   renderChart,
-  timeToMonth,
-  toRgba,
 } from './charts';
 import { drillToSnapshot } from './drill';
 import { renderPropertyOverview } from './properties';
-import { _ensureRetirementDate, _renderDecumulationCard } from './networth/decumulation';
+import { _renderDecumulationCard } from './networth/decumulation';
+import { nw } from './networth/state';
+import { _renderForecastChart } from './networth/forecast';
 
 export type Pt = [number, number];
-let _fcMonths = 60; // visible forecast horizon (follows the chart zoom)
-export let _inflationRate = 0; // annual inflation % for real-return forecast overlay
-let _lastSnaps: Snapshot[] = [];
-let _lastAccounts: Account[] = [];
-let _activeGoalIdx = 0; // which goal tab is selected in the consolidated goals card
-type ForecastScenario = {
+export type ForecastScenario = {
   id: 'optimistic' | 'pessimistic';
   label: string;
   returnDeltaPct: number;
@@ -91,7 +82,7 @@ function _loadScenarioFromStorage(
   return defaults;
 }
 
-function _saveScenarioToStorage(scenario: ForecastScenario): void {
+export function _saveScenarioToStorage(scenario: ForecastScenario): void {
   try {
     localStorage.setItem(
       _SCN_STORAGE_KEY[scenario.id],
@@ -127,7 +118,7 @@ function _defaultForecastScenarios(): ForecastScenario[] {
     },
   ];
 }
-let _scenarios: ForecastScenario[] = _defaultForecastScenarios();
+nw._scenarios = _defaultForecastScenarios();
 
 // ── Decumulation card state ──────────────────────────────
 export const dd = {
@@ -138,7 +129,6 @@ export const dd = {
 };
 // Typed withdrawal per strategy (€/month for fixed/four-pct, annual % for pct). Strategies
 // without a typed value use the suggestion derived from the balance at retirement.
-export let _ddManualWithdrawal: Partial<Record<DecumulationStrategy, number>> = {};
 export const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
   fixed: 'dd_withdrawal_fixed',
   'four-pct': 'dd_withdrawal_four_pct',
@@ -147,14 +137,11 @@ export const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
 // Stage fast planning edits synchronously so a reload cannot outrun IndexedDB.
 const DD_PENDING_SETTING_PREFIX = 'wealth-tracker-pending-drawdown-';
 const DD_UNSET_SETTING = '__unset__';
-let _stateLoaded = false; // tracks whether persisted settings have been loaded into module state
-let _planningTab: 'forecast' | 'drawdown' = 'forecast'; // active tab in the combined planning card
-let _showScenarioComparison = false; // forecast comparison panel + scenario lines visibility
 
 /** Load persisted drawdown + inflation settings from the Settings store (runs once). */
 function _loadPersistedState(): void {
-  if (_stateLoaded) return;
-  _stateLoaded = true;
+  if (nw._stateLoaded) return;
+  nw._stateLoaded = true;
   const s = getSettings();
   const pendingSettings = [
     'dd_retirement_date',
@@ -176,16 +163,16 @@ function _loadPersistedState(): void {
   }
 
   const infl = getNumberSetting('nw_inflation_rate', NaN);
-  if (isFinite(infl) && infl >= 0) _inflationRate = Math.min(infl, 20);
+  if (isFinite(infl) && infl >= 0) nw._inflationRate = Math.min(infl, 20);
   const ddDate = (s['dd_retirement_date'] || '').trim();
   if (/^\d{4}-\d{2}$/.test(ddDate)) dd.retirementDate = ddDate;
   const ddStrat = (s['dd_strategy'] || '').trim() as DecumulationStrategy;
   if (ddStrat === 'fixed' || ddStrat === 'four-pct' || ddStrat === 'pct') dd.strategy = ddStrat;
-  _ddManualWithdrawal = {};
+  nw._ddManualWithdrawal = {};
   for (const [strategy, key] of Object.entries(DD_WITHDRAWAL_KEYS)) {
     const v = Number(s[key]);
     if (isFinite(v) && v > 0 && (strategy !== 'pct' || v <= 100))
-      _ddManualWithdrawal[strategy as DecumulationStrategy] = v;
+      nw._ddManualWithdrawal[strategy as DecumulationStrategy] = v;
   }
   // The old single value did not record its unit (€ or %), so it cannot be trusted.
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
@@ -218,7 +205,7 @@ export function _deflateByInflation(
   }));
 }
 
-function _isPrimaryInvestmentAccount(a: Account): boolean {
+export function _isPrimaryInvestmentAccount(a: Account): boolean {
   return !!a.isPrimaryInvestment && (a.moneyType || '').toLowerCase() === 'investment';
 }
 
@@ -247,7 +234,7 @@ function _accountGroupLabel(a: Account): string {
   return (a.group || '').trim() || 'Unspecified';
 }
 
-function _buildForecastGroupSummary(
+export function _buildForecastGroupSummary(
   latestSnap: Snapshot,
   latestDate: string,
   forecastMonths: number,
@@ -282,17 +269,17 @@ function _buildForecastGroupSummary(
     .join('');
 }
 
-function _clampScenarioReturnDelta(v: number): number {
+export function _clampScenarioReturnDelta(v: number): number {
   if (!isFinite(v)) return 0;
   return Math.max(-30, Math.min(30, v));
 }
 
-function _clampScenarioContributionDelta(v: number): number {
+export function _clampScenarioContributionDelta(v: number): number {
   if (!isFinite(v)) return 0;
   return Math.max(-5000, Math.min(5000, v));
 }
 
-function _applyScenarioToAccountInputs(
+export function _applyScenarioToAccountInputs(
   accountInputs: AccountForecastInput[],
   accounts: Account[],
   scenario: ForecastScenario,
@@ -377,8 +364,8 @@ function _renderMilestonesSection(
 
 /** Re-renders only the goal progress cards using latest cached state. */
 function _renderGoalCards(): void {
-  const snaps = _lastSnaps;
-  const accounts = _lastAccounts;
+  const snaps = nw._lastSnaps;
+  const accounts = nw._lastAccounts;
   if (snaps.length === 0) return;
   const s = snaps[snaps.length - 1];
 
@@ -468,7 +455,7 @@ function _renderGoalCards(): void {
         </div>
         <div class="goal-progress-label">${fmtPctVal(Math.min(100, (liquidTotal / target) * 100))} complete</div>
       </div>
-      <p class="goal-eta"><span class="goal-stat-label">Estimated date${infoTip('Estimated dates assume your current return and contribution settings.')}</span> ${etaText}${_inflationRate > 0 ? ' <span class="note">ETA is in nominal terms; inflation is not factored in.</span>' : ''}</p>
+      <p class="goal-eta"><span class="goal-stat-label">Estimated date${infoTip('Estimated dates assume your current return and contribution settings.')}</span> ${etaText}${nw._inflationRate > 0 ? ' <span class="note">ETA is in nominal terms; inflation is not factored in.</span>' : ''}</p>
       ${lockedNote}
       ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs)}`;
     panels.push({ title, html: panelHtml });
@@ -480,7 +467,7 @@ function _renderGoalCards(): void {
   }
 
   // Clamp active index in case goals were added/removed.
-  _activeGoalIdx = Math.min(_activeGoalIdx, panels.length - 1);
+  nw._activeGoalIdx = Math.min(nw._activeGoalIdx, panels.length - 1);
 
   if (panels.length === 1) {
     // Single goal: plain card, no tab strip.
@@ -494,20 +481,20 @@ function _renderGoalCards(): void {
     const tabs = panels
       .map(
         (p, i) =>
-          `<button class="btn btn-sm btn-ghost${i === _activeGoalIdx ? ' active' : ''}" data-goal-tab="${i}">${p.title}</button>`,
+          `<button class="btn btn-sm btn-ghost${i === nw._activeGoalIdx ? ' active' : ''}" data-goal-tab="${i}">${p.title}</button>`,
       )
       .join('');
     goalEl.innerHTML = `
       <div class="card" style="margin-bottom:.75rem" id="nw-goal-card">
         <div class="card-title">Goals</div>
         <div class="range-toggle segmented" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
-        <div id="nw-goal-panel">${panels[_activeGoalIdx].html}</div>
+        <div id="nw-goal-panel">${panels[nw._activeGoalIdx].html}</div>
       </div>`;
 
     document.getElementById('nw-goal-tabs')?.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest('[data-goal-tab]') as HTMLElement | null;
       if (!btn) return;
-      _activeGoalIdx = parseInt(btn.dataset.goalTab!);
+      nw._activeGoalIdx = parseInt(btn.dataset.goalTab!);
       _renderGoalCards();
     });
   }
@@ -520,8 +507,8 @@ function _renderGoalCards(): void {
  */
 /** Resets module-level tab state. Exposed only for unit test teardown. */
 export function _resetPlanningTabForTest(): void {
-  _planningTab = 'forecast';
-  _scenarios = [
+  nw._planningTab = 'forecast';
+  nw._scenarios = [
     {
       id: 'optimistic',
       label: 'Optimistic',
@@ -537,13 +524,13 @@ export function _resetPlanningTabForTest(): void {
       color: 'rgba(220,95,95,0.95)',
     },
   ];
-  _showScenarioComparison = false;
+  nw._showScenarioComparison = false;
   // Re-read persisted settings on the next render, as after a page reload.
-  _stateLoaded = false;
-  _inflationRate = 0;
+  nw._stateLoaded = false;
+  nw._inflationRate = 0;
   dd.retirementDate = '';
   dd.strategy = 'fixed';
-  _ddManualWithdrawal = {};
+  nw._ddManualWithdrawal = {};
   for (const key of [
     'dd_retirement_date',
     'dd_strategy',
@@ -567,14 +554,14 @@ export function renderNW(snaps: Snapshot[]): void {
 
   const s = snaps[snaps.length - 1];
   const total = snapTotal(s);
-  _lastSnaps = snaps;
+  nw._lastSnaps = snaps;
   const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
   const prevT = prev ? snapTotal(prev) : null;
   const chg = prevT !== null ? total - prevT : null;
   const chgPct = chg !== null && prevT && prevT > 0 ? (chg / prevT) * 100 : null;
   const activeA = ACCTS.filter((a) => ((s[a.key] as number) || 0) > 0);
   const accounts = getAccounts();
-  _lastAccounts = accounts;
+  nw._lastAccounts = accounts;
 
   // Per-account CAGR map (keyed by accountId)
   const acctCagrMap = new Map(cagrPerAccount(snaps, accounts).map((r) => [r.accountId, r]));
@@ -825,7 +812,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   }
 
   const inflHint =
-    _inflationRate > 0
+    nw._inflationRate > 0
       ? 'Inflation-adjusted projection shown as dashed line on charts.'
       : 'Set above 0 to overlay an inflation-adjusted projection on all charts.';
   const inflTip = `${inflHint} Applies to Forecast and Retirement withdrawals.`;
@@ -856,29 +843,29 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
     inflInput.addEventListener('change', () => {
       const v = parseFloat(inflInput.value);
-      _inflationRate = isFinite(v) && v >= 0 ? Math.min(v, 20) : 0;
-      void setSetting('nw_inflation_rate', String(_inflationRate));
+      nw._inflationRate = isFinite(v) && v >= 0 ? Math.min(v, 20) : 0;
+      void setSetting('nw_inflation_rate', String(nw._inflationRate));
       _renderGoalCards();
-      _renderPlanningCard(_lastSnaps, _lastAccounts);
+      _renderPlanningCard(nw._lastSnaps, nw._lastAccounts);
     });
 
     el.querySelector('#nw-planning-tabs')!.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest('[data-planning-tab]') as HTMLElement | null;
       if (!btn) return;
       const tab = btn.dataset.planningTab as 'forecast' | 'drawdown';
-      if (tab === _planningTab) return;
-      _planningTab = tab;
-      _renderPlanningCard(_lastSnaps, _lastAccounts);
+      if (tab === nw._planningTab) return;
+      nw._planningTab = tab;
+      _renderPlanningCard(nw._lastSnaps, nw._lastAccounts);
     });
   }
 
   el.querySelectorAll<HTMLElement>('[data-planning-tab]').forEach((btn) => {
-    const active = btn.dataset.planningTab === _planningTab;
+    const active = btn.dataset.planningTab === nw._planningTab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
   });
   const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
-  if (document.activeElement !== inflInput) inflInput.value = String(_inflationRate);
+  if (document.activeElement !== inflInput) inflInput.value = String(nw._inflationRate);
   const tip = el.querySelector<HTMLElement>('.proj-inflation .info-tip');
   if (tip) {
     tip.dataset.tip = inflTip;
@@ -887,13 +874,13 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
 
   const fcPanel = el.querySelector<HTMLElement>('#nw-fc-panel')!;
   const ddPanel = el.querySelector<HTMLElement>('#nw-dd-panel')!;
-  fcPanel.hidden = _planningTab !== 'forecast';
-  ddPanel.hidden = _planningTab !== 'drawdown';
+  fcPanel.hidden = nw._planningTab !== 'forecast';
+  ddPanel.hidden = nw._planningTab !== 'drawdown';
   // Only the active tab is drawn; clearing the hidden one disposes its chart.
-  const inactive = _planningTab === 'forecast' ? ddPanel : fcPanel;
+  const inactive = nw._planningTab === 'forecast' ? ddPanel : fcPanel;
   if (inactive.hasChildNodes()) keepChartHosts(inactive, () => (inactive.innerHTML = ''));
 
-  if (_planningTab === 'forecast') {
+  if (nw._planningTab === 'forecast') {
     _renderForecastChart(snaps, accounts);
   } else {
     _renderDecumulationCard(snaps, accounts);
@@ -914,436 +901,4 @@ export function _setPanelHtml(panel: HTMLElement, html: string): void {
 
 function _detailsKey(d: HTMLDetailsElement): string {
   return d.id || d.querySelector('summary')?.textContent?.trim() || '';
-}
-
-// ── Forecast chart ──
-
-const FORECAST_MAX_MONTHS = 600;
-
-function _forecastGroupSummaryHtml(groupSummaryRows: string): string {
-  const onlyUnspecified =
-    groupSummaryRows.split('</tr>').filter((r) => r.trim()).length === 1 &&
-    groupSummaryRows.includes('>Unspecified<');
-  return groupSummaryRows && !onlyUnspecified
-    ? `<div class="proj-sub">Grouped forecast summary (current → ${esc(horizonLabel(_fcMonths))})</div>
-       <table class="proj-table"><thead><tr><th scope="col">Group</th><th scope="col" class="num">Now</th><th scope="col" class="num">Projected</th></tr></thead><tbody>${groupSummaryRows}</tbody></table>`
-    : '';
-}
-
-function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
-  const forecastEl = document.getElementById('nw-fc-panel');
-  if (!forecastEl) return;
-
-  if (snaps.length === 0) {
-    _setPanelHtml(forecastEl, '');
-    return;
-  }
-  const latestSnap = snaps[snaps.length - 1];
-  const accountInputs = _buildAccountForecastInputs(latestSnap, accounts);
-  const globalContribAmount = getContributionBudgetAmount();
-  const globalContribInterval = getContributionInterval();
-  const globalContribIntervalLabel = (
-    INTERVAL_LABELS[globalContribInterval] || globalContribInterval
-  ).toLowerCase();
-  const hasGrowthPotential = accountInputs.some(
-    (a) => a.annualContrib > 0 || a.annualReturnPct > 0,
-  );
-  if (!hasGrowthPotential) {
-    _setPanelHtml(
-      forecastEl,
-      '<p class="u-ink-3 note">Configure return rates or contributions in Settings \u2192 Accounts to see a forecast.</p>',
-    );
-    return;
-  }
-
-  const latestDate = latestSnap.date;
-  const forecastMonths = _fcMonths;
-  const baselineSeries = forecastMultiAccountSeries(accountInputs, FORECAST_MAX_MONTHS, latestDate);
-  const scenarioSeries = _showScenarioComparison
-    ? _scenarios.map((scenario) => ({
-        scenario,
-        series: forecastMultiAccountSeries(
-          _applyScenarioToAccountInputs(accountInputs, accounts, scenario),
-          FORECAST_MAX_MONTHS,
-          latestDate,
-        ),
-      }))
-    : [];
-
-  // Inflation-adjusted (real) series
-  const realSeries = _deflateByInflation(baselineSeries, _inflationRate);
-  const showReal = _inflationRate > 0;
-
-  // Last 12 months of actual data, then forecast series that start at the latest actual point.
-  const historySlice = snaps.slice(-12);
-  const histPoints = historySlice.map((sn) => [monthToTime(sn.date), snapTotal(sn)] as Pt);
-  const anchor = histPoints[histPoints.length - 1];
-  const toPoints = (series: Array<{ month: string; value: number }>): Pt[] => [
-    anchor,
-    ...series.map((p) => [monthToTime(p.month), p.value] as Pt),
-  ];
-  const baselinePoints = toPoints(baselineSeries);
-  const realPoints = showReal ? toPoints(realSeries) : null;
-  const scenarioPoints = scenarioSeries.map((x) => ({
-    scenario: x.scenario,
-    points: toPoints(x.series),
-  }));
-  const histStart = histPoints[0][0];
-  const today = anchor[0];
-  const horizonEnd = baselinePoints[baselinePoints.length - 1][0];
-
-  const DEADLINE_COLORS = ['#e8961e', '#c050c8', '#1ebeb4', '#dc3c3c'];
-  const goalDeadlines: Array<{
-    title: string;
-    time: number;
-    color: string;
-    targetNW: number | null;
-  }> = [];
-  getGoals().forEach((g, gi) => {
-    const dl = (g.targetDate || '').trim();
-    if (!/^\d{4}-\d{2}$/.test(dl)) return;
-    const rawNW = (g.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-    const targetNW = parseFloat(rawNW);
-    // Skip goals already reached
-    if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
-    const time = monthToTime(dl);
-    if (time < histStart || time > horizonEnd) return;
-    goalDeadlines.push({
-      title: g.label || `Goal ${gi + 1}`,
-      time,
-      color: DEADLINE_COLORS[gi % DEADLINE_COLORS.length],
-      targetNW: isNaN(targetNW) || targetNW <= 0 ? null : targetNW,
-    });
-  });
-
-  // Build per-account configuration summary
-  const acctSummaryLines = accounts
-    .map((a, idx) => {
-      const inp = accountInputs[idx];
-      const retStr = `${a.annualReturnPct ?? 0}%/yr`;
-      let contribStr: string;
-      if (!isAccountOpenNow(a)) {
-        contribStr = 'closed, contributions paused';
-      } else if (_isPrimaryInvestmentAccount(a)) {
-        contribStr =
-          inp.annualContrib > 0
-            ? `${fmtEur(globalContribAmount)} ${esc(globalContribIntervalLabel)} (from Holdings)`
-            : 'no contributions configured';
-      } else {
-        const amt = a.contribAmount ?? 0;
-        const extra = a.extraContrib ?? 0;
-        const interval = a.contribInterval || 'monthly';
-        const personalStr =
-          amt > 0
-            ? `${fmtEur(amt)} ${esc((INTERVAL_LABELS[interval] || interval).toLowerCase())}`
-            : 'no contributions';
-        contribStr = extra > 0 ? `${personalStr} + ${fmtEur(extra)} extra` : personalStr;
-      }
-      return `<tr><th scope="row">${esc(a.label || 'Account')}</th><td class="num">${esc(retStr)}</td><td>${contribStr}</td></tr>`;
-    })
-    .join('');
-  const groupSummaryLines = _buildForecastGroupSummary(
-    latestSnap,
-    latestDate,
-    forecastMonths,
-    accounts,
-    accountInputs,
-  );
-
-  const retirementTime = monthToTime(_ensureRetirementDate(latestSnap));
-  const showRetirement = retirementTime > today && retirementTime <= horizonEnd;
-  const scenarioByLabel = new Map(scenarioPoints.map((x) => [x.scenario.label, x.scenario]));
-  const fmtDelta = (scenario: ForecastScenario) =>
-    `${scenario.returnDeltaPct >= 0 ? '+' : ''}${scenario.returnDeltaPct.toFixed(1)} pp/yr, ${fmtEurSigned(scenario.contribDeltaAmt, 0)}/mo`;
-
-  const answerHtml = (months: number): string => {
-    const idx = Math.max(0, Math.min(months, baselinePoints.length - 1));
-    const [time, value] = baselinePoints[idx];
-    const delta = value - anchor[1];
-    const real = realPoints?.[idx]?.[1];
-    return `<div class="proj-answer-label">Net worth in ${esc(fmtMon(timeToMonth(time)))}</div>
-      <div class="proj-answer-row"><span class="proj-answer-value">${fmtEur(value)}</span>
-        <span class="proj-answer-delta ${delta >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(delta, 0)} vs today</span></div>
-      ${real != null ? `<div class="proj-answer-sub">${fmtEur(real)} in today's euros</div>` : ''}`;
-  };
-
-  _setPanelHtml(
-    forecastEl,
-    `
-      <div class="proj-answer-head">
-        <div class="proj-answer" id="nw-fc-answer" aria-live="polite">${answerHtml(forecastMonths)}</div>
-        <button
-          id="nw-scenario-toggle"
-          class="btn btn-sm btn-ghost scenario-toggle-btn${_showScenarioComparison ? ' active' : ''}"
-          type="button"
-          aria-pressed="${_showScenarioComparison}"
-          aria-expanded="${_showScenarioComparison}"
-        >
-          ${_showScenarioComparison ? SCENARIOS_OFF_ICON : SCENARIOS_ICON}<span>Compare scenarios</span>
-        </button>
-      </div>
-      <div class="forecast-scenario-card"${_showScenarioComparison ? '' : ' hidden'}>
-        <div class="forecast-scenario-grid">
-          <span class="forecast-scenario-head">What-if${infoTip("Editable what-if assumptions, not probabilities or guaranteed best/worst cases. The return change is added to every account's yearly return (percentage points). The monthly contribution change is applied to your main investment account.")}</span>
-          <span class="forecast-scenario-head">Return ± pp/yr</span>
-          <span class="forecast-scenario-head">Monthly ± €</span>
-          ${_scenarios
-            .map(
-              (scenario) => `
-                <span class="forecast-scenario-label"><i class="proj-swatch" style="background:${safeColor(scenario.color)}"></i>${esc(scenario.label)}</span>
-                <input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="number" inputmode="decimal" min="-30" max="30" step="0.1" value="${scenario.returnDeltaPct}" aria-label="${esc(scenario.label)} return change, percentage points per year">
-                <input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="number" inputmode="decimal" min="-5000" max="5000" step="10" value="${scenario.contribDeltaAmt}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`,
-            )
-            .join('')}
-        </div>
-      </div>
-      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-forecast" class="chart-host" role="img" aria-label="Net worth forecast chart"></div></div>
-      <p class="note planning-caveat">Illustration only: fixed yearly returns, before taxes, fees and FX.</p>
-      <details class="inline-details">
-        <summary>How this forecast works</summary>
-        <div class="proj-details">
-          <div class="proj-sub">Per account (Settings \u2192 Accounts)</div>
-          <table class="proj-table"><thead><tr><th scope="col">Account</th><th scope="col" class="num">Return</th><th scope="col">Contributions</th></tr></thead><tbody>${acctSummaryLines}</tbody></table>
-          <div id="nw-fc-group-summary">${_forecastGroupSummaryHtml(groupSummaryLines)}</div>
-        </div>
-      <ul class="proj-limits">
-          <li>Each account grows at one fixed yearly return. Real markets can end far below this line, so try a lower return too.</li>
-          <li>Contributions are added as often as you set them, counted by month.</li>
-          <li>Trading costs and taxes are not included.</li>
-        </ul>
-      </details>
-    `,
-  );
-
-  const optimistic = scenarioPoints.find((x) => x.scenario.id === 'optimistic');
-  const pessimistic = scenarioPoints.find((x) => x.scenario.id === 'pessimistic');
-  const goalNote = (axisValue: unknown): string | null => {
-    if (typeof axisValue !== 'number') return null;
-    const month = timeToMonth(axisValue);
-    const notes = goalDeadlines
-      .filter((d) => timeToMonth(d.time) === month)
-      .map((d) => (d.targetNW !== null ? `${d.title}: target ${fmtEur(d.targetNW)}` : d.title));
-    if (showRetirement && timeToMonth(retirementTime) === month) notes.push('Retirement starts');
-    return notes.length ? notes.join(' · ') : null;
-  };
-
-  renderChart(
-    'c-nw-forecast',
-    (ctx) => {
-      const t = ctx.tokens;
-      const markerLabel = (text: string, color: string) => ({
-        show: !ctx.compact || ctx.expanded,
-        formatter: text,
-        color,
-        fontSize: 10,
-        position: 'insideEndTop' as const,
-      });
-      return {
-        legend: {},
-        tooltip: {
-          trigger: 'axis',
-          confine: true,
-          formatter: axisTooltip({
-            value: (v, name) => {
-              const scenario = scenarioByLabel.get(name);
-              return scenario ? `${fmtEur2(v)} (${fmtDelta(scenario)})` : fmtEur2(v);
-            },
-            note: goalNote,
-          }),
-        },
-        xAxis: monthTimeAxis(),
-        yAxis: {
-          type: 'value',
-          scale: true,
-          axisLabel: { formatter: fmtEurCompact },
-        },
-        series: [
-          {
-            name: 'Actual',
-            type: 'line',
-            z: 4,
-            data: histPoints,
-            showSymbol: false,
-            smooth: 0.3,
-            lineStyle: { width: 2.5, color: t.brand },
-            itemStyle: { color: t.brand },
-            markLine: {
-              silent: true,
-              symbol: 'none',
-              lineStyle: { type: 'solid', color: t.line2, width: 1 },
-              label: {
-                // With a single snapshot "Today" sits on the y-axis; the Forecast label marks it.
-                show: histPoints.length > 1,
-                formatter: 'Today',
-                color: t.ink3,
-                fontSize: 10,
-                position: 'insideEndTop',
-              },
-              data: [{ xAxis: today }],
-            },
-          },
-          {
-            name: 'Baseline (nominal)',
-            type: 'line',
-            z: 3,
-            data: baselinePoints,
-            showSymbol: false,
-            smooth: 0.3,
-            lineStyle: { width: 2, type: [5, 3], color: t.brand },
-            itemStyle: { color: t.brand },
-            areaStyle:
-              optimistic && pessimistic
-                ? undefined
-                : { origin: 'start', color: toRgba(t.brand, 0.07) },
-            markArea: {
-              silent: true,
-              itemStyle: { color: toRgba(t.brand, 0.03) },
-              label: { show: true, position: 'insideTopLeft', color: t.ink4, fontSize: 10 },
-              data: [[{ name: 'Forecast', xAxis: today }, { xAxis: horizonEnd }]],
-            },
-            markLine:
-              goalDeadlines.length || showRetirement
-                ? {
-                    silent: true,
-                    symbol: 'none',
-                    data: [
-                      ...goalDeadlines.map((d) => ({
-                        name: d.title,
-                        xAxis: d.time,
-                        lineStyle: { color: toRgba(d.color, 0.7), type: [4, 3], width: 1 },
-                        label: markerLabel(d.title, d.color),
-                      })),
-                      ...(showRetirement
-                        ? [
-                            {
-                              name: 'Retirement',
-                              xAxis: retirementTime,
-                              lineStyle: { color: t.ink3, type: [2, 3], width: 1 },
-                              label: markerLabel('Retirement', t.ink3),
-                            },
-                          ]
-                        : []),
-                    ],
-                  }
-                : undefined,
-            markPoint: goalDeadlines.some((d) => d.targetNW !== null)
-              ? {
-                  symbol: 'circle',
-                  symbolSize: 8,
-                  label: { show: false },
-                  tooltip: { show: true },
-                  data: goalDeadlines
-                    .filter((d) => d.targetNW !== null)
-                    .map((d) => ({
-                      name: `${d.title}: ${fmtEur(d.targetNW!)} by ${fmtMon(timeToMonth(d.time))}`,
-                      coord: [d.time, d.targetNW!],
-                      itemStyle: { color: d.color, borderColor: t.surface, borderWidth: 1.5 },
-                    })),
-                }
-              : undefined,
-          },
-          // What-if band: an invisible pessimistic base plus the stacked optimistic gap.
-          ...(optimistic && pessimistic
-            ? [
-                {
-                  id: '_band-base',
-                  type: 'line' as const,
-                  stack: '_band',
-                  silent: true,
-                  data: pessimistic.points,
-                  showSymbol: false,
-                  smooth: 0.3,
-                  lineStyle: { opacity: 0 },
-                },
-                {
-                  id: '_band-fill',
-                  type: 'line' as const,
-                  stack: '_band',
-                  silent: true,
-                  data: optimistic.points.map(
-                    ([x, y], i) => [x, y - pessimistic.points[i][1]] as Pt,
-                  ),
-                  showSymbol: false,
-                  smooth: 0.3,
-                  lineStyle: { opacity: 0 },
-                  areaStyle: { color: toRgba(t.brand, 0.1) },
-                },
-              ]
-            : []),
-          ...scenarioPoints.map(({ scenario, points }) => ({
-            name: scenario.label,
-            type: 'line' as const,
-            data: points,
-            showSymbol: false,
-            smooth: 0.3,
-            lineStyle: { width: 1.25, color: scenario.color },
-            itemStyle: { color: scenario.color },
-          })),
-          ...(realPoints
-            ? [
-                {
-                  name: `Real (${_inflationRate}% inflation)`,
-                  type: 'line' as const,
-                  data: realPoints,
-                  showSymbol: false,
-                  smooth: 0.3,
-                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink4 },
-                  itemStyle: { color: t.ink4 },
-                },
-              ]
-            : []),
-        ],
-      };
-    },
-    {
-      zoom: true,
-      xAxisType: 'time',
-      window: { startValue: histStart, endValue: addMonths(today, _fcMonths) },
-      valueFormatter: fmtEur2,
-      // The headline and grouped summary follow the zoom window's end (whole years past today).
-      onZoom: ({ endValue }) => {
-        const months = horizonMonths(today, endValue, FORECAST_MAX_MONTHS);
-        if (months === _fcMonths) return;
-        _fcMonths = months;
-        const answerEl = document.getElementById('nw-fc-answer');
-        if (answerEl) answerEl.innerHTML = answerHtml(_fcMonths);
-        const summaryEl = document.getElementById('nw-fc-group-summary');
-        if (summaryEl)
-          summaryEl.innerHTML = _forecastGroupSummaryHtml(
-            _buildForecastGroupSummary(latestSnap, latestDate, _fcMonths, accounts, accountInputs),
-          );
-      },
-    },
-  );
-
-  const scenarioToggle = document.getElementById('nw-scenario-toggle') as HTMLButtonElement | null;
-  scenarioToggle?.addEventListener('click', () => {
-    _showScenarioComparison = !_showScenarioComparison;
-    _renderForecastChart(_lastSnaps, _lastAccounts);
-  });
-  if (_showScenarioComparison) {
-    _scenarios.forEach((scenario) => {
-      const retInput = document.getElementById(
-        `nw-scn-${scenario.id}-ret`,
-      ) as HTMLInputElement | null;
-      const contribInput = document.getElementById(
-        `nw-scn-${scenario.id}-contrib`,
-      ) as HTMLInputElement | null;
-      retInput?.addEventListener('change', () => {
-        const parsed = parseFloat(retInput.value);
-        scenario.returnDeltaPct = _clampScenarioReturnDelta(parsed);
-        _saveScenarioToStorage(scenario);
-        _renderForecastChart(_lastSnaps, _lastAccounts);
-      });
-      contribInput?.addEventListener('change', () => {
-        const parsed = parseFloat(contribInput.value);
-        scenario.contribDeltaAmt = _clampScenarioContributionDelta(parsed);
-        _saveScenarioToStorage(scenario);
-        _renderForecastChart(_lastSnaps, _lastAccounts);
-      });
-    });
-  }
-
-  // The panel re-renders on its own (scenario toggle/edits), so bind its infoTips every time.
-  attachInfoTips(forecastEl);
 }

@@ -1,3 +1,4 @@
+import { nw } from './state';
 import { fmtEur, fmtEur2, fmtMon, esc } from '../../utils';
 import {
   forecastMultiAccountSeries,
@@ -18,9 +19,7 @@ import {
 } from '../charts';
 import {
   Pt,
-  _inflationRate,
   dd,
-  _ddManualWithdrawal,
   DD_WITHDRAWAL_KEYS,
   _persistDrawdownSetting,
   _deflateByInflation,
@@ -38,7 +37,7 @@ function _renderDecumulationChart(
 ): void {
   const times = ddSeries.map((p) => monthToTime(p.month));
   const balanceName = ddRealSeries
-    ? `Portfolio balance (real, ${_inflationRate}% inflation)`
+    ? `Portfolio balance (real, ${nw._inflationRate}% inflation)`
     : 'Portfolio balance';
   const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
@@ -241,7 +240,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   // A typed value is kept per strategy; otherwise the suggestion follows the balance at retirement.
   const suggestedWithdrawal =
     dd.strategy === 'pct' ? 4 : liquid > 0 ? Math.round((liquid * 0.04) / 12) : 0;
-  const manualWithdrawal = _ddManualWithdrawal[dd.strategy];
+  const manualWithdrawal = nw._ddManualWithdrawal[dd.strategy];
   const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
 
   // Horizon: simulate up to 40 years after retirement (480 months)
@@ -263,7 +262,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       dd.returnPct,
       DD_MONTHS,
       dd.retirementDate,
-      _inflationRate,
+      nw._inflationRate,
     );
     endMonth = decumulationDuration(ddSeries);
     const lastsTip = infoTip(
@@ -288,14 +287,14 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     dd.strategy === 'pct'
       ? 'first year; shrinks as balance falls'
       : dd.strategy === 'four-pct'
-        ? _inflationRate > 0
-          ? `rises ${_inflationRate}% each year`
+        ? nw._inflationRate > 0
+          ? `rises ${nw._inflationRate}% each year`
           : 'set inflation above to index it'
         : 'same amount every month';
 
   // Inflation-adjusted (real) drawdown series
-  const ddShowReal = _inflationRate > 0 && ddSeries.length > 0;
-  const ddRealSeries = ddShowReal ? _deflateByInflation(ddSeries, _inflationRate) : null;
+  const ddShowReal = nw._inflationRate > 0 && ddSeries.length > 0;
+  const ddRealSeries = ddShowReal ? _deflateByInflation(ddSeries, nw._inflationRate) : null;
 
   // Break-even (sustainable) monthly withdrawal: the amount where growth exactly offsets withdrawals.
   // Above this level the balance declines; near this level small changes have an outsized effect.
@@ -411,7 +410,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
               }
              </p>`
       }
-      <p class="note planning-caveat">Pre-tax amounts with a fixed yearly return${_inflationRate > 0 ? `; balances in today's euros (${_inflationRate}% inflation)` : ''}.</p>
+      <p class="note planning-caveat">Pre-tax amounts with a fixed yearly return${nw._inflationRate > 0 ? `; balances in today's euros (${nw._inflationRate}% inflation)` : ''}.</p>
       <details class="inline-details">
         <summary>Model limitations</summary>
         <ul class="proj-limits">
@@ -440,7 +439,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     const v = parseFloat(value);
     if (!isFinite(v) || v <= 0 || (isPct && v > 100)) return false;
     withdrawalInput?.removeAttribute('aria-invalid');
-    _ddManualWithdrawal[dd.strategy] = v;
+    nw._ddManualWithdrawal[dd.strategy] = v;
     _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[dd.strategy], String(v));
     return true;
   };
@@ -467,7 +466,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   });
 
   document.getElementById('dd-withdrawal-reset')?.addEventListener('click', () => {
-    delete _ddManualWithdrawal[dd.strategy];
+    delete nw._ddManualWithdrawal[dd.strategy];
     _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[dd.strategy], null);
     rerender();
   });
