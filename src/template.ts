@@ -49,7 +49,6 @@ export function appTemplate(): string {
 <!-- ════ NET WORTH ════ -->
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-icon">📊</div>
     <div class="empty-title">No snapshots yet</div>
     <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Log your first monthly entry to start tracking net worth across all accounts. Takes ~2 minutes per month.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
@@ -79,7 +78,6 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">📂</div>
       <div class="empty-title">No transaction data imported</div>
       <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact cost basis, shares, and dividends.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
@@ -106,7 +104,6 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-contributions" role="tabpanel" aria-labelledby="tab-contributions" style="display:none">
     <div id="dca-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">📅</div>
       <div class="empty-title">No transaction data imported</div>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
@@ -128,7 +125,6 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">💰</div>
       <div class="empty-title" id="div-empty-title">No transaction data imported</div>
       <p id="div-empty-body" style="font-size:13px;margin-bottom:1rem;max-width:360px;margin-left:auto;margin-right:auto">Import your broker CSV to unlock dividend and interest tracking.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
@@ -157,7 +153,6 @@ export function appTemplate(): string {
 <!-- ════ ANALYTICS ════ -->
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-icon">📈</div>
     <div class="empty-title">No snapshots yet</div>
     <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
@@ -345,7 +340,6 @@ export function appTemplate(): string {
 <div id="log" class="section" role="tabpanel" aria-labelledby="tab-log">
   <div id="auth-prompt" class="card" style="display:none">
     <div class="empty-state">
-      <div class="empty-icon">🔐</div>
       <div class="empty-title">Sign in to sync data</div>
       <p style="font-size:13px;margin-bottom:1.25rem;color:var(--ink-2)">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
       <button id="btn-signin" class="btn btn-primary">Sign in with Google</button>
@@ -376,7 +370,6 @@ export function appTemplate(): string {
       <div id="csv-import-panel" class="log-import-panel" hidden>
         <div class="drop-zone" id="drop-zone">
           <input type="file" id="csv-file-input" accept=".csv" aria-label="Choose CSV file to import">
-          <div class="drop-zone-icon" aria-hidden="true">📥</div>
           <div id="csv-import-label" class="drop-zone-label">Drop CSV file here</div>
           <div id="csv-import-hint" class="drop-zone-hint">or click to browse</div>
         </div>

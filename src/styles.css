@@ -1570,11 +1570,6 @@ details[open] > summary .card-chevron {
 .log-import-panel .drop-zone {
   padding: 1.25rem 1rem;
 }
-.drop-zone-icon {
-  font-size: 20px;
-  line-height: 1;
-  margin-bottom: 0.35rem;
-}
 .log-inline-msg {
   font-size: 12px;
 }
@@ -2622,7 +2617,6 @@ input[type='checkbox']:disabled {
 .note {
   font-size: 11px;
   color: var(--ink-3);
-  font-style: italic;
   line-height: 1.5;
   margin-top: 0.5rem;
 }
@@ -2941,10 +2935,6 @@ summary.section-label {
   text-align: center;
   padding: 2.5rem 1rem;
   color: var(--ink-3);
-}
-.empty-icon {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
 }
 .empty-title {
   font-weight: 500;
@@ -6570,10 +6560,6 @@ html {
     gap: 8px;
     padding: 10px 12px;
     border-width: 1px;
-  }
-  .drop-zone-icon {
-    font-size: 16px;
-    margin: 0;
   }
   .drop-zone-label {
     margin: 0;
