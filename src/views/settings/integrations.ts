@@ -39,7 +39,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
       ${settingsCardHeader('integrations', 'Integrations', 'Statement imports and exchange rates')}
       <div class="card-body">
         ${renderStatementMapping(settings)}
-        <div class="card-section-head" style="margin-top:1.25rem">FRANKFURTER</div>
+        <div class="u-margin-top-1p25rem card-section-head">FRANKFURTER</div>
         <p class="note mb-3">On-demand FX rates for mixed-currency accounts.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="fx-integration-enabled">
@@ -51,7 +51,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
             <span id="fx-int-msg" class="form-msg"></span>
           </div>
         </div>
-        <div class="card-section-head" style="margin-top:1rem">STATUS</div>
+        <div class="u-margin-top-1rem card-section-head">STATUS</div>
         <div class="settings-items settings-items-compact" id="fx-status-items">
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Status</span><span id="fx-status-enabled" class="settings-item-value">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Cached rates</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>

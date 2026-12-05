@@ -63,7 +63,7 @@ export function renderSetupBanner(): void {
         (s, i) => `
       <span class="setup-step ${i === 0 ? 'step-current' : ''}">
         <span class="step-check">${i === 0 ? '→' : '○'}</span>
-        ${s.label} <span style="color:var(--ink-3);font-size:10px">(${s.note})</span>
+        ${s.label} <span class="u-color-ink-3 u-font-size-10px">(${s.note})</span>
       </span>
     `,
       )
@@ -73,7 +73,7 @@ export function renderSetupBanner(): void {
     const ctaLabel = firstStep.id === 'import-csv' ? 'Import CSV' : 'Configure in Settings';
     el.innerHTML = `
       <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <div style="font-weight:500;font-size:13px;color:var(--ink)">Recommended next steps</div>
+        <div class="u-font-weight-500 u-font-size-13px u-color-ink">Recommended next steps</div>
         <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
         <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
           <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
@@ -125,7 +125,7 @@ export function renderSetupBanner(): void {
 
   el.innerHTML = `
     <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-      <div style="font-weight:500;font-size:13px;color:var(--ink)">Get started</div>
+      <div class="u-font-weight-500 u-font-size-13px u-color-ink">Get started</div>
       <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
       <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
         ${ctaHtml}

@@ -763,19 +763,19 @@ input[type='color'] {
   outline: none;
 }
 .info-tip--warn {
-  background: var(--warn-weak, #fff8e6);
+  background: var(--warn-bg);
   color: var(--warn);
   border-color: var(--warn);
 }
 .info-tip--warn:hover,
 .info-tip--warn:focus-visible {
   background: var(--warn);
-  color: #fff;
+  color: var(--on-solid);
   border-color: var(--warn);
   outline: none;
 }
 .info-tip--alert {
-  background: var(--neg-bg, #fef0f0);
+  background: color-mix(in srgb, var(--neg) 10%, var(--surface));
   color: var(--neg);
   border-color: var(--neg);
 }

@@ -211,7 +211,7 @@
   font-size: 10px;
   font-style: normal;
 }
-@media (max-width: 500px) {
+@media (max-width: 480px) {
   .snap-account-grid .hold-detail-label {
     font-size: 11px;
   }

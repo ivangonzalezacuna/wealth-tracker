@@ -387,9 +387,11 @@ describe('statement mapping settings', () => {
     const headings = Array.from(
       document.querySelectorAll<HTMLElement>('#settings-card-integrations .card-section-head'),
     );
-    expect(headings.find((heading) => heading.textContent === 'FRANKFURTER')!.style.marginTop).toBe(
-      '1.25rem',
-    );
+    expect(
+      headings
+        .find((heading) => heading.textContent === 'FRANKFURTER')!
+        .classList.contains('u-margin-top-1p25rem'),
+    ).toBe(true);
     selector.value = TRADE_REPUBLIC_VALUATION;
     selector.dispatchEvent(new Event('change'));
     expect(document.querySelector('[data-mapping-mode]')).not.toBeNull();

@@ -431,7 +431,7 @@ function _renderGoalCards(): void {
     const title = goal.label ? esc(goal.label) : 'Goal';
     const lockedNote =
       lockedTotal > 0
-        ? `<p class="note" style="margin-top:4px">Counted now leaves out ${fmtEur(lockedTotal)} in locked accounts (such as pensions) until their unlock year.</p>`
+        ? `<p class="u-margin-top-4px note">Counted now leaves out ${fmtEur(lockedTotal)} in locked accounts (such as pensions) until their unlock year.</p>`
         : '';
     const panelHtml = `
       <div class="goal-stats">
@@ -472,7 +472,7 @@ function _renderGoalCards(): void {
   if (panels.length === 1) {
     // Single goal: plain card, no tab strip.
     goalEl.innerHTML = `
-      <div class="card" style="margin-bottom:.75rem">
+      <div class="u-margin-bottom-p75rem card">
         <div class="card-title">${panels[0].title}</div>
         ${panels[0].html}
       </div>`;
@@ -485,9 +485,9 @@ function _renderGoalCards(): void {
       )
       .join('');
     goalEl.innerHTML = `
-      <div class="card" style="margin-bottom:.75rem" id="nw-goal-card">
+      <div class="u-margin-bottom-p75rem card" id="nw-goal-card">
         <div class="card-title">Goals</div>
-        <div class="range-toggle segmented" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
+        <div class="u-margin-bottom-p75rem u-flex-wrap-wrap range-toggle segmented" id="nw-goal-tabs">${tabs}</div>
         <div id="nw-goal-panel">${panels[nw._activeGoalIdx].html}</div>
       </div>`;
 
@@ -652,7 +652,7 @@ export function renderNW(snaps: Snapshot[]): void {
   const totalChange = prev
     ? `<span class="nw-acct-meta">vs ${fmtMon(prev.date)} <span class="${total - prevT! >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(total - prevT!, 2)}</span></span>`
     : '';
-  det += `<div class="row nw-acct-row" style="border-top:1px solid var(--line-2);margin-top:4px">
+  det += `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px row nw-acct-row">
     <div class="row-label"><span class="nw-acct-text"><span class="u-medium nw-acct-name">Total</span>${totalChange}</span></div>
     <div class="u-medium row-val">${fmtEur2(total)}</div></div>`;
   if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;

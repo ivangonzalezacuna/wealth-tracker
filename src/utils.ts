@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR, SERIES_PALETTE } from './colors';
 import { getACCTSList } from './constants';
 import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
@@ -231,9 +232,9 @@ export function kpiGroup(
   return `<div class="kpi-group"><div class="kpi-group-title">${title}</div>${rows}</div>`;
 }
 
-const HOLDING_PALETTE = ['#2a78d6', '#1f8a65', '#c27c0e', '#8a5cd6', '#c2476b', '#1b8a9a'];
+const HOLDING_PALETTE = SERIES_PALETTE;
 
 /** A holding's chosen colour, or a distinct palette colour while it still has the grey default. */
 export function holdingColor(color: string | undefined, index: number): string {
-  return color && color.toLowerCase() !== '#888888' ? color : HOLDING_PALETTE[index % 6];
+  return color && color.toLowerCase() !== DEFAULT_ITEM_COLOR ? color : HOLDING_PALETTE[index % 6];
 }

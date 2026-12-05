@@ -1,7 +1,7 @@
 .info-tip--alert:hover,
 .info-tip--alert:focus-visible {
   background: var(--neg);
-  color: #fff;
+  color: var(--on-solid);
   border-color: var(--neg);
   outline: none;
 }

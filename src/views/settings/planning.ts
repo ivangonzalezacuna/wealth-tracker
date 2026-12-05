@@ -77,13 +77,13 @@ export function renderContributionsCard(_settings: Settings): string {
           <input type="number" id="set-contrib-budget" class="form-input"
             value="${esc(String(getContributionBudgetAmount() || ''))}" min="0" step="1" placeholder="e.g. 500">
         </div>
-        <div class="form-group" style="margin-top:.75rem">
+        <div class="u-margin-top-p75rem form-group">
           <label class="form-label" for="set-contribution-interval">
             How often you invest${infoTip('How often you invest that amount.')}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
-        <div class="form-group" style="margin-top:.75rem">
+        <div class="u-margin-top-p75rem form-group">
           <label class="form-label" for="set-calibration-interval">
             Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
           </label>
@@ -149,7 +149,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
           <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">Save cost-basis method</button>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
-        <div class="card-section-head" style="margin-top:1.25rem">ANALYTICS</div>
+        <div class="u-margin-top-1p25rem card-section-head">ANALYTICS</div>
                 <div class="settings-field">
           <label class="settings-field-label" for="analytics-risk-free-rate">
             Risk-free rate (%)

@@ -134,7 +134,7 @@
   align-items: center;
   gap: var(--space-1);
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .proj-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px var(--space-4);
@@ -364,7 +364,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   #tx-filter-bar .filter-bar-actions,
   #snap-filter-bar .filter-bar-actions {
     gap: var(--space-2);
@@ -914,4 +914,15 @@
 }
 .settings-list:not(:has(*)) + .form-actions {
   border-top: 0;
+}
+
+/* A feature that has not unlocked yet takes only the room its explanation needs. */
+.card.card-locked {
+  background: transparent;
+  border-style: dashed;
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.card.card-locked .note {
+  margin-bottom: 0;
 }

@@ -1429,7 +1429,7 @@ export function showCacheWriteWarning(): void {
     'position:sticky;top:0;z-index:100;padding:8px 12px;display:flex;align-items:center;gap:8px';
   banner.innerHTML =
     'Local cache could not be saved. Reopen the app while online to reload from your backup.' +
-    '<button aria-label="Dismiss" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;line-height:1;color:inherit">&#x2715;</button>';
+    '<button class="u-margin-left-auto u-background-none u-border-none u-cursor-pointer u-font-size-16px u-line-height-1 u-color-inherit" aria-label="Dismiss">&#x2715;</button>';
   banner.querySelector('button')?.addEventListener('click', () => banner.remove());
   const main = document.querySelector('main') || document.body;
   main.prepend(banner);

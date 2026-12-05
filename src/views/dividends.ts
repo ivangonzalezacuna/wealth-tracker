@@ -103,7 +103,7 @@ export function renderDividends(pd: PortfolioData | null, txs: Transaction[] = [
         sub: 'received',
       },
     ])}
-    <div class="note" style="grid-column:1 / -1;line-height:1.5">
+    <div class="u-grid-column-1-1 u-line-height-1p5 note">
       Tax figures in this tab are aggregated from imported transactions (withholding + refunds) for personal tracking only. They are not tax filing guidance, are not residence-aware, and may become incomplete if your tax country changes over time.
     </div>
   `;
@@ -365,7 +365,7 @@ function dividendColumns(pd: PortfolioData): ColumnDef<DivHistEntry>[] {
       key: 'date',
       label: 'ETF / Date',
       cell: (d) =>
-        `<div style="font-weight:500;font-size:12px"><span data-etf-isin="${esc(d.isin)}" data-etf-name="${esc(nameMap[d.isin] || '')}">${esc(d.shortName)}</span></div><div style="font-size:11px;color:var(--ink-3)">${fmtDay(d.date)}</div>`,
+        `<div class="u-font-weight-500 u-font-size-12px"><span data-etf-isin="${esc(d.isin)}" data-etf-name="${esc(nameMap[d.isin] || '')}">${esc(d.shortName)}</span></div><div class="u-font-size-11px u-color-ink-3">${fmtDay(d.date)}</div>`,
     },
     {
       key: 'gross',
@@ -414,7 +414,7 @@ function renderDivTable(pd: PortfolioData): void {
     headerId: 'div-table-header',
     emptyHtml:
       '<p class="note">No dividend payments recorded yet. Import transactions with dividend rows to populate this table.</p>',
-    footerHtml: `<div class="tbl-row div-row" style="border-top:1px solid var(--line-2);margin-top:4px">
+    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row div-row">
       <div></div><div class="u-medium">Total</div>
       <div class="u-right u-medium">${fmtEur2(totalGross)}</div>
       <div class="u-right u-neg">${fmtEur2(totalTax)}</div>
@@ -531,7 +531,7 @@ function renderIntTable(pd: PortfolioData): void {
     emptyHtml:
       '<p class="note">No interest payments recorded yet. Import transactions with interest rows to populate this table.</p>',
     headerAttrs: 'style="border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px"',
-    footerHtml: `<div class="tbl-row int-row" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
+    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row int-row" role="row">
         <div class="u-medium">Total</div>
         <div class="u-medium u-right">${fmtEur2(totalGross)}</div>
         <div style="text-align:right;color:var(${totalTax > 0 ? '--neg' : '--pos'})">${fmtEur2(totalTax)}</div>

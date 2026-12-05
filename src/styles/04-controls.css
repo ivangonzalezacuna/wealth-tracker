@@ -409,7 +409,7 @@ summary.section-label {
 .snap-etf-recon-remain.snap-etf-recon-ok {
   color: var(--pos);
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .snap-etf-row {
     grid-template-columns: minmax(0, 1fr) minmax(84px, 104px);
     gap: var(--space-2);

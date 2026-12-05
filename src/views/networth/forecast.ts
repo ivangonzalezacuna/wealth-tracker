@@ -1,3 +1,4 @@
+import { GOAL_DEADLINE_COLORS } from '../../colors';
 import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc, safeColor } from '../../utils';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
 import { INTERVAL_LABELS } from '../../model/contributions';
@@ -110,7 +111,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const today = anchor[0];
   const horizonEnd = baselinePoints[baselinePoints.length - 1][0];
 
-  const DEADLINE_COLORS = ['#e8961e', '#c050c8', '#1ebeb4', '#dc3c3c'];
+  const DEADLINE_COLORS = GOAL_DEADLINE_COLORS;
   const goalDeadlines: Array<{
     title: string;
     time: number;

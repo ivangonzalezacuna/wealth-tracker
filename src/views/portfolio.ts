@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { holdingColor } from '../utils';
 import {
   fmtEur,
@@ -77,6 +78,11 @@ type HoldingRow =
 
 let _holdingSnapshot: Snapshot | null = null;
 
+/** One label and value line of a summary card. Both arguments are trusted markup. */
+function summaryRow(label: string, value: string, tone = ''): string {
+  return `<div class="row"><div class="row-label">${label}</div><div class="row-val ${tone}">${value}</div></div>`;
+}
+
 function positionAccounts(isin: string): ReturnType<typeof getAccounts> {
   if (!_holdingSnapshot) return [];
   return getAccounts().filter(
@@ -98,7 +104,7 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
       isin,
       name: holding?.name || isin,
       shortName: holding?.shortName || isin,
-      color: holding?.color || '#888888',
+      color: holding?.color || DEFAULT_ITEM_COLOR,
       acc: holding?.acc ?? true,
       active: holding?.active ?? false,
     });
@@ -200,7 +206,7 @@ function renderSourceBreakdown(bySource: Record<string, number>, signed = false)
     .map((src) => {
       const val = bySource[src];
       const display = signed ? fmtEurNeg(val, 2) : fmtEur2(val);
-      return `<div class="row" style="padding-left:1rem"><div class="row-label" style="font-size:12px;color:var(--ink-3)">${esc(sourceLabel(src))}</div><div class="row-val" style="font-size:12px">${display}</div></div>`;
+      return `<div class="u-padding-left-1rem row"><div class="u-font-size-12px u-color-ink-3 row-label">${esc(sourceLabel(src))}</div><div class="u-font-size-12px row-val">${display}</div></div>`;
     })
     .join('');
 }
@@ -552,7 +558,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
         ${renderTableHeader(shownColumns, _holdTableState.sort)}
       </div>${rows}${noMatch}
-      <div class="tbl-row hold-total" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
+      <div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row hold-total" role="row">
         <div class="u-medium">Total (all accounts)</div>
         <div class="u-medium u-right"><div class="hold-value-line"><span>${fmtEur(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
         <div></div><div></div>
@@ -705,7 +711,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'hold-detail';
   panel.innerHTML = `
-    <div><span class="hold-detail-label">Name</span><span class="hold-detail-value" style="font-size:11px">${esc(displayName)}</span></div>
+    <div><span class="hold-detail-label">Name</span><span class="u-font-size-11px hold-detail-value">${esc(displayName)}</span></div>
     <div><span class="hold-detail-label">ISIN</span><span class="hold-detail-value hold-detail-isin">${esc(e.isin)}</span></div>
     <div><span class="hold-detail-label">Position</span><span class="hold-detail-value"${e.kind === 'valuation' ? ' title="No transaction data; only saved valuations are available."' : ''}>${e.kind === 'valuation' ? 'Valuation only' : isExitedRow(e) ? 'Closed' : 'Held'}</span></div>
     <div><span class="hold-detail-label">Allocation</span><span class="hold-detail-value">${allocation}</span></div>
@@ -904,11 +910,15 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   );
   const acctRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
-      ? `<div class="row"><div class="row-label">Account value (snapshot)</div><div class="row-val">${fmtEur2(curVal!)}</div></div>`
+      ? summaryRow(`Account value (snapshot)`, fmtEur2(curVal!))
       : '';
   const cashRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
-      ? `<div class="row"><div class="row-label">Unexplained remainder ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}</div><div class="row-val ${cashUnallocated >= 0 ? 'ok' : 'neg'}">${fmtEurNeg(cashUnallocated, 2)}</div></div>`
+      ? summaryRow(
+          `Unexplained remainder ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}`,
+          fmtEurNeg(cashUnallocated, 2),
+          cashUnallocated >= 0 ? 'ok' : 'neg',
+        )
       : '';
   const unrealizedRow =
     unrealized !== null
@@ -916,7 +926,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       : '';
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="row" style="border-top:1px solid var(--line-2);margin-top:4px"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurNeg(totalReturn, 2)}</div></div>`
+      ? `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurNeg(totalReturn, 2)}</div></div>`
       : '';
 
   // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
@@ -927,15 +937,15 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   document.getElementById('port-summary')!.innerHTML = `
     ${acctRow}${cashRow}
     ${unrealizedRow}
-    <div class="row"><div class="row-label">Realized gain ${infoTip(realizedTip)}</div><div class="row-val ${pd.realizedPnL >= 0 ? 'ok' : 'neg'}">${fmtEurNeg(pd.realizedPnL, 2)}</div></div>
+    ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurNeg(pd.realizedPnL, 2), pd.realizedPnL >= 0 ? 'ok' : 'neg')}
     <details class="inline-details port-income-details">
     <summary>Income &amp; costs<span class="inline-details-sub">dividends, interest, taxes, fees</span></summary>
-    <div class="row"><div class="row-label">Dividends (gross)</div><div class="row-val ok">${fmtEur2(totalDivGross)}</div></div>
-    <div class="row"><div class="row-label">Tax withheld on dividends</div><div class="row-val ${pd.totalTax > 0 ? 'neg' : 'ok'}">${fmtEur2(pd.totalTax)}</div></div>
-    <div class="row"><div class="row-label">Interest received (gross)</div><div class="row-val ok">${fmtEur2(totalInterestGross)}</div></div>
+    ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross), `ok`)}
+    ${summaryRow(`Tax withheld on dividends`, fmtEur2(pd.totalTax), pd.totalTax > 0 ? 'neg' : 'ok')}
+    ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross), `ok`)}
     ${renderSourceBreakdown(interestGrossBySource)}
-    <div class="row"><div class="row-label">Tax on savings</div><div class="row-val ${pd.totalIntTax > 0 ? 'neg' : 'ok'}">${fmtEur2(pd.totalIntTax)}</div></div>
-    <div class="row"><div class="row-label">Fees</div><div class="row-val">${fmtEur2(pd.totalFees)}</div></div>
+    ${summaryRow(`Tax on savings`, fmtEur2(pd.totalIntTax), pd.totalIntTax > 0 ? 'neg' : 'ok')}
+    ${summaryRow(`Fees`, fmtEur2(pd.totalFees))}
     </details>
     ${totalReturnRow}
     <p class="note">${valueNote}</p>
@@ -1000,7 +1010,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const costModeBanner = hasCostMode
-    ? `<div class="status-bar status-warn" style="margin-bottom:.6rem">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
+    ? `<div class="u-margin-bottom-p6rem status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
 
   // ── Contribution rebalance plan ──────────────────────────────────────────
@@ -1234,7 +1244,7 @@ function _renderDriftChart(
             }>${esc(val)}</span></div>`;
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(d.shortName)}</div>${
             d.name
-              ? `<div class="ec-tt-note" style="font-style:normal;margin:0 0 4px">${esc(d.name)}</div>`
+              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(d.name)}</div>`
               : ''
           }${row('Target', isLegacy(d) ? 'Legacy (0%)' : fmtPctVal(d.targetPct))}${row(
             'Actual',
@@ -1302,7 +1312,7 @@ function _renderDriftChart(
               value: d.driftPct,
               // Long bars carry their label inside so it never runs into the axis labels.
               label: inside
-                ? { position: neg ? 'insideLeft' : 'insideRight', color: '#fff' }
+                ? { position: neg ? 'insideLeft' : 'insideRight', color: ON_FILL_COLOR }
                 : { position: neg ? 'left' : 'right', color: levelColor(t, d) },
               itemStyle: {
                 color: safeColor(d.color),
@@ -1376,7 +1386,7 @@ function _renderCostBasisChart(
           const name = fullName(e);
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(e.shortName)}</div>${
             name
-              ? `<div class="ec-tt-note" style="font-style:normal;margin:0 0 4px">${esc(name)}</div>`
+              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(name)}</div>`
               : ''
           }<div class="ec-tt-row"><span class="ec-tt-name">Purchase cost</span><span class="ec-tt-val">${esc(
             fmtEur2(e.cost),

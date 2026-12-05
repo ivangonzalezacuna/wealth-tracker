@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
@@ -84,7 +85,7 @@ function _getCountrySlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -108,7 +109,7 @@ function _getAccountGroupSlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -574,7 +575,10 @@ function _renderHeatmap(
   if (!heatmapEl || !wrap) return null;
 
   const weighted = weightedMonthlyReturns(monthlyReturns);
+  const card = wrap.closest('.card');
+  card?.classList.remove('card-locked');
   const locked = (message: string) => {
+    card?.classList.add('card-locked');
     heatmapEl.innerHTML = `<p class="note">${message}</p>`;
     heatmapEl.style.display = '';
     if (noteEl) noteEl.style.display = 'none';
@@ -741,7 +745,7 @@ function _renderHeatmap(
               const v = m.weightedReturn / maxAbs;
               return {
                 value: [m.month - 1, years.indexOf(m.year), v, m.return],
-                label: { color: Math.abs(v) > 0.72 ? '#fff' : t.ink },
+                label: { color: Math.abs(v) > 0.72 ? ON_FILL_COLOR : t.ink },
               };
             }),
           },
@@ -914,7 +918,7 @@ function _getAccountSlices(snaps: Snapshot[]): AllocSlice[] {
       return {
         label,
         value: (s[a.id || ''] as number) || 0,
-        color: a.color || '#888',
+        color: a.color || DEFAULT_ITEM_COLOR,
       };
     })
     .sort((a, b) => b.value - a.value);
@@ -933,7 +937,7 @@ function _getTypeSlices(snaps: Snapshot[]): AllocSlice[] {
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -1221,7 +1225,7 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
                 symbolSize: 34,
                 itemStyle: { color: t.neg },
                 label: {
-                  color: '#fff',
+                  color: ON_FILL_COLOR,
                   fontSize: 9,
                   formatter: (p) => fmtPctAxis(Number(p.value)),
                 },
@@ -1266,6 +1270,7 @@ function _renderRollingCagrChart(
     }
   }
 
+  card.classList.toggle('card-locked', points.length === 0);
   const wrap = host.closest('.chart-wrap') as HTMLElement | null;
   if (points.length === 0) {
     disposeChart('c-an-rolling-cagr');
