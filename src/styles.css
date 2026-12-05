@@ -232,6 +232,7 @@ code,
   );
 }
 .nav button {
+  font-family: inherit;
   font-size: 13px;
   font-weight: 400;
   padding: 8px 16px;
