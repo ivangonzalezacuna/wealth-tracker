@@ -1,3 +1,4 @@
+import { holdingColor } from '../utils';
 import {
   snapTotal,
   fmtEur,
@@ -246,16 +247,16 @@ export function renderAnalytics(
   `;
 
   document.getElementById('an-kpis-l2')!.innerHTML = kpiGroup(
-    'Net worth growth',
+    'Total balance',
     [
       {
-        label: `Net worth growth${infoTip('Percentage balance change from first to latest snapshot. Includes deposits and withdrawals; not cash-flow-adjusted investment performance.')}`,
+        label: `Balance change${infoTip('Percentage balance change from first to latest snapshot. Includes deposits and withdrawals; not cash-flow-adjusted investment performance.')}`,
         value: totalReturnVal !== null ? fmtPctNeg(totalReturnVal * 100) : '-',
         valueClass: totalReturnVal === null ? '' : totalReturnVal >= 0 ? 'pos' : 'neg',
         sub: totalReturnVal !== null ? `since ${fmtMon(firstDate)}` : 'needs 2 snapshots',
       },
       {
-        label: `Year-to-date growth${infoTip('Net worth balance growth since the prior year end, including money added or withdrawn.')}`,
+        label: `Change this year${infoTip('Net worth balance growth since the prior year end, including money added or withdrawn.')}`,
         value: ytdVal !== null ? fmtPctNeg(ytdVal * 100) : '-',
         valueClass: ytdVal === null ? '' : ytdVal >= 0 ? 'pos' : 'neg',
         sub:
@@ -430,6 +431,15 @@ export function renderAnalytics(
 
     if (riskKpisEl) riskKpisEl.style.display = riskMetricsReady ? '' : 'none';
     if (drawdownCardEl) drawdownCardEl.style.display = riskMetricsReady ? '' : 'none';
+
+    const riskInsight = document.getElementById('an-insight-risk');
+    if (riskInsight) {
+      const now = ddResult.series[ddResult.series.length - 1]?.drawdown ?? 0;
+      riskInsight.textContent =
+        !riskMetricsReady || dd === null || dd === 0
+          ? ''
+          : `Your biggest fall was ${fmtPctVal(Math.abs(dd * 100))}. ${now < 0 ? `You are still ${fmtPctVal(Math.abs(now * 100))} below your earlier high.` : 'You have since recovered from every fall.'}`;
+    }
 
     if (riskMetricsReady) _renderDrawdownChart(ddResult.series);
     else disposeChart('c-an-drawdown');
@@ -871,7 +881,7 @@ function _getHoldingSlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: h.color || '#888' });
+      buckets.set(label, { value, color: holdingColor(h.color, buckets.size) });
     }
   }
 

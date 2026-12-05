@@ -61,7 +61,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title">No transaction data imported</div>
-      <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact cost basis, shares, and dividends.</p>
+      <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="port-content" style="display:none">
@@ -143,7 +143,7 @@ export function appTemplate(): string {
 
     <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
     <details id="an-balance-details" class="inline-details analytics-balance-details">
-      <summary>Net worth growth details</summary>
+      <summary>How my total balance changed</summary>
       <p class="note">These include money you added or took out, so they are not investment returns.</p>
       <div id="an-kpis-l2"></div>
     </details>
@@ -204,13 +204,14 @@ export function appTemplate(): string {
     <!-- Level 3: Advanced Analytics (collapsible) -->
     <details id="an-advanced" class="card-collapsible inline-details" style="margin-top:1rem">
       <summary class="section-label">
-        How risky was it, and what income did I get?
+        How risky was it?
       </summary>
       <div id="an-advanced-content" style="padding-top:.75rem">
         <div class="card" id="an-risk-metrics-note-card" style="margin:0 0 1rem;display:none">
           <div class="card-title">Investment risk analytics</div>
           <div id="an-risk-metrics-note" class="note"></div>
         </div>
+        <p class="note an-insight" id="an-insight-risk"></p>
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
 
         <div class="card" id="an-drawdown-card" style="margin:0 0 1rem">
@@ -224,19 +225,20 @@ export function appTemplate(): string {
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="Rolling CAGR chart"></div></div>
         </div>
 
+      </div>
+    </details>
+
         <div id="an-income" style="display:none">
-          <div class="section-label">Income (dividends and interest)</div>
+          <h2 class="an-block-title">What income did I get?</h2>
           <div id="an-kpis-income" style="margin-top:8px"></div>
           <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
-          <div class="card" style="margin:0 0 1rem">
+          <div class="card" style="margin:0">
             <div class="card-title">
               Income by month (dividends and interest)
             </div>
             <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
           </div>
         </div>
-      </div>
-    </details>
 
   </div>
 </div>
