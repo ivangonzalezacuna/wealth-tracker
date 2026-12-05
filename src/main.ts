@@ -3,7 +3,6 @@ import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
 import { CONFIG } from './config';
-import { getACCTSList } from './constants';
 import { appTemplate } from './template';
 import { resetShowMore } from './views/pagination';
 import {
@@ -20,16 +19,8 @@ import { NeedsAuthError } from './auth/errors';
 import { fetchAccountEmail } from './sync/drive';
 import {
   loadSnapshots,
-  saveSnapshots,
-  upsertSnapshot,
   loadTransactions,
   loadSettings,
-  mergeTransactions,
-  selectNewTransactions,
-  insertTransaction,
-  updateTransaction,
-  deleteTransaction,
-  deleteTransactions,
   saveImportMeta,
   loadImportMeta,
   restoreAllData,
@@ -68,9 +59,7 @@ import {
   isConfigLoaded,
   hydrateConfigFromCache,
   setSetting,
-  saveSnapshotMapping,
 } from './store/config';
-import { getSnapshotMapping, SNAPSHOT_MAPPINGS_KEY } from './import/snapshotMapping';
 import type { ConfigChangeKind } from './store/config';
 import {
   buildBackup,
@@ -79,21 +68,10 @@ import {
   summarizeBackup,
   migrateBackup,
 } from './backup/exportImport';
-import { getSetupState } from './model/setup';
-import { parsePositionKey } from './model/snapshotPositions';
-import { isAccountClosedInMonth } from './model/accounts';
 import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
-import type { SetupStep } from './model/setup';
 import { computePD } from './portfolio';
-import { detectProfile } from './import/parse';
-import { builtInProfiles } from './import/profiles/index';
-import {
-  nothingNewNotice,
-  openCsvImportPreview,
-  refreshCsvImportPreview,
-  type CsvImportResult,
-} from './ui/csvImportPanel';
+import { refreshCsvImportPreview } from './ui/csvImportPanel';
 import { renderNW } from './views/networth';
 import { renderAnalytics } from './views/analytics';
 import { renderPortfolio, getMaxDrift } from './views/portfolio';
@@ -107,9 +85,8 @@ import {
   getSettingsView,
   refreshSyncRecoveryControls,
 } from './views/settings';
-import { accountCurrencyList } from './model/accountSuggestions';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
-import { fmtMon, showMsg, reinjectPendingMsg, currentMonth, withButtonGuard } from './utils';
+import { fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
@@ -137,8 +114,6 @@ import { loadCollapseState, replaceCollapseState } from './ui/collapseState';
 import { restoreCollapseFromSettings, backupCollapseToSettings } from './ui/collapseSync';
 import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
-import { transactionDialog } from './ui/transactionDialog';
-import { snapshotDialog } from './ui/snapshotDialog';
 import { showSigninOverlay, hideSigninOverlay } from './ui/signinOverlay';
 import { initHeaderMenu, type HeaderMenu } from './ui/headerMenu';
 import { initMobileNavigation, isMobileLayout, touchInput } from './ui/mobileNavigation';
@@ -152,13 +127,22 @@ import { withTimeout } from './sync/timeout';
 import { isBusy, onBusyChange, setBusy } from './sync/lock';
 import { registerSW } from 'virtual:pwa-register';
 import type { Snapshot, Transaction, PortfolioData } from './types';
-import { buildAppSecuritySuggestions } from './securitySuggestions';
-import { getNonBaseCurrencies } from './model/snapshotFx';
-import { APP_CURRENCY } from './fx';
-import { prefetchMonthEndRates, type FxPrefetchResult } from './services/fxRateService';
+import { initCSVDrop } from './app/csvImport';
+import { renderSetupBanner } from './app/setupBanner';
+import {
+  initSnapForm,
+  editSnap,
+  delSnap,
+  delSnapsBulk,
+  addManualTransaction,
+  editManualTransaction,
+  delManualTransaction,
+  delTransactionsBulk,
+} from './app/snapshotForm';
+export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
 // ── App state ────────────────────────────────────────────
-const state: {
+export const state: {
   snaps: Snapshot[];
   txs: Transaction[];
   pd: PortfolioData | null;
@@ -175,7 +159,7 @@ const state: {
 };
 
 // ── Render-on-show state ─────────────────────────────────
-let _activeSection = 'networth';
+export let _activeSection = 'networth';
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
@@ -227,7 +211,7 @@ const _conflictRecovery = createConflictRecovery({
     }),
 });
 const AUTO_RESYNC_MIN_INTERVAL_MS = 2 * 60_000; // 2 minutes
-function setSyncing(v: boolean): void {
+export function setSyncing(v: boolean): void {
   setBusy(v);
   // Reconcile Settings button states immediately (not just at next renderAll).
   applySyncBusyState();
@@ -236,7 +220,7 @@ function setSyncing(v: boolean): void {
   // Reflect saves and auto-syncs on the header chip too.
   renderHeaderStatus();
 }
-function isSyncBusy(): boolean {
+export function isSyncBusy(): boolean {
   return isBusy() || isEngineSyncing();
 }
 
@@ -259,7 +243,7 @@ function allowSyncWrite(): boolean {
 window.__allowSyncWrite = allowSyncWrite;
 
 /** True when this browser may edit: connected now, or set up before (local-first). */
-function canEdit(): boolean {
+export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
@@ -268,7 +252,7 @@ function canEdit(): boolean {
  * triggering click is reused to reconnect (popups need a gesture). If that
  * fails, the edit stays pending until the next sync.
  */
-async function ensureWriteAccess(msgId: string): Promise<boolean> {
+export async function ensureWriteAccess(msgId: string): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, 'Please sign in first.', false);
     return false;
@@ -285,7 +269,7 @@ async function ensureWriteAccess(msgId: string): Promise<boolean> {
   return true;
 }
 
-async function runSynchronizedWrite(opts: {
+export async function runSynchronizedWrite(opts: {
   action: () => Promise<void>;
   button?: HTMLButtonElement;
   busyText?: string;
@@ -322,7 +306,7 @@ function showSyncAwareSuccess(msgId: string, onlineMessage: string, offlineMessa
   );
 }
 
-async function performWriteAction(opts: {
+export async function performWriteAction(opts: {
   msgId: string;
   action: () => Promise<void>;
   button?: HTMLButtonElement;
@@ -360,7 +344,7 @@ function refreshConflictAccess(): void {
  * ARIA attributes and open the resolver. Returns true when the error was a
  * conflict (caller should stop further processing), false otherwise.
  */
-function handleSyncConflict(err: unknown): boolean {
+export function handleSyncConflict(err: unknown): boolean {
   if (!(err instanceof SyncConflictError)) return false;
   setSyncStatus('conflict');
   refreshConflictAccess();
@@ -370,7 +354,7 @@ function handleSyncConflict(err: unknown): boolean {
 }
 
 /** True when data is shown from cache and this browser was never set up to edit. */
-function isReadOnly(): boolean {
+export function isReadOnly(): boolean {
   return state.cacheLoaded && !canEdit();
 }
 
@@ -457,7 +441,7 @@ function applyReadOnlyMode(): void {
 
 // ── Initial load overlay state ───────────────────────────
 let _initialLoad = false;
-function isInitialLoad(): boolean {
+export function isInitialLoad(): boolean {
   return _initialLoad;
 }
 
@@ -572,7 +556,7 @@ function resolveInitialSection(): void {
   }
 }
 
-function showSection(id: string, btn: Element | null) {
+export function showSection(id: string, btn: Element | null) {
   mobileNavigation.reset();
   const alreadyActive =
     _activeSection === id && document.getElementById(id)?.classList.contains('active');
@@ -611,7 +595,7 @@ function showSection(id: string, btn: Element | null) {
 }
 
 /** Switch the Log tab between the transaction ledger and the snapshot history. */
-function showLogView(view: LogView): void {
+export function showLogView(view: LogView): void {
   _logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
   applyLogView(_logView);
   if (_activeSection === 'log') replaceRoute(navHash('log', _logView));
@@ -890,7 +874,7 @@ let _connecting = false;
  * `auto` (a save triggered it) a dismissed popup keeps later saves local for
  * the rest of the page session instead of reopening it.
  */
-async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
+export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
   if (_connecting) return false;
   _connecting = true;
   let cancelled = false;
@@ -1465,685 +1449,6 @@ function settleSyncStatus(): void {
     setSyncStatus('ok');
   }
 }
-// ── Setup banner (onboarding checklist) ───────────────────
-let _bannerDismissed = false;
-
-function renderSetupBanner(): void {
-  const el = document.getElementById('setup-banner');
-  if (!el) return;
-  if (isInitialLoad() || isSyncBusy()) {
-    el.style.display = 'none';
-    return;
-  }
-  if (_bannerDismissed) {
-    el.style.display = 'none';
-    return;
-  }
-
-  const step: SetupStep = getSetupState({
-    signedIn: isSignedIn(),
-    accountCount: getAccounts().length,
-    snapshotCount: state.snaps.length,
-    cacheLoaded: state.cacheLoaded,
-  });
-
-  if (step === 'done') {
-    // Show optional next-step hints until the user has imported transactions
-    // and configured at least one holding on an investment account. Both are
-    // optional but unlock Portfolio / Dividends functionality.
-    const hasTransactions = state.txs.length > 0;
-    const hasHoldings = getHoldings().length > 0;
-    if (hasTransactions && hasHoldings) {
-      el.style.display = 'none';
-      return;
-    }
-
-    const bonusSteps = [
-      ...(!hasTransactions
-        ? [
-            {
-              id: 'import-csv',
-              label: 'Import transactions',
-              note: 'enables cost-basis, P&L & dividends',
-            },
-          ]
-        : []),
-      ...(!hasHoldings
-        ? [
-            {
-              id: 'configure-holdings',
-              label: 'Configure holdings',
-              note: 'enables Portfolio & drift view',
-            },
-          ]
-        : []),
-    ];
-
-    const stepsHtml = bonusSteps
-      .map(
-        (s, i) => `
-      <span class="setup-step ${i === 0 ? 'step-current' : ''}">
-        <span class="step-check">${i === 0 ? '→' : '○'}</span>
-        ${s.label} <span style="color:var(--ink-3);font-size:10px">(${s.note})</span>
-      </span>
-    `,
-      )
-      .join('');
-
-    const firstStep = bonusSteps[0];
-    const ctaLabel = firstStep.id === 'import-csv' ? 'Import CSV' : 'Configure in Settings';
-    el.innerHTML = `
-      <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <div style="font-weight:500;font-size:13px;color:var(--ink)">Recommended next steps</div>
-        <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-        <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
-          <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
-          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
-        </div>
-      </div>
-    `;
-    el.style.display = 'block';
-
-    document.getElementById('setup-cta')?.addEventListener('click', () => {
-      if (firstStep.id === 'import-csv') {
-        showSection('log', document.querySelector('.nav button[data-section="log"]'));
-      } else {
-        showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
-      }
-    });
-    document.getElementById('setup-dismiss')?.addEventListener('click', () => {
-      _bannerDismissed = true;
-      el.style.display = 'none';
-    });
-    return;
-  }
-
-  const steps = [
-    { id: 'signin', label: 'Sign in', done: step !== 'signin' },
-    { id: 'accounts', label: 'Add accounts', done: step === 'first-update' },
-    { id: 'first-update', label: 'First monthly update', done: false },
-  ];
-
-  const stepsHtml = steps
-    .map(
-      (s) => `
-    <span class="setup-step ${s.done ? 'step-done' : ''} ${s.id === step ? 'step-current' : ''}">
-      <span class="step-check">${s.done ? '✓' : s.id === step ? '→' : '○'}</span>
-      ${s.label}
-    </span>
-  `,
-    )
-    .join('');
-
-  let ctaHtml = '';
-  if (step === 'signin') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Sign in to start</button>';
-  } else if (step === 'accounts') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Add your accounts</button>';
-  } else if (step === 'first-update') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Log your first month</button>';
-  }
-
-  el.innerHTML = `
-    <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-      <div style="font-weight:500;font-size:13px;color:var(--ink)">Get started</div>
-      <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-      <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
-        ${ctaHtml}
-        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
-      </div>
-    </div>
-  `;
-  el.style.display = 'block';
-
-  document.getElementById('setup-cta')?.addEventListener('click', () => {
-    if (step === 'signin') void connectAndSync();
-    else if (step === 'accounts') {
-      showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
-    } else if (step === 'first-update') {
-      showSection('log', document.querySelector('.nav button[data-section="log"]'));
-    }
-  });
-  document.getElementById('setup-dismiss')?.addEventListener('click', () => {
-    _bannerDismissed = true;
-    el.style.display = 'none';
-  });
-}
-
-// ── Snapshot form ─────────────────────────────────────────
-function initSnapForm() {
-  document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
-}
-
-async function saveSnapshot(snap: Snapshot): Promise<boolean> {
-  const date = snap.date;
-  if (!date) {
-    showMsg('snap-msg', 'Please select a month.', false);
-    return false;
-  }
-  if (date > currentMonth()) {
-    showMsg('snap-msg', 'Cannot log a future month.', false);
-    return false;
-  }
-
-  const btn = document.getElementById('btn-add-snap') as HTMLButtonElement;
-  return performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Saving...',
-    action: async () => {
-      await upsertSnapshot(snap);
-      scheduleUpload();
-      const idx = state.snaps.findIndex((s) => s.date === date);
-      if (idx >= 0) state.snaps[idx] = snap;
-      else {
-        state.snaps.push(snap);
-        state.snaps.sort((a, b) => a.date.localeCompare(b.date));
-      }
-      const snapCached = await setCachedSnapshots(state.snaps);
-      if (!snapCached) showCacheWriteWarning();
-      renderAll();
-      // Show the saved month in the history right away.
-      if (_activeSection === 'log') showLogView('snapshots');
-    },
-    onlineMessage: 'Saved ✓',
-    offlineMessage: 'Saved locally. Will sync to Drive when back online.',
-  });
-}
-
-/**
- * saveMonthlyUpdate - single orchestrator for the "Monthly update" flow.
- * Saves balances (snapshot) via the existing upsert path.
- * CSV import remains a separate confirm action within the same card.
- * Both paths run under the unified sync lock.
- */
-async function saveMonthlyUpdate(editDate?: string) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-
-  const accounts = getAccounts();
-  const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
-
-  await snapshotDialog({
-    mode: existing ? 'edit' : 'add',
-    existing,
-    prefill: existing ? undefined : prefillSnapFormFromLatest(),
-    accounts,
-    holdings: state.pd?.etfs || {},
-    configHoldings: getHoldings(),
-    existingMonths: state.snaps.map((s) => s.date),
-    copiedFromMonth: existing ? undefined : state.snaps[state.snaps.length - 1]?.date,
-    onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
-    importAccounts: getAccounts,
-    importMapping: (type) =>
-      getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts()),
-    onSaveImportMapping: async (type, mapping) => {
-      if (!(await ensureWriteAccess('snap-msg')))
-        throw new Error(
-          'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
-        );
-      await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
-    },
-    onSave: saveSnapshot,
-  });
-}
-
-async function prefetchSnapshotFxMonth(
-  accounts: ReturnType<typeof getAccounts>,
-  yearMonth: string,
-): Promise<FxPrefetchResult> {
-  return prefetchMonthEndRates(getNonBaseCurrencies(accounts), APP_CURRENCY, yearMonth);
-}
-
-function editSnap(date: string) {
-  const s = state.snaps.find((snap) => snap.date === date);
-  if (!s) return;
-
-  showSection('log', document.querySelector('.nav button[data-section="log"]'));
-  showLogView('snapshots');
-  void saveMonthlyUpdate(date);
-}
-
-async function delSnap(date: string, btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-  const ok = await confirmDialog({
-    title: `Delete snapshot for ${fmtMon(date)}?`,
-    body: 'This cannot be undone.',
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Removing...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      const previous = state.snaps;
-      state.snaps = state.snaps.filter((s) => s.date !== date);
-      try {
-        await saveSnapshots(state.snaps);
-        scheduleUpload();
-        const snapCachedDel = await setCachedSnapshots(state.snaps);
-        if (!snapCachedDel) showCacheWriteWarning();
-        renderAll();
-      } catch (err) {
-        state.snaps = previous;
-        throw err;
-      }
-    },
-    onlineMessage: 'Snapshot deleted.',
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-  const existingDates = new Set(state.snaps.map((s) => s.date));
-  const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
-  if (!selectedDates.length) return;
-  const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
-  const summary =
-    summaryItems.join(', ') +
-    (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
-  const ok = await confirmDialog({
-    title: `Delete ${selectedDates.length} snapshots?`,
-    body: `This cannot be undone. Selected months: ${summary}.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Removing...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      const previous = state.snaps;
-      const selected = new Set(selectedDates);
-      state.snaps = state.snaps.filter((s) => !selected.has(s.date));
-      try {
-        await saveSnapshots(state.snaps);
-        const snapCachedDel = await setCachedSnapshots(state.snaps);
-        scheduleUpload();
-        if (!snapCachedDel) showCacheWriteWarning();
-        renderAll();
-      } catch (err) {
-        state.snaps = previous;
-        throw err;
-      }
-    },
-    onlineMessage: `${selectedDates.length} snapshots deleted.`,
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-function computePdOrThrow(txs: Transaction[]): PortfolioData | null {
-  if (!txs.length) return null;
-  return computePD(txs, { method: getCostBasisMethod() });
-}
-
-async function persistTransactionsState(nextPd: PortfolioData | null): Promise<void> {
-  state.txs = await loadTransactions();
-  state.pd = nextPd;
-  const txCached = await setCachedTransactions(state.txs);
-  const aggCached = nextPd ? await setCachedAggregates(nextPd) : true;
-  const hashCached = nextPd
-    ? await setInputsHash(
-        computeInputsHash(
-          state.txs.length,
-          state.txs[state.txs.length - 1]?.date || '',
-          getCostBasisMethod(),
-          holdingsSignature(getHoldings()),
-        ),
-      )
-    : true;
-  if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();
-}
-
-async function addManualTransaction(): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      suggestions,
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-    });
-    if (!draft) return;
-    const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
-    const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
-      msgId: 'tx-msg',
-      action: async () => {
-        await insertTransaction(draft);
-        scheduleUpload();
-        await persistTransactionsState(nextPd);
-        renderAll();
-      },
-      onlineMessage: 'Transaction added.',
-      offlineMessage: 'Transaction saved locally. Will sync to Drive when back online.',
-    });
-  } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
-  }
-}
-
-async function editManualTransaction(rowId: bigint): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const existing = state.txs.find((t) => t.rowId === rowId);
-  if (!existing) {
-    showMsg('tx-msg', 'Transaction not found.', false);
-    return;
-  }
-
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      existing,
-      suggestions,
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-    });
-    if (!draft) return;
-    const candidate = state.txs.map((t) => (t.rowId === rowId ? { ...draft, rowId } : t));
-    const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
-      msgId: 'tx-msg',
-      action: async () => {
-        await updateTransaction(rowId, draft);
-        scheduleUpload();
-        await persistTransactionsState(nextPd);
-        renderAll();
-      },
-      onlineMessage: 'Transaction updated.',
-      offlineMessage: 'Transaction updated locally. Will sync to Drive when back online.',
-    });
-  } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
-  }
-}
-
-async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const tx = state.txs.find((t) => t.rowId === rowId);
-  if (!tx) {
-    showMsg('tx-msg', 'Transaction not found.', false);
-    return;
-  }
-
-  const ok = await confirmDialog({
-    title: `Delete transaction on ${tx.date}?`,
-    body: `${tx.type} ${tx.isin || tx.name || ''}`.trim() || 'This cannot be undone.',
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  const candidate = state.txs.filter((t) => t.rowId !== rowId);
-  const nextPd = computePdOrThrow(candidate);
-  await performWriteAction({
-    msgId: 'tx-msg',
-    button: btn,
-    busyText: 'Deleting...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      await deleteTransaction(rowId);
-      scheduleUpload();
-      await persistTransactionsState(nextPd);
-      renderAll();
-    },
-    onlineMessage: 'Transaction deleted.',
-    offlineMessage: 'Transaction deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-async function delTransactionsBulk(rowIds: bigint[], btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const selectedKeys = new Set(rowIds.map((id) => id.toString()));
-  const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
-  const uniqueIds = [
-    ...new Map(selectedTxs.map((tx) => [tx.rowId!.toString(), tx.rowId!])).values(),
-  ];
-  if (!uniqueIds.length) return;
-  const summaryItems = selectedTxs
-    .slice(0, 3)
-    .map((tx) => `${tx.date} ${tx.type}`)
-    .join(', ');
-  const summary =
-    summaryItems + (selectedTxs.length > 3 ? ` and ${selectedTxs.length - 3} more` : '');
-  const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
-  const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
-  const nextPd = computePdOrThrow(candidate);
-  const ok = await confirmDialog({
-    title: `Delete ${uniqueIds.length} transactions?`,
-    body: `This cannot be undone. Selected transactions: ${summary}.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'tx-msg',
-    button: btn,
-    busyText: 'Deleting...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      await deleteTransactions(uniqueIds);
-      await persistTransactionsState(nextPd);
-      scheduleUpload();
-      renderAll();
-    },
-    onlineMessage: `${uniqueIds.length} transactions deleted.`,
-    offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-function getLatestSnapshotValues(): Record<string, number | string | undefined> | null {
-  if (state.snaps.length === 0) return null;
-  return state.snaps[state.snaps.length - 1];
-}
-
-function prefillSnapFormFromLatest(): Snapshot | undefined {
-  const latest = getLatestSnapshotValues();
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() - 1);
-  const prefill: Snapshot = {
-    date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-  };
-  if (!latest) return prefill;
-
-  for (const a of getACCTSList()) {
-    const account = getAccounts().find((account) => (account.id || account.key) === a.key);
-    if (account && isAccountClosedInMonth(account, prefill.date)) {
-      prefill[a.key] = 0;
-      continue;
-    }
-    if (
-      account?.closedPeriods?.some(
-        (period) =>
-          period.closedFromMonth > String(latest.date).slice(0, 7) &&
-          period.closedFromMonth <= prefill.date,
-      )
-    )
-      continue;
-    const value = latest[a.key];
-    if (typeof value === 'number') prefill[a.key] = value;
-  }
-
-  for (const [key, val] of Object.entries(latest)) {
-    const parsed = parsePositionKey(key);
-    if (parsed && typeof val === 'number') {
-      const account = getAccounts().find((a) => (a.id || a.key) === parsed.accountId);
-      if (
-        account &&
-        !isAccountClosedInMonth(account, prefill.date) &&
-        !(account.closedPeriods || []).some(
-          (period) =>
-            period.closedFromMonth > String(latest.date).slice(0, 7) &&
-            period.closedFromMonth <= prefill.date,
-        )
-      )
-        prefill[key] = val;
-      continue;
-    }
-  }
-  return prefill;
-}
-
-// ── CSV import ────────────────────────────────────────────
-function initCSVDrop() {
-  const zone = document.getElementById('drop-zone');
-  const inp = document.getElementById('csv-file-input') as HTMLInputElement | null;
-
-  if (!zone || !inp) return;
-
-  inp.addEventListener('change', () => {
-    if (inp.files?.[0]) handleCSVFile(inp.files[0]);
-  });
-  // Dragging a file anywhere over the ledger card reveals the (collapsed) drop
-  // zone, and a drop anywhere on the card is accepted.
-  const card = document.getElementById('csv-import-card') ?? zone;
-  const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files');
-  card.addEventListener('dragenter', (e) => {
-    if (hasFiles(e)) setImportPanelOpen(true);
-  });
-  card.addEventListener('dragover', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.toggle('over', zone.contains(e.target as Node));
-  });
-  card.addEventListener('dragleave', (e) => {
-    if (!card.contains(e.relatedTarget as Node | null)) zone.classList.remove('over');
-  });
-  card.addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.remove('over');
-    const f = e.dataTransfer?.files[0];
-    if (f?.name.toLowerCase().endsWith('.csv')) handleCSVFile(f);
-    else showMsg('import-msg', 'Please drop a .csv file', false);
-  });
-}
-
-async function handleCSVFile(file: File) {
-  if (!canEdit()) {
-    showMsg('import-msg', 'Please sign in before importing.', false);
-    return;
-  }
-  if (isSyncBusy()) {
-    showMsg('import-msg', 'A sync is already in progress.', false);
-    return;
-  }
-  const container = document.getElementById('import-preview');
-  if (!container) return;
-  let csvText: string;
-  try {
-    csvText = await file.text();
-  } catch (err) {
-    showMsg('import-msg', `Could not read ${file.name}: ${(err as Error).message}`, false);
-    return;
-  }
-  showMsg('import-msg', '', true);
-  const headerLine = csvText.trim().split('\n')[0] || '';
-  const source = { csvText, fileName: file.name, profile: detectProfile(headerLine) ?? null };
-  const notice = nothingNewNotice(source, state.txs);
-  if (notice) {
-    const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
-    if (input) input.value = '';
-    showMsg('import-msg', notice, true);
-    return;
-  }
-  openCsvImportPreview(container, source, {
-    profiles: builtInProfiles,
-    existing: () => state.txs,
-    blocked: () =>
-      isReadOnly()
-        ? 'Sign in to enable editing'
-        : isSyncBusy()
-          ? 'Sync in progress - try again in a moment'
-          : '',
-    confirm: confirmCsvImport,
-    onOpenChange: (open) => {
-      const ledger = document.getElementById('tx-ledger-card');
-      if (ledger) ledger.hidden = open;
-      if (open) setImportPanelOpen(false);
-      const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
-      if (input) input.value = '';
-    },
-    onCancel: () => showMsg('import-msg', 'Import cancelled. Nothing was saved.', false),
-  });
-}
-
-/** Store the reviewed rows. Validates the merged ledger before writing anything. */
-async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
-  if (!(await ensureWriteAccess('import-msg'))) return false;
-  const newTxs = selectNewTransactions(state.txs, result.rows);
-  if (!newTxs.length) {
-    showMsg('import-msg', 'Nothing new to import.', false);
-    return false;
-  }
-  let nextPd: PortfolioData | null;
-  try {
-    nextPd = computePdOrThrow([...state.txs, ...newTxs]);
-  } catch (err) {
-    showMsg('import-msg', `Not imported: ${(err as Error).message}`, false);
-    return false;
-  }
-  const before = state.txs.length;
-  setSyncing(true);
-  try {
-    await mergeTransactions(state.txs, newTxs);
-    const today = new Date().toISOString().slice(0, 10);
-    await saveImportMeta(today);
-    state.importMeta = { last_import: today };
-    const metaCached = await setCachedImportMeta({ last_import: today });
-    await persistTransactionsState(nextPd);
-    if (!metaCached) showCacheWriteWarning();
-    renderAll();
-    const added = state.txs.length - before;
-    const parts = [
-      `\u2713 Imported ${added.toLocaleString('de-DE')} new transaction${added === 1 ? '' : 's'}`,
-    ];
-    if (result.duplicateCount)
-      parts.push(`${result.duplicateCount.toLocaleString('de-DE')} already in ledger`);
-    if (result.excludedCount)
-      parts.push(`${result.excludedCount.toLocaleString('de-DE')} excluded`);
-    const offline = state.offline || !navigator.onLine;
-    showMsg(
-      'import-msg',
-      parts.join(' \u00B7 ') +
-        (offline
-          ? '. Saved locally; will sync to Drive when back online.'
-          : isSignedIn()
-            ? '.'
-            : '. Saved on this device; select the sync status at the top to sync to Drive.'),
-      true,
-    );
-    // Push now so a reload can't pull the older cloud DB over the new rows;
-    // if that's not possible they go up on the next sync.
-    markLocalChange();
-    try {
-      await pushToCloud();
-    } catch (err) {
-      if (!handleSyncConflict(err))
-        showMsg('import-msg', `Saved locally, but sync failed: ${(err as Error).message}`, false);
-    }
-    return true;
-  } catch (err) {
-    showMsg('import-msg', 'Error: ' + (err as Error).message, false);
-    return false;
-  } finally {
-    setSyncing(false);
-  }
-}
-
 // ── Update subtitle ───────────────────────────────────────
 function updateSub() {
   const parts = [];
@@ -2309,7 +1614,7 @@ function renderAllIfChanged(force = false): void {
   refreshAttention();
 }
 
-function renderAll(changed?: ConfigChangeKind) {
+export function renderAll(changed?: ConfigChangeKind) {
   // Sections show a loading overlay during the initial load, so nothing real is on screen yet.
   _renderedSignature = isInitialLoad() ? null : currentRenderSignature();
   updateSub();
@@ -2341,7 +1646,7 @@ setAttentionSource(() => ({
  * Shows a one-time dismissible warning banner when an IDB cache write fails.
  * Multiple failures within a session only show the banner once.
  */
-function showCacheWriteWarning(): void {
+export function showCacheWriteWarning(): void {
   if (document.getElementById('cache-warn-banner')) return;
   const banner = document.createElement('div');
   banner.id = 'cache-warn-banner';
