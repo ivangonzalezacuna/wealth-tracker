@@ -461,6 +461,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
           `<button type="button" class="btn btn-sm btn-ghost" id="settings-tab-${t.view}" role="tab" data-settings-view="${t.view}" aria-controls="${t.panel}">${t.label}</button>`,
       ).join('')}
     </div>
+    <div class="note settings-attn-note" id="settings-attn-note" hidden></div>
     <div class="settings-group" id="settings-group-portfolio" role="tabpanel" aria-labelledby="settings-tab-portfolio">
       ${cardHtml('accounts', () => renderAccountsCard(accounts))}
       ${cardHtml('holdings', () => renderHoldingsCard(holdings))}
@@ -1506,12 +1507,13 @@ function renderHoldingsCard(holdings: Holding[]): string {
           })}
           <div class="range-toggle filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
         </div>
+        ${holdings.length ? '' : '<p class="note">No holdings yet. Auto-fill creates them from your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list">
           ${rows}
         </div>
         <div class="form-actions">
           <button class="btn btn-outline btn-sm" id="btn-add-hold">+ Add holding</button>
-          <button class="btn btn-outline btn-sm" id="btn-autofill-holds">Auto-fill from transactions</button>
+          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds">Auto-fill from transactions</button>
           <button class="btn btn-primary btn-sm" id="btn-save-holds" data-save-for="holds-msg" data-dirty="false" title="No changes to save" disabled>Save holdings</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="holds-msg" class="form-msg"></span>
@@ -1775,6 +1777,19 @@ function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): void {
 
 // ── Cost-basis method ───────────────────────────────────
 
+const COST_BASIS_HELP: Record<string, string> = {
+  avgco: 'Every share counts at the same average price. The simplest option.',
+  fifo: 'The oldest shares are sold first. This is the usual rule for German tax.',
+  lifo: 'The newest shares are sold first. The effect on gains depends on how prices moved.',
+  hifo: 'The most expensive shares are sold first, which lowers the gain. Not allowed everywhere.',
+};
+document.addEventListener('change', (e) => {
+  const el = e.target as HTMLSelectElement;
+  if (el.id !== 'set-cost-basis-method') return;
+  const help = document.getElementById('set-cost-basis-help');
+  if (help) help.textContent = COST_BASIS_HELP[el.value] ?? '';
+});
+
 function costBasisFieldsHtml(current: string): string {
   return `
     <div class="settings-method-fields">
@@ -1786,7 +1801,7 @@ function costBasisFieldsHtml(current: string): string {
           <option value="lifo" ${current === 'lifo' ? 'selected' : ''}>LIFO (last in, first out)</option>
           <option value="hifo" ${current === 'hifo' ? 'selected' : ''}>HIFO (highest cost first)</option>
         </select>
-        <p class="note settings-method-help"><b>Average cost</b> spreads cost evenly across all shares; simple but less precise on partial sells. <b>FIFO</b> uses the oldest lots first; the default under German Abgeltungsteuer. <b>LIFO</b> uses the most recent lots first, often reducing short-term gains. <b>HIFO</b> uses the highest-cost lots first to minimize realized gains where jurisdiction allows.</p>
+        <p class="note settings-method-help" id="set-cost-basis-help">${COST_BASIS_HELP[current] ?? COST_BASIS_HELP.avgco}</p>
       </div>
     </div>`;
 }
@@ -1809,25 +1824,24 @@ function renderContributionsCard(_settings: Settings): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
-      ${settingsCardHeader('contributions', 'Portfolio contributions', 'Amount, cadence, and calibration')}
+      ${settingsCardHeader('contributions', 'Portfolio contributions', '')}
       <div class="card-body">
-        <p class="note mb-3">Your recurring contribution, and how often the rebalance plan is shown.</p>
-        <div class="form-group">
+                <div class="form-group">
           <label class="form-label" for="set-contrib-budget">
-            Contribution amount (€)${infoTip('Recurring amount you invest each contribution cycle across all ETFs. Used to size suggested contribution amounts in the drift rebalance plan and forecasts.')}
+            Contribution amount (€)${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
           <input type="number" id="set-contrib-budget" class="form-input"
             value="${esc(String(getContributionBudgetAmount() || ''))}" min="0" step="1" placeholder="e.g. 500">
         </div>
         <div class="form-group" style="margin-top:.75rem">
           <label class="form-label" for="set-contribution-interval">
-            Contribution cadence${infoTip('How often your contribution amount is made. The app converts this to a normalized monthly budget for calculations.')}
+            How often you invest${infoTip('How often you invest that amount.')}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
         <div class="form-group" style="margin-top:.75rem">
           <label class="form-label" for="set-calibration-interval">
-            Calibration interval${infoTip('The contribution cadence used to express suggested amounts in the drift rebalance plan (e.g. Monthly shows how much to invest per month per ETF).')}
+            Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
           </label>
           <select id="set-calibration-interval" class="form-input">${intervalOptions}</select>
         </div>
@@ -1882,7 +1896,7 @@ function renderCalcAssumptionsCard(settings: Settings): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-calc-assumptions" data-card-key="calc-assumptions">
-      ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', 'Cost basis and risk parameters')}
+      ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', '')}
       <div class="card-body">
         <div class="card-section-head">COST-BASIS METHOD</div>
         <p class="note mb-3">Choose how realized gains are calculated when you sell shares.</p>
@@ -1892,11 +1906,10 @@ function renderCalcAssumptionsCard(settings: Settings): string {
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
         <div class="card-section-head" style="margin-top:1.25rem">ANALYTICS</div>
-        <p class="note mb-3">Configure parameters used in performance and risk calculations.</p>
-        <div class="settings-field">
+                <div class="settings-field">
           <label class="settings-field-label" for="analytics-risk-free-rate">
             Risk-free rate (%)
-            ${infoTip('Annual risk-free rate used in Sharpe and Sortino ratio calculations on the Analytics tab. Typically the yield on short-term government bonds (e.g. 3-month T-bills).')}
+            ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
           </label>
           <input
             type="number"
@@ -2131,8 +2144,7 @@ function renderPortfolioBehaviorCard(settings: Settings): string {
       ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', 'Drift alerts and reinvestment rules')}
       <div class="card-body">
         <div class="card-section-head">ALERTS</div>
-        <p class="note mb-3">Configure alert conditions for drift and other notifications.</p>
-        <div class="settings-field">
+                <div class="settings-field">
           <label class="settings-field-label" for="alert-drift-threshold">
             Drift alert threshold (percentage points)
             ${infoTip('A badge appears on the Portfolio tab when max drift exceeds this threshold. Status colors in the drift table also use this threshold (2x for high drift).')}
@@ -2818,13 +2830,13 @@ async function refreshFxIntegrationStatus(root: HTMLElement): Promise<void> {
   if (lastFetch) {
     lastFetch.textContent = telemetry.lastFetchAt
       ? formatEnglishDateTime(new Date(telemetry.lastFetchAt))
-      : '—';
+      : '-';
   }
   if (lastError) {
     const hasError = !!(telemetry.lastErrorAt && telemetry.lastError);
     lastError.textContent = hasError
-      ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))} — ${telemetry.lastError}`
-      : '—';
+      ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
+      : '-';
     lastError.classList.toggle('settings-item-value-error--active', hasError);
   }
   if (monthSummary) {
@@ -3097,7 +3109,7 @@ function renderReportCard(): string {
     <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
       ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.85rem">Download a self-contained HTML summary of your portfolio for any calendar year — net worth, holdings, dividends, interest, and realised gains. Open it in any browser to print to PDF.</p>
+        <p class="note" style="margin-bottom:.85rem">Download a self-contained HTML summary of your portfolio for any calendar year, net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <label for="report-year-select" style="font-size:13px;color:var(--ink-2)">Year</label>
           <select id="report-year-select" class="planning-input" style="width:auto;min-width:90px;max-width:100%;text-align:left" disabled><option value="">Loading…</option></select>
