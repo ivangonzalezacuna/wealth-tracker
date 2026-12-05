@@ -5,24 +5,6 @@ import { ROW_DISCLOSURE_ICON } from './views/icons';
 const navIcon = (body: string) =>
   `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
-function metricExplainerCard(
-  icon: string,
-  title: string,
-  description: string,
-  interpretation: string,
-  adviceLabel: string,
-  advice: string,
-): string {
-  const p = (style: string, html: string) =>
-    `<p style="font-size:12px;color:var(--ink-2);${style}">${html}</p>`;
-  return `<div class="card" style="padding:.75rem 1rem;margin:0">
-              <div style="font-size:12px;font-weight:600;margin-bottom:.25rem">${icon} ${title}</div>
-              ${p('margin:0 0 .25rem', description)}
-              ${p('margin:0 0 .25rem', `<strong>How to read it:</strong> ${interpretation}`)}
-              ${p('margin:0', `<strong>${adviceLabel}:</strong> ${advice}`)}
-            </div>`;
-}
-
 export function appTemplate(): string {
   return `
 <header>
@@ -49,15 +31,14 @@ export function appTemplate(): string {
 <!-- ════ NET WORTH ════ -->
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-icon">📊</div>
     <div class="empty-title">No snapshots yet</div>
     <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Log your first monthly entry to start tracking net worth across all accounts. Takes ~2 minutes per month.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
   </div></div></div>
   <div id="nw-content" style="display:none">
     <div class="kpi-row" id="nw-kpis"></div>
-    <div class="card card-primary">
-      <div class="card-title" id="nw-chart-title">Net worth: stacked by account</div>
+    <div class="card">
+      <div class="card-title" id="nw-chart-title">Net worth by account</div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
     </div>
     <div class="card">
@@ -79,9 +60,8 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">📂</div>
       <div class="empty-title">No transaction data imported</div>
-      <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact cost basis, shares, and dividends.</p>
+      <p style="font-size:13px;margin-bottom:1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="port-content" style="display:none">
@@ -93,11 +73,11 @@ export function appTemplate(): string {
       </div>
       <div class="two-col">
         <div class="card">
-          <div class="card-title">Cost basis allocation</div>
-          <div class="chart-wrap chart-h-sm chart-h-fit"><div id="c-port-donut" class="chart-host" role="img" aria-label="Cost basis allocation chart"></div></div>
+          <div class="card-title">Purchase cost allocation</div>
+          <div class="chart-wrap chart-h-sm chart-h-fit"><div id="c-port-donut" class="chart-host" role="img" aria-label="Purchase cost allocation chart"></div></div>
         </div>
         <div class="card">
-          <div class="card-title">Value and returns</div>
+          <div class="card-title">How total return adds up</div>
           <div id="port-summary"></div>
         </div>
       </div>
@@ -106,14 +86,13 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-contributions" role="tabpanel" aria-labelledby="tab-contributions" style="display:none">
     <div id="dca-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">📅</div>
       <div class="empty-title">No transaction data imported</div>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
-      <div class="card card-primary">
-        <div class="card-title">Monthly purchases by ETF (savings plan executions)</div>
+      <div class="card">
+        <div class="card-title">Monthly purchases by ETF</div>
         <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Monthly contributions bar chart"></div></div>
       </div>
       <div class="two-col">
@@ -128,7 +107,6 @@ export function appTemplate(): string {
   </div>
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-icon">💰</div>
       <div class="empty-title" id="div-empty-title">No transaction data imported</div>
       <p id="div-empty-body" style="font-size:13px;margin-bottom:1rem;max-width:360px;margin-left:auto;margin-right:auto">Import your broker CSV to unlock dividend and interest tracking.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
@@ -136,12 +114,12 @@ export function appTemplate(): string {
     <div id="div-content" style="display:none">
       <div class="kpi-row kpi-row-groups" id="div-kpis"></div>
       <div class="card">
-        <div class="card-title">Dividend payments received (most recent first)</div>
+        <div class="card-title">Dividend payments</div>
         <div class="tbl" role="table" aria-label="Dividend history"><div id="div-history"></div></div>
         <div id="div-pagination" class="pagination"></div>
       </div>
       <div class="card">
-        <div class="card-title">Cash / savings interest received</div>
+        <div class="card-title">Interest</div>
         <div id="div-interest"></div>
         <div id="int-pagination" class="pagination"></div>
       </div>
@@ -157,7 +135,6 @@ export function appTemplate(): string {
 <!-- ════ ANALYTICS ════ -->
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-icon">📈</div>
     <div class="empty-title">No snapshots yet</div>
     <p style="font-size:13px;margin-bottom:1.25rem;max-width:340px;margin-left:auto;margin-right:auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
@@ -165,24 +142,20 @@ export function appTemplate(): string {
   <div id="an-content" style="display:none">
 
     <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
-    <p class="note analytics-scope-note">TWR is cumulative; IRR is annualized and money-weighted. Not directly comparable. Complete investment balances and external cash flows matter.</p>
     <details id="an-balance-details" class="inline-details analytics-balance-details">
-      <summary>Net worth growth details</summary>
-      <p class="note">Balance changes include money added or withdrawn. They are not cash-flow-adjusted investment returns.</p>
+      <summary>How my total balance changed</summary>
+      <p class="note">These include money you added or took out, so they are not investment returns.</p>
       <div id="an-kpis-l2"></div>
     </details>
 
-    <div class="card card-primary">
-      <div class="card-title">Net worth over time</div>
-      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-an-growth" class="chart-host" role="img" aria-label="Portfolio growth chart"></div></div>
-    </div>
-
     <!-- Investment returns and allocation -->
     <div id="an-level2">
+      <h2 class="an-block-title">How much did I gain?</h2>
+      <p class="note an-insight" id="an-insight-gain"></p>
       <div class="card">
-        <div class="card-title">Investment balance breakdown: external flows vs market</div>
+        <div class="card-title">Contributions vs market movement</div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
-        <p class="note">Investment value change = recorded external flows + market movement (the residual). This is not net worth growth.</p>
+        <p class="note">Market movement is the change in investment value not explained by recorded flows.</p>
       </div>
 
       <div class="card">
@@ -195,7 +168,7 @@ export function appTemplate(): string {
         </div>
         <div id="an-heatmap"></div>
         <div class="chart-wrap" id="c-an-heatmap-wrap" style="display:none"><div id="c-an-heatmap" class="chart-host" role="img" aria-label="Monthly investment return heatmap"></div></div>
-        <p class="note" id="an-heatmap-footer">Heatmap colors are descriptive only and should not be used for short-term timing decisions.</p>
+        <p class="note" id="an-heatmap-footer"></p>
         <div class="analytics-subsection" id="an-annual-table-card">
           <div class="card-title">Annual investment returns</div>
           <div id="an-annual-table"></div>
@@ -231,82 +204,15 @@ export function appTemplate(): string {
     <!-- Level 3: Advanced Analytics (collapsible) -->
     <details id="an-advanced" class="card-collapsible inline-details" style="margin-top:1rem">
       <summary class="section-label">
-        Advanced analytics
+        How risky was it?
       </summary>
       <div id="an-advanced-content" style="padding-top:.75rem">
         <div class="card" id="an-risk-metrics-note-card" style="margin:0 0 1rem;display:none">
           <div class="card-title">Investment risk analytics</div>
           <div id="an-risk-metrics-note" class="note"></div>
         </div>
+        <p class="note an-insight" id="an-insight-risk"></p>
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
-
-        <!-- Collapsible plain-language explainer for each advanced metric -->
-        <details id="an-metrics-explainer" style="margin:.5rem 0 1rem">
-          <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);padding:.25rem 0;user-select:none">
-            <span class="card-chevron" style="width:14px;height:14px"></span>
-            What do these metrics mean?
-          </summary>
-          <div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">
-
-            ${metricExplainerCard(
-              '📈',
-              'Volatility',
-              'How bumpy was the ride? Annualized variability of monthly cash-flow-adjusted investment returns.',
-              'Higher values mean larger observed swings, up or down.',
-              'Limits',
-              'There is no universal target. Interpretation depends on the assets and period observed.',
-            )}
-            ${metricExplainerCard(
-              '📉',
-              'Max Drawdown',
-              'Largest decline from a previous peak in the recorded investment-return series, whether or not it has recovered.',
-              'A value of −20% means a 20% decline from that peak.',
-              'Limits',
-              'Monthly observations can miss larger declines within a month. This is not a forecast of future losses.',
-            )}
-            ${metricExplainerCard(
-              '⚖️',
-              'Calmar Ratio',
-              'Annualized investment return divided by the size of the largest recorded drawdown.',
-              'A value of 1 means the two percentages have equal magnitude.',
-              'Limits',
-              'Unavailable when no drawdown was recorded. Comparisons depend strongly on the period observed.',
-            )}
-            ${metricExplainerCard(
-              '📊',
-              'Sharpe Ratio',
-              'Annualized investment return minus the configured risk-free rate, divided by annualized volatility.',
-              'A negative value means return was below that configured rate.',
-              'Limits',
-              'This does not establish how a particular savings account performed. The risk-free rate is configurable in Settings.',
-            )}
-            ${metricExplainerCard(
-              '🎯',
-              'Sortino Ratio',
-              'Annualized investment return minus the configured risk-free rate, divided by downside deviation from negative monthly returns.',
-              'Unlike Sharpe, it uses downside variability rather than all variability.',
-              'Limits',
-              'A higher Sortino than Sharpe does not prove gains exceeded losses. Unavailable when downside deviation is zero.',
-            )}
-            ${metricExplainerCard(
-              '〰️',
-              'Avg Drawdown',
-              'Average decline below the previous peak across months that were below that peak.',
-              'Months at the peak are excluded; this is not the single largest decline.',
-              'Limits',
-              'A dash can mean no underwater months were recorded. Contributions do not directly repair this cash-flow-adjusted measure.',
-            )}
-            ${metricExplainerCard(
-              '⏱️',
-              'DD Duration',
-              'Longest recorded run of consecutive months below the previous investment-performance peak.',
-              'The run may still be ongoing.',
-              'Limits',
-              'Past recovery times do not predict future recovery. Contributions do not directly shorten this cash-flow-adjusted measure.',
-            )}
-
-          </div>
-        </details>
 
         <div class="card" id="an-drawdown-card" style="margin:0 0 1rem">
           <div class="card-title">Investment drawdown history</div>
@@ -319,19 +225,20 @@ export function appTemplate(): string {
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="Rolling CAGR chart"></div></div>
         </div>
 
+      </div>
+    </details>
+
         <div id="an-income" style="display:none">
-          <div class="section-label">Income (dividends and interest)</div>
+          <h2 class="an-block-title">What income did I get?</h2>
           <div id="an-kpis-income" style="margin-top:8px"></div>
-          <p class="note analytics-scope-note">Income totals sum the magnitudes of recorded dividend and interest amounts. Separate tax rows and withholding fields are not deducted here. Gross/net treatment depends on imported amounts; this is not guaranteed after-tax income. The 12-month window ends in the latest imported transaction month.</p>
-          <div class="card" style="margin:0 0 1rem">
+          <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
+          <div class="card" style="margin:0">
             <div class="card-title">
               Income by month (dividends and interest)
             </div>
             <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
           </div>
         </div>
-      </div>
-    </details>
 
   </div>
 </div>
@@ -345,7 +252,6 @@ export function appTemplate(): string {
 <div id="log" class="section" role="tabpanel" aria-labelledby="tab-log">
   <div id="auth-prompt" class="card" style="display:none">
     <div class="empty-state">
-      <div class="empty-icon">🔐</div>
       <div class="empty-title">Sign in to sync data</div>
       <p style="font-size:13px;margin-bottom:1.25rem;color:var(--ink-2)">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
       <button id="btn-signin" class="btn btn-primary">Sign in with Google</button>
@@ -376,7 +282,6 @@ export function appTemplate(): string {
       <div id="csv-import-panel" class="log-import-panel" hidden>
         <div class="drop-zone" id="drop-zone">
           <input type="file" id="csv-file-input" accept=".csv" aria-label="Choose CSV file to import">
-          <div class="drop-zone-icon" aria-hidden="true">📥</div>
           <div id="csv-import-label" class="drop-zone-label">Drop CSV file here</div>
           <div id="csv-import-hint" class="drop-zone-hint">or click to browse</div>
         </div>

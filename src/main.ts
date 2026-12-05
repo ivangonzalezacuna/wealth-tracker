@@ -1,3 +1,4 @@
+import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
@@ -1376,7 +1377,7 @@ export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done
     await restoreAllData({ accounts, holdings, settings, snapshots, transactions });
 
     // Restore FX rate cache (non-critical; failures are tolerated).
-    // Only call when there are rates to restore — restoreAllFxRates always
+    // Only call when there are rates to restore, restoreAllFxRates always
     // runs DELETE FROM fx_rates first, so passing [] would wipe the cache.
     if (fxRates && fxRates.length > 0) {
       await restoreAllFxRates(fxRates);
@@ -2147,7 +2148,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
-    parts.push(`CSV: ${state.importMeta.last_import}`);
+    parts.push(`Transactions imported ${formatEnglishDay(state.importMeta.last_import)}`);
   }
   if (state.snaps.length > 0) {
     parts.push(

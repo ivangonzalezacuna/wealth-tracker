@@ -3,7 +3,6 @@ import {
   fmtEur,
   fmtEur2,
   fmtMon,
-  fmtPctNeg,
   fmtEurSigned,
   fmtPctSigned,
   fmtPctVal,
@@ -498,7 +497,7 @@ function _renderGoalCards(): void {
     goalEl.innerHTML = `
       <div class="card" style="margin-bottom:.75rem" id="nw-goal-card">
         <div class="card-title">Goals</div>
-        <div class="range-toggle" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
+        <div class="range-toggle segmented" id="nw-goal-tabs" style="margin-bottom:.75rem;flex-wrap:wrap">${tabs}</div>
         <div id="nw-goal-panel">${panels[_activeGoalIdx].html}</div>
       </div>`;
 
@@ -636,7 +635,7 @@ export function renderNW(snaps: Snapshot[]): void {
       ? 'Account breakdown: ' +
         fmtMon(snaps[0].date) +
         ' (add more snapshots to see growth over time)'
-      : 'Net worth over time: total + per account';
+      : 'Net worth over time';
 
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
   else _renderNWHistChart(snaps, chartA);
@@ -652,7 +651,7 @@ export function renderNW(snaps: Snapshot[]): void {
       if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
       const cagr =
         acctCagr && acctCagr.cagrValue !== null
-          ? ` · <span class="${acctCagr.cagrValue >= 0 ? 'pos' : 'neg'}">CAGR ${fmtPctNeg(acctCagr.cagrValue * 100)} (${acctCagr.monthsSpan}m)</span>`
+          ? ` · balance ${acctCagr.cagrValue >= 0 ? 'up' : 'down'} ${fmtPctVal(Math.abs(acctCagr.cagrValue * 100))} a year, deposits included`
           : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}${cagr}</span></span></div>
@@ -666,11 +665,11 @@ export function renderNW(snaps: Snapshot[]): void {
   det += `<div class="row nw-acct-row" style="border-top:1px solid var(--line-2);margin-top:4px">
     <div class="row-label"><span class="nw-acct-text"><span class="nw-acct-name" style="font-weight:500">Total</span>${totalChange}</span></div>
     <div class="row-val" style="font-weight:500">${fmtEur2(total)}</div></div>`;
-  if (s.notes) det += `<p class="note" style="margin-top:.5rem">${esc(s.notes)}</p>`;
+  if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)
-    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('CAGR is the yearly growth rate of each account balance between its first and latest snapshots with a balance (shown after 12 months). It includes money you added or withdrew, so it is not the same as your investment return.')}`;
+    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Yearly growth of each balance, shown after 12 months. It includes money you added or took out, so it is not your investment return.')}`;
 
   // Goal progress cards (one per named goal)
   _renderGoalCards();
@@ -745,7 +744,7 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
     'c-nw-hist',
     ({ tokens: t, touch }) => ({
       legend: {
-        data: [totalName, ...chartA.map((a) => a.label)],
+        data: [totalName, ...(chartA.length > 1 ? chartA : []).map((a) => a.label)],
         // Total stays visible: it is the reference line for every account.
         selector: false,
       },
@@ -790,7 +789,7 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
               .map(({ sn, t: time }) => ({ name: 'Note', coord: [time, snapTotal(sn)] })),
           },
         },
-        ...chartA.map((a) => ({
+        ...(chartA.length > 1 ? chartA : []).map((a) => ({
           name: a.label,
           type: 'line' as const,
           data: snaps.map((sn, i) => [times[i], (sn[a.key] as number) || 0]),
@@ -834,7 +833,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     <div class="card" id="nw-planning-card">
       <div class="card-title">Projections</div>
       <div class="proj-head">
-        <div class="range-toggle" id="nw-planning-tabs" role="tablist" aria-label="Projections">
+        <div class="range-toggle segmented" id="nw-planning-tabs" role="tablist" aria-label="Projections">
           <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-fc-panel" data-planning-tab="forecast">Forecast</button>
           <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-dd-panel" data-planning-tab="drawdown">Retirement withdrawals</button>
         </div>
@@ -919,7 +918,10 @@ function _detailsKey(d: HTMLDetailsElement): string {
 const FORECAST_MAX_MONTHS = 600;
 
 function _forecastGroupSummaryHtml(groupSummaryRows: string): string {
-  return groupSummaryRows
+  const onlyUnspecified =
+    groupSummaryRows.split('</tr>').filter((r) => r.trim()).length === 1 &&
+    groupSummaryRows.includes('>Unspecified<');
+  return groupSummaryRows && !onlyUnspecified
     ? `<div class="proj-sub">Grouped forecast summary (current → ${esc(horizonLabel(_fcMonths))})</div>
        <table class="proj-table"><thead><tr><th scope="col">Group</th><th scope="col" class="num">Now</th><th scope="col" class="num">Projected</th></tr></thead><tbody>${groupSummaryRows}</tbody></table>`
     : '';
@@ -1018,7 +1020,7 @@ function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
       const retStr = `${a.annualReturnPct ?? 0}%/yr`;
       let contribStr: string;
       if (!isAccountOpenNow(a)) {
-        contribStr = 'closed — contributions paused';
+        contribStr = 'closed, contributions paused';
       } else if (_isPrimaryInvestmentAccount(a)) {
         contribStr =
           inp.annualContrib > 0
@@ -1093,21 +1095,18 @@ function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
         </div>
       </div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-forecast" class="chart-host" role="img" aria-label="Net worth forecast chart"></div></div>
-      <p class="note planning-caveat">Illustration, not a prediction: fixed yearly returns, before taxes, fees and FX. Zoom the chart to change the horizon.</p>
+      <p class="note planning-caveat">Illustration only: fixed yearly returns, before taxes, fees and FX.</p>
       <details class="inline-details">
-        <summary>Assumptions</summary>
+        <summary>How this forecast works</summary>
         <div class="proj-details">
           <div class="proj-sub">Per account (Settings \u2192 Accounts)</div>
           <table class="proj-table"><thead><tr><th scope="col">Account</th><th scope="col" class="num">Return</th><th scope="col">Contributions</th></tr></thead><tbody>${acctSummaryLines}</tbody></table>
           <div id="nw-fc-group-summary">${_forecastGroupSummaryHtml(groupSummaryLines)}</div>
         </div>
-      </details>
-      <details class="inline-details">
-        <summary>Model limitations</summary>
-        <ul class="proj-limits">
-          <li>One fixed yearly return per account; real markets vary year to year. A downturn near your target could leave you 30–40% below this line, so try a lower return too.</li>
-          <li>Contribution timing follows each configured cadence (weekly, every 2 weeks, monthly, quarterly) and is bucketed month by month.</li>
-          <li>Assumes zero rebalancing costs; spreads, commissions and capital-gains tax can reduce long-horizon returns.</li>
+      <ul class="proj-limits">
+          <li>Each account grows at one fixed yearly return. Real markets can end far below this line, so try a lower return too.</li>
+          <li>Contributions are added as often as you set them, counted by month.</li>
+          <li>Trading costs and taxes are not included.</li>
         </ul>
       </details>
     `,
@@ -1571,7 +1570,7 @@ function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]): void {
 
   if (liquid > 0 && withdrawal > 0) {
     // Simulate with the nominal return. The chart's real-value overlay (ddRealSeries below)
-    // is produced by _deflateByInflation — applying inflation twice (once here and once there)
+    // is produced by _deflateByInflation, applying inflation twice (once here and once there)
     // would incorrectly double-count it.
     // For 'four-pct' (inflation-linked), pass inflation so withdrawals are indexed annually.
     ddSeries = decumulationSeries(
@@ -1642,7 +1641,7 @@ function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]): void {
   const withdrawalMin = isPct ? '0.1' : '0';
   const withdrawalMax = isPct ? '100' : '';
 
-  // Warn when within ±20% of break-even — in this zone, €/month changes cause nonlinear outcomes.
+  // Warn when within ±20% of break-even, in this zone, €/month changes cause nonlinear outcomes.
   const nearBreakEven =
     !isPct &&
     breakEvenMonthly > 0 &&
@@ -1692,7 +1691,7 @@ function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]): void {
         </div>
         <div class="proj-field proj-field-wide">
           <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
-          <div class="range-toggle" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
+          <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
             ${strategyBtn('fixed', 'Fixed €')}${strategyBtn('four-pct', 'Inflation-linked €')}${strategyBtn('pct', '% of balance')}
           </div>
         </div>

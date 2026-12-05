@@ -149,6 +149,25 @@ export function applyAttention(root: Document = document): void {
     badge.textContent = item.badge;
     title.append(badge);
   }
+  const note = root.getElementById('settings-attn-note');
+  if (note) {
+    const backup = _items.find((i) => i.id === 'backup');
+    note.hidden = !backup;
+    note.textContent = backup ? `${backup.text}.` : '';
+    if (backup) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn btn-sm btn-outline';
+      open.textContent = 'Go to backup';
+      open.addEventListener('click', () => {
+        root.getElementById('settings-tab-advanced')?.click();
+        const header = root.getElementById('settings-heading-backup');
+        if (header?.getAttribute('aria-expanded') === 'false') header.click();
+        header?.scrollIntoView({ block: 'start' });
+      });
+      note.append(open);
+    }
+  }
   attachInfoTips(root);
 }
 

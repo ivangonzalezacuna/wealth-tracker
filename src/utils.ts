@@ -230,3 +230,10 @@ export function kpiGroup(
     .join('');
   return `<div class="kpi-group"><div class="kpi-group-title">${title}</div>${rows}</div>`;
 }
+
+const HOLDING_PALETTE = ['#2a78d6', '#1f8a65', '#c27c0e', '#8a5cd6', '#c2476b', '#1b8a9a'];
+
+/** A holding's chosen colour, or a distinct palette colour while it still has the grey default. */
+export function holdingColor(color: string | undefined, index: number): string {
+  return color && color.toLowerCase() !== '#888888' ? color : HOLDING_PALETTE[index % 6];
+}

@@ -1,3 +1,4 @@
+import { holdingColor } from '../utils';
 import {
   fmtEur,
   fmtEur2,
@@ -103,11 +104,13 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
     });
   }
   const order = getISIN_ORDERList();
-  return [...rows.values()].sort((a, b) => {
-    const ai = order.indexOf(a.isin);
-    const bi = order.indexOf(b.isin);
-    return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
-  });
+  return [...rows.values()]
+    .sort((a, b) => {
+      const ai = order.indexOf(a.isin);
+      const bi = order.indexOf(b.isin);
+      return (ai < 0 ? Infinity : ai) - (bi < 0 ? Infinity : bi);
+    })
+    .map((row, i) => ({ ...row, color: holdingColor(row.color, i) }));
 }
 
 function isExitedRow(row: HoldingRow): boolean {
@@ -236,10 +239,10 @@ function holdingsColumns(
     },
     {
       key: 'cost',
-      label: 'Cost basis',
+      label: 'Purchase cost',
       align: 'right',
       sortValue: (e) => e.cost || 0,
-      tip: 'Total amount invested (net of sells). Calculated from your imported CSV transactions using the method chosen in Settings.',
+      tip: 'What you paid for the shares you still own, from your imported transactions.',
       cellAttrs: () => 'style="text-align:right;font-weight:500"',
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
@@ -272,15 +275,15 @@ function holdingsColumns(
     },
     {
       key: 'realizedPnL',
-      label: 'Realized P&amp;L',
+      label: 'Realized gain',
       align: 'right',
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.realizedPnL || 0,
-      tip: 'Gain or loss already locked in from shares you have sold (proceeds minus their cost basis, fees included). Separate from unrealized gain on shares still held. Changes if you switch the cost-basis method in Settings.',
+      tip: 'Profit or loss from shares you already sold, after fees.',
       cellAttrs: (e) => {
         const rpnl = e.realizedPnL || 0;
-        return `style="text-align:right;color:${rpnl >= 0 ? 'var(--pos)' : 'var(--neg)'}" aria-label="Realized P&L ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
+        return `style="text-align:right;color:${rpnl >= 0 ? 'var(--pos)' : 'var(--neg)'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
       },
       cell: (e) => {
         const rpnl = e.realizedPnL || 0;
@@ -318,7 +321,7 @@ function holdingsColumns(
     },
     {
       key: 'unrealizedPnL',
-      label: 'Unrealized P&amp;L',
+      label: 'Unrealized gain',
       align: 'right',
       mobileHidden: true,
       detail: true,
@@ -326,7 +329,7 @@ function holdingsColumns(
         const mv = snapEtfValues[e.isin];
         return mv !== undefined ? mv - e.cost : -Infinity;
       },
-      tip: 'Market value minus cost basis. Positive means the position is in profit.',
+      tip: 'Market value minus purchase cost. Positive means the position is in profit.',
       cellAttrs: (e) => {
         const mv = snapEtfValues[e.isin];
         const pnl = mv !== undefined ? mv - e.cost : null;
@@ -404,6 +407,12 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     const mv = snapEtfValues[e.isin];
     return sum + (mv !== undefined && e.kind === 'ledger' ? mv - e.cost : 0);
   }, 0);
+
+  // Without any per-ETF value the two valuation columns would only show dashes.
+  const noValues = knownMarketValues.length === 0;
+  const shownColumns = noValues
+    ? columns.filter((c) => c.key !== 'marketValue' && c.key !== 'unrealizedPnL')
+    : columns;
 
   // Split into held / exited
   const held = allEtfs.filter((row) => !isExitedRow(row));
@@ -531,16 +540,17 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     .map((e) => {
       const isExited = isExitedRow(e);
       return `<div class="tbl-row hold-row" role="row" tabindex="0" aria-expanded="${String(isCollapsed('hold:' + e.isin))}"${isExited ? ' style="opacity:0.6"' : ''} data-etf-key="${esc(e.isin)}">
-    ${renderTableRow(columns, e)}
+    ${renderTableRow(shownColumns, e)}
   </div>`;
     })
     .join('');
 
   document.getElementById('port-table')!.innerHTML = `
     ${filterHtml}
-    <div class="hold-grid">
+    ${noValues ? '<p class="note">To see market value and gain per ETF, add ETF values in your next monthly snapshot.</p>' : ''}
+    <div class="hold-grid${noValues ? ' hold-grid--no-values' : ''}">
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
-        ${renderTableHeader(columns, _holdTableState.sort)}
+        ${renderTableHeader(shownColumns, _holdTableState.sort)}
       </div>${rows}${noMatch}
       <div class="tbl-row hold-total" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
         <div style="font-weight:500">Total (all accounts)</div>
@@ -703,7 +713,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
     ${detailColRows}
     ${
       _holdingSnapshot && positionAccounts(e.isin).length > 1
-        ? `<details class="hold-detail-accounts"><summary>Account values · ${fmtMon(_holdingSnapshot!.date)}</summary><div class="hold-account-heading"><span class="note">Values only; cost basis and P&amp;L remain portfolio-wide.</span></div>${getAccounts()
+        ? `<details class="hold-detail-accounts"><summary>Account values · ${fmtMon(_holdingSnapshot!.date)}</summary><div class="hold-account-heading"><span class="note">Values only; purchase cost and gains remain portfolio-wide.</span></div>${getAccounts()
             .map((account) => {
               const id = account.id || account.key || '';
               const value = accountPositionValues(_holdingSnapshot!, id)[e.isin];
@@ -793,8 +803,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     summaryGain !== null && pd.totalInv > 0 ? (summaryGain / pd.totalInv) * 100 : null;
   const cashUnallocated =
     curVal !== null && snapMarketValue !== null ? curVal - snapMarketValue : null;
-  const gainLabel =
-    snapMarketValue !== null ? 'Unrealized P&amp;L (positions)' : 'Unrealized P&amp;L';
+  const gainLabel = snapMarketValue !== null ? 'Unrealized gain (positions)' : 'Unrealized gain';
   const totalDivGross = pd.totalDivNet + pd.totalTax;
   const totalInterestGross = pd.totalIntGross || pd.totalInterest - pd.totalIntTax;
   const interestGrossBySource = Object.fromEntries(
@@ -803,13 +812,22 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       net - (pd.taxBySource[src] || 0),
     ]),
   );
+  // One unrealized figure for both cards. Per-position values win; the account balance is the fallback.
+  const unrealized = hasKnownPositionValues ? gain : summaryGain;
+  const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
+  const unrealizedBasis = hasKnownPositionValues
+    ? hasPartialPositionValues
+      ? 'valued holdings only'
+      : ''
+    : unrealized !== null
+      ? 'from account balance, may include cash'
+      : '';
   const totalReturn =
-    (summaryGain ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.totalFees;
+    (unrealized ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.totalFees;
   const unrealizedTip = hasKnownPositionValues
-    ? 'Gain or loss on ETF positions still held. Computed as position market value (from ETF breakdown) minus invested capital (cost basis). Not locked in until you sell.'
-    : 'Gain or loss on your portfolio. Computed as account market value (from snapshot) minus invested capital (cost basis). Not locked in until you sell.';
-  const realizedTip =
-    'Gain or loss already locked in from shares you have sold. Computed as sell proceeds minus the cost basis of those shares, including fees.';
+    ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
+    : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
+  const realizedTip = 'Profit or loss from shares you already sold, after fees.';
   const valueNote =
     snapMarketValue !== null
       ? `Position market value from latest snapshot ETF breakdown (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`
@@ -837,36 +855,33 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       'Costs and gains',
       [
         {
-          label: `Total invested${infoTip('Cost basis: what you paid for the shares you still own. Sold shares are removed, so this is not the same as everything you have ever put in.')}`,
+          label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis. Sold shares are not included.')}`,
           value: fmtEur(pd.totalInv),
           sub: 'cost of shares still owned',
         },
         {
-          label: `Unrealized P&amp;L${infoTip('Gain or loss on positions still held. Computed as market value minus invested capital (cost basis). Not locked in until you sell.')}`,
-          value: gain !== null ? fmtEurNeg(gain, 2) : '-',
-          valueClass: gain === null ? '' : gain >= 0 ? 'pos' : 'neg',
-          sub:
-            gainPct !== null
-              ? `${fmtPctNeg(gainPct)}${hasPartialPositionValues ? ' · valued holdings only' : ''}`
-              : hasPartialPositionValues
-                ? 'valued holdings only'
-                : '',
+          label: `Unrealized gain${infoTip('Current value minus purchase cost. It only becomes real when you sell.')}`,
+          value: unrealized !== null ? fmtEurNeg(unrealized, 2) : '-',
+          valueClass: unrealized === null ? '' : unrealized >= 0 ? 'pos' : 'neg',
+          sub: [unrealizedPct !== null ? fmtPctNeg(unrealizedPct) : '', unrealizedBasis]
+            .filter(Boolean)
+            .join(' · '),
         },
         {
-          label: `Realized P&amp;L${infoTip('Gain or loss already locked in from shares you have sold. Computed as sell proceeds minus the cost basis of those shares, including fees.')}`,
+          label: `Realized gain${infoTip('Profit or loss from shares you already sold, after fees.')}`,
           value: fmtEurNeg(pd.realizedPnL, 2),
           valueClass: pd.realizedPnL >= 0 ? 'pos' : 'neg',
           sub: 'locked in from sales',
         },
         feeDrag !== null
           ? {
-              label: `Annual fee drag${infoTip('Estimated annual cost of fund management fees (TER) across all held positions. These costs are deducted by the fund manager directly from the fund assets, so they are already reflected in the ETF price and your returns. This figure is informational only; no money is deducted from your balance. Computed as the sum of each position value multiplied by its configured TER. Add TER values in Settings to see this figure. Positions without a TER configured are excluded.')}`,
+              label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Already reflected in their price. Holdings without a TER are left out.')}`,
               value: fmtEur2(feeDrag.annualCost),
               valueClass: 'neg',
               sub: `${fmtPctVal(feeDrag.costPct * 100)}/yr · already in fund prices${feeDrag.coveredCount < Object.values(pd.etfs).filter((e) => !e.exited).length ? ' (partial)' : ''}`,
             }
           : {
-              label: `Annual fee drag${infoTip('Estimated annual cost of fund management fees (TER) across all held positions. These costs are deducted by the fund manager directly from the fund assets, so they are already reflected in the ETF price and your returns. This figure is informational only; no money is deducted from your balance. Add TER values to your holdings in Settings to enable this calculation.')}`,
+              label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Add TER values to your holdings in Settings to see it.')}`,
               value: '-',
               sub: 'add TER in Settings',
             },
@@ -887,12 +902,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     pd.totalInv,
     (isin) => _revealHolding(pd, snaps, isin),
   );
-  const mvRow =
-    snapMarketValue !== null
-      ? `<div class="row"><div class="row-label">Market value (positions)</div><div class="row-val">${fmtEur2(snapMarketValue)}</div></div>`
-      : curVal !== null
-        ? `<div class="row"><div class="row-label">Market value (snapshot)</div><div class="row-val">${fmtEur2(curVal)}</div></div>`
-        : '';
   const acctRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
       ? `<div class="row"><div class="row-label">Account value (snapshot)</div><div class="row-val">${fmtEur2(curVal!)}</div></div>`
@@ -901,28 +910,24 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
       ? `<div class="row"><div class="row-label">Unexplained remainder ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}</div><div class="row-val ${cashUnallocated >= 0 ? 'ok' : 'neg'}">${fmtEurNeg(cashUnallocated, 2)}</div></div>`
       : '';
-  const sectionHead = (label: string) =>
-    `<div style="padding-top:8px;padding-bottom:2px"><span style="font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--ink-4)">${label}</span></div>`;
   const unrealizedRow =
-    summaryGain !== null
-      ? `<div class="row"><div class="row-label" style="font-weight:500">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="row-val ${summaryGain >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${fmtEurNeg(summaryGain, 2)} (${fmtPctNeg(summaryGainPct!)})</div></div>`
+    unrealized !== null
+      ? `<div class="row"><div class="row-label" style="font-weight:500">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="row-val ${unrealized >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${fmtEurNeg(unrealized, 2)} ${unrealizedPct !== null ? `(${fmtPctNeg(unrealizedPct)})` : ''}</div></div>`
       : '';
   const totalReturnRow =
-    summaryGain !== null
+    unrealized !== null
       ? `<div class="row" style="border-top:1px solid var(--line-2);margin-top:4px"><div class="row-label" style="font-weight:600">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="row-val ${totalReturn >= 0 ? 'pos' : 'neg'}" style="font-weight:600">${fmtEurNeg(totalReturn, 2)}</div></div>`
       : '';
 
   // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
   // CECBE+EGB7Y→GABE) is implemented per spec but has never run against a real
   // consolidation event. The logic should work; treat the first real occurrence
-  // as unverified and double-check Realized P&L manually. See README "Known
+  // as unverified and double-check Realized gain manually. See README "Known
   // limitations".
   document.getElementById('port-summary')!.innerHTML = `
-    <div class="row"><div class="row-label">Invested capital (cost basis)</div><div class="row-val">${fmtEur(pd.totalInv)}</div></div>
-    ${mvRow}${acctRow}${cashRow}
-    ${sectionHead('PERFORMANCE')}
+    ${acctRow}${cashRow}
     ${unrealizedRow}
-    <div class="row"><div class="row-label">Realized P&amp;L ${infoTip(realizedTip)}</div><div class="row-val ${pd.realizedPnL >= 0 ? 'ok' : 'neg'}">${fmtEurNeg(pd.realizedPnL, 2)}</div></div>
+    <div class="row"><div class="row-label">Realized gain ${infoTip(realizedTip)}</div><div class="row-val ${pd.realizedPnL >= 0 ? 'ok' : 'neg'}">${fmtEurNeg(pd.realizedPnL, 2)}</div></div>
     <details class="inline-details port-income-details">
     <summary>Income &amp; costs<span class="inline-details-sub">dividends, interest, taxes, fees</span></summary>
     <div class="row"><div class="row-label">Dividends (gross)</div><div class="row-val ok">${fmtEur2(totalDivGross)}</div></div>
@@ -933,7 +938,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     <div class="row"><div class="row-label">Fees</div><div class="row-val">${fmtEur2(pd.totalFees)}</div></div>
     </details>
     ${totalReturnRow}
-    <p class="note">Cost basis exact from CSV. ${valueNote} Non-EUR transactions are converted to EUR using the imported FX rate.</p>
+    <p class="note">${valueNote}</p>
   `;
   const portSummary = document.getElementById('port-summary');
   if (portSummary) attachInfoTips(portSummary);
@@ -991,7 +996,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     valuation.mode === 'market'
       ? `Actual from market values (snapshot: ${fmtMon(latSnap!.date)}). Legacy = inactive positions still held.`
       : hasSnapValues
-        ? `Actual from cost basis (partial ETF snapshot coverage). Legacy = inactive positions still held.`
+        ? `Actual from purchase cost (partial ETF snapshot coverage). Legacy = inactive positions still held.`
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const costModeBanner = hasCostMode
@@ -1123,7 +1128,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         </div>
       </details>`;
   } else if (plan.length >= 2 && monthlyBudget <= 0) {
-    rebalanceSection = `<p class="note" style="margin-top:.5rem">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
+    rebalanceSection = `<p class="note mt-2">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
   }
   const driftTip = `${noteSource} Drift = actual minus target share, in percentage points. The shaded band is your alert threshold (±${fmtPctVal(status.threshold, 'auto')}, set in Settings). Hover or tap a bar for target, actual and the euro gap; click it to open the holding.`;
   const keptWrap = document.getElementById('c-port-drift')?.parentElement ?? null;
@@ -1345,7 +1350,7 @@ function _renderCostBasisChart(
   if (!host) return;
   if (rows.length === 0) {
     disposeChart('c-port-donut');
-    host.innerHTML = '<div class="chart-empty">No open positions with a cost basis yet.</div>';
+    host.innerHTML = '<div class="chart-empty">No open positions with a purchase cost yet.</div>';
     return;
   }
   host.querySelector('.chart-empty')?.remove();
@@ -1373,7 +1378,7 @@ function _renderCostBasisChart(
             name
               ? `<div class="ec-tt-note" style="font-style:normal;margin:0 0 4px">${esc(name)}</div>`
               : ''
-          }<div class="ec-tt-row"><span class="ec-tt-name">Cost basis</span><span class="ec-tt-val">${esc(
+          }<div class="ec-tt-row"><span class="ec-tt-name">Purchase cost</span><span class="ec-tt-val">${esc(
             fmtEur2(e.cost),
           )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(
             share(e.cost),
@@ -1402,7 +1407,7 @@ function _renderCostBasisChart(
       },
       series: [
         {
-          name: 'Cost basis',
+          name: 'Purchase cost',
           type: 'bar',
           barMaxWidth: 22,
           label: {

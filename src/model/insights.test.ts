@@ -676,14 +676,14 @@ describe('monthsBetween', () => {
   });
 });
 
-describe('annualizedVolatility — skipped month handling', () => {
+describe('annualizedVolatility, skipped month handling', () => {
   it('excludes multi-month gaps from the monthly return series', () => {
     // 4 snapshots but with a 2-month gap between index 1 and 2
-    // Dates: Jan, Feb, Apr (gap!), May — only Jan→Feb and Apr→May are single-month pairs
+    // Dates: Jan, Feb, Apr (gap!), May, only Jan→Feb and Apr→May are single-month pairs
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(10000) // Jan prev
       .mockReturnValueOnce(10500) // Feb cur  → Jan→Feb included (1 month gap)
-      .mockReturnValueOnce(10500) // Feb prev (for next pair check — gap=2, skipped)
+      .mockReturnValueOnce(10500) // Feb prev (for next pair check, gap=2, skipped)
       .mockReturnValueOnce(10000) // Apr prev
       .mockReturnValueOnce(10100) // May cur  → Apr→May included (1 month gap)
       .mockReturnValueOnce(10100); // extra call guard
@@ -700,7 +700,7 @@ describe('annualizedVolatility — skipped month handling', () => {
   });
 
   it('returns annualized: null when too few consecutive pairs survive after gap filtering', () => {
-    // Only a single consecutive pair remains — not enough for variance
+    // Only a single consecutive pair remains, not enough for variance
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(10000)
       .mockReturnValueOnce(10500)
@@ -714,7 +714,7 @@ describe('annualizedVolatility — skipped month handling', () => {
   });
 });
 
-describe('rollingCagr — actual elapsed months', () => {
+describe('rollingCagr, actual elapsed months', () => {
   it('uses actual elapsed months when snapshots have gaps', () => {
     // windowMonths = 1 (index step), but the two snapshots are 15 calendar months apart.
     // Old code: cagr(start, end, 1) → null (< 12 months minimum)
@@ -728,7 +728,7 @@ describe('rollingCagr — actual elapsed months', () => {
       { date: '2025-04' }, // 15 calendar months later
     ];
     const result = rollingCagr(snaps, 1);
-    // actualMonths = 15 — enough for cagr() to return a result
+    // actualMonths = 15, enough for cagr() to return a result
     expect(result.length).toBe(1);
     // CAGR(10000, 12000, 15) = (12000/10000)^(12/15) - 1 = 1.2^0.8 - 1
     expect(result[0].cagr).toBeCloseTo(Math.pow(1.2, 12 / 15) - 1, 4);

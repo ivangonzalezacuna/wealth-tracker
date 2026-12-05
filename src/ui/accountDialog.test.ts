@@ -64,7 +64,7 @@ describe('accountDialog', () => {
     };
     const pending = accountDialog({ existing });
     expect(document.getElementById('acctd-history-warning')?.innerHTML).toContain(
-      'global account metadata',
+      'how past months are shown',
     );
     setField('acctd-label', 'Updated name');
     getSubmit()!.click();

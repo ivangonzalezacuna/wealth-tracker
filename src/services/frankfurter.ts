@@ -1,5 +1,5 @@
 /**
- * Frankfurter provider — pure HTTP fetcher for historical and latest FX rates.
+ * Frankfurter provider, pure HTTP fetcher for historical and latest FX rates.
  *
  * It returns typed records without changing local state. Caching and persistence are handled by
  * fxRateService.ts, not here.
@@ -9,7 +9,7 @@
  * available rate; `effectiveDate` in the returned record reflects the actual date.
  *
  * Single-pair endpoint: GET /v2/rate/{base}/{quote}[?date=YYYY-MM-DD]
- * Response: a single Rate object — { date, base, quote, rate }.
+ * Response: a single Rate object, { date, base, quote, rate }.
  * Without a date param the latest rate is returned.
  *
  * Rate limits: no documented hard limit; the project treats this as an

@@ -281,8 +281,8 @@ test('Settings sub-tabs keep drafts and reselecting returns to the top', async (
   await page.locator('#settings-tab-advanced').click();
   await page.locator('#settings-tab-planning').click();
   await expect(page.locator('#set-contrib-budget')).toHaveValue('765');
-  await page.evaluate(() => scrollTo(0, 280));
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(280);
+  await page.evaluate(() => scrollTo(0, 150));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(150);
   await page.locator('#tab-settings').click();
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await expect(page.locator('#set-contrib-budget')).toHaveValue('765');

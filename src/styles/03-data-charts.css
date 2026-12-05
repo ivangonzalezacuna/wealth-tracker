@@ -1,0 +1,819 @@
+/* CSV import preview: ledger rows plus an include checkbox and a status column */
+.import-preview-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 0.6rem;
+}
+.import-preview-title .section-label {
+  margin: 0 0 2px;
+}
+.import-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.import-issues {
+  margin-bottom: 0.6rem;
+}
+#log-content .import-issues {
+  margin-bottom: 0.6rem;
+}
+.import-issues ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.import-issues li + li {
+  margin-top: 3px;
+}
+.import-issues code {
+  font-size: 11px;
+}
+.import-issues .btn-link {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+}
+.import-issues > .btn {
+  margin-top: 6px;
+}
+#import-preview-wrap {
+  overflow-x: auto;
+}
+#import-preview-list {
+  display: grid;
+  grid-template-columns:
+    28px
+    minmax(11ch, 0.9fr)
+    minmax(10ch, 0.85fr)
+    minmax(18ch, 2fr)
+    minmax(12ch, 1fr)
+    minmax(15ch, auto);
+  min-width: 600px;
+}
+.import-include-cell {
+  display: flex;
+  align-items: center;
+}
+.import-include-cell input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.import-status-cell {
+  align-items: center;
+}
+.import-row-stored > [role='cell'],
+.import-row-stored .tx-card-header > [role='cell']:not(.tx-actions) {
+  opacity: 0.55;
+}
+.import-row-excluded > [role='cell']:not(.tx-actions),
+.import-row-excluded .tx-card-header > [role='cell']:not(.tx-actions, .import-include-cell) {
+  opacity: 0.45;
+}
+.import-row-excluded .tx-ledger-name {
+  text-decoration: line-through;
+}
+.import-row-blocked {
+  background: var(--err-bg);
+}
+.tx-ledger-chip-unknown {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+}
+.import-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.import-preview-actions .note {
+  margin: 0 auto 0 0;
+  min-width: 0;
+}
+
+/* Snapshot detail: shares the flush .hold-detail panel; only inner layout differs. */
+#snaps-list > .snap-detail {
+  display: block;
+  min-width: 0;
+}
+.snap-account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 0 24px;
+}
+.snap-account-grid .snap-detail-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.snap-account-grid .hold-detail-label {
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.snap-account-grid .hold-detail-value {
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.hold-detail > .snap-detail-positions {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: none;
+}
+.snap-detail-positions > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  list-style: none;
+}
+.snap-detail-positions > summary::-webkit-details-marker {
+  display: none;
+}
+.snap-detail-positions[open] > summary .row-expand-chevron {
+  transform: rotate(90deg);
+}
+.snap-position-table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.snap-position-table :is(th, td) {
+  padding: 4px 0 4px 16px;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line-2);
+}
+.snap-position-table :is(th, td):first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.snap-position-table th[scope='row'] {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.snap-position-table thead th,
+.snap-position-group th {
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.snap-position-group th {
+  padding-top: 10px;
+  color: var(--ink-2);
+}
+.snap-position-table tbody:last-child tr:last-child :is(th, td) {
+  border-bottom: none;
+}
+.snap-position-table .snap-position-change {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.snap-position-table .snap-position-change.pos {
+  color: var(--pos);
+}
+.snap-position-table .snap-position-change.neg {
+  color: var(--neg);
+}
+.snap-position-pct {
+  margin-left: 6px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.snap-detail .snap-position-note {
+  margin: 6px 0 0;
+  font-size: 10px;
+  font-style: normal;
+}
+@media (max-width: 500px) {
+  .snap-account-grid .hold-detail-label {
+    font-size: 11px;
+  }
+  .snap-position-table {
+    font-size: 11px;
+  }
+  .snap-position-table :is(th, td) {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .snap-position-pct {
+    display: block;
+    margin-left: 0;
+    font-size: 10px;
+  }
+}
+
+/* Bar */
+.bar-wrap {
+  background: var(--surface-3);
+  border-radius: var(--radius-xs);
+  height: 4px;
+  overflow: hidden;
+  margin-top: 2px;
+  width: 100%;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: var(--radius-none) var(--radius-xs) var(--radius-xs) var(--radius-none);
+}
+
+/* Charts */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+.chart-h-sm {
+  height: 165px;
+}
+/* Row-sized charts (height set from JS); beats the fixed mobile chart heights. */
+.chart-wrap.chart-h-fit {
+  height: var(--chart-fit-h, 165px) !important;
+}
+.chart-h-md {
+  height: 180px;
+}
+.chart-h-lg {
+  height: 260px;
+}
+/* ECharts host fills the wrapper's padding box, so header (legend / presets / toolbox)
+   and range slider get extra room without shrinking the plot area. */
+.chart-host {
+  position: absolute;
+  inset: 0;
+}
+.chart-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink-4);
+  font-size: 12px;
+}
+/* Chart drill-down target: a short colour fade (no movement), so it stays under reduced motion. */
+@keyframes drill-flash {
+  from {
+    background-color: var(--brand-weak);
+    box-shadow: inset 0 0 0 1px var(--brand-border);
+  }
+  to {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+.drill-flash {
+  animation: drill-flash 1.8s ease-out;
+}
+/* --chart-head-extra: header height beyond the toolbox row (wrapped legend), set from JS. */
+.chart-wrap.chart-tools {
+  box-sizing: content-box;
+  padding-top: var(--chart-head-extra, 0px);
+  padding-bottom: 32px;
+}
+.chart-wrap.chart-zoomable {
+  box-sizing: content-box;
+  padding-top: var(--chart-head-extra, 0px);
+  padding-bottom: 76px;
+}
+/* Taller range slider for fingers. */
+.chart-wrap.chart-zoomable.chart-touch {
+  padding-bottom: 82px;
+}
+/* Pinch and sideways drags zoom / pan the chart; vertical swipes still scroll the page. */
+.chart-wrap.chart-zoomable .chart-host {
+  touch-action: pan-y;
+}
+.chart-wrap:fullscreen {
+  box-sizing: border-box;
+  height: 100% !important;
+  padding: 16px;
+  background: var(--surface);
+}
+.chart-wrap.chart-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  height: 100% !important;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+body.chart-expanded-open {
+  overflow: hidden;
+}
+.chart-wrap:fullscreen .chart-host,
+.chart-wrap.chart-expanded .chart-host {
+  inset: 16px;
+  top: calc(max(8px, env(safe-area-inset-top)) + 40px);
+}
+.chart-expanded-bar {
+  display: none;
+}
+.chart-wrap:is(:fullscreen, .chart-expanded) > .chart-expanded-bar {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 16px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chart-expanded-bar > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chart-expanded-bar > .chart-dataview-close {
+  align-self: center;
+}
+/* HTML legend over the chart header (wraps instead of paging). */
+.chart-legend {
+  position: absolute;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.chart-legend-item:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.chart-legend-item:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 0;
+}
+.chart-legend-item[aria-pressed='false'] {
+  color: var(--ink-4);
+}
+.chart-legend-swatch {
+  flex: none;
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--swatch);
+}
+.chart-legend-swatch.is-line {
+  width: 14px;
+  height: 3px;
+}
+.chart-legend-swatch.is-dashed {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--swatch);
+  border-radius: 0;
+  background: none;
+}
+.chart-legend-item[aria-pressed='false'] .chart-legend-swatch {
+  background: var(--line-2);
+  border-top-color: var(--line-2);
+}
+.chart-legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .chart-legend {
+    gap: 0 6px;
+  }
+  .chart-legend-item {
+    min-height: 18px;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+}
+/* Data table overlay (toolbox): compact rows, close button, scrolls inside the chart. */
+.chart-dataview {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+.chart-dataview-close {
+  flex: none;
+  align-self: flex-end;
+  width: 28px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.chart-dataview-close:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.chart-dataview-close:focus-visible {
+  outline: 2px solid var(--brand-border);
+}
+.chart-dataview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.chart-dataview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.chart-dataview-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 8px 6px;
+  background: var(--surface);
+  /* Collapsed borders scroll away with sticky cells; draw the rule as a shadow. */
+  box-shadow: inset 0 -1px var(--line-2);
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.chart-dataview-table td {
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.chart-dataview-table td.num {
+  color: var(--ink);
+}
+.chart-dataview-table tbody tr:nth-child(even) td {
+  background: var(--surface-2);
+}
+.chart-dataview-table .num {
+  text-align: right;
+}
+.ec-tt {
+  min-width: 150px;
+  /* Long account names must not push the tooltip past a phone-width chart. */
+  max-width: min(320px, calc(100vw - 72px));
+  font-variant-numeric: tabular-nums;
+}
+.ec-tt-title {
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.ec-tt-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.6;
+}
+.ec-tt-name {
+  flex: 1;
+  min-width: 0;
+  margin-right: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ec-tt-val {
+  flex-shrink: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.ec-tt-foot {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.ec-tt-note {
+  margin-top: 6px;
+  max-width: 260px;
+  white-space: normal;
+  font-style: italic;
+  color: var(--ink-3);
+}
+.ec-tt-hint {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+/* Touch drill-down: the only way to navigate from a chart on phones. */
+.ec-tt-action {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-sm);
+  background: var(--brand-weak);
+  color: var(--brand);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.leg-sq {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+
+/* Layout */
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Badges */
+.badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: var(--radius-lg);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.b-active {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.b-closed {
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+/* Settings: config history */
+.config-history-wrap {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.config-history-group {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.config-history-group-row,
+.config-history-row-main {
+  list-style: none;
+}
+.config-history-group-row {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: 0.55rem 0.7rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: var(--radius);
+}
+.config-history-group-row::marker,
+.config-history-row-main::marker {
+  content: '';
+}
+.config-history-group-row::-webkit-details-marker,
+.config-history-row-main::-webkit-details-marker {
+  display: none;
+}
+.config-history-group-date {
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.config-history-group-count {
+  white-space: nowrap;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.config-history-group[open] .config-history-group-row {
+  border-bottom: 1px solid var(--line-2);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.config-history-group-body {
+  padding: 0.1rem 0.7rem;
+}
+.config-history-row {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line-2);
+  max-width: 100%;
+  overflow: hidden;
+}
+.config-history-group-body .config-history-row:last-child {
+  border-bottom: none;
+}
+.config-history-row-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+.config-history-row-expandable > .config-history-row-main {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.config-history-kind {
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-lg);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 6px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.config-history-when {
+  white-space: nowrap;
+  text-align: right;
+  color: var(--ink-3);
+  font-size: 11px;
+  min-width: 4.2ch;
+}
+.config-history-summary-text {
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-history-row-detail {
+  margin: 0;
+  padding: 0.35rem 0 0 2.7rem;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.config-history-note {
+  margin-top: 0.6rem;
+}
+
+/* Forms */
+.form-group {
+  margin-bottom: 0.9rem;
+}
+.form-label {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 5px;
+  display: block;
+  font-weight: 500;
+}
+.form-input {
+  font-family: inherit;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--ink);
+  outline: none;
+  transition:
+    border 0.15s,
+    box-shadow 0.15s;
+}
+.form-input:focus-visible {
+  border-color: var(--brand-border);
+  background: var(--surface);
+}
+.form-input-sm {
+  padding: 5px 7px;
+  font-size: 12px;
+}
+
+.hold-empty {
+  grid-column: 1 / -1;
+  padding: 1rem;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+#snap-acct-fields {
+  grid-column: 1 / -1;
+}
+
+/* ── Checkbox ──────────────────────────────────────── */
+input[type='checkbox'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  cursor: pointer;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
+}
+input[type='checkbox']:hover {
+  border-color: var(--brand);
+}
+input[type='checkbox']:checked {
+  background: var(--brand);
+  border-color: var(--brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M1 4l3 3 5-6' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 9px 7px;
+}
+input[type='checkbox']:indeterminate {
+  background: var(--brand);
+  border-color: var(--brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M2 4h6' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 9px 7px;
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 2px;
+}
+input[type='checkbox']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

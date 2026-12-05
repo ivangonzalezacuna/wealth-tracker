@@ -8,20 +8,17 @@
  * Clicking the element shows a small popover. Clicking elsewhere dismisses it.
  */
 
+import { esc } from '../utils';
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
 const ATTR = 'data-etf-isin';
 const POP_CLASS = 'etf-pop';
 
-function esc(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 let _cleanup: (() => void) | null = null;
 
 /**
  * Attach click-to-show popover on elements within `root` that have `data-etf-isin`.
- * Safe to call repeatedly — already-bound elements are skipped.
+ * Safe to call repeatedly, already-bound elements are skipped.
  */
 export function attachEtfPopovers(root: HTMLElement | Document = document): void {
   root.querySelectorAll(`[${ATTR}]:not([data-etf-bound])`).forEach((el) => {

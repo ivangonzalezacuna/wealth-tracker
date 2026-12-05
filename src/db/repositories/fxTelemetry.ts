@@ -6,7 +6,7 @@
  * cumulative request counts, cache hit counts, normalization counters, and
  * per-month counters. The data lives in a single-row `fx_telemetry` table
  * (id = 1) and a multi-row `fx_telemetry_monthly` table. Both are
- * intentionally excluded from backup/restore — they record operational
+ * intentionally excluded from backup/restore, they record operational
  * history for the current device, not user data.
  */
 

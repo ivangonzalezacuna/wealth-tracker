@@ -143,5 +143,5 @@ test('net worth history chart offers zoom without range presets', async ({ page 
     return { ids, zooms: opt?.dataZoom?.length ?? 0 };
   });
   expect(presets.ids.filter((id) => id.startsWith('preset-'))).toEqual([]);
-  expect(presets.zooms).toBe(2);
+  expect(presets.zooms).toBe(1); // short series: no range slider
 });

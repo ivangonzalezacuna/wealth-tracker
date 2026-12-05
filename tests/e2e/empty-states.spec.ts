@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test('net worth shows empty state when no snapshots exist', async ({ page }) => {
   await gotoApp(page);
-  // Net worth tab is default — should show empty state
+  // Net worth tab is default, should show empty state
   await expect(page.locator('#nw-empty')).toBeVisible();
   await expect(page.locator('#nw-empty')).toContainText('No snapshots yet');
   await expect(page.locator('#nw-content')).not.toBeVisible();

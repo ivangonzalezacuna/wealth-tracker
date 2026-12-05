@@ -1,0 +1,824 @@
+.info-tip--alert:hover,
+.info-tip--alert:focus-visible {
+  background: var(--neg);
+  color: #fff;
+  border-color: var(--neg);
+  outline: none;
+}
+.snap-row-compact[tabindex='0']:focus-visible,
+.annual-row[tabindex='0']:focus-visible,
+#port-table .hold-row[tabindex='0']:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.info-tip-pop {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+  z-index: 90; /* below the phone dock (.nav); stackAboveLayer lifts popovers inside fixed layers */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  color: var(--ink);
+  padding: 6px 10px;
+  font-weight: 400;
+  font-style: normal;
+  width: max-content;
+  max-width: 240px;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+.info-tip-pop--warn {
+  border: 1px solid var(--warn);
+  color: var(--ink-2);
+  max-width: 220px;
+}
+.info-tip-pop--alert {
+  border: 1px solid var(--neg);
+  color: var(--ink-2);
+  max-width: 220px;
+}
+
+/* ── ETF info popover (click-to-reveal ISIN + name) ───── */
+[data-etf-isin] {
+  -webkit-tap-highlight-color: transparent;
+}
+.etf-pop {
+  position: fixed;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
+  width: max-content;
+  max-width: 260px;
+  z-index: 90;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+.etf-pop-name {
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.etf-pop-isin {
+  color: var(--ink-3);
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+}
+
+/* ── Confirm dialog overlay ──────────────────────────── */
+.confirm-overlay,
+.conflict-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  animation: confirm-fade 0.12s ease-out;
+}
+.confirm-overlay {
+  align-items: center;
+}
+.conflict-overlay {
+  align-items: center;
+}
+.confirm-card,
+.conflict-card {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  width: 100%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.confirm-card {
+  max-width: 360px;
+}
+.confirm-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.confirm-body {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-overlay,
+  .conflict-overlay {
+    animation: none;
+  }
+}
+
+.conflict-card {
+  max-width: 420px;
+}
+.conflict-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.conflict-body,
+.conflict-note {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+.conflict-note {
+  margin-top: 10px;
+}
+.conflict-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.conflict-actions-destructive {
+  justify-content: stretch;
+}
+.conflict-actions-destructive .btn {
+  flex: 1 1 180px;
+  text-align: center;
+}
+
+/* ── Environment indicator banner (dev mode only) ────────────────── */
+#env-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 99999;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 0;
+  user-select: none;
+  pointer-events: none;
+}
+#env-banner ~ #app {
+  margin-top: 22px;
+}
+
+#storage-warn-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+}
+#storage-warn-banner ~ #app {
+  margin-top: 30px;
+}
+#storage-warn-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  opacity: 0.7;
+}
+#storage-warn-dismiss:hover {
+  opacity: 1;
+}
+
+/* ── Shared dialog base ─────────────────────────────────── */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  overflow: clip;
+  overscroll-behavior: none;
+  animation: confirm-fade 0.12s ease-out;
+}
+.dialog-overlay.confirm-overlay,
+.dialog-overlay.conflict-overlay {
+  align-items: center;
+  padding: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-overlay {
+    animation: none;
+  }
+}
+.dialog-card {
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  width: 100%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  margin: auto;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  overscroll-behavior: none;
+  position: relative;
+}
+.confirm-card,
+.conflict-card {
+  max-height: calc(100dvh - 2rem);
+}
+.dialog-card:focus {
+  outline: none;
+}
+.dialog-header {
+  flex-shrink: 0;
+  margin-bottom: 1rem;
+}
+.dialog-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink);
+}
+.dialog-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dialog-row .dialog-field {
+  flex: 1 1 120px;
+}
+.dialog-row .dialog-field.dialog-field-wide {
+  flex: 2 1 200px;
+}
+.dialog-row .dialog-field.dialog-field-narrow {
+  flex: 1 1 96px;
+}
+.dialog-row-relaxed .dialog-field {
+  flex-basis: 160px;
+}
+.dialog-row-relaxed .dialog-field.dialog-field-wide {
+  flex-basis: 240px;
+}
+.dialog-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.dialog-input {
+  font-size: 13px;
+}
+input:is([type='date'], [type='month']) {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* Android draws no calendar icon, so paint one; the invisible native indicator stays its click target. */
+@supports selector(::-webkit-calendar-picker-indicator) {
+  input:is([type='date'], [type='month']),
+  input:is([type='date'], [type='month']):focus {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8780' stroke-width='1.4' stroke-linecap='round'%3E%3Crect x='2.5' y='3.5' width='11' height='10' rx='2'/%3E%3Cpath d='M2.5 7h11M5.5 2v3M10.5 2v3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 14px;
+    background-position: right 10px center;
+  }
+  input.planning-input:is([type='date'], [type='month']),
+  input.planning-input:is([type='date'], [type='month']):focus {
+    background-position: right 7px center;
+  }
+  input:is([type='date'], [type='month'])::-webkit-calendar-picker-indicator {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin: 0 0 0 4px;
+    padding: 0;
+    background: none;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+.dialog-input-uppercase {
+  text-transform: uppercase;
+}
+.dialog-input-uppercase::placeholder {
+  text-transform: none;
+}
+/* Editable dropdown (src/ui/combobox.ts): free text plus a list of known values. */
+.combo {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.combo.has-options > .form-input {
+  padding-right: 30px;
+}
+.combo-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.combo-toggle[hidden] {
+  display: none;
+}
+.combo-toggle svg {
+  transition: transform 0.15s;
+}
+.combo.is-open .combo-toggle svg {
+  transform: rotate(180deg);
+}
+/* Placed with `position: fixed` by combobox.ts so dialog bodies never clip it. */
+.combo-list {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.combo-list[hidden] {
+  display: none;
+}
+.combo-list-up {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.14);
+}
+.combo-list [role='option'] {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.combo-list [role='option']::before {
+  content: '';
+  flex: 0 0 10px;
+}
+.combo-list [role='option'].is-current::before {
+  content: '✓';
+}
+.combo-list [role='option'].is-current {
+  background: var(--brand-weak);
+}
+.combo-list [role='option'].is-active {
+  outline: 2px solid var(--brand-border);
+  outline-offset: -2px;
+}
+.combo-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.combo-hint {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) and (pointer: fine) {
+  .combo-list [role='option']:hover {
+    background: var(--bg);
+  }
+  .combo-list [role='option'].is-current:hover {
+    background: var(--brand-weak);
+  }
+}
+@media (pointer: coarse) {
+  .combo.has-options > .form-input {
+    padding-right: 40px;
+  }
+  .combo-toggle {
+    width: 38px;
+  }
+  .combo-list [role='option'] {
+    min-height: 40px;
+    align-items: center;
+    padding: 8px 12px;
+  }
+}
+.dialog-error {
+  font-size: 11px;
+  color: var(--neg);
+  min-height: 14px;
+  line-height: 1.2;
+}
+.dialog-error-compact {
+  min-height: 0;
+}
+.dialog-error-compact:empty {
+  display: none;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 1rem;
+}
+.dialog-actions > .dialog-remove {
+  margin-right: auto;
+}
+.dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.dialog-fields,
+.dialog-optional-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog-fields-relaxed {
+  gap: 8px;
+}
+
+/* ── Snapshot dialog overrides ──────────────────────────── */
+.snap-dialog-card {
+  max-width: 720px;
+}
+.property-dialog-overlay [hidden],
+.snap-dialog-card [hidden] {
+  display: none !important;
+}
+.snapd-field-note {
+  margin-top: 0;
+}
+.snap-pdf-panel {
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.snap-pdf-panel .form-actions {
+  flex-wrap: wrap;
+}
+.snap-pdf-panel .dialog-field {
+  margin: 8px 0;
+  min-width: 0;
+}
+.snap-pdf-panel select {
+  width: 100%;
+  max-width: 100%;
+}
+.snap-dialog-card .snapd-save-error {
+  margin-top: 0.75rem;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.snap-pdf-panel .dialog-error {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.snap-pdf-panel p:empty,
+.snap-pdf-panel .dialog-error:empty,
+:is(
+    .property-dialog-overlay,
+    .acct-dialog-overlay,
+    .hold-dialog-overlay,
+    .goal-dialog-overlay,
+    .tx-dialog-overlay,
+    .settings-dialog-overlay,
+    .snap-dialog-overlay
+  )
+  .dialog-error:empty {
+  display: none;
+}
+textarea.form-input,
+textarea.dialog-input {
+  font-family: inherit;
+  resize: vertical;
+}
+.snapd-review-more summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.snapd-review-values > div[hidden] {
+  display: none;
+}
+.snapd-review .snap-field-status {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  vertical-align: middle;
+}
+.snapd-review .snap-field-status[data-field-status='copied'],
+.snapd-review .snap-field-status[data-field-status='missing'] {
+  background: var(--warn);
+}
+.snapd-review .snap-field-status[data-field-status='modified'],
+.snapd-review .snap-field-status[data-field-status='new'],
+.snapd-review .snap-field-status[data-field-status='imported'] {
+  background: var(--pos);
+}
+.snap-dialog-overlay input[data-field-status='copied'],
+.snap-dialog-overlay input[data-field-status='missing'] {
+  border-color: var(--warn);
+}
+.snap-dialog-overlay input[data-field-status='modified'],
+.snap-dialog-overlay input[data-field-status='new'],
+.snap-dialog-overlay input[data-field-status='imported'] {
+  border-color: var(--pos);
+}
+.snapd-review {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.snapd-review-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.snapd-review-context {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+.snapd-review-warning,
+.snapd-review-summary {
+  padding: 7px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+}
+.snapd-review-warning {
+  margin: 0;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: 11px;
+}
+.snapd-review-section .section-label {
+  padding: 0 0 4px;
+}
+.snapd-review-values {
+  margin: 0;
+}
+.snapd-review-values > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+.snapd-review-values > div:last-child {
+  border-bottom: 0;
+}
+.snapd-review-values dt {
+  min-width: 0;
+  color: var(--ink-2);
+}
+.snapd-review-isin {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+.snapd-review-values dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.snapd-review-notes {
+  padding-top: 7px;
+  border-top: 1px solid var(--line-2);
+}
+.snap-dialog-account {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 5px;
+}
+.snapd-fx-status--warn {
+  color: var(--warn);
+  font-size: 12px;
+}
+
+/* ── Goal dialog & milestone rows ────────────────────────── */
+.goal-dialog-row-compact .dialog-field {
+  flex: 1 1 180px;
+}
+.goal-date-field {
+  justify-content: flex-end;
+}
+.goal-milestone-row {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+  margin-bottom: 7px;
+}
+.ms-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.ms-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ms-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ms-row .ms-field {
+  flex: 1 1 80px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ms-row .ms-label-field {
+  flex: 1 1 180px;
+}
+.ms-date-field {
+  flex: 1 1 150px;
+}
+.ms-field-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.ms-opt {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.ms-date-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* Clear button sits inside the input's right edge. */
+.ms-date-control {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.ms-date {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.ms-date-wrap.has-clear .ms-date {
+  padding-right: 30px;
+}
+.ms-date-control > .ms-date-clear-btn {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--ink-3);
+}
+.ms-date-control > .ms-date-clear-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+/* The indicator's margin reserves the clear button's slot, left of the calendar icon. */
+@supports selector(::-webkit-calendar-picker-indicator) {
+  .ms-date-wrap.has-clear .ms-date {
+    padding-right: 10px;
+  }
+  .ms-date-wrap.has-clear .ms-date::-webkit-calendar-picker-indicator {
+    margin-left: 28px;
+  }
+  .ms-date-control > .ms-date-clear-btn {
+    right: 26px;
+  }
+}
+.month-input-error,
+.month-input-hint {
+  flex-basis: 100%;
+  font-size: var(--fs-7);
+}
+.month-input-hint {
+  color: var(--ink-3);
+}
+:is(
+    .property-dialog-overlay,
+    .acct-dialog-overlay,
+    .hold-dialog-overlay,
+    .goal-dialog-overlay,
+    .tx-dialog-overlay,
+    .settings-dialog-overlay,
+    .snap-dialog-overlay
+  )
+  .dialog-card {
+  max-width: 640px;
+  max-height: calc(100dvh - 3rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:is(
+    .property-dialog-overlay,
+    .acct-dialog-overlay,
+    .hold-dialog-overlay,
+    .goal-dialog-overlay,
+    .tx-dialog-overlay,
+    .settings-dialog-overlay,
+    .snap-dialog-overlay
+  )
+  .dialog-fields {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  min-height: 0;
+  padding: 3px;
+  scroll-padding: 12px;
+}
+:is(
+    .property-dialog-overlay,
+    .acct-dialog-overlay,
+    .hold-dialog-overlay,
+    .goal-dialog-overlay,
+    .tx-dialog-overlay,
+    .settings-dialog-overlay,
+    .snap-dialog-overlay
+  )
+  .dialog-actions {
+  flex-shrink: 0;
+}

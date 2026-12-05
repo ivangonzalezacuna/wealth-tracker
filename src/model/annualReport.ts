@@ -125,7 +125,7 @@ export function buildAnnualReport(
   }));
   const totalNetWorth = accountRows.reduce((s, a) => s + a.value, 0);
 
-  // ── Cost basis: two-pass to extract year-specific realised gains ──
+  // ── Cost basis: two-pass to extract year-specific realized gains ──
   const txsBeforeYear = orderedTransactions.filter((t) => t.date < yearStart);
   const txsThroughYear = orderedTransactions.filter((t) => t.date <= yearEnd);
   const prevBasis = computeCostBasis(txsBeforeYear, method);
@@ -149,7 +149,7 @@ export function buildAnnualReport(
   const divByIsin: Record<string, { gross: number; tax: number; net: number }> = {};
   for (const tx of yearTxs.filter((t) => t.type === TxType.DIVIDEND)) {
     const isin = tx.isin || '';
-    // tx.tax is negative when withheld (paid), positive when refunded — keep the signed value
+    // tx.tax is negative when withheld (paid), positive when refunded, keep the signed value
     const taxSigned = -toBase(tx.tax || 0, tx.currency, tx.fxRate); // negate: negative tx.tax → positive tax paid
     const net = Math.abs(toBase(tx.amount, tx.currency, tx.fxRate));
     const gross = net + taxSigned;
@@ -281,7 +281,7 @@ ${noteHtml}<div class="report-table-scroll" role="region" aria-label="${_esc(tit
 
 /**
  * Render a self-contained, print-ready HTML page for the given annual report.
- * No external CSS or JS dependencies — designed to be saved as a file and
+ * No external CSS or JS dependencies, designed to be saved as a file and
  * opened in any browser for printing to PDF.
  *
  * The document is frozen to the app's light-theme palette and targets A4 portrait.
@@ -316,7 +316,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     })
     .join('');
 
-  // ── Holdings table (only ISINs with shares or realised gains this year) ──
+  // ── Holdings table (only ISINs with shares or realized gains this year) ──
   const holdingsRows = report.holdings
     .map((h) =>
       _tableRow([
@@ -503,7 +503,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Light-theme palette (frozen — standalone document) ── */
+    /* ── Light-theme palette (frozen, standalone document) ── */
     :root {
       --bg:       #f5f4f0;
       --surface:  #ffffff;
@@ -656,7 +656,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     <h2>Yearly Summary</h2>
     <div class="summary-block-label">Period breakdown</div>
     <table class="summary-table">
-      <tbody>${summaryBreakdownRows || _tableRow(['No period breakdown metrics recorded', '—'])}</tbody>
+      <tbody>${summaryBreakdownRows || _tableRow(['No period breakdown metrics recorded', '-'])}</tbody>
     </table>
     <div class="summary-block-label">Final report totals</div>
     <table class="summary-table">
@@ -682,7 +682,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     <colgroup>
       <col class="col-isin"><col><col class="col-shares"><col class="col-num"><col class="col-num">
     </colgroup>
-    <thead>${_th(['ISIN', 'Name', 'Shares held', `Cost basis (${currency})`, `Realised gain/loss ${year} (${currency})`])}</thead>
+    <thead>${_th(['ISIN', 'Name', 'Shares held', `Purchase cost (${currency})`, `Realized gain/loss ${year} (${currency})`])}</thead>
     <tbody>${holdingsRows}</tbody>
   </table></div>
 </section>`
