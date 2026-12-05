@@ -496,7 +496,7 @@ function intColumns(): ColumnDef<IntHistEntry>[] {
           ? `<span style="color:var(--neg)">${fmtEur2(i.tax)}</span>`
           : i.tax < 0
             ? `<span style="color:var(--pos)">${fmtEur2(i.tax)}</span>`
-            : `<span style="color:var(--ink-3)">—</span>`,
+            : `<span style="color:var(--ink-3)">-</span>`,
     },
     {
       key: 'net',

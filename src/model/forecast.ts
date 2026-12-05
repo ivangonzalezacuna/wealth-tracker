@@ -27,7 +27,7 @@ export interface DecumulationPoint {
  *
  * @param startBalance  Starting portfolio value.
  * @param strategy      'fixed': flat monthly amount; 'four-pct': inflation-linked amount;
- *                      'pct' — % of current balance.
+ *                      'pct', % of current balance.
  * @param withdrawalParam  For 'fixed'/'four-pct': initial monthly withdrawal in €.
  *                          For 'pct': annual withdrawal % (e.g. 4 means 4 %/yr = 0.333 %/mo).
  * @param annualReturnPct  Annual portfolio return % during retirement (may be 0).

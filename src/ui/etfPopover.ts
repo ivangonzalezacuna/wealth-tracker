@@ -18,7 +18,7 @@ let _cleanup: (() => void) | null = null;
 
 /**
  * Attach click-to-show popover on elements within `root` that have `data-etf-isin`.
- * Safe to call repeatedly — already-bound elements are skipped.
+ * Safe to call repeatedly, already-bound elements are skipped.
  */
 export function attachEtfPopovers(root: HTMLElement | Document = document): void {
   root.querySelectorAll(`[${ATTR}]:not([data-etf-bound])`).forEach((el) => {

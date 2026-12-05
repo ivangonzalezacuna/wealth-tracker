@@ -89,7 +89,7 @@ it('renders a mobile viewport and keyboard-reachable local table scrollers, sepa
   expect(html).toContain('@page');
 });
 
-describe('buildAnnualReport — snapshot & net worth', () => {
+describe('buildAnnualReport, snapshot & net worth', () => {
   it('picks the last snapshot on or before year end', () => {
     const report = buildAnnualReport(2024, baseTxs, snapshots, holdings, accounts);
     expect(report.totalNetWorth).toBe(117_000); // 100k + 17k from 2024-12-01
@@ -162,7 +162,7 @@ describe('buildAnnualReport — snapshot & net worth', () => {
   });
 });
 
-describe('buildAnnualReport — report completeness', () => {
+describe('buildAnnualReport, report completeness', () => {
   it('marks report as partial when year has ended but no 31 Dec snapshot exists', () => {
     const report = buildAnnualReport(2024, baseTxs, snapshots, holdings, accounts);
     expect(report.hasReachedYearEnd).toBe(true);
@@ -186,7 +186,7 @@ describe('buildAnnualReport — report completeness', () => {
   });
 });
 
-describe('buildAnnualReport — dividends', () => {
+describe('buildAnnualReport, dividends', () => {
   const divTxs: Transaction[] = [
     {
       id: 'div-1',
@@ -241,7 +241,7 @@ describe('buildAnnualReport — dividends', () => {
   });
 });
 
-describe('buildAnnualReport — interest', () => {
+describe('buildAnnualReport, interest', () => {
   const intTxs: Transaction[] = [
     {
       id: 'int-1',
@@ -277,7 +277,7 @@ describe('buildAnnualReport — interest', () => {
   });
 });
 
-describe('buildAnnualReport — realised gains', () => {
+describe('buildAnnualReport, realised gains', () => {
   const sellTxs: Transaction[] = [
     {
       id: 'sell-1',
@@ -314,7 +314,7 @@ describe('buildAnnualReport — realised gains', () => {
   });
 });
 
-describe('buildAnnualReport — dividends with refunds', () => {
+describe('buildAnnualReport, dividends with refunds', () => {
   it('treats a positive tx.tax on a dividend as a refund (reduces total)', () => {
     const txs: Transaction[] = [
       {
@@ -354,7 +354,7 @@ describe('buildAnnualReport — dividends with refunds', () => {
   });
 });
 
-describe('buildAnnualReport — standalone TAX refunds', () => {
+describe('buildAnnualReport, standalone TAX refunds', () => {
   it('treats a negative standalone TAX transaction as a refund', () => {
     const txs: Transaction[] = [
       {
@@ -394,7 +394,7 @@ describe('buildAnnualReport — standalone TAX refunds', () => {
   });
 });
 
-describe('buildAnnualReport — total tax', () => {
+describe('buildAnnualReport, total tax', () => {
   it('sums dividend tax, interest tax, and standalone TAX transactions', () => {
     const taxTxs: Transaction[] = [
       {
@@ -557,9 +557,9 @@ describe('renderAnnualReportHtml', () => {
   });
 });
 
-// ── buildAnnualReport — openingNetWorth ──────────────────────────────────────
+// ── buildAnnualReport, openingNetWorth ──────────────────────────────────────
 
-describe('buildAnnualReport — openingNetWorth', () => {
+describe('buildAnnualReport, openingNetWorth', () => {
   it('uses the last snapshot on or before the previous year end', () => {
     // 2023-12-01 snapshot: acct-1=80k, acct-2=15k → openingNetWorth for 2024 = 95k
     const report = buildAnnualReport(2024, baseTxs, snapshots, holdings, accounts);
@@ -580,9 +580,9 @@ describe('buildAnnualReport — openingNetWorth', () => {
   });
 });
 
-// ── buildAnnualReport — standaloneTaxTotal ───────────────────────────────────
+// ── buildAnnualReport, standaloneTaxTotal ───────────────────────────────────
 
-describe('buildAnnualReport — standaloneTaxTotal', () => {
+describe('buildAnnualReport, standaloneTaxTotal', () => {
   it('counts standalone TAX transactions separately from WHT', () => {
     const taxTx: Transaction = {
       id: 'tax-standalone',
@@ -632,9 +632,9 @@ describe('buildAnnualReport — standaloneTaxTotal', () => {
   });
 });
 
-// ── buildAnnualReport — cost-basis method ────────────────────────────────────
+// ── buildAnnualReport, cost-basis method ────────────────────────────────────
 
-describe('buildAnnualReport — cost-basis method', () => {
+describe('buildAnnualReport, cost-basis method', () => {
   const buyTxs: Transaction[] = [
     {
       id: 'buy-a',
@@ -697,7 +697,7 @@ describe('buildAnnualReport — cost-basis method', () => {
 
 // ── currency threading in renderAnnualReportHtml ───────────────────────────────
 
-describe('renderAnnualReportHtml — non-EUR account currency display', () => {
+describe('renderAnnualReportHtml, non-EUR account currency display', () => {
   it('shows a currency badge next to non-EUR account labels', () => {
     const usdAccounts: Account[] = [
       {

@@ -149,7 +149,7 @@ describe('computePD', () => {
   it('standalone FEE rows contribute to totalFees', () => {
     const txs = [
       buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000, 5),
-      // Standalone custody fee — no ISIN, amount is the fee charge
+      // Standalone custody fee, no ISIN, amount is the fee charge
       {
         id: '',
         source: '',
@@ -428,9 +428,9 @@ describe('computePD', () => {
     // FIFO against the first BUY (cheaper lot) when that lot was inserted first.
     const isin = 'IE00B4L5Y983';
     const txs = [
-      // Lot A — inserted first (lower rowid) — lower cost basis per share
+      // Lot A, inserted first (lower rowid), lower cost basis per share
       buyTx(isin, '2024-03-01', 5, 500), // avg 100/share
-      // Lot B — inserted second (higher rowid) — higher cost basis per share
+      // Lot B, inserted second (higher rowid), higher cost basis per share
       buyTx(isin, '2024-03-01', 5, 600), // avg 120/share
       sellTx(isin, '2024-03-01', 5, 700), // sell 5 shares
     ];

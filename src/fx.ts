@@ -2,7 +2,7 @@
  * ─── FX normalization ────────────────────────────────────────────────────────
  *
  * The app operates with one canonical calculation/display currency (APP_CURRENCY).
- * Transactions in other currencies carry `fxRate` — the multiplier that converts
+ * Transactions in other currencies carry `fxRate`, the multiplier that converts
  * one unit of `transaction.currency` into one unit of APP_CURRENCY.
  *
  * Example: a USD transaction with fxRate = 0.92 means 1 USD → 0.92 EUR.
@@ -33,7 +33,7 @@ export const APP_CURRENCY = 'EUR';
  * Convert a monetary value from `currency` to APP_CURRENCY using `fxRate`.
  *
  * - If `currency` matches APP_CURRENCY (or is empty/falsy), the value is
- *   returned as-is — no conversion needed.
+ *   returned as-is, no conversion needed.
  * - If `currency` differs from APP_CURRENCY and `fxRate` is a valid positive
  *   finite number, the value is multiplied by `fxRate`.
  * - If `currency` differs from APP_CURRENCY but `fxRate` is zero, negative,
@@ -45,7 +45,7 @@ export function toBase(amount: number, currency: string, fxRate: number): number
   if (!fxRate || fxRate <= 0 || !isFinite(fxRate)) {
     console.warn(
       `[FX] Non-base transaction (${cur}) has invalid fxRate=${fxRate}; ` +
-        `using NaN sentinel — portfolio calculations may be incorrect.`,
+        `using NaN sentinel, portfolio calculations may be incorrect.`,
     );
     return Number.NaN;
   }
@@ -55,7 +55,7 @@ export function toBase(amount: number, currency: string, fxRate: number): number
 /**
  * Resolve the FX rate for a currency pair on a specific calendar date via the
  * cache-first fxRateService. Returns `null` when the provider is unreachable
- * or returns an error — callers should degrade gracefully.
+ * or returns an error, callers should degrade gracefully.
  *
  * When `currency` equals `APP_CURRENCY` the function returns `null`
  * immediately: no conversion is needed, so no lookup is performed.

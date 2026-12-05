@@ -844,7 +844,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
   }
 
   // ── Bisection fallback (robust, slower) ──────────────────────────
-  // Search in (-0.9999, 100) — covers from -99.99% to +10000% annual return.
+  // Search in (-0.9999, 100), covers from -99.99% to +10000% annual return.
   const bracket = bracketRoot(-0.9999, 100);
   if (!bracket) return null;
   let [lo, hi] = bracket;
