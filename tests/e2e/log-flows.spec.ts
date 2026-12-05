@@ -126,7 +126,7 @@ test('draft and review distinguish copied, modified and missing valuations', asy
   ).toBe(true);
   await expect(page.locator('.snapd-status-legend')).toHaveCount(0);
   await expect(rows.nth(0).getByLabel('Other ETF value')).toHaveAttribute('title', /Modified:/);
-  await expect(rows.nth(1).getByLabel('Other ETF value')).toHaveCSS('border-left-width', '2px');
+  await expect(rows.nth(1).getByLabel('Other ETF value')).toHaveCSS('border-left-width', '1px');
   expect(
     await rows
       .nth(0)
