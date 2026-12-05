@@ -666,8 +666,8 @@ export function renderNW(snaps: Snapshot[]): void {
     ? `<span class="nw-acct-meta">vs ${fmtMon(prev.date)} <span class="${total - prevT! >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(total - prevT!, 2)}</span></span>`
     : '';
   det += `<div class="row nw-acct-row" style="border-top:1px solid var(--line-2);margin-top:4px">
-    <div class="row-label"><span class="nw-acct-text"><span class="nw-acct-name" style="font-weight:500">Total</span>${totalChange}</span></div>
-    <div class="row-val" style="font-weight:500">${fmtEur2(total)}</div></div>`;
+    <div class="row-label"><span class="nw-acct-text"><span class="u-medium nw-acct-name">Total</span>${totalChange}</span></div>
+    <div class="u-medium row-val">${fmtEur2(total)}</div></div>`;
   if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
@@ -951,7 +951,7 @@ function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
   if (!hasGrowthPotential) {
     _setPanelHtml(
       forecastEl,
-      '<p class="note" style="color:var(--ink-3)">Configure return rates or contributions in Settings \u2192 Accounts to see a forecast.</p>',
+      '<p class="u-ink-3 note">Configure return rates or contributions in Settings \u2192 Accounts to see a forecast.</p>',
     );
     return;
   }

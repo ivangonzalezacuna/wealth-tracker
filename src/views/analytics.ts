@@ -653,7 +653,7 @@ function _renderHeatmap(
             const year = years[row];
             const m = cells.find((w) => w.year === year && w.month === mo + 1);
             if (!m) return '';
-            return `<div class="ec-tt-title">${HEATMAP_MONTHS[mo]} ${year}</div>${pct(m.return, 2)}<div style="color:var(--ink-3)">Start value ${fmtEur2(m.startValue)}</div>`;
+            return `<div class="ec-tt-title">${HEATMAP_MONTHS[mo]} ${year}</div>${pct(m.return, 2)}<div class="u-ink-3">Start value ${fmtEur2(m.startValue)}</div>`;
           },
         },
         grid: { left: gridLeft, right: gridRight, top: 22, bottom: 40 },

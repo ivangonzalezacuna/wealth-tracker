@@ -553,11 +553,11 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
         ${renderTableHeader(shownColumns, _holdTableState.sort)}
       </div>${rows}${noMatch}
       <div class="tbl-row hold-total" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
-        <div style="font-weight:500">Total (all accounts)</div>
-        <div style="font-weight:500;text-align:right"><div class="hold-value-line"><span>${fmtEur(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
+        <div class="u-medium">Total (all accounts)</div>
+        <div class="u-medium u-right"><div class="hold-value-line"><span>${fmtEur(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
         <div></div><div></div>
         <div style="text-align:right;color:${pd.realizedPnL >= 0 ? 'var(--pos)' : 'var(--neg)'};font-weight:500">${pd.realizedPnL === 0 ? '-' : fmtEurNeg(pd.realizedPnL, 2)}</div>
-        <div style="text-align:right;color:var(--pos);font-weight:500">${fmtEur2(pd.totalDivNet)}</div>
+        <div class="u-right u-pos u-medium">${fmtEur2(pd.totalDivNet)}</div>
         <div style="text-align:right;color:${knownMarketValues.length > 0 ? 'var(--ink)' : 'var(--ink-3)'};font-weight:500">${knownMarketValues.length > 0 ? fmtEur2(totalKnownMarket) : '-'}</div>
         <div style="text-align:right;color:${knownMarketValues.length > 0 && totalKnownUnrealized >= 0 ? 'var(--pos)' : knownMarketValues.length > 0 ? 'var(--neg)' : 'var(--ink-3)'};font-weight:500">${hasGlobalCostBasis && knownMarketValues.length > 0 ? fmtEurNeg(totalKnownUnrealized, 2) : '-'}</div>
       </div>
@@ -912,11 +912,11 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       : '';
   const unrealizedRow =
     unrealized !== null
-      ? `<div class="row"><div class="row-label" style="font-weight:500">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="row-val ${unrealized >= 0 ? 'pos' : 'neg'}" style="font-weight:500">${fmtEurNeg(unrealized, 2)} ${unrealizedPct !== null ? `(${fmtPctNeg(unrealizedPct)})` : ''}</div></div>`
+      ? `<div class="row"><div class="u-medium row-label">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="u-medium row-val ${unrealized >= 0 ? 'pos' : 'neg'}">${fmtEurNeg(unrealized, 2)} ${unrealizedPct !== null ? `(${fmtPctNeg(unrealizedPct)})` : ''}</div></div>`
       : '';
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="row" style="border-top:1px solid var(--line-2);margin-top:4px"><div class="row-label" style="font-weight:600">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="row-val ${totalReturn >= 0 ? 'pos' : 'neg'}" style="font-weight:600">${fmtEurNeg(totalReturn, 2)}</div></div>`
+      ? `<div class="row" style="border-top:1px solid var(--line-2);margin-top:4px"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurNeg(totalReturn, 2)}</div></div>`
       : '';
 
   // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
@@ -1117,8 +1117,8 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
           <div class="tbl rebalance-plan" role="table" aria-label="Contribution rebalance plan">
             <div class="tbl-row th rebalance-plan-row" role="row">
               <div role="columnheader">Holding</div>
-              <div role="columnheader" style="text-align:right">Suggested</div>
-              <div role="columnheader" style="text-align:right">After ${horizonShort}</div>
+              <div class="u-right" role="columnheader">Suggested</div>
+              <div class="u-right" role="columnheader">After ${horizonShort}</div>
             </div>
             ${funded.map(rowHtml).join('')}
             ${zeroRows}

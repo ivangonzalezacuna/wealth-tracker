@@ -203,7 +203,7 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
         taxesPaid > 0 ? 'var(--neg)' : taxesPaid < 0 ? 'var(--pos)' : 'var(--ink-3)';
       const detailOpen = _expandedAnnualYear === y;
       return `<div class="tbl-row annual-row" role="row" tabindex="0" aria-expanded="${String(detailOpen)}" data-annual-year="${y}">
-        <div style="font-weight:500">${y}</div>
+        <div class="u-medium">${y}</div>
         <div style="text-align:right;color:${taxesPaidColor}">${fmtEur2(taxesPaid)}</div>
         <div style="text-align:right;color:${benefitsNet >= 0 ? 'var(--pos)' : 'var(--neg)'};font-weight:500">${fmtEur2(benefitsNet)}</div>
       </div>`;
@@ -213,8 +213,8 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
     <div id="div-annual-table">
       <div class="tbl-row th annual-row" role="row">
         <div>Year</div>
-        <div style="text-align:right">Withheld / refunded${infoTip('Aggregated dividend and savings tax amounts imported during the year. Useful as a personal tracking signal, not tax filing guidance.')}</div>
-        <div style="text-align:right">Benefits (net)${infoTip('Net dividends + net savings interest + realized profit/loss from sells for the year. A personal tracking total, not a tax calculation.')}</div>
+        <div class="u-right">Withheld / refunded${infoTip('Aggregated dividend and savings tax amounts imported during the year. Useful as a personal tracking signal, not tax filing guidance.')}</div>
+        <div class="u-right">Benefits (net)${infoTip('Net dividends + net savings interest + realized profit/loss from sells for the year. A personal tracking total, not a tax calculation.')}</div>
       </div>
       ${rows}
     </div>
@@ -372,7 +372,7 @@ function dividendColumns(pd: PortfolioData): ColumnDef<DivHistEntry>[] {
       label: 'Gross',
       align: 'right',
       sortValue: (d) => d.gross,
-      cell: (d) => `<span style="color:var(--ink-2)">${fmtEur2(d.gross)}</span>`,
+      cell: (d) => `<span class="u-ink-2">${fmtEur2(d.gross)}</span>`,
     },
     {
       key: 'tax',
@@ -387,7 +387,7 @@ function dividendColumns(pd: PortfolioData): ColumnDef<DivHistEntry>[] {
       label: 'Net',
       align: 'right',
       sortValue: (d) => d.net,
-      cell: (d) => `<span style="color:var(--pos);font-weight:500">${fmtEur2(d.net)}</span>`,
+      cell: (d) => `<span class="u-pos u-medium">${fmtEur2(d.net)}</span>`,
     },
   ];
 }
@@ -415,10 +415,10 @@ function renderDivTable(pd: PortfolioData): void {
     emptyHtml:
       '<p class="note">No dividend payments recorded yet. Import transactions with dividend rows to populate this table.</p>',
     footerHtml: `<div class="tbl-row div-row" style="border-top:1px solid var(--line-2);margin-top:4px">
-      <div></div><div style="font-weight:500">Total</div>
-      <div style="text-align:right;font-weight:500">${fmtEur2(totalGross)}</div>
-      <div style="text-align:right;color:var(--neg)">${fmtEur2(totalTax)}</div>
-      <div style="text-align:right;color:var(--pos);font-weight:500">${fmtEur2(totalNet)}</div>
+      <div></div><div class="u-medium">Total</div>
+      <div class="u-right u-medium">${fmtEur2(totalGross)}</div>
+      <div class="u-right u-neg">${fmtEur2(totalTax)}</div>
+      <div class="u-right u-pos u-medium">${fmtEur2(totalNet)}</div>
     </div>`,
   });
   setTablePage(_divTableState, page);
@@ -484,7 +484,7 @@ function intColumns(): ColumnDef<IntHistEntry>[] {
       label: 'Gross',
       align: 'right',
       sortValue: (i) => i.gross,
-      cell: (i) => `<span style="color:var(--ink-2)">${fmtEur2(i.gross)}</span>`,
+      cell: (i) => `<span class="u-ink-2">${fmtEur2(i.gross)}</span>`,
     },
     {
       key: 'tax',
@@ -493,17 +493,17 @@ function intColumns(): ColumnDef<IntHistEntry>[] {
       sortValue: (i) => i.tax,
       cell: (i) =>
         i.tax > 0
-          ? `<span style="color:var(--neg)">${fmtEur2(i.tax)}</span>`
+          ? `<span class="u-neg">${fmtEur2(i.tax)}</span>`
           : i.tax < 0
-            ? `<span style="color:var(--pos)">${fmtEur2(i.tax)}</span>`
-            : `<span style="color:var(--ink-3)">-</span>`,
+            ? `<span class="u-pos">${fmtEur2(i.tax)}</span>`
+            : `<span class="u-ink-3">-</span>`,
     },
     {
       key: 'net',
       label: 'Net',
       align: 'right',
       sortValue: (i) => i.net,
-      cell: (i) => `<span style="color:var(--pos);font-weight:500">${fmtEur2(i.net)}</span>`,
+      cell: (i) => `<span class="u-pos u-medium">${fmtEur2(i.net)}</span>`,
     },
   ];
 }
@@ -532,10 +532,10 @@ function renderIntTable(pd: PortfolioData): void {
       '<p class="note">No interest payments recorded yet. Import transactions with interest rows to populate this table.</p>',
     headerAttrs: 'style="border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px"',
     footerHtml: `<div class="tbl-row int-row" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
-        <div style="font-weight:500">Total</div>
-        <div style="font-weight:500;text-align:right">${fmtEur2(totalGross)}</div>
+        <div class="u-medium">Total</div>
+        <div class="u-medium u-right">${fmtEur2(totalGross)}</div>
         <div style="text-align:right;color:var(${totalTax > 0 ? '--neg' : '--pos'})">${fmtEur2(totalTax)}</div>
-        <div style="font-weight:500;text-align:right;color:var(--pos)">${fmtEur2(totalNet)}</div></div>`,
+        <div class="u-medium u-right u-pos">${fmtEur2(totalNet)}</div></div>`,
   });
   setTablePage(_intTableState, page);
 

@@ -154,7 +154,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
             : 'no contributions';
         contribStr = empAmt > 0 ? `${personalStr} + ${fmtEur(empAmt)} extra` : personalStr;
       }
-      return `<span style="color:var(--ink-2)">${esc(a.label || 'Account')}: ${contribStr}</span>`;
+      return `<span class="u-ink-2">${esc(a.label || 'Account')}: ${contribStr}</span>`;
     })
     .join('<br>');
 
@@ -309,14 +309,14 @@ function dcaColumns(pd: PortfolioData): ColumnDef<string>[] {
       key: 'month',
       label: 'Month',
       sortValue: (m) => m,
-      cell: (m) => `<span style="color:var(--ink-2)">${fmtMon(m)}</span>`,
+      cell: (m) => `<span class="u-ink-2">${fmtMon(m)}</span>`,
     },
     {
       key: 'invested',
       label: 'Invested',
       align: 'right',
       sortValue: (m) => pd.monthly[m] || 0,
-      cell: (m) => `<span style="font-weight:500">${fmtEur(pd.monthly[m])}</span>`,
+      cell: (m) => `<span class="u-medium">${fmtEur(pd.monthly[m])}</span>`,
     },
   ];
 }
@@ -340,8 +340,8 @@ function renderDCATable(pd: PortfolioData): void {
     headerId: 'dca-table-header',
     emptyHtml: '',
     footerHtml: `<div class="tbl-row dca-row" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
-      <div style="font-weight:500">Total</div>
-      <div style="font-weight:500;text-align:right">${fmtEur(filteredTotal)}</div>
+      <div class="u-medium">Total</div>
+      <div class="u-medium u-right">${fmtEur(filteredTotal)}</div>
     </div>`,
   });
   setTablePage(_dcaTableState, page);

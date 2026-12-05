@@ -403,7 +403,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         liquid > 0 && withdrawal > 0
           ? `${balanceLine}
             <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-decumulation" class="chart-host" role="img" aria-label="Retirement drawdown chart"></div></div>`
-          : `<p class="note" style="color:var(--ink-3)">
+          : `<p class="u-ink-3 note">
               ${
                 liquid <= 0
                   ? 'Set a retirement date that is after your latest snapshot to project the starting balance.'
