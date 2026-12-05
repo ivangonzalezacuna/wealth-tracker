@@ -73,11 +73,11 @@ export function appTemplate(): string {
       </div>
       <div class="two-col">
         <div class="card">
-          <div class="card-title">Cost basis allocation</div>
-          <div class="chart-wrap chart-h-sm chart-h-fit"><div id="c-port-donut" class="chart-host" role="img" aria-label="Cost basis allocation chart"></div></div>
+          <div class="card-title">Purchase cost allocation</div>
+          <div class="chart-wrap chart-h-sm chart-h-fit"><div id="c-port-donut" class="chart-host" role="img" aria-label="Purchase cost allocation chart"></div></div>
         </div>
         <div class="card">
-          <div class="card-title">Value and returns</div>
+          <div class="card-title">How total return adds up</div>
           <div id="port-summary"></div>
         </div>
       </div>
@@ -144,17 +144,14 @@ export function appTemplate(): string {
     <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
     <details id="an-balance-details" class="inline-details analytics-balance-details">
       <summary>Net worth growth details</summary>
-      <p class="note">Balance changes include money added or withdrawn. They are not cash-flow-adjusted investment returns.</p>
+      <p class="note">These include money you added or took out, so they are not investment returns.</p>
       <div id="an-kpis-l2"></div>
     </details>
 
-    <div class="card">
-      <div class="card-title">Net worth over time</div>
-      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-an-growth" class="chart-host" role="img" aria-label="Portfolio growth chart"></div></div>
-    </div>
-
     <!-- Investment returns and allocation -->
     <div id="an-level2">
+      <h2 class="an-block-title">How much did I gain?</h2>
+      <p class="note an-insight" id="an-insight-gain"></p>
       <div class="card">
         <div class="card-title">Contributions vs market movement</div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
@@ -207,7 +204,7 @@ export function appTemplate(): string {
     <!-- Level 3: Advanced Analytics (collapsible) -->
     <details id="an-advanced" class="card-collapsible inline-details" style="margin-top:1rem">
       <summary class="section-label">
-        Advanced analytics
+        How risky was it, and what income did I get?
       </summary>
       <div id="an-advanced-content" style="padding-top:.75rem">
         <div class="card" id="an-risk-metrics-note-card" style="margin:0 0 1rem;display:none">
@@ -215,27 +212,6 @@ export function appTemplate(): string {
           <div id="an-risk-metrics-note" class="note"></div>
         </div>
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
-
-        <!-- Collapsible plain-language explainer for each advanced metric -->
-        <details id="an-metrics-explainer" style="margin:.5rem 0 1rem">
-          <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);padding:.25rem 0;user-select:none">
-            <span class="card-chevron" style="width:14px;height:14px"></span>
-            What do these metrics mean?
-          </summary>
-          <div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">
-
-            <dl class="metric-list">
-              <dt>Volatility</dt><dd>Annualized variability of monthly investment returns. Higher means larger swings, up or down.</dd>
-              <dt>Max drawdown</dt><dd>Largest recorded fall from a previous peak. Monthly data can miss deeper dips within a month.</dd>
-              <dt>Calmar ratio</dt><dd>Annualized return divided by the size of the max drawdown. Unavailable without a drawdown.</dd>
-              <dt>Sharpe ratio</dt><dd>Annualized return minus the risk-free rate (see Settings), divided by volatility.</dd>
-              <dt>Sortino ratio</dt><dd>Like Sharpe, but divided by downside deviation only. Unavailable when that is zero.</dd>
-              <dt>Avg drawdown</dt><dd>Average distance below the previous peak, across months spent below it.</dd>
-              <dt>DD duration</dt><dd>Longest run of consecutive months below a previous peak. It may still be ongoing.</dd>
-            </dl>
-
-          </div>
-        </details>
 
         <div class="card" id="an-drawdown-card" style="margin:0 0 1rem">
           <div class="card-title">Investment drawdown history</div>
@@ -251,7 +227,7 @@ export function appTemplate(): string {
         <div id="an-income" style="display:none">
           <div class="section-label">Income (dividends and interest)</div>
           <div id="an-kpis-income" style="margin-top:8px"></div>
-          <p class="note analytics-scope-note">Sums recorded dividend and interest amounts, without deducting separate tax rows. The 12-month window ends at your latest transaction.</p>
+          <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
           <div class="card" style="margin:0 0 1rem">
             <div class="card-title">
               Income by month (dividends and interest)
