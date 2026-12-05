@@ -6667,3 +6667,16 @@ html {
     transition: none;
   }
 }
+
+.metric-list {
+  margin-top: var(--space-3);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.metric-list dt {
+  font-weight: 600;
+}
+.metric-list dd {
+  margin: 0 0 var(--space-3);
+}

@@ -940,7 +940,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     <div class="row"><div class="row-label">Fees</div><div class="row-val">${fmtEur2(pd.totalFees)}</div></div>
     </details>
     ${totalReturnRow}
-    <p class="note">Cost basis exact from CSV. ${valueNote} Non-EUR transactions are converted to EUR using the imported FX rate.</p>
+    <p class="note">${valueNote}</p>
   `;
   const portSummary = document.getElementById('port-summary');
   if (portSummary) attachInfoTips(portSummary);

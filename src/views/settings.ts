@@ -1811,7 +1811,7 @@ function renderContributionsCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
       ${settingsCardHeader('contributions', 'Portfolio contributions', 'Amount, cadence, and calibration')}
       <div class="card-body">
-        <p class="note" style="margin-bottom:.75rem">Configure your recurring contribution amount and cadence, plus the cadence used to express the rebalance plan in the Portfolio tab.</p>
+        <p class="note" style="margin-bottom:.75rem">Your recurring contribution, and how often the rebalance plan is shown.</p>
         <div class="form-group">
           <label class="form-label" for="set-contrib-budget">
             Contribution amount (€)${infoTip('Recurring amount you invest each contribution cycle across all ETFs. Used to size suggested contribution amounts in the drift rebalance plan and forecasts.')}
@@ -2154,7 +2154,7 @@ function renderPortfolioBehaviorCard(settings: Settings): string {
           <span id="alerts-msg" class="form-msg"></span>
         </div>
         <div class="card-section-head" style="margin-top:1.25rem">REINVESTMENT RULES</div>
-        <p class="note" style="margin-bottom:.75rem">Notes about how dividends and proceeds from sold positions are reinvested. These are displayed on the Overview tab as reminders.</p>
+        <p class="note" style="margin-bottom:.75rem">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
         <div id="settings-rules-tbl" class="settings-items">
           ${rows}
         </div>
@@ -2717,7 +2717,7 @@ function renderFxIntegrationsCard(settings: Settings): string {
       <div class="card-body">
         ${renderStatementMapping(settings)}
         <div class="card-section-head" style="margin-top:1.25rem">FRANKFURTER</div>
-        <p class="note" style="margin-bottom:.75rem">Provides on-demand FX rates for mixed-currency accounts. The app stays fully usable offline and only fetches when you trigger a relevant action.</p>
+        <p class="note" style="margin-bottom:.75rem">On-demand FX rates for mixed-currency accounts.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="fx-integration-enabled">
             Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}

@@ -636,7 +636,7 @@ export function renderNW(snaps: Snapshot[]): void {
       ? 'Account breakdown: ' +
         fmtMon(snaps[0].date) +
         ' (add more snapshots to see growth over time)'
-      : 'Net worth over time: total + per account';
+      : 'Net worth over time';
 
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
   else _renderNWHistChart(snaps, chartA);
@@ -1093,7 +1093,7 @@ function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): void {
         </div>
       </div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-forecast" class="chart-host" role="img" aria-label="Net worth forecast chart"></div></div>
-      <p class="note planning-caveat">Illustration, not a prediction: fixed yearly returns, before taxes, fees and FX. Zoom the chart to change the horizon.</p>
+      <p class="note planning-caveat">Illustration only: fixed yearly returns, before taxes, fees and FX.</p>
       <details class="inline-details">
         <summary>Assumptions</summary>
         <div class="proj-details">

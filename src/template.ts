@@ -5,24 +5,6 @@ import { ROW_DISCLOSURE_ICON } from './views/icons';
 const navIcon = (body: string) =>
   `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
-function metricExplainerCard(
-  icon: string,
-  title: string,
-  description: string,
-  interpretation: string,
-  adviceLabel: string,
-  advice: string,
-): string {
-  const p = (style: string, html: string) =>
-    `<p style="font-size:12px;color:var(--ink-2);${style}">${html}</p>`;
-  return `<div class="card" style="padding:.75rem 1rem;margin:0">
-              <div style="font-size:12px;font-weight:600;margin-bottom:.25rem">${icon} ${title}</div>
-              ${p('margin:0 0 .25rem', description)}
-              ${p('margin:0 0 .25rem', `<strong>How to read it:</strong> ${interpretation}`)}
-              ${p('margin:0', `<strong>${adviceLabel}:</strong> ${advice}`)}
-            </div>`;
-}
-
 export function appTemplate(): string {
   return `
 <header>
@@ -56,7 +38,7 @@ export function appTemplate(): string {
   <div id="nw-content" style="display:none">
     <div class="kpi-row" id="nw-kpis"></div>
     <div class="card">
-      <div class="card-title" id="nw-chart-title">Net worth: stacked by account</div>
+      <div class="card-title" id="nw-chart-title">Net worth by account</div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
     </div>
     <div class="card">
@@ -110,7 +92,7 @@ export function appTemplate(): string {
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
       <div class="card">
-        <div class="card-title">Monthly purchases by ETF (savings plan executions)</div>
+        <div class="card-title">Monthly purchases by ETF</div>
         <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Monthly contributions bar chart"></div></div>
       </div>
       <div class="two-col">
@@ -132,12 +114,12 @@ export function appTemplate(): string {
     <div id="div-content" style="display:none">
       <div class="kpi-row kpi-row-groups" id="div-kpis"></div>
       <div class="card">
-        <div class="card-title">Dividend payments received (most recent first)</div>
+        <div class="card-title">Dividend payments</div>
         <div class="tbl" role="table" aria-label="Dividend history"><div id="div-history"></div></div>
         <div id="div-pagination" class="pagination"></div>
       </div>
       <div class="card">
-        <div class="card-title">Cash / savings interest received</div>
+        <div class="card-title">Interest</div>
         <div id="div-interest"></div>
         <div id="int-pagination" class="pagination"></div>
       </div>
@@ -160,7 +142,6 @@ export function appTemplate(): string {
   <div id="an-content" style="display:none">
 
     <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
-    <p class="note analytics-scope-note">TWR is cumulative; IRR is annualized and money-weighted. Not directly comparable. Complete investment balances and external cash flows matter.</p>
     <details id="an-balance-details" class="inline-details analytics-balance-details">
       <summary>Net worth growth details</summary>
       <p class="note">Balance changes include money added or withdrawn. They are not cash-flow-adjusted investment returns.</p>
@@ -175,9 +156,9 @@ export function appTemplate(): string {
     <!-- Investment returns and allocation -->
     <div id="an-level2">
       <div class="card">
-        <div class="card-title">Investment balance breakdown: external flows vs market</div>
+        <div class="card-title">Contributions vs market movement</div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
-        <p class="note">Investment value change = recorded external flows + market movement (the residual). This is not net worth growth.</p>
+        <p class="note">Market movement is the change in investment value not explained by recorded flows.</p>
       </div>
 
       <div class="card">
@@ -190,7 +171,7 @@ export function appTemplate(): string {
         </div>
         <div id="an-heatmap"></div>
         <div class="chart-wrap" id="c-an-heatmap-wrap" style="display:none"><div id="c-an-heatmap" class="chart-host" role="img" aria-label="Monthly investment return heatmap"></div></div>
-        <p class="note" id="an-heatmap-footer">Heatmap colors are descriptive only and should not be used for short-term timing decisions.</p>
+        <p class="note" id="an-heatmap-footer"></p>
         <div class="analytics-subsection" id="an-annual-table-card">
           <div class="card-title">Annual investment returns</div>
           <div id="an-annual-table"></div>
@@ -243,62 +224,15 @@ export function appTemplate(): string {
           </summary>
           <div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.5rem">
 
-            ${metricExplainerCard(
-              '📈',
-              'Volatility',
-              'How bumpy was the ride? Annualized variability of monthly cash-flow-adjusted investment returns.',
-              'Higher values mean larger observed swings, up or down.',
-              'Limits',
-              'There is no universal target. Interpretation depends on the assets and period observed.',
-            )}
-            ${metricExplainerCard(
-              '📉',
-              'Max Drawdown',
-              'Largest decline from a previous peak in the recorded investment-return series, whether or not it has recovered.',
-              'A value of −20% means a 20% decline from that peak.',
-              'Limits',
-              'Monthly observations can miss larger declines within a month. This is not a forecast of future losses.',
-            )}
-            ${metricExplainerCard(
-              '⚖️',
-              'Calmar Ratio',
-              'Annualized investment return divided by the size of the largest recorded drawdown.',
-              'A value of 1 means the two percentages have equal magnitude.',
-              'Limits',
-              'Unavailable when no drawdown was recorded. Comparisons depend strongly on the period observed.',
-            )}
-            ${metricExplainerCard(
-              '📊',
-              'Sharpe Ratio',
-              'Annualized investment return minus the configured risk-free rate, divided by annualized volatility.',
-              'A negative value means return was below that configured rate.',
-              'Limits',
-              'This does not establish how a particular savings account performed. The risk-free rate is configurable in Settings.',
-            )}
-            ${metricExplainerCard(
-              '🎯',
-              'Sortino Ratio',
-              'Annualized investment return minus the configured risk-free rate, divided by downside deviation from negative monthly returns.',
-              'Unlike Sharpe, it uses downside variability rather than all variability.',
-              'Limits',
-              'A higher Sortino than Sharpe does not prove gains exceeded losses. Unavailable when downside deviation is zero.',
-            )}
-            ${metricExplainerCard(
-              '〰️',
-              'Avg Drawdown',
-              'Average decline below the previous peak across months that were below that peak.',
-              'Months at the peak are excluded; this is not the single largest decline.',
-              'Limits',
-              'A dash can mean no underwater months were recorded. Contributions do not directly repair this cash-flow-adjusted measure.',
-            )}
-            ${metricExplainerCard(
-              '⏱️',
-              'DD Duration',
-              'Longest recorded run of consecutive months below the previous investment-performance peak.',
-              'The run may still be ongoing.',
-              'Limits',
-              'Past recovery times do not predict future recovery. Contributions do not directly shorten this cash-flow-adjusted measure.',
-            )}
+            <dl class="metric-list">
+              <dt>Volatility</dt><dd>Annualized variability of monthly investment returns. Higher means larger swings, up or down.</dd>
+              <dt>Max drawdown</dt><dd>Largest recorded fall from a previous peak. Monthly data can miss deeper dips within a month.</dd>
+              <dt>Calmar ratio</dt><dd>Annualized return divided by the size of the max drawdown. Unavailable without a drawdown.</dd>
+              <dt>Sharpe ratio</dt><dd>Annualized return minus the risk-free rate (see Settings), divided by volatility.</dd>
+              <dt>Sortino ratio</dt><dd>Like Sharpe, but divided by downside deviation only. Unavailable when that is zero.</dd>
+              <dt>Avg drawdown</dt><dd>Average distance below the previous peak, across months spent below it.</dd>
+              <dt>DD duration</dt><dd>Longest run of consecutive months below a previous peak. It may still be ongoing.</dd>
+            </dl>
 
           </div>
         </details>
@@ -317,7 +251,7 @@ export function appTemplate(): string {
         <div id="an-income" style="display:none">
           <div class="section-label">Income (dividends and interest)</div>
           <div id="an-kpis-income" style="margin-top:8px"></div>
-          <p class="note analytics-scope-note">Income totals sum the magnitudes of recorded dividend and interest amounts. Separate tax rows and withholding fields are not deducted here. Gross/net treatment depends on imported amounts; this is not guaranteed after-tax income. The 12-month window ends in the latest imported transaction month.</p>
+          <p class="note analytics-scope-note">Sums recorded dividend and interest amounts, without deducting separate tax rows. The 12-month window ends at your latest transaction.</p>
           <div class="card" style="margin:0 0 1rem">
             <div class="card-title">
               Income by month (dividends and interest)

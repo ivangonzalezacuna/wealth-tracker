@@ -632,9 +632,6 @@ describe('renderAnalytics', () => {
     expect(document.getElementById('an-heatmap')?.textContent).toContain(
       'Heatmap unlocks after 24 valid monthly investment-return periods',
     );
-    expect(document.getElementById('an-heatmap-footer')?.textContent).toContain(
-      'should not be used for short-term timing decisions',
-    );
     expect(chartFor('c-an-heatmap')).toBeUndefined();
     expect(document.getElementById('c-an-heatmap-wrap')!.style.display).toBe('none');
   });

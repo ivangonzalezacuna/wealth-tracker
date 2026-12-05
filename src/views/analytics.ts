@@ -595,8 +595,6 @@ const HEATMAP_MONTHS = [
   'Nov',
   'Dec',
 ];
-const HEATMAP_DISCLAIMER =
-  'Heatmap colors are descriptive only and should not be used for short-term timing decisions.';
 
 /** Heatmap and annual table share the pager: both show the years of the current page. */
 function _renderReturnsPage(monthlyReturns: InvestmentReturnPoint[]): void {
@@ -620,7 +618,7 @@ function _renderHeatmap(
     heatmapEl.style.display = '';
     if (noteEl) noteEl.style.display = 'none';
     if (pagerEl) pagerEl.style.display = 'none';
-    if (footerEl) footerEl.textContent = HEATMAP_DISCLAIMER;
+    if (footerEl) footerEl.textContent = '';
     wrap.style.display = 'none';
     disposeChart('c-an-heatmap');
   };
@@ -642,7 +640,7 @@ function _renderHeatmap(
   }
   if (footerEl)
     footerEl.textContent =
-      'Blank = unknown, not 0%. Year totals compound available returns; * = partial year. Colors are descriptive, not trading signals.';
+      'Blank = unknown, not 0%. Year totals compound available returns; * = partial year.';
 
   // One colour scale across every page so the same return looks the same on all pages.
   const maxAbs = Math.max(...weighted.map((m) => Math.abs(m.weightedReturn)), 0.001);
