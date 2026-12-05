@@ -1021,6 +1021,13 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
   const slices = _getHoldingSlices(holdings, pd, dim, _holdIncludeInactive);
   const noun = _HOLD_DIMS.find((d) => d.id === dim)?.noun ?? 'asset class';
   _renderAllocDonut('hold', slices, `Holdings by ${noun}`);
+  const emptyEl = document.getElementById('an-alloc-hold-empty');
+  if (emptyEl) {
+    const hasPurchases = Object.values(pd?.etfs ?? {}).some((e) => e.cost > 0);
+    emptyEl.textContent = hasPurchases
+      ? 'Add or activate your holdings in Settings to see this breakdown.'
+      : 'No holding purchases to break down yet.';
+  }
 
   const wrapEl = document.getElementById('an-alloc-hold-toggle-wrap') as
     (HTMLElement & { _holdBound?: boolean }) | null;
