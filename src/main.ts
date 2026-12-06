@@ -1409,6 +1409,7 @@ export function renderAll(changed?: ConfigChangeKind) {
 setAttentionSource(() => ({
   maxDrift: getMaxDrift(state.pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
+  snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,
   backup:
     canEdit() && isConfigLoaded()
       ? {

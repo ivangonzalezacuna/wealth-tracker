@@ -1,13 +1,14 @@
 /** Attention trail: a dot on the tab and sub-tab chip, and a warning state on the affected card. */
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
-import { fmtPctVal } from '../utils';
+import { fmtMon, fmtPctVal } from '../utils';
+import { dueMonth } from '../model/monthCalendar';
 import { attachInfoTips, hideInfoTip } from './infoTip';
 
 export type AttentionLevel = 'warn' | 'alert';
 
 export interface AttentionItem {
-  id: 'drift' | 'backup';
+  id: 'drift' | 'backup' | 'snapshot';
   level: AttentionLevel;
   /** Main navigation tab that leads to the item. */
   tabId: string;
@@ -25,6 +26,8 @@ export interface AttentionInput {
   driftThresholdPct?: number;
   /** Omit when backup state is unknown (signed out or settings not loaded). */
   backup?: { lastBackupAt?: string; hasData: boolean };
+  /** Snapshot dates; omit when the user cannot edit. */
+  snapshotDates?: string[];
   now?: Date;
 }
 
@@ -66,6 +69,17 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       cardId: 'settings-card-backup',
       badge: 'Backup due',
       text: backup.lastBackupAt ? 'Last backup is over 30 days old' : 'No backup yet',
+    });
+  }
+  const due = input.snapshotDates ? dueMonth(input.snapshotDates, input.now) : null;
+  if (due) {
+    items.push({
+      id: 'snapshot',
+      level: 'warn',
+      tabId: 'tab-log',
+      chipId: 'log-tab-snapshots',
+      cardId: 'snap-strip',
+      text: `${fmtMon(due)} snapshot not logged yet`,
     });
   }
   return items;
