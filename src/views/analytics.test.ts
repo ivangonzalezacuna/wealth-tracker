@@ -340,6 +340,36 @@ describe('renderAnalytics', () => {
     expect(document.getElementById('an-risk-metrics-note')!.textContent).toContain('gap period');
   });
 
+  it('notes missing deposits only when purchases exist without any deposit or withdrawal', () => {
+    const snaps = [makeSnap('2024-01', 1000), makeSnap('2024-02', 1500)];
+    const tx = (type: string, id: string) =>
+      ({
+        id,
+        date: '2024-02-05',
+        source: 'broker',
+        type,
+        name: 'x',
+        isin: 'IE00B4L5Y983',
+        shares: 1,
+        price: 100,
+        amount: -100,
+        fee: 0,
+        tax: 0,
+        currency: 'EUR',
+        fxRate: 1,
+      }) as Transaction;
+    const note = () => document.getElementById('an-deposits-note') as HTMLElement;
+
+    renderAnalytics(makePd(), snaps, []);
+    expect(note().hidden).toBe(true);
+    renderAnalytics(makePd(), snaps, [tx('BUY', 'b1')]);
+    expect(note().hidden).toBe(false);
+    expect(note().textContent).toContain('Log data');
+    expect(note().querySelector('a')).toBeNull();
+    renderAnalytics(makePd(), snaps, [tx('BUY', 'b1'), tx('DEPOSIT', 'd1')]);
+    expect(note().hidden).toBe(true);
+  });
+
   it('shows unchanged balance figures and no percentage-point annual differences', () => {
     renderAnalytics(makePd(), [makeSnap('2025-01', 1000), makeSnap('2026-01', 1200)], []);
     expect(document.querySelector('#an-kpis-l1 .kpi-val')!.textContent).toBe('200,00 €');

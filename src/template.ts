@@ -142,6 +142,7 @@ export function appTemplate(): string {
   <div id="an-content" style="display:none">
 
     <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
+    <p class="note" id="an-deposits-note" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
     <details id="an-balance-details" class="inline-details analytics-balance-details">
       <summary>How my total balance changed</summary>
       <p class="note">These include money you added or took out, so they are not investment returns.</p>

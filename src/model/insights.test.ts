@@ -6,6 +6,7 @@ import {
   monthlyGrowthHistory,
   normalizeExternalCashFlows,
   buildInvestmentPerformanceData,
+  lacksExternalFlows,
   twr,
   xirr,
   annualizedVolatility,
@@ -732,5 +733,47 @@ describe('rollingCagr, actual elapsed months', () => {
     expect(result.length).toBe(1);
     // CAGR(10000, 12000, 15) = (12000/10000)^(12/15) - 1 = 1.2^0.8 - 1
     expect(result[0].cagr).toBeCloseTo(Math.pow(1.2, 12 / 15) - 1, 4);
+  });
+});
+
+describe('lacksExternalFlows', () => {
+  const accounts: Account[] = [{ id: 'broker', label: 'Broker', moneyType: 'investment' }];
+  const snaps: Snapshot[] = [
+    { date: '2024-01', broker: 1000 },
+    { date: '2024-02', broker: 1200 },
+  ];
+  const tx = (type: string): Transaction =>
+    ({
+      id: type,
+      date: '2024-02-05',
+      source: 'broker',
+      type,
+      name: 'x',
+      isin: '',
+      shares: 1,
+      price: 100,
+      amount: -100,
+      fee: 0,
+      tax: 0,
+      currency: 'EUR',
+      fxRate: 1,
+    }) as Transaction;
+
+  it('is true for purchases without deposits or withdrawals', () => {
+    const txs = [tx('BUY')];
+    expect(lacksExternalFlows(buildInvestmentPerformanceData(snaps, txs, accounts), txs)).toBe(
+      true,
+    );
+  });
+  it('is false when a deposit exists, there are no purchases, or no returns exist', () => {
+    const withDeposit = [tx('BUY'), tx('DEPOSIT')];
+    expect(
+      lacksExternalFlows(buildInvestmentPerformanceData(snaps, withDeposit, accounts), withDeposit),
+    ).toBe(false);
+    expect(lacksExternalFlows(buildInvestmentPerformanceData(snaps, [], accounts), [])).toBe(false);
+    const one = [tx('BUY')];
+    expect(
+      lacksExternalFlows(buildInvestmentPerformanceData(snaps.slice(0, 1), one, accounts), one),
+    ).toBe(false);
   });
 });
