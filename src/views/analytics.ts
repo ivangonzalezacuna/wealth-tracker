@@ -38,6 +38,7 @@ import {
   type MonthlyGrowthPoint,
   type InvestmentReturnPoint,
   buildInvestmentPerformanceData,
+  lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
   monthEndDate,
 } from '../model/insights';
@@ -203,6 +204,8 @@ export function renderAnalytics(
 
   // Net worth absolute gain (always available once we have 2+ snapshots)
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;
+
+  document.getElementById('an-deposits-note')!.hidden = !lacksExternalFlows(perfData, txs);
 
   document.getElementById('an-kpis-l1')!.innerHTML = `
     ${kpiTile({

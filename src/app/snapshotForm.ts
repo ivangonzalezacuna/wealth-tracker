@@ -97,7 +97,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
  * CSV import remains a separate confirm action within the same card.
  * Both paths run under the unified sync lock.
  */
-async function saveMonthlyUpdate(editDate?: string) {
+async function saveMonthlyUpdate(editDate?: string, month?: string) {
   if (!(await ensureWriteAccess('snap-msg'))) return;
 
   const accounts = getAccounts();
@@ -106,7 +106,7 @@ async function saveMonthlyUpdate(editDate?: string) {
   await snapshotDialog({
     mode: existing ? 'edit' : 'add',
     existing,
-    prefill: existing ? undefined : prefillSnapFormFromLatest(),
+    prefill: existing ? undefined : prefillSnapFormFromLatest(month),
     accounts,
     holdings: state.pd?.etfs || {},
     configHoldings: getHoldings(),
@@ -141,6 +141,10 @@ export function editSnap(date: string) {
   showSection('log', document.querySelector('.nav button[data-section="log"]'));
   showLogView('snapshots');
   void saveMonthlyUpdate(date);
+}
+
+export function addSnapForMonth(month: string) {
+  void saveMonthlyUpdate(undefined, month);
 }
 
 export async function delSnap(date: string, btn?: HTMLButtonElement) {
@@ -392,13 +396,13 @@ function getLatestSnapshotValues(): Record<string, number | string | undefined> 
   return state.snaps[state.snaps.length - 1];
 }
 
-function prefillSnapFormFromLatest(): Snapshot | undefined {
+function prefillSnapFormFromLatest(month?: string): Snapshot | undefined {
   const latest = getLatestSnapshotValues();
   const d = new Date();
   d.setDate(1);
   d.setMonth(d.getMonth() - 1);
   const prefill: Snapshot = {
-    date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+    date: month ?? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
   };
   if (!latest) return prefill;
 

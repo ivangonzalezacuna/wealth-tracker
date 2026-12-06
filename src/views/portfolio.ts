@@ -301,6 +301,8 @@ function holdingsColumns(
       key: 'divNet',
       label: 'Div (net)',
       align: 'right',
+      mobileHidden: true,
+      detail: true,
       sortValue: (e) => e.divNet || 0,
       cellAttrs: (e) =>
         `style="text-align:right;color:${e.divNet > 0 ? 'var(--pos)' : 'var(--ink-3)'}"`,
@@ -329,8 +331,6 @@ function holdingsColumns(
       key: 'unrealizedPnL',
       label: 'Unrealized gain',
       align: 'right',
-      mobileHidden: true,
-      detail: true,
       sortValue: (e) => {
         const mv = snapEtfValues[e.isin];
         return mv !== undefined ? mv - e.cost : -Infinity;

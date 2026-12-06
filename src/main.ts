@@ -110,6 +110,7 @@ import { renderSetupBanner } from './app/setupBanner';
 import {
   initSnapForm,
   editSnap,
+  addSnapForMonth,
   delSnap,
   delSnapsBulk,
   addManualTransaction,
@@ -1329,6 +1330,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
           snaps: state.snaps,
           importMeta: state.importMeta,
           onEditSnap: editSnap,
+          onAddSnap: addSnapForMonth,
           onDelSnap: delSnap,
           onBulkDelSnaps: delSnapsBulk,
           onAddTx: addManualTransaction,
@@ -1407,6 +1409,7 @@ export function renderAll(changed?: ConfigChangeKind) {
 setAttentionSource(() => ({
   maxDrift: getMaxDrift(state.pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
+  snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,
   backup:
     canEdit() && isConfigLoaded()
       ? {

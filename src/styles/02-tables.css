@@ -100,7 +100,7 @@
 }
 
 /* Detail panel: fields that duplicate a mobileHidden table column
-   (Shares, Avg price, Realized P&L) only need to show in the panel when
+   (Shares, Avg price, Realized P&L, Div (net)) only need to show in the panel when
    their table column is actually hidden. Mirrors the breakpoint above --
    table column hides at <=599px, so the panel's duplicate row hides at
    >=600px. ISIN/Status/Type have no table column and are unaffected. */
@@ -820,4 +820,81 @@
 .tx-month-head,
 .tx-detail > .tx-detail-actions {
   display: none;
+}
+
+/* Snapshot month strip: one year of month cells above the snapshot history. */
+.month-strip {
+  margin-bottom: var(--space-4);
+}
+.month-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.month-strip-year {
+  font-weight: 600;
+  min-width: 3rem;
+  text-align: center;
+}
+.month-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+}
+.month-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.month-cell.is-logged {
+  background: var(--brand-weak);
+  border-color: var(--brand-border);
+  color: var(--brand);
+}
+.month-cell.is-next {
+  border: 1px dashed var(--pos);
+  color: var(--pos);
+}
+.month-cell.is-inactive {
+  opacity: 0.55;
+  cursor: default;
+}
+.month-cell[aria-disabled='true'].is-empty,
+.month-cell[aria-disabled='true'].is-next {
+  cursor: default;
+}
+.month-cell:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+@media (max-width: 599px) {
+  .month-strip {
+    margin-bottom: var(--space-3);
+  }
+  .month-strip-head {
+    gap: var(--space-2);
+    margin-bottom: 4px;
+  }
+  .month-strip-nav {
+    min-height: 28px;
+    padding: 0 10px;
+  }
+  .month-strip-grid {
+    gap: 4px;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .month-cell {
+    height: 36px;
+  }
 }

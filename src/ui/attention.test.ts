@@ -37,6 +37,42 @@ function show(input: AttentionInput): void {
 
 const el = (id: string) => document.getElementById(id)!;
 
+describe('snapshot nudge', () => {
+  // NOW is mid-May 2026, so the month to log is 2026-04.
+  it('flags last month when it is missing but history exists', () => {
+    const [item] = collectAttention({
+      maxDrift: null,
+      snapshotDates: ['2026-02', '2026-03'],
+      now: NOW,
+    });
+    expect(item).toMatchObject({
+      id: 'snapshot',
+      level: 'warn',
+      tabId: 'tab-log',
+      chipId: 'log-tab-snapshots',
+      cardId: 'snap-strip',
+    });
+    expect(item.text).toBe('Apr 2026 snapshot not logged yet');
+  });
+
+  it('names the whole run when several recent months are missing', () => {
+    const [item] = collectAttention({ maxDrift: null, snapshotDates: ['2026-01'], now: NOW });
+    expect(item.text).toBe('Feb to Apr 2026 snapshots not logged yet');
+  });
+
+  it('stays quiet when last month is logged, there is no history, or the user cannot edit', () => {
+    expect(collectAttention({ maxDrift: null, snapshotDates: ['2026-04'], now: NOW })).toEqual([]);
+    expect(collectAttention({ maxDrift: null, snapshotDates: [], now: NOW })).toEqual([]);
+    expect(collectAttention({ maxDrift: null, now: NOW })).toEqual([]);
+  });
+
+  it('does not nag about older gaps', () => {
+    expect(
+      collectAttention({ maxDrift: null, snapshotDates: ['2025-01', '2026-04'], now: NOW }),
+    ).toEqual([]);
+  });
+});
+
 describe('collectAttention', () => {
   it('reports nothing when drift is within the threshold and the backup is recent', () => {
     expect(

@@ -396,7 +396,7 @@
     grid-template-columns:
       minmax(8ch, 1fr) /* ETF */
       minmax(8ch, 1fr) /* Cost basis */
-      minmax(7ch, 1fr); /* Div (net) */
+      minmax(7ch, 1fr); /* Unrealized gain */
   }
   /* Column hiding for header/data rows handled by generic [data-mobile-hidden]
      rule driven by ColumnDef.mobileHidden in holdingsColumns().
@@ -404,8 +404,8 @@
   #port-table .hold-total > *:nth-child(3),
   #port-table .hold-total > *:nth-child(4),
   #port-table .hold-total > *:nth-child(5),
-  #port-table .hold-total > *:nth-child(7),
-  #port-table .hold-total > *:nth-child(8) {
+  #port-table .hold-total > *:nth-child(6),
+  #port-table .hold-total > *:nth-child(7) {
     display: none;
   }
   /* Holdings table mobile density */

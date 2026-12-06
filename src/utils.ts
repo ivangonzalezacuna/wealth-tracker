@@ -85,12 +85,20 @@ export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
 }
 
-/** Share-count display, de-DE locale (comma decimal), up to 4 fraction digits, no trailing zeros. */
+/**
+ * Share-count display, de-DE locale (comma decimal), up to 4 fraction digits, no trailing zeros.
+ * Display only: stored values and edit fields keep full precision.
+ * Non-finite input shows an en dash; a nonzero amount below the cap shows `<0,0001`.
+ */
 export function fmtShares(n: number): string {
-  return Number(n).toLocaleString('de-DE', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4,
-  });
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '\u2013';
+  const opts = { minimumFractionDigits: 0, maximumFractionDigits: 4 };
+  const out = v.toLocaleString('de-DE', opts);
+  if (v !== 0 && Number(out.replace(/\./g, '').replace(',', '.')) === 0) {
+    return `${v < 0 ? '-' : ''}<0,0001`;
+  }
+  return out;
 }
 
 /** Current month as 'YYYY-MM' (local time) - the max allowed snapshot month. */

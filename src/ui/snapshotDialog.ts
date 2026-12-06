@@ -9,6 +9,7 @@ import {
 } from '../model/snapshotPositions';
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
+import { attachEtfPopovers } from './etfPopover';
 import { currentMonth, fmtEur2, fmtMon, safeColor, esc } from '../utils';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
@@ -163,6 +164,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       initialFocusSelector: '#snapd-date',
     });
     attachInfoTips(overlay);
+    attachEtfPopovers(overlay, 'data-pop-isin');
     overlay.querySelector('.js-snapd-back')?.addEventListener('click', () => {
       if (_saving) return;
       _reviewed = null;
@@ -295,6 +297,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         if (count) count.textContent = ` · ${length} ETF${length === 1 ? '' : 's'}`;
       }
       attachInfoTips(overlay);
+      attachEtfPopovers(overlay, 'data-pop-isin');
     };
     const refreshEligibility = () => {
       const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
@@ -639,7 +642,8 @@ function _renderEtfBreakdown(
       <div class="snap-etf-row snap-etf-extra">
         <div class="snap-etf-meta">
           <span class="hold-dot" style="background:${safeColor(pos.color)}"></span>
-          <div class="snap-etf-name-col">
+          <div class="snap-etf-name-col" role="button" tabindex="0"
+               data-pop-isin="${_esc(pos.isin)}" data-pop-name="${_esc(pos.name || getName(pos.isin, pos.name, pos.shortName))}">
             <span class="snap-etf-name">${_esc(getName(pos.isin, pos.name, pos.shortName))}</span>
             <span class="snap-etf-isin">${_esc(pos.isin)}</span>
           </div>
