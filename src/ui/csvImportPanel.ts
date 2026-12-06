@@ -12,7 +12,7 @@ import {
   findOversells,
   type PreviewRow,
 } from '../import/previewRows';
-import { esc, fmtDay } from '../utils';
+import { esc, fmtDay, fmtShares } from '../utils';
 import { TX_PAGE_SIZES, createTxDetail, fmtTxMoney, txDetailId, txTypeLabel } from '../views/log';
 import type { ColumnDef } from '../views/tableColumns';
 import { renderTableHeader, renderTableRow } from '../views/tableColumns';
@@ -290,7 +290,8 @@ export function openCsvImportPreview(
           const t = r.tx;
           const amount = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
           return (
-            amount + (t.shares ? `<span class="tx-ledger-meta">${t.shares} shares</span>` : '')
+            amount +
+            (t.shares ? `<span class="tx-ledger-meta">${fmtShares(t.shares)} shares</span>` : '')
           );
         },
       },

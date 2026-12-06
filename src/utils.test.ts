@@ -72,6 +72,20 @@ describe('fmtShares', () => {
   it('drops trailing zero fraction for whole share counts', () => {
     expect(fmtShares(5)).toBe('5');
   });
+  it('rounds float noise and long tails', () => {
+    expect(fmtShares(0.30000000000000004)).toBe('0,3');
+    expect(fmtShares(1.5340268006798434)).toBe('1,534');
+    expect(fmtShares(12)).toBe('12');
+  });
+  it('shows an en dash for non-finite input', () => {
+    expect(fmtShares(NaN)).toBe('\u2013');
+    expect(fmtShares(Infinity)).toBe('\u2013');
+  });
+  it('flags tiny nonzero values instead of showing 0', () => {
+    expect(fmtShares(0.00004)).toBe('<0,0001');
+    expect(fmtShares(-0.00004)).toBe('-<0,0001');
+    expect(fmtShares(0)).toBe('0');
+  });
 });
 
 describe('fmtEurNeg', () => {
