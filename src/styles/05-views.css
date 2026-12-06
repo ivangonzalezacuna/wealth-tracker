@@ -393,8 +393,7 @@
     width: 28px;
   }
   .hold-grid {
-    grid-template-columns:
-      minmax(8ch, 1fr) /* ETF */
+    grid-template-columns: minmax(8ch, 1fr) /* ETF */
       minmax(8ch, 1fr) /* Cost basis */
       minmax(7ch, 1fr); /* Unrealized gain */
   }
@@ -545,8 +544,7 @@
   }
   /* Holdings table smallest phones */
   .hold-grid {
-    grid-template-columns:
-      minmax(8ch, 1fr) /* ETF */
+    grid-template-columns: minmax(8ch, 1fr) /* ETF */
       minmax(8ch, 1fr) /* Cost basis */
       minmax(7ch, 1fr); /* Div (net) */
   }

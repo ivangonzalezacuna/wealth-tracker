@@ -138,7 +138,8 @@ test('net worth history chart offers zoom without range presets', async ({ page 
   const presets = await page.evaluate(async () => {
     const { getChart } = await import('/src/views/charts/index.ts');
     const opt = getChart('c-nw-hist')?.getOption() as
-      { graphic?: Array<{ elements?: Array<{ id?: string }> }>; dataZoom?: unknown[] } | undefined;
+      | { graphic?: Array<{ elements?: Array<{ id?: string }> }>; dataZoom?: unknown[] }
+      | undefined;
     const ids = (opt?.graphic?.[0]?.elements ?? []).map((e) => e.id ?? '');
     return { ids, zooms: opt?.dataZoom?.length ?? 0 };
   });

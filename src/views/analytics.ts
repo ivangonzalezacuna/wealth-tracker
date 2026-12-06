@@ -961,7 +961,8 @@ function _renderAcctAllocation(): void {
   _renderAllocDonut('acct', slices, `Allocation by ${noun}`);
 
   const wrapEl = document.getElementById('an-alloc-acct-toggle-wrap') as
-    (HTMLElement & { _acctBound?: boolean }) | null;
+    | (HTMLElement & { _acctBound?: boolean })
+    | null;
   if (!wrapEl) return;
   wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
     .map(
@@ -996,7 +997,8 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
   }
 
   const wrapEl = document.getElementById('an-alloc-hold-toggle-wrap') as
-    (HTMLElement & { _holdBound?: boolean }) | null;
+    | (HTMLElement & { _holdBound?: boolean })
+    | null;
   if (!wrapEl) return;
   const showInactive = _hasInactiveHoldingCost(holdings, pd);
   wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS

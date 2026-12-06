@@ -242,7 +242,8 @@ const escAttr = (s: string): string =>
 /** Drill axis value behind a tooltip: the category index, else the axis (time) value. */
 function drillValueOf(params: unknown, category: boolean, yAxis: boolean): number | null {
   const p = (Array.isArray(params) ? params[0] : params) as
-    { dataIndex?: number; axisValue?: unknown; value?: unknown } | undefined;
+    | { dataIndex?: number; axisValue?: unknown; value?: unknown }
+    | undefined;
   if (!p) return null;
   if (category) return typeof p.dataIndex === 'number' ? p.dataIndex : null;
   const axisValue = Number(p.axisValue);
