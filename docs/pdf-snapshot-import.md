@@ -128,7 +128,7 @@ contain local private files.
    ```
    These cover Chromium, Firefox and WebKit using generated PDFs. Verify that
    saved/backup data excludes document content and transient provenance.
-5. Check formatting with the existing Prettier tooling. When upgrading PDF.js,
+5. Check formatting with the existing oxfmt tooling. When upgrading PDF.js,
    also verify the package's worker export, resource cleanup and cold offline
    loading; no manual asset-path update should be needed.
 

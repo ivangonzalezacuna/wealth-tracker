@@ -242,7 +242,8 @@ export function summarizeSources(txs: Transaction[]): SourceSummary[] {
  */
 function renderLedgerSummary(txs: Transaction[], importMeta: Record<string, string> | null): void {
   const btn = document.getElementById('btn-ledger-summary') as
-    (HTMLButtonElement & { _bound?: boolean }) | null;
+    | (HTMLButtonElement & { _bound?: boolean })
+    | null;
   const panel = document.getElementById('tx-ledger-summary');
   if (!btn || !panel) return;
   if (!btn._bound) {
@@ -986,12 +987,15 @@ export function fmtTxMoney(n: number, currency: string | undefined): string {
 
 function attachTxListeners(): void {
   const searchEl = document.getElementById('tx-search') as
-    (HTMLInputElement & { _bound?: boolean }) | null;
+    | (HTMLInputElement & { _bound?: boolean })
+    | null;
   const typeEl = document.getElementById('tx-type-filter');
   const addBtn = document.getElementById('btn-add-tx') as
-    (HTMLButtonElement & { _bound?: boolean }) | null;
+    | (HTMLButtonElement & { _bound?: boolean })
+    | null;
   const listEl = document.getElementById('tx-ledger-list') as
-    (HTMLElement & { _bound?: boolean }) | null;
+    | (HTMLElement & { _bound?: boolean })
+    | null;
 
   if (searchEl && !searchEl._bound) {
     searchEl._bound = true;

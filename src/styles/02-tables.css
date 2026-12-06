@@ -113,8 +113,7 @@
 /* Holdings table - grid layout */
 .hold-grid {
   display: grid;
-  grid-template-columns:
-    minmax(8ch, 1fr) /* ETF */
+  grid-template-columns: minmax(8ch, 1fr) /* ETF */
     minmax(8ch, 1fr) /* Cost basis */
     minmax(8ch, 1fr) /* Shares */
     minmax(7ch, 1fr) /* Avg price */
