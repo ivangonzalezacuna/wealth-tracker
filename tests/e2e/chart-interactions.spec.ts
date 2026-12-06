@@ -32,7 +32,7 @@ async function showChart(page: Page, id: string) {
 async function zoomWindow(page: Page, id: string): Promise<Win | null> {
   return page.evaluate(async (chartId) => {
     const { getChart } = await import('/src/views/charts/index.ts');
-    const dz = (getChart(chartId)?.getOption() as { dataZoom?: Win[] }).dataZoom?.[0];
+    const dz = (getChart(chartId)?.getOption() as { dataZoom?: Win[] } | undefined)?.dataZoom?.[0];
     return dz
       ? { start: dz.start, end: dz.end, startValue: dz.startValue, endValue: dz.endValue }
       : null;

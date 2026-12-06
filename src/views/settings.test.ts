@@ -524,7 +524,8 @@ describe('Settings scoped re-render (repaintCard)', () => {
 
     // Simulate what repaintCard does: replace outerHTML of the accounts card
     const el = document.getElementById('settings-card-accounts')!;
-    el.outerHTML = el.outerHTML; // replace with same HTML
+    const html = el.outerHTML;
+    el.outerHTML = html; // replace with same HTML
 
     // After outerHTML replacement, the old reference is detached
     expect(document.getElementById('settings-card-accounts')).not.toBe(accountsBefore);
@@ -539,7 +540,8 @@ describe('Settings scoped re-render (repaintCard)', () => {
     card.classList.add('collapsed');
 
     // Simulate repaintCard: replace outerHTML then reapply collapse state
-    card.outerHTML = card.outerHTML;
+    const html = card.outerHTML;
+    card.outerHTML = html;
     const fresh = document.getElementById('settings-card-accounts')!;
     // repaintCard reapplies: if (isCollapsed('card:' + key)) fresh.classList.add('collapsed');
     if (isCollapsed('card:accounts')) fresh.classList.add('collapsed');
