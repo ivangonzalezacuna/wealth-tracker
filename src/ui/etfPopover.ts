@@ -6,6 +6,9 @@
  *   Then call `attachEtfPopovers(container)` after DOM rendering.
  *
  * Clicking the element shows a small popover. Clicking elsewhere dismisses it.
+ *
+ * Where `data-etf-isin` already means something else (the snapshot dialog's value inputs),
+ * use `data-pop-isin` / `data-pop-name` and pass `'data-pop-isin'` as `attr`.
  */
 
 import { esc } from '../utils';
@@ -20,14 +23,26 @@ let _cleanup: (() => void) | null = null;
  * Attach click-to-show popover on elements within `root` that have `data-etf-isin`.
  * Safe to call repeatedly, already-bound elements are skipped.
  */
-export function attachEtfPopovers(root: HTMLElement | Document = document): void {
-  root.querySelectorAll(`[${ATTR}]:not([data-etf-bound])`).forEach((el) => {
+export function attachEtfPopovers(
+  root: HTMLElement | Document = document,
+  attr: string = ATTR,
+): void {
+  root.querySelectorAll(`[${attr}]:not([data-etf-bound])`).forEach((el) => {
     (el as HTMLElement).dataset.etfBound = '1';
     (el as HTMLElement).style.cursor = 'pointer';
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       _toggle(el as HTMLElement);
     });
+    if (el.hasAttribute('tabindex')) {
+      el.addEventListener('keydown', (e) => {
+        const key = (e as KeyboardEvent).key;
+        if (key !== 'Enter' && key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        _toggle(el as HTMLElement);
+      });
+    }
   });
 }
 
@@ -42,8 +57,8 @@ function _toggle(trigger: HTMLElement): void {
 }
 
 function _show(trigger: HTMLElement): void {
-  const isin = trigger.dataset.etfIsin || '';
-  const name = trigger.dataset.etfName || '';
+  const isin = trigger.dataset.popIsin || trigger.dataset.etfIsin || '';
+  const name = trigger.dataset.popName || trigger.dataset.etfName || '';
   if (!isin && !name) return;
 
   const pop = document.createElement('div');
