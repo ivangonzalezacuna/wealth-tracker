@@ -1,3 +1,4 @@
+import { renderMonthStrip } from './monthStrip';
 import { bindRowGestures } from '../ui/rowGestures';
 import { getACCTSList } from '../constants';
 import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
@@ -34,6 +35,7 @@ interface LogState {
   snaps: Snapshot[];
   importMeta: Record<string, string> | null;
   onEditSnap: (date: string) => void;
+  onAddSnap?: (month: string) => void;
   onDelSnap: (date: string, btn?: HTMLButtonElement) => void;
   onBulkDelSnaps?: (dates: string[], btn?: HTMLButtonElement) => void;
   onAddTx?: () => void;
@@ -189,6 +191,20 @@ export function renderLog(state: LogState): void {
   attachFilterListeners();
   _updateBulkControls('snap');
   renderSnapList(_snaps, state.onEditSnap, state.onDelSnap);
+  const strip = document.getElementById('snap-strip');
+  if (strip)
+    renderMonthStrip(
+      strip,
+      snaps.map((s) => s.date),
+      {
+        onAdd: (m) => state.onAddSnap?.(m),
+        onReveal: (m) => {
+          const date = _snaps.find((s) => s.date.slice(0, 7) === m)?.date;
+          if (date) revealSnapshot(date);
+        },
+        readOnly: !!state.readOnly,
+      },
+    );
 }
 
 // ── Ledger header summary ────────────────────────────────────────

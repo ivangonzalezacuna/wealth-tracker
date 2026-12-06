@@ -320,6 +320,7 @@ export function appTemplate(): string {
         <span class="log-panel-meta" id="snap-latest-meta"></span>
       </div>
       <div class="log-panel-body">
+        <div class="month-strip" id="snap-strip" hidden></div>
         <div class="filter-bar log-filter-bar" id="snap-filter-bar">
 
           <span class="filter-search"><input type="search" id="snap-search" class="form-input form-input-sm" aria-label="Search snapshots by month, year or notes" placeholder="Month, year or notes…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
