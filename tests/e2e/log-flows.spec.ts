@@ -540,6 +540,7 @@ test('month strip opens the dialog on an unlogged month and the nudge follows la
 
   const cell = page.locator(`#snap-strip [data-month="${last}"]`);
   await expect(cell).toHaveClass(/is-next/);
+  await expect(page.locator(`#snap-strip [data-month="${gap}"]`)).toHaveClass(/is-next/);
   await cell.click();
   await expect(page.locator('#snapd-date')).toHaveValue(last);
   await page.getByLabel('Strip Broker (EUR)').fill('1100');

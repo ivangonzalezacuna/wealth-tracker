@@ -55,6 +55,11 @@ describe('snapshot nudge', () => {
     expect(item.text).toBe('Apr 2026 snapshot not logged yet');
   });
 
+  it('names the whole run when several recent months are missing', () => {
+    const [item] = collectAttention({ maxDrift: null, snapshotDates: ['2026-01'], now: NOW });
+    expect(item.text).toBe('Feb to Apr 2026 snapshots not logged yet');
+  });
+
   it('stays quiet when last month is logged, there is no history, or the user cannot edit', () => {
     expect(collectAttention({ maxDrift: null, snapshotDates: ['2026-04'], now: NOW })).toEqual([]);
     expect(collectAttention({ maxDrift: null, snapshotDates: [], now: NOW })).toEqual([]);

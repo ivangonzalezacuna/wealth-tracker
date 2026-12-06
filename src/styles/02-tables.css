@@ -845,11 +845,9 @@
 }
 .month-cell {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  height: 44px;
+  height: 40px;
   padding: 0;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -858,11 +856,6 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-}
-.month-cell-mark {
-  font-size: 11px;
-  line-height: 1;
-  min-height: 11px;
 }
 .month-cell.is-logged {
   background: var(--brand-weak);
@@ -886,7 +879,22 @@
   outline-offset: 2px;
 }
 @media (max-width: 599px) {
+  .month-strip {
+    margin-bottom: var(--space-3);
+  }
+  .month-strip-head {
+    gap: var(--space-2);
+    margin-bottom: 4px;
+  }
+  .month-strip-nav {
+    min-height: 28px;
+    padding: 0 10px;
+  }
   .month-strip-grid {
+    gap: 4px;
     grid-template-columns: repeat(6, 1fr);
+  }
+  .month-cell {
+    height: 36px;
   }
 }

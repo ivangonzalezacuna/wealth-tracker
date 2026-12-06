@@ -2,7 +2,7 @@
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
 import { fmtMon, fmtPctVal } from '../utils';
-import { dueMonth } from '../model/monthCalendar';
+import { dueMonths } from '../model/monthCalendar';
 import { attachInfoTips, hideInfoTip } from './infoTip';
 
 export type AttentionLevel = 'warn' | 'alert';
@@ -47,6 +47,14 @@ function driftAttention(
   };
 }
 
+function dueLabel(due: string[]): string {
+  const first = due[0];
+  const last = due[due.length - 1];
+  if (due.length === 1) return `${fmtMon(first)} snapshot`;
+  const from = first.slice(0, 4) === last.slice(0, 4) ? fmtMon(first).slice(0, 3) : fmtMon(first);
+  return `${from} to ${fmtMon(last)} snapshots`;
+}
+
 export function collectAttention(input: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = [];
   const drift =
@@ -71,15 +79,15 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       text: backup.lastBackupAt ? 'Last backup is over 30 days old' : 'No backup yet',
     });
   }
-  const due = input.snapshotDates ? dueMonth(input.snapshotDates, input.now) : null;
-  if (due) {
+  const due = input.snapshotDates ? dueMonths(input.snapshotDates, input.now) : [];
+  if (due.length > 0) {
     items.push({
       id: 'snapshot',
       level: 'warn',
       tabId: 'tab-log',
       chipId: 'log-tab-snapshots',
       cardId: 'snap-strip',
-      text: `${fmtMon(due)} snapshot not logged yet`,
+      text: `${dueLabel(due)} not logged yet`,
     });
   }
   return items;

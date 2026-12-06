@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueMonth, lastLoggableMonth, monthStrip, stripYearRange } from './monthCalendar';
+import { dueMonths, lastLoggableMonth, monthStrip, stripYearRange } from './monthCalendar';
 
 const DEC_2026 = new Date(2026, 11, 6);
 const states = (dates: string[], year: number, now = DEC_2026) =>
@@ -12,13 +12,17 @@ describe('lastLoggableMonth', () => {
   });
 });
 
-describe('dueMonth', () => {
-  it('is null without history or when last month is logged', () => {
-    expect(dueMonth([], DEC_2026)).toBeNull();
-    expect(dueMonth(['2026-10', '2026-11'], DEC_2026)).toBeNull();
+describe('dueMonths', () => {
+  it('is empty without history or when last month is logged', () => {
+    expect(dueMonths([], DEC_2026)).toEqual([]);
+    expect(dueMonths(['2026-10', '2026-11'], DEC_2026)).toEqual([]);
   });
-  it('is last month when it is missing', () => {
-    expect(dueMonth(['2026-09', '2026-10'], DEC_2026)).toBe('2026-11');
+  it('lists the run after the latest snapshot up to last month', () => {
+    expect(dueMonths(['2026-09', '2026-10'], DEC_2026)).toEqual(['2026-11']);
+    expect(dueMonths(['2026-06', '2026-08'], DEC_2026)).toEqual(['2026-09', '2026-10', '2026-11']);
+  });
+  it('crosses year boundaries and ignores older gaps', () => {
+    expect(dueMonths(['2025-01', '2025-11'], new Date(2026, 1, 3))).toEqual(['2025-12', '2026-01']);
   });
 });
 
@@ -37,6 +41,11 @@ describe('monthStrip', () => {
       '2026-10',
     ];
     expect(states(dates, 2026)).toEqual([...Array(10).fill('logged'), 'next', 'inactive']);
+  });
+  it('marks every month still to log after the latest snapshot', () => {
+    const s = states(['2026-03', '2026-05', '2026-08'], 2026);
+    expect(s[3]).toBe('empty');
+    expect(s.slice(8)).toEqual(['next', 'next', 'next', 'inactive']);
   });
   it('shows unlogged months between first and latest as plain empty cells', () => {
     const dates = ['2025-01', '2025-02', '2025-04', '2025-12', '2026-11'];

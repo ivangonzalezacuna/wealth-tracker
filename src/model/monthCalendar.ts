@@ -19,13 +19,27 @@ export function lastLoggableMonth(now: Date = new Date()): string {
 }
 
 /**
- * The month the user should log next, or null when last month is already logged or there
- * is no history yet (first-time setup has its own guidance).
+ * Months still to log: the unbroken run after the latest snapshot up to last month. Empty
+ * when last month is already logged or there is no history yet. Older gaps are not included.
  */
-export function dueMonth(snapDates: string[], now: Date = new Date()): string | null {
-  if (snapDates.length === 0) return null;
+export function dueMonths(snapDates: string[], now: Date = new Date()): string[] {
+  if (snapDates.length === 0) return [];
   const last = lastLoggableMonth(now);
-  return snapDates.some((d) => d.slice(0, 7) === last) ? null : last;
+  const months = snapDates.map((d) => d.slice(0, 7));
+  if (months.includes(last)) return [];
+  const latest = months.reduce((a, b) => (a > b ? a : b));
+  const out: string[] = [];
+  let [y, m] = latest.split('-').map(Number);
+  for (;;) {
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    if (key > last) return out;
+    out.push(key);
+  }
 }
 
 /** First and last year worth showing in the strip (latest logged or loggable month). */
@@ -48,11 +62,12 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
   const sorted = [...logged].sort();
   const first = sorted[0] ?? '';
   const last = lastLoggableMonth(now);
+  const due = new Set(dueMonths(snapDates, now));
   return LABELS.map((label, i) => {
     const month = `${year}-${String(i + 1).padStart(2, '0')}`;
     let state: MonthCellState = 'inactive';
     if (logged.has(month)) state = 'logged';
-    else if (first && month === last && month > first) state = 'next';
+    else if (due.has(month)) state = 'next';
     else if (first && month > first && month < last) state = 'empty';
     return { month, label, state };
   });

@@ -1,5 +1,5 @@
 /** Snapshot month strip: 12 cells per year above the snapshot history. */
-import { dueMonth, monthStrip, stripYearRange, type MonthCell } from '../model/monthCalendar';
+import { dueMonths, monthStrip, stripYearRange, type MonthCell } from '../model/monthCalendar';
 
 const MONTH_NAMES = [
   'January',
@@ -53,11 +53,12 @@ export function renderMonthStrip(
       .sort()
       .pop(),
   );
-  if (_year === null || _year < range.first || _year > range.last) _year = latestYear;
+  const due = dueMonths(snapDates, now);
+  if (_year === null || _year < range.first || _year > range.last)
+    _year = due.length ? Number(due[0].slice(0, 4)) : latestYear;
   const year = _year;
   const readOnly = !!opts.readOnly;
-  const due = dueMonth(snapDates, now);
-  host.classList.toggle('is-due', !!due);
+  host.classList.toggle('is-due', due.length > 0);
 
   const head = document.createElement('div');
   head.className = 'month-strip-head';
@@ -93,8 +94,7 @@ export function renderMonthStrip(
     b.dataset.month = c.month;
     b.setAttribute('aria-label', cellLabel(c, readOnly));
     b.tabIndex = i === tabbable ? 0 : -1;
-    const glyph = c.state === 'logged' ? '✓' : c.state === 'next' && !readOnly ? '+' : '';
-    b.innerHTML = `<span class="month-cell-name">${c.label}</span><span class="month-cell-mark" aria-hidden="true">${glyph}</span>`;
+    b.textContent = c.label;
     const actionable = c.state === 'logged' || (!readOnly && c.state !== 'inactive');
     if (!actionable) b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', () => {
