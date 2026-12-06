@@ -264,6 +264,25 @@ describe('renderPortfolio', () => {
     expect(document.querySelector('.hold-total')!.textContent).toContain('all accounts');
   });
 
+  it('keeps Unrealized gain visible on phones and moves Div (net) into the detail', () => {
+    const snap: Snapshot = { date: '2026-06-01', acct1: 1400, 'position:acct1:IE00B4L5Y983': 1400 };
+    renderPortfolio(makePD(), [snap]);
+    const first = document
+      .querySelector<HTMLElement>('.hold-row[data-etf-key]')!
+      .querySelectorAll<HTMLElement>('[role="cell"]');
+    // Column order: ETF, Cost, Shares, Avg price, Realized, Div (net), Market value, Unrealized.
+    expect(first[5].getAttribute('data-mobile-hidden')).toBe('1');
+    expect(first[7].hasAttribute('data-mobile-hidden')).toBe(false);
+
+    document.querySelector<HTMLElement>('.hold-row[data-etf-key]')!.click();
+    const detail = document.querySelector('.hold-detail')!;
+    const labels = Array.from(
+      detail.querySelectorAll('.hold-detail-mobile-only .hold-detail-label'),
+    ).map((l) => l.textContent);
+    expect(labels).toContain('Div (net)');
+    expect(labels).not.toContain('Unrealized gain');
+  });
+
   it('AND-composes account membership and search, then clears both without losing expansion', () => {
     MOCK_ACCOUNTS.push({ id: 'france', label: 'France', moneyType: 'investment' });
     const isin = 'IE00B4L5Y983';
@@ -958,7 +977,8 @@ describe('renderPortfolio', () => {
     const detail = table.querySelector('.hold-detail') as HTMLElement;
     expect(detail).not.toBeNull();
     expect(detail.textContent).toContain('Market value');
-    expect(detail.textContent).toContain('Unrealized gain');
+    // Unrealized gain lives in the collapsed row on every width, so the detail omits it.
+    expect(detail.textContent).not.toContain('Unrealized gain');
     expect(detail.innerHTML).toContain('hold-detail-value pos');
   });
 
@@ -970,7 +990,7 @@ describe('renderPortfolio', () => {
     const detail = table.querySelector('.hold-detail') as HTMLElement;
     expect(detail).not.toBeNull();
     expect(detail.textContent).toContain('Market value');
-    expect(detail.textContent).toContain('Unrealized gain');
+    expect(detail.textContent).toContain('Div (net)');
   });
 
   it('tap-to-expand closes the panel when the same row is clicked again', () => {
