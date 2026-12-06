@@ -50,7 +50,6 @@ vi.mock('../store/config', () => ({
 
 import { renderAnalytics } from './analytics';
 import { appTemplate } from '../template';
-import { monthToTime } from './charts/format';
 import type { PortfolioData, Snapshot, Transaction } from '../types';
 
 function makeSnap(date: string, investment: number, cash = 0): Snapshot {
@@ -156,17 +155,12 @@ describe('renderAnalytics', () => {
     renderAnalytics(makePd(), snaps, txs);
 
     const incomeTiles = Array.from(document.querySelectorAll('#an-kpis-income .kpi-group-row'));
-    const yieldTile = incomeTiles.find((el) =>
-      el.textContent?.includes('Recorded income / investment value'),
-    );
     const trailingTile = incomeTiles.find((el) => el.textContent?.includes('Trailing 12M Income'));
     const yoyTile = incomeTiles.find((el) => el.textContent?.includes('Income Growth (YoY)'));
 
-    expect(yieldTile?.querySelector('.row-val')?.textContent).toBe('10%');
-    expect(yieldTile?.querySelector('.kpi-group-sub')?.textContent).toBe(
-      'trailing 12M as of Mar 2026 / investment value',
+    expect(trailingTile?.querySelector('.kpi-group-sub')?.textContent).toContain(
+      'through Mar 2026 · 10% of account value',
     );
-    expect(trailingTile?.querySelector('.kpi-group-sub')?.textContent).toBe('through Mar 2026');
     expect(yoyTile?.querySelector('.kpi-group-sub')?.textContent).toBe(
       'Mar 2026 vs Mar 2025 (12M windows)',
     );
@@ -206,11 +200,11 @@ describe('renderAnalytics', () => {
     renderAnalytics(makePd(), snaps, txs);
 
     expect(document.querySelector('#an-advanced summary')?.textContent).toContain(
-      'Advanced analytics',
+      'How risky was it',
     );
     expect(document.querySelector('#an-advanced summary')?.textContent).not.toContain('/24 months');
     expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
-      'Insufficient data for investment risk metrics:',
+      'Risk figures need 24 months in a row',
     );
     expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
       'gap period(s) in snapshot history',
@@ -223,33 +217,11 @@ describe('renderAnalytics', () => {
     expect((document.getElementById('an-income') as HTMLElement).style.display).toBe('');
   });
 
-  it('renders the growth chart as a native ECharts time series with zoom and no range presets', () => {
-    const snaps = [makeSnap('2025-01', 900, 0), makeSnap('2025-02', 950, 0)];
-    renderAnalytics(makePd(), snaps, []);
-    const opt = chartFor('c-an-growth')!.option as Record<string, any>;
-    expect(opt.xAxis.type).toBe('time');
-    expect(opt.series[0].data.map((p: number[]) => p[1])).toEqual([900, 950]);
-    expect(opt.dataZoom.map((z: { type: string }) => z.type)).toEqual(['inside', 'slider']);
-    expect(opt.toolbox.feature.myDataTable).toBeDefined();
-    expect(opt.graphic).toBeUndefined();
-    expect(opt.dataZoom[0]).toMatchObject({ start: 0, end: 100 });
-  });
-
-  it('keeps growth and flow ranges on the latest rendered data', () => {
+  it('keeps flow ranges on the latest rendered data', () => {
     renderAnalytics(makePd(), [makeSnap('2025-01', 900), makeSnap('2025-02', 950)], []);
     renderAnalytics(makePd(), [makeSnap('2026-01', 2000), makeSnap('2026-02', 2200)], []);
-    const growth = chartFor('c-an-growth')!;
-    const opt = growth.option as Record<string, any>;
-    expect(opt.series[0].data.map((p: number[]) => p[1])).toEqual([2000, 2200]);
-    expect(opt.series[0].data[0][0]).toBe(monthToTime('2026-01'));
     const contrib = chartFor('c-an-contrib')!.option as Record<string, any>;
     expect(contrib.series[1].data.map((d: { value: number }) => d.value)).toEqual([200]);
-  });
-
-  it('disposes the growth chart when only one snapshot remains', () => {
-    renderAnalytics(makePd(), [makeSnap('2025-01', 900), makeSnap('2025-02', 950)], []);
-    renderAnalytics(makePd(), [makeSnap('2026-01', 2000)], []);
-    expect(chartFor('c-an-growth')).toBeUndefined();
   });
 
   const heatmapYears = () =>
@@ -368,15 +340,42 @@ describe('renderAnalytics', () => {
     expect(document.getElementById('an-risk-metrics-note')!.textContent).toContain('gap period');
   });
 
+  it('notes missing deposits only when purchases exist without any deposit or withdrawal', () => {
+    const snaps = [makeSnap('2024-01', 1000), makeSnap('2024-02', 1500)];
+    const tx = (type: string, id: string) =>
+      ({
+        id,
+        date: '2024-02-05',
+        source: 'broker',
+        type,
+        name: 'x',
+        isin: 'IE00B4L5Y983',
+        shares: 1,
+        price: 100,
+        amount: -100,
+        fee: 0,
+        tax: 0,
+        currency: 'EUR',
+        fxRate: 1,
+      }) as Transaction;
+    const note = () => document.getElementById('an-deposits-note') as HTMLElement;
+
+    renderAnalytics(makePd(), snaps, []);
+    expect(note().hidden).toBe(true);
+    renderAnalytics(makePd(), snaps, [tx('BUY', 'b1')]);
+    expect(note().hidden).toBe(false);
+    expect(note().textContent).toContain('Log data');
+    expect(note().querySelector('a')).toBeNull();
+    renderAnalytics(makePd(), snaps, [tx('BUY', 'b1'), tx('DEPOSIT', 'd1')]);
+    expect(note().hidden).toBe(true);
+  });
+
   it('shows unchanged balance figures and no percentage-point annual differences', () => {
     renderAnalytics(makePd(), [makeSnap('2025-01', 1000), makeSnap('2026-01', 1200)], []);
     expect(document.querySelector('#an-kpis-l1 .kpi-val')!.textContent).toBe('200,00 €');
     expect(document.querySelector('#an-kpis-l2 .row-val')!.textContent).toBe('20%');
     renderAnalytics(makePd(), monthlySnaps(2023, 1, 40), []);
     expect(document.getElementById('an-annual-table')!.textContent).not.toContain(' pp');
-    expect(document.getElementById('an-metrics-explainer')!.textContent).not.toContain(
-      'Good to aim for',
-    );
   });
 
   it('renders drawdown with a zero ceiling, distinct percent ticks and a trough marker', () => {
@@ -592,7 +591,7 @@ describe('renderAnalytics', () => {
     renderAnalytics(makePd(), snaps, txs);
 
     const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi-group-row'));
-    const twrTile = perfTiles.find((el) => el.textContent?.includes('Cumulative return (TWR)'));
+    const twrTile = perfTiles.find((el) => el.textContent?.includes('Investment return (TWR)'));
 
     expect(twrTile?.querySelector('.row-val')?.textContent).toBe('21%');
   });
@@ -620,7 +619,7 @@ describe('renderAnalytics', () => {
     renderAnalytics(makePd(), snaps, txs);
 
     const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi-group-row'));
-    const irrTile = perfTiles.find((el) => el.textContent?.includes('Annualized return (IRR)'));
+    const irrTile = perfTiles.find((el) => el.textContent?.includes('Your yearly return (IRR)'));
 
     expect(irrTile?.querySelector('.row-val')?.textContent).not.toBe('-');
     expect(irrTile?.querySelector('.kpi-group-sub')?.textContent).toContain('XIRR, annualized');
@@ -630,10 +629,7 @@ describe('renderAnalytics', () => {
     const snaps = monthlySnaps(2024, 1, 14);
     renderAnalytics(makePd(), snaps, []);
     expect(document.getElementById('an-heatmap')?.textContent).toContain(
-      'Heatmap unlocks after 24 valid monthly investment-return periods',
-    );
-    expect(document.getElementById('an-heatmap-footer')?.textContent).toContain(
-      'should not be used for short-term timing decisions',
+      'Heatmap unlocks after 24 months in a row',
     );
     expect(chartFor('c-an-heatmap')).toBeUndefined();
     expect(document.getElementById('c-an-heatmap-wrap')!.style.display).toBe('none');

@@ -1,0 +1,848 @@
+.snap-dialog-overlay .snap-dialog-card {
+  max-width: 720px;
+}
+.snap-dialog-overlay .snapd-review {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  min-height: 0;
+  padding: 3px;
+}
+.dialog-optional > summary {
+  font-size: var(--fs-7);
+}
+.dialog-optional-body {
+  padding-top: var(--space-1);
+}
+.dialog-subhead {
+  font-size: var(--fs-7);
+  font-weight: 600;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+.dialog-optional-body > .dialog-subhead:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.dialog-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+:is(.settings-dialog-overlay, .acct-dialog-overlay, .property-dialog-overlay) .note {
+  margin: 0;
+  font-size: var(--fs-7);
+  font-style: normal;
+  line-height: 1.5;
+}
+.settings-dialog-overlay .dialog-title {
+  margin: 0;
+  line-height: 1.4;
+}
+.settings-dialog-overlay .dialog-check {
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.settings-dialog-overlay .dialog-check input {
+  margin-top: 2px;
+}
+.settings-dialog-overlay .dialog-actions {
+  flex-wrap: wrap;
+}
+.settings-dialog-overlay .js-backup {
+  align-self: flex-start;
+}
+.settings-dialog-overlay .js-snapshots {
+  font-size: 12px;
+}
+.settings-draft-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dialog-row-center {
+  align-items: flex-end;
+}
+.dialog-row-center .dialog-check {
+  min-height: 32px;
+}
+.dialog-note {
+  margin: var(--space-1) 0 0;
+}
+.goal-milestone-row .ms-row {
+  align-items: stretch;
+}
+@media (max-width: 480px) {
+  .goal-milestone-row .ms-row {
+    flex-direction: column;
+  }
+  .goal-milestone-row .ms-row .ms-field {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+/* Non-touch screens get the themed picker for every select: same border, surface and option
+   styling as the rest of the controls. Phones keep the native picker. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (hover: hover) and (pointer: fine) {
+    select,
+    select::picker(select) {
+      appearance: base-select;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
+    select {
+      display: inline-flex;
+      align-items: center;
+    }
+    select::picker-icon {
+      margin-left: auto;
+      padding-left: var(--space-2);
+      color: var(--ink-3);
+      font-size: 0.7em;
+    }
+    select:focus-visible {
+      border-color: var(--brand-border);
+    }
+    select::picker(select) {
+      background: var(--surface);
+      max-height: min(50vh, 320px);
+      overflow-y: auto;
+    }
+    select option {
+      padding: var(--space-3) 10px;
+      white-space: normal;
+    }
+    select option:checked {
+      background: var(--brand-weak);
+      color: var(--ink);
+    }
+    select option:focus-visible {
+      outline: 2px solid var(--brand-border);
+      outline-offset: -2px;
+    }
+  }
+}
+/* ── Header menu (theme + account) ─────────────────────── */
+.header-menu {
+  grid-area: 1 / 3;
+  position: relative;
+  z-index: 30;
+}
+.header-menu-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.header-menu-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+  flex: none;
+}
+.header-menu-btn:hover,
+.header-menu-btn:focus-visible,
+.header-menu-btn[aria-expanded='true'] {
+  background: var(--brand-weak);
+  color: var(--brand);
+  border-color: var(--brand-border);
+}
+.header-menu-btn:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 2px;
+}
+/* Touch: same 28px look, 44px hit area. */
+@media (pointer: coarse) {
+  .header-menu-btn::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+.header-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+.header-menu-label,
+.header-menu-note {
+  font-size: 11px;
+  color: var(--ink-3);
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+.header-menu-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.header-menu-sep {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--line);
+}
+.header-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 30px;
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.header-menu-item .header-menu-icon {
+  color: var(--ink-3);
+}
+.header-menu-item[aria-checked='true'] {
+  background: var(--brand-weak);
+  color: var(--brand);
+}
+.header-menu-item[aria-checked='true'] .header-menu-icon {
+  color: currentColor;
+}
+.header-menu-item[aria-checked='true']::after {
+  content: '\2713';
+  margin-left: auto;
+  font-size: 12px;
+}
+.header-menu-item:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .header-menu-item:hover:not([aria-checked='true']) {
+    background: var(--surface-3);
+  }
+}
+@media (pointer: coarse) {
+  .header-menu-item {
+    min-height: 40px;
+  }
+}
+
+/* ── Header sync chip ──────────────────────────────────── */
+button.sync-chip {
+  gap: 5px;
+  border: none;
+  font-family: inherit;
+  line-height: 16px;
+  max-width: 100%;
+  cursor: default;
+}
+button.sync-chip[data-action] {
+  cursor: pointer;
+}
+.sync-chip-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.sync-chip .spinner {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+.sync-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.sync-chip:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.sync-chip[data-action]:hover {
+    filter: brightness(0.96);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+/* Visually hidden but accessible to screen readers and resolvable by aria-describedby */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Compact controls: search boxes and selects in filter bars, pagination and the import format
+   picker take the .btn-sm height
+   (11px text, 1.4 line height, 3px / 5px vertical padding + 1px borders) so they line up with the
+   chips and buttons next to them. Buttons keep their own size. Last in the file so it wins over the
+   generic phone-size input rules. */
+:root {
+  --control-sm-h: calc(11px * 1.4 + 8px);
+  --chip-h: var(--control-sm-h);
+}
+:is(.filter-bar, .pagination, .import-profile) .form-input {
+  box-sizing: border-box;
+  height: var(--control-sm-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 10px;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.filter-bar .filter-search .form-input {
+  padding-right: 28px;
+}
+.filter-bar .filter-clear {
+  right: 5px;
+}
+/* Selects sit next to chips, so they follow the chip height and size to their content. */
+:is(.filter-bar, .pagination, .import-profile) select.form-input {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  height: var(--chip-h);
+  padding-right: var(--space-6);
+}
+@media (max-width: 768px) {
+  :root {
+    --control-sm-h: calc(11px * 1.4 + 12px);
+    /* Chip toggles shrink to 10px text / 2px padding on phones. */
+    --chip-h: calc(10px * 1.4 + 6px);
+  }
+  :is(.filter-bar, .pagination, .import-profile) select.form-input {
+    padding-left: 7px;
+    font-size: 11px;
+  }
+}
+
+/* The themed picker draws its own arrow, so drop the space reserved for the native one. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (hover: hover) and (pointer: fine) {
+    :is(.filter-bar, .pagination, .import-profile) select.form-input {
+      padding-right: var(--space-3);
+    }
+  }
+}
+/* Pagination: "x–y of n" · Rows select · ← page / pages →, same layout for every table. */
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: 0.75rem;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.pagination:empty {
+  display: none;
+}
+.page-more {
+  display: none;
+}
+.pagination-nav .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 28px;
+  height: var(--chip-h);
+  padding: 0 var(--space-2);
+  line-height: 1;
+}
+.pagination .page-info {
+  min-width: 3.5em;
+  margin: 0 2px;
+  text-align: center;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 768px) {
+  .pagination {
+    font-size: 11px;
+  }
+}
+
+/* App-like interaction: no tap flash, and focus rings only for keyboard focus. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Sliding active-tab highlight (src/ui/tabIndicator.ts). */
+.tab-indicator {
+  position: relative;
+  isolation: isolate;
+}
+.tab-indicator::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--tab-w);
+  height: var(--tab-h);
+  transform: translate(var(--tab-x), var(--tab-y));
+  pointer-events: none;
+}
+.tab-indicator-animate::before {
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nav.tab-indicator::before {
+  height: 2px;
+  transform: translate(var(--tab-x), calc(var(--tab-y) + var(--tab-h) - 2px));
+  background: var(--brand);
+}
+.nav.tab-indicator > button.active {
+  border-bottom-color: transparent;
+}
+.range-toggle.tab-indicator::before {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-sm);
+  background: var(--brand-weak);
+}
+.range-toggle.tab-indicator > .btn.active {
+  border-color: transparent;
+  background: transparent;
+}
+/* Segmented sub-tabs. */
+.range-toggle:is(.subnav, .segmented) {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-3);
+}
+.range-toggle:is(.subnav, .segmented) > .btn {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.range-toggle:is(.subnav, .segmented) > .btn.active,
+.range-toggle:is(.subnav, .segmented).tab-indicator::before {
+  border: 0;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.range-toggle:is(.subnav, .segmented).tab-indicator > .btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Phone shell. */
+.nav-icon,
+.btn-add-snap-icon,
+.btn-add-snap-short {
+  display: none;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  body {
+    --mobile-dock-height: calc(57px + env(safe-area-inset-bottom, 0px));
+    --mobile-overlay-offset: 57px;
+    padding: max(var(--space-4), env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      calc(var(--mobile-dock-height) + var(--space-3)) max(10px, env(safe-area-inset-left));
+  }
+  .note,
+  .kpi-sub,
+  .kpi-group-sub,
+  .hold-inline-meta,
+  .an-annual-months {
+    font-size: 11px;
+  }
+  .pagination-more > :not(.page-more) {
+    display: none;
+  }
+  #div-history {
+    grid-template-columns: 16px minmax(0, 1fr) repeat(3, auto);
+  }
+  #div-interest {
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  }
+  :is(.div-row, .int-row) > * {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .div-row > :nth-child(2) > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pagination-more > .page-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+  }
+  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) {
+    align-items: flex-end;
+    padding: max(48px, calc(env(safe-area-inset-top) + var(--space-6))) 0 0;
+  }
+  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) > .dialog-card {
+    max-width: none;
+    max-height: 100%;
+    margin: 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    animation: sheet-up 0.2s ease-out;
+  }
+  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) > .dialog-card::before {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: -8px auto var(--space-4);
+    border-radius: 2px;
+    background: var(--line-2);
+  }
+  body.mobile-nav-hidden,
+  body:has(.dialog-overlay),
+  body.chart-expanded-open {
+    --mobile-overlay-offset: 0px;
+  }
+  header h1 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  header #app-sub {
+    font-size: 12px;
+  }
+  .nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right))
+      calc(var(--space-1) + env(safe-area-inset-bottom, 0px))
+      max(var(--space-2), env(safe-area-inset-left));
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    overflow: visible;
+    mask-image: none;
+    transition: transform 180ms ease;
+    user-select: none;
+  }
+  .nav button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 3px 2px;
+    border: 0;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  .nav button.active {
+    background: var(--brand-weak);
+    color: var(--brand);
+    font-weight: 600;
+  }
+  .nav.tab-indicator > button.active {
+    background: transparent;
+  }
+  .nav.tab-indicator::before {
+    height: var(--tab-h);
+    transform: translate(var(--tab-x), var(--tab-y));
+    border-radius: var(--radius-md);
+    background: var(--brand-weak);
+  }
+  .nav-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .nav .attn-dot {
+    position: absolute;
+    top: 5px;
+    right: 16px;
+    margin: 0;
+  }
+  body.mobile-nav-hidden .nav {
+    transform: translateY(calc(100% + 2px));
+    pointer-events: none;
+  }
+  .toast-host {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
+  }
+  .pwa-update-banner {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
+  }
+  /* Snapshot action: "+ Snapshot" on the Log sub-tab row, icon-only below 360px. */
+  .btn-add-snap {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 3px var(--space-3) 3px 7px;
+  }
+  .btn-add-snap-icon {
+    display: block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+  }
+  .btn-add-snap-long {
+    display: none;
+  }
+  .btn-add-snap-short {
+    display: inline;
+  }
+}
+@media (max-width: 359px) {
+  .btn-add-snap {
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+  }
+  .btn-add-snap-short {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .tab-indicator-animate::before,
+  .dialog-card {
+    transition: none;
+    animation: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+/* Touch: small controls keep their look with a larger hit area. */
+@media (pointer: coarse) {
+  :is(.info-tip, .range-toggle > .btn, .pagination-nav .btn, .sync-chip) {
+    position: relative;
+  }
+  :is(.info-tip, .range-toggle > .btn, .pagination-nav .btn, .sync-chip)::after {
+    content: '';
+    position: absolute;
+    inset: -8px -2px;
+  }
+  .info-tip::after {
+    inset: -10px;
+  }
+  .filter-chips {
+    padding-block: 8px;
+    margin-block: -5px;
+  }
+  .drop-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: 10px var(--space-4);
+    border-width: 1px;
+  }
+  .drop-zone-label {
+    margin: 0;
+  }
+  .drop-zone:not(.drop-zone-disabled) .drop-zone-hint {
+    display: none;
+  }
+}
+
+.sheet-grip {
+  display: none;
+}
+.gesture-menu {
+  position: fixed;
+  right: auto;
+  width: 132px;
+  z-index: 1100;
+  min-width: 132px;
+}
+.gesture-delete {
+  color: var(--neg);
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .dialog-card:has(> .sheet-grip)::before {
+    display: none;
+  }
+  .sheet-grip {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    height: 16px;
+    margin: -8px -1.25rem 0;
+    touch-action: pan-x pinch-zoom;
+  }
+  .sheet-grip::before {
+    content: '';
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-2);
+  }
+  .dialog-header,
+  .dialog-card.sheet-at-top {
+    touch-action: pan-x pan-down;
+  }
+  :is(.tx-row, .snap-row-compact, .settings-item) {
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: pan-y;
+  }
+  /* Swipe: the row content slides left and the action panel follows its right edge. */
+  .gesture-row {
+    position: relative;
+    overflow: hidden;
+  }
+  .gesture-row > :not(.gesture-row-actions),
+  .gesture-row > .gesture-row-actions {
+    transition: transform 180ms ease-out;
+  }
+  .gesture-row > :not(.gesture-row-actions) {
+    transform: translateX(var(--swipe-x, 0px));
+  }
+  .gesture-row > .gesture-row-actions {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    transform: translateX(calc(100% + var(--swipe-x, 0px)));
+  }
+  .gesture-row.gesture-dragging > * {
+    transition: none;
+  }
+  .gesture-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    width: 64px;
+    padding: 0;
+    border: 0;
+    background: var(--brand);
+    color: var(--surface);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gesture-action.gesture-delete {
+    background: var(--neg);
+    color: var(--surface);
+  }
+  .gesture-action:active {
+    filter: brightness(0.9);
+  }
+  .gesture-action svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gesture-row > * {
+    transition: none;
+  }
+}
+
+.metric-list {
+  margin-top: var(--space-3);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.metric-list dt {
+  font-weight: 600;
+}
+.metric-list dd {
+  margin: 0 0 var(--space-3);
+}
+.mb-2 {
+  margin-bottom: 0.5rem;
+}
+.mb-3 {
+  margin-bottom: 0.75rem;
+}
+.mt-2 {
+  margin-top: 0.5rem;
+}
+.mt-3 {
+  margin-top: 0.75rem;
+}
+
+/* Text utilities; !important keeps the precedence the former inline styles had. */
+.u-right {
+  text-align: right !important;
+}
+.u-medium {
+  font-weight: 500 !important;
+}
+.u-semibold {
+  font-weight: 600 !important;
+}
+.u-ink-2 {
+  color: var(--ink-2) !important;
+}
+.u-ink-3 {
+  color: var(--ink-3) !important;
+}
+.u-pos {
+  color: var(--pos) !important;
+}
+.u-neg {
+  color: var(--neg) !important;
+}

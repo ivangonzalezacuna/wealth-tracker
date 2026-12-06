@@ -1,3 +1,5 @@
+import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
+import { holdingColor } from '../utils';
 import {
   snapTotal,
   fmtEur,
@@ -36,6 +38,7 @@ import {
   type MonthlyGrowthPoint,
   type InvestmentReturnPoint,
   buildInvestmentPerformanceData,
+  lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
   monthEndDate,
 } from '../model/insights';
@@ -50,11 +53,10 @@ import {
   fmtPctAxis,
   monthTimeAxis,
   monthToTime,
-  nearestMonth,
   renderChart,
   toRgba,
 } from './charts';
-import { drillToSnapshot, drillToTransactions } from './drill';
+import { drillToTransactions } from './drill';
 import type { Snapshot, PortfolioData, Transaction, Holding } from '../types';
 
 let _lastSnaps: Snapshot[] = [];
@@ -84,7 +86,7 @@ function _getCountrySlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -108,7 +110,7 @@ function _getAccountGroupSlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -203,6 +205,8 @@ export function renderAnalytics(
   // Net worth absolute gain (always available once we have 2+ snapshots)
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;
 
+  document.getElementById('an-deposits-note')!.hidden = !lacksExternalFlows(perfData, txs);
+
   document.getElementById('an-kpis-l1')!.innerHTML = `
     ${kpiTile({
       label: `Net worth change${infoTip('Total net worth at the latest snapshot minus the first snapshot. Includes all tracked accounts and money added or withdrawn.')}`,
@@ -215,16 +219,16 @@ export function renderAnalytics(
       'Investment value and returns',
       [
         {
-          label: `Value minus purchase cost${infoTip('Investment account value minus remaining purchase cost basis. Covers investment-type accounts only, may include account cash, and is not total investment profit.')}`,
+          label: `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
           value: absoluteGainVal !== null ? fmtEurNeg(absoluteGainVal, 2) : '-',
           valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
           sub:
             absoluteGainVal !== null
-              ? `${fmtEur(pd!.totalInv)} cost basis`
+              ? `purchase cost ${fmtEur(pd!.totalInv)}`
               : 'import transactions to calculate',
         },
         {
-          label: `Cumulative return (TWR)${infoTip('Time-weighted return across investment-account snapshots, adjusting for recorded external deposits and withdrawals. This is cumulative, not an annual rate.')}`,
+          label: `Investment return (TWR)${infoTip('How your investments performed, ignoring when you added or took out money. Total for the whole period, not per year.')}`,
           value: twrVal !== null ? fmtPctNeg(twrVal * 100) : '-',
           valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
           sub:
@@ -233,7 +237,7 @@ export function renderAnalytics(
               : 'insufficient investment history',
         },
         {
-          label: `Annualized return (IRR)${infoTip('Money-weighted annual return (XIRR). Reflects amounts and dates of recorded external deposits and withdrawals plus terminal investment value. Internal buys and sells are not external flows.')}`,
+          label: `Your yearly return (IRR)${infoTip('Your personal yearly return. Unlike the figure above, it counts when you added or took out money.')}`,
           value: irrVal !== null ? fmtPctNeg(irrVal * 100) : '-',
           valueClass: irrVal === null ? '' : irrVal >= 0 ? 'pos' : 'neg',
           sub:
@@ -247,23 +251,23 @@ export function renderAnalytics(
   `;
 
   document.getElementById('an-kpis-l2')!.innerHTML = kpiGroup(
-    'Net worth growth',
+    'Total balance',
     [
       {
-        label: `Net worth growth${infoTip('Percentage balance change from first to latest snapshot. Includes deposits and withdrawals; not cash-flow-adjusted investment performance.')}`,
+        label: `Balance change${infoTip('Percentage balance change from first to latest snapshot. Includes deposits and withdrawals; not cash-flow-adjusted investment performance.')}`,
         value: totalReturnVal !== null ? fmtPctNeg(totalReturnVal * 100) : '-',
         valueClass: totalReturnVal === null ? '' : totalReturnVal >= 0 ? 'pos' : 'neg',
         sub: totalReturnVal !== null ? `since ${fmtMon(firstDate)}` : 'needs 2 snapshots',
       },
       {
-        label: `Year-to-date growth${infoTip('Net worth balance growth since the prior year end, including money added or withdrawn.')}`,
+        label: `Change this year${infoTip('Net worth balance growth since the prior year end, including money added or withdrawn.')}`,
         value: ytdVal !== null ? fmtPctNeg(ytdVal * 100) : '-',
         valueClass: ytdVal === null ? '' : ytdVal >= 0 ? 'pos' : 'neg',
         sub:
           ytdVal !== null ? `since Jan ${new Date().getFullYear()}` : 'needs prior-year snapshot',
       },
       {
-        label: `Annualized growth (CAGR)${infoTip('Compound annual growth of total net worth, including deposits and withdrawals. Short histories can produce unusually large rates.')}`,
+        label: `Growth per year (CAGR)${infoTip('Compound annual growth of total net worth, including deposits and withdrawals. Short histories can produce unusually large rates.')}`,
         value: cagrVal !== null ? fmtPctNeg(cagrVal * 100) : '-',
         valueClass: cagrVal === null ? '' : cagrVal >= 0 ? 'pos' : 'neg',
         sub:
@@ -285,9 +289,6 @@ export function renderAnalytics(
     { result: false },
   );
 
-  // ── Portfolio growth chart ────────────────────────────────
-  _renderGrowthChart(snaps);
-
   // ── Level 2 content ───────────────────────────────────────
   const level2 = document.getElementById('an-level2');
   if (level2) level2.style.display = snaps.length >= 2 ? '' : 'none';
@@ -301,6 +302,13 @@ export function renderAnalytics(
       total: point.endValue - point.startValue,
     }));
     _renderContribChart(growthPoints);
+
+    const insightEl = document.getElementById('an-insight-gain');
+    if (insightEl) {
+      const added = growthPoints.reduce((sum, p) => sum + p.contributed, 0);
+      const market = growthPoints.reduce((sum, p) => sum + p.market, 0);
+      insightEl.textContent = `In your investment accounts, deposits minus withdrawals were ${fmtEurNeg(added, 0)} and market movement was ${fmtEurNeg(market, 0)}.`;
+    }
 
     // Heatmap
     // Heatmap + annual returns table (paged together)
@@ -334,14 +342,13 @@ export function renderAnalytics(
         reasons.push(`${perfData.skippedMissingValuePeriods} period(s) missing investment values`);
       if (perfData.skippedGapPeriods > 0)
         reasons.push(`${perfData.skippedGapPeriods} gap period(s) in snapshot history`);
-      riskMetricsNoteEl.textContent = `Insufficient data for investment risk metrics: ${reasons.join(', ')}. At least 24 valid monthly return periods are required, with no skipped gaps or unavailable investment values in the recorded history. Check snapshot months and investment balances.`;
+      riskMetricsNoteEl.textContent = `Risk figures need 24 months in a row. Still missing: ${reasons.join(', ')}.`;
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = '';
     }
   }
 
   if (advancedContent) {
     const riskKpisEl = document.getElementById('an-kpis-risk');
-    const explainerEl = document.getElementById('an-metrics-explainer') as HTMLElement | null;
     const drawdownCardEl = document.getElementById('an-drawdown-card') as HTMLElement | null;
 
     // Risk KPIs
@@ -365,58 +372,78 @@ export function renderAnalytics(
           'Investment risk',
           [
             {
-              label: `Volatility${infoTip('Annualized standard deviation of monthly investment returns after neutralising external cash flows. Higher volatility means a bumpier investment ride.')}`,
+              label: `Swings (volatility)${infoTip('How much your monthly returns swing, shown per year. Higher means a bumpier ride.')}`,
               value: volResult.annualized !== null ? fmtPctNeg(volResult.annualized * 100) : '-',
               valueClass: '',
-              sub: volResult.annualized !== null ? 'annualized, all history' : 'needs more data',
+              sub: volResult.annualized !== null ? 'per year, all history' : 'needs more data',
             },
             {
-              label: `Max Drawdown${infoTip('Largest peak-to-trough decline in the linked investment return series. Uses investment performance only, not net worth growth.')}`,
+              label: `Biggest fall (max drawdown)${infoTip('The biggest fall from a high point in your investment returns. Deposits and withdrawals are ignored.')}`,
               value: dd !== null ? (dd === 0 ? '0%' : fmtPctNeg(dd * 100)) : '-',
               valueClass: dd === null ? '' : dd < 0 ? 'neg' : '',
               sub: dd !== null ? 'all history' : 'needs more data',
             },
+          ],
+          { result: false },
+        )}
+        <details class="inline-details an-more-ratios">
+        <summary>More ratios</summary>
+        ${kpiGroup(
+          'Ratios and dips',
+          [
             {
-              label: `Calmar${infoTip('Annualized investment return divided by absolute max drawdown. Higher is better.')}`,
+              label: `Calmar ratio${infoTip('Yearly return compared with your biggest fall. Higher is better.')}`,
               value: calmar !== null ? calmar.toFixed(2) : '-',
               valueClass: calmar === null ? '' : calmar >= 0 ? 'pos' : 'neg',
-              sub: calmar !== null ? 'CAGR / |Max DD|' : 'needs more data',
+              sub: calmar !== null ? 'return vs biggest fall' : 'needs more data',
             },
             {
-              label: `Sharpe${infoTip('(Annualized investment return minus risk-free rate) divided by annualized volatility. Measures return per unit of investment risk. A negative value means the portfolio return is below the risk-free rate; this is financially correct, not a data error.')}`,
+              label: `Sharpe ratio${infoTip('Return earned for the risk taken, compared with a very safe investment. Below 0 means the safe one did better.')}`,
               value: sharpe !== null ? sharpe.toFixed(2) : '-',
               valueClass: '',
-              sub: sharpe !== null ? `rf = ${(riskFreeRate * 100).toFixed(2)}%` : 'needs more data',
+              sub:
+                sharpe !== null
+                  ? `safe rate ${(riskFreeRate * 100).toFixed(2)}%`
+                  : 'needs more data',
             },
             {
-              label: `Sortino${infoTip('Like Sharpe, but uses only downside volatility from negative investment months.')}`,
+              label: `Sortino ratio${infoTip('Like the Sharpe ratio, but only counts swings downward.')}`,
               value: sortino !== null ? sortino.toFixed(2) : '-',
               valueClass: '',
-              sub: sortino !== null ? 'downside risk only' : 'needs more data',
+              sub: sortino !== null ? 'downward swings only' : 'needs more data',
             },
             {
-              label: `Avg Drawdown${infoTip('Average of all monthly investment drawdowns in the linked performance series.')}`,
+              label: `Typical dip (avg drawdown)${infoTip('How far below the last high point you typically were, in months spent below it.')}`,
               value:
                 avgDD !== null && avgDD < 0 ? fmtPctNeg(avgDD * 100) : avgDD === 0 ? '0%' : '-',
               valueClass: avgDD !== null && avgDD < 0 ? 'neg' : '',
-              sub: avgDD !== null ? 'mean of all drawdown months' : 'needs more data',
+              sub: avgDD !== null ? 'while below a high' : 'needs more data',
             },
             {
-              label: `DD Duration${infoTip('Maximum number of consecutive monthly investment periods spent below the prior peak.')}`,
+              label: `Longest recovery wait${infoTip('The longest stretch of months spent below an earlier high point.')}`,
               value: ddDur > 0 ? `${ddDur} mo` : ddResult.series.length > 0 ? '0 mo' : '-',
               valueClass: '',
-              sub: ddDur > 0 ? 'longest underwater streak' : 'no drawdown in history',
+              sub: ddDur > 0 ? 'months below a high' : 'no drawdown in history',
             },
           ],
           { result: false },
         )}
+        </details>
     `
         : '';
     }
 
     if (riskKpisEl) riskKpisEl.style.display = riskMetricsReady ? '' : 'none';
-    if (explainerEl) explainerEl.style.display = riskMetricsReady ? '' : 'none';
     if (drawdownCardEl) drawdownCardEl.style.display = riskMetricsReady ? '' : 'none';
+
+    const riskInsight = document.getElementById('an-insight-risk');
+    if (riskInsight) {
+      const now = ddResult.series[ddResult.series.length - 1]?.drawdown ?? 0;
+      riskInsight.textContent =
+        !riskMetricsReady || dd === null || dd === 0
+          ? ''
+          : `Your biggest fall was ${fmtPctVal(Math.abs(dd * 100))}. ${now < 0 ? `You are still ${fmtPctVal(Math.abs(now * 100))} below your earlier high.` : 'You have since recovered from every fall.'}`;
+    }
 
     if (riskMetricsReady) _renderDrawdownChart(ddResult.series);
     else disposeChart('c-an-drawdown');
@@ -447,68 +474,6 @@ export function renderAnalytics(
 
 /** Growth, drawdown and rolling CAGR share a month axis: zoom, presets and hover move together. */
 const TIMELINE_GROUP = 'an-timeline';
-
-function _renderGrowthChart(snaps: Snapshot[]): void {
-  if (snaps.length < 2) {
-    disposeChart('c-an-growth');
-    return;
-  }
-
-  const points = snaps.map((s) => [monthToTime(s.date), snapTotal(s)] as [number, number]);
-  const months = snaps.map((s) => s.date);
-
-  renderChart(
-    'c-an-growth',
-    ({ tokens: t, touch }) => ({
-      tooltip: {
-        trigger: 'axis',
-        confine: true,
-        formatter: axisTooltip({
-          value: (v) => fmtEur2(v),
-          hint: drillHint({ touch }, 'open this snapshot'),
-        }),
-      },
-      xAxis: monthTimeAxis(),
-      yAxis: {
-        type: 'value',
-        scale: true,
-        axisLabel: { formatter: fmtEurCompact },
-      },
-      series: [
-        {
-          name: 'Total net worth',
-          type: 'line',
-          data: points,
-          showSymbol: points.length <= 24,
-          symbolSize: 5,
-          smooth: 0.3,
-          lineStyle: { width: 2, color: t.brand },
-          itemStyle: { color: t.brand },
-          areaStyle: {
-            origin: 'start',
-            color: {
-              type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: toRgba(t.brand, 0.22) },
-                { offset: 1, color: toRgba(t.brand, 0.02) },
-              ],
-            },
-          },
-        },
-      ],
-    }),
-    {
-      zoom: true,
-      xAxisType: 'time',
-      group: TIMELINE_GROUP,
-      drill: { resolve: (v) => nearestMonth(v, months), select: drillToSnapshot },
-    },
-  );
-}
 
 // ── Contributions vs market chart ──────────────────────────
 
@@ -595,8 +560,6 @@ const HEATMAP_MONTHS = [
   'Nov',
   'Dec',
 ];
-const HEATMAP_DISCLAIMER =
-  'Heatmap colors are descriptive only and should not be used for short-term timing decisions.';
 
 /** Heatmap and annual table share the pager: both show the years of the current page. */
 function _renderReturnsPage(monthlyReturns: InvestmentReturnPoint[]): void {
@@ -615,12 +578,15 @@ function _renderHeatmap(
   if (!heatmapEl || !wrap) return null;
 
   const weighted = weightedMonthlyReturns(monthlyReturns);
+  const card = wrap.closest('.card');
+  card?.classList.remove('card-locked');
   const locked = (message: string) => {
+    card?.classList.add('card-locked');
     heatmapEl.innerHTML = `<p class="note">${message}</p>`;
     heatmapEl.style.display = '';
     if (noteEl) noteEl.style.display = 'none';
     if (pagerEl) pagerEl.style.display = 'none';
-    if (footerEl) footerEl.textContent = HEATMAP_DISCLAIMER;
+    if (footerEl) footerEl.textContent = '';
     wrap.style.display = 'none';
     disposeChart('c-an-heatmap');
   };
@@ -629,7 +595,7 @@ function _renderHeatmap(
     return null;
   }
   if (weighted.length < HEATMAP_MIN_MONTHS) {
-    locked('Heatmap unlocks after 24 valid monthly investment-return periods are available.');
+    locked(`Heatmap unlocks after 24 months in a row. You have ${weighted.length}.`);
     return null;
   }
 
@@ -637,12 +603,12 @@ function _renderHeatmap(
   heatmapEl.style.display = 'none';
   if (noteEl) {
     noteEl.textContent =
-      'Cells show cash-flow-adjusted monthly returns. Color strength also weights starting investment value.';
+      'Green months gained, red months lost. Stronger color means a bigger effect on your money.';
     noteEl.style.display = '';
   }
   if (footerEl)
     footerEl.textContent =
-      'Blank = unknown, not 0%. Year totals compound available returns; * = partial year. Colors are descriptive, not trading signals.';
+      'Blank = unknown, not 0%. Year totals compound available returns; * = partial year.';
 
   // One colour scale across every page so the same return looks the same on all pages.
   const maxAbs = Math.max(...weighted.map((m) => Math.abs(m.weightedReturn)), 0.001);
@@ -694,7 +660,7 @@ function _renderHeatmap(
             const year = years[row];
             const m = cells.find((w) => w.year === year && w.month === mo + 1);
             if (!m) return '';
-            return `<div class="ec-tt-title">${HEATMAP_MONTHS[mo]} ${year}</div>${pct(m.return, 2)}<div style="color:var(--ink-3)">Start value ${fmtEur2(m.startValue)}</div>`;
+            return `<div class="ec-tt-title">${HEATMAP_MONTHS[mo]} ${year}</div>${pct(m.return, 2)}<div class="u-ink-3">Start value ${fmtEur2(m.startValue)}</div>`;
           },
         },
         grid: { left: gridLeft, right: gridRight, top: 22, bottom: 40 },
@@ -782,7 +748,7 @@ function _renderHeatmap(
               const v = m.weightedReturn / maxAbs;
               return {
                 value: [m.month - 1, years.indexOf(m.year), v, m.return],
-                label: { color: Math.abs(v) > 0.72 ? '#fff' : t.ink },
+                label: { color: Math.abs(v) > 0.72 ? ON_FILL_COLOR : t.ink },
               };
             }),
           },
@@ -922,7 +888,7 @@ function _getHoldingSlices(
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: h.color || '#888' });
+      buckets.set(label, { value, color: holdingColor(h.color, buckets.size) });
     }
   }
 
@@ -955,7 +921,7 @@ function _getAccountSlices(snaps: Snapshot[]): AllocSlice[] {
       return {
         label,
         value: (s[a.id || ''] as number) || 0,
-        color: a.color || '#888',
+        color: a.color || DEFAULT_ITEM_COLOR,
       };
     })
     .sort((a, b) => b.value - a.value);
@@ -974,7 +940,7 @@ function _getTypeSlices(snaps: Snapshot[]): AllocSlice[] {
     if (existing) {
       existing.value += value;
     } else {
-      buckets.set(label, { value, color: a.color || '#888' });
+      buckets.set(label, { value, color: a.color || DEFAULT_ITEM_COLOR });
     }
   }
   return Array.from(buckets.entries())
@@ -995,9 +961,10 @@ function _renderAcctAllocation(): void {
   _renderAllocDonut('acct', slices, `Allocation by ${noun}`);
 
   const wrapEl = document.getElementById('an-alloc-acct-toggle-wrap') as
-    (HTMLElement & { _acctBound?: boolean }) | null;
+    | (HTMLElement & { _acctBound?: boolean })
+    | null;
   if (!wrapEl) return;
-  wrapEl.innerHTML = `<div class="range-toggle alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
+  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
     .map(
       (d) =>
         `<button type="button" class="btn btn-sm btn-ghost${_acctGroupDim === d.id ? ' active' : ''}" data-acct-group="${d.id}" aria-pressed="${_acctGroupDim === d.id}">${d.label}</button>`,
@@ -1021,12 +988,20 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
   const slices = _getHoldingSlices(holdings, pd, dim, _holdIncludeInactive);
   const noun = _HOLD_DIMS.find((d) => d.id === dim)?.noun ?? 'asset class';
   _renderAllocDonut('hold', slices, `Holdings by ${noun}`);
+  const emptyEl = document.getElementById('an-alloc-hold-empty');
+  if (emptyEl) {
+    const hasPurchases = Object.values(pd?.etfs ?? {}).some((e) => e.cost > 0);
+    emptyEl.textContent = hasPurchases
+      ? 'Add or activate your holdings in Settings to see this breakdown.'
+      : 'No holding purchases to break down yet.';
+  }
 
   const wrapEl = document.getElementById('an-alloc-hold-toggle-wrap') as
-    (HTMLElement & { _holdBound?: boolean }) | null;
+    | (HTMLElement & { _holdBound?: boolean })
+    | null;
   if (!wrapEl) return;
   const showInactive = _hasInactiveHoldingCost(holdings, pd);
-  wrapEl.innerHTML = `<div class="range-toggle alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
+  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
     .map(
       (d) =>
         `<button type="button" class="btn btn-sm btn-ghost${dim === d.id ? ' active' : ''}" data-hold-dim="${d.id}" aria-pressed="${dim === d.id}">${d.label}</button>`,
@@ -1255,7 +1230,7 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
                 symbolSize: 34,
                 itemStyle: { color: t.neg },
                 label: {
-                  color: '#fff',
+                  color: ON_FILL_COLOR,
                   fontSize: 9,
                   formatter: (p) => fmtPctAxis(Number(p.value)),
                 },
@@ -1293,13 +1268,14 @@ function _renderRollingCagrChart(
   if (noteEl) {
     if (monthlyReturns.length < WINDOW) {
       const cur = monthlyReturns.length;
-      noteEl.textContent = `${cur}/${WINDOW} monthly investment periods recorded. Rolling 3-year investment CAGR requires 36 periods of consecutive return history.`;
+      noteEl.textContent = `Needs ${WINDOW} months in a row. You have ${cur}.`;
       noteEl.style.display = '';
     } else {
       noteEl.style.display = 'none';
     }
   }
 
+  card.classList.toggle('card-locked', points.length === 0);
   const wrap = host.closest('.chart-wrap') as HTMLElement | null;
   if (points.length === 0) {
     disposeChart('c-an-rolling-cagr');
@@ -1376,28 +1352,16 @@ function _renderIncomeAnalytics(
       {
         label: `Trailing 12M Income${infoTip('Sum of all DIVIDEND and INTEREST transactions received in the trailing 12-month window anchored to your latest imported transaction month.')}`,
         value: fmtEur2(metrics.trailing12m),
-        sub: throughLabel,
+        sub: [
+          throughLabel,
+          metrics.yieldPct !== null ? `${fmtPctNeg(metrics.yieldPct * 100)} of account value` : '',
+          metrics.yieldOnCost !== null
+            ? `${fmtPctNeg(metrics.yieldOnCost * 100)} of purchase cost`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
       },
-      ...(metrics.yieldPct !== null
-        ? [
-            {
-              label: `Recorded income / investment value${infoTip('Trailing 12-month recorded dividend and interest income divided by latest investment-account value. Income can include interest outside investment accounts, so the numerator and denominator may cover different accounts.')}`,
-              value: fmtPctNeg(metrics.yieldPct * 100),
-              sub: metrics.asOfMonth
-                ? `trailing 12M as of ${fmtMon(metrics.asOfMonth)} / investment value`
-                : 'trailing 12M / investment value',
-            },
-          ]
-        : []),
-      ...(metrics.yieldOnCost !== null
-        ? [
-            {
-              label: `Recorded income / purchase cost${infoTip('Trailing 12-month recorded dividend and interest income divided by remaining purchase cost basis, not lifetime contributions.')}`,
-              value: fmtPctNeg(metrics.yieldOnCost * 100),
-              sub: 'trailing 12M / cost basis',
-            },
-          ]
-        : []),
       ...(metrics.yoyGrowth !== null
         ? [
             {
@@ -1411,7 +1375,7 @@ function _renderIncomeAnalytics(
       ...(metrics.dividendCagr !== null
         ? [
             {
-              label: `Income CAGR${infoTip('Annualized change between first and latest recorded calendar-year income totals. Either year may be partial, materially distorting the rate. This is not a forecast.')}`,
+              label: `Income growth per year${infoTip('Annualized change between first and latest recorded calendar-year income totals. Either year may be partial, materially distorting the rate. This is not a forecast.')}`,
               value: fmtPctNeg(metrics.dividendCagr * 100),
               valueClass: metrics.dividendCagr >= 0 ? 'pos' : 'neg',
               sub: 'annual income growth rate',

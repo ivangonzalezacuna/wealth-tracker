@@ -205,7 +205,7 @@ export interface RebalancePlanEntry {
  *   - If totalBudget < totalNeed: each holding's gap is funded proportionally
  *     to its share of the total need (budget is the binding constraint).
  *
- * This means the monthly suggestion varies with the selected horizon — a
+ * This means the monthly suggestion varies with the selected horizon, a
  * 12-month window spreads the rebalancing more gradually and will include
  * partial contributions to overweight holdings once the budget covers all
  * underweight gaps, instead of holding them at €0 indefinitely.

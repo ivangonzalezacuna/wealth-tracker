@@ -1,5 +1,5 @@
 /**
- * FX rate service — cache-first lookup backed by the Frankfurter provider.
+ * FX rate service, cache-first lookup backed by the Frankfurter provider.
  *
  * This is the single authoritative entry-point for all FX rate resolution in
  * the app. Callers should never import frankfurter.ts or the fxRates
@@ -48,7 +48,7 @@ export function configureFxService(opts: { enabled: boolean }): void {
  * `date` must be `YYYY-MM-DD`. When Frankfurter is reached for the first time
  * for a pair/date, the result is stored in the local cache.
  *
- * Returns `null` when the provider is unreachable or returns an error — the
+ * Returns `null` when the provider is unreachable or returns an error, the
  * caller is expected to fall back to existing local behavior (e.g. the NaN
  * sentinel in fx.ts).
  */
@@ -60,7 +60,7 @@ export async function lookupRate(
   if (!_integrationEnabled) return null;
 
   if (base === target) {
-    // Identity rate — no fetch needed.
+    // Identity rate, no fetch needed.
     const identity: FxRateRecord = {
       base,
       target,
@@ -103,7 +103,7 @@ export async function lookupRate(
       );
       return null;
     }
-    // Unexpected error — rethrow.
+    // Unexpected error, rethrow.
     throw err;
   }
 }
@@ -113,7 +113,7 @@ export async function lookupRate(
  *
  * The canonical rule is: use the last calendar day of the given month and let
  * Frankfurter's business-day fallback return the nearest prior trading day's
- * rate. This keeps the resolution rule completely hidden from users — they
+ * rate. This keeps the resolution rule completely hidden from users, they
  * enter balances and the app resolves the correct rate automatically.
  */
 export async function lookupMonthEndRate(

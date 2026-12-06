@@ -91,7 +91,7 @@ export function computeFeeDrag(
 
 /** A short name should be a brief label for charts/legends.
  *  Letters, digits, spaces, dots, and hyphens only; 1-10 characters. */
-const SHORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 .\-]{0,9}$/;
+const SHORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,9}$/;
 
 export interface HoldingValidationError {
   index: number; // index into the holdings array (matches collectHoldings order)

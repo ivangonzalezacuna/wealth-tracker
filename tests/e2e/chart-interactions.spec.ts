@@ -32,7 +32,7 @@ async function showChart(page: Page, id: string) {
 async function zoomWindow(page: Page, id: string): Promise<Win | null> {
   return page.evaluate(async (chartId) => {
     const { getChart } = await import('/src/views/charts/index.ts');
-    const dz = (getChart(chartId)?.getOption() as { dataZoom?: Win[] }).dataZoom?.[0];
+    const dz = (getChart(chartId)?.getOption() as { dataZoom?: Win[] } | undefined)?.dataZoom?.[0];
     return dz
       ? { start: dz.start, end: dz.end, startValue: dz.startValue, endValue: dz.endValue }
       : null;
@@ -152,23 +152,6 @@ test('history chart zoom, reset, legend, data table and expand', async ({ page }
   await expect.poll(expanded).toBe(false);
 });
 
-test('analytics timeline charts share their zoom window', async ({ page }) => {
-  await openTab(page, 'tab-analytics');
-  const advanced = page.locator('#an-advanced');
-  if ((await advanced.getAttribute('open')) === null) await advanced.locator('> summary').click();
-  await showChart(page, 'c-an-drawdown');
-
-  await wheelZoom(page, 'c-an-growth');
-  await expect
-    .poll(async () => (await zoomWindow(page, 'c-an-growth'))?.startValue)
-    .toBeGreaterThan(monthStart('2023-01'));
-  const growth = (await zoomWindow(page, 'c-an-growth'))!;
-  await expect
-    .poll(async () => (await zoomWindow(page, 'c-an-drawdown'))?.endValue)
-    .toBe(growth.endValue);
-  expect((await zoomWindow(page, 'c-an-drawdown'))?.startValue).toBe(growth.startValue);
-});
-
 for (const width of [390, 1365]) {
   test(`chart returns skip redundant resizes but adapt to changed dimensions at ${width}px`, async ({
     page,
@@ -185,7 +168,7 @@ for (const width of [390, 1365]) {
     );
     for (const [section, id] of [
       ['portfolio', 'c-port-donut'],
-      ['analytics', 'c-an-growth'],
+      ['analytics', 'c-an-contrib'],
     ]) {
       await openTab(page, `tab-${section}`);
       await showChart(page, id);

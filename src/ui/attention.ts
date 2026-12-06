@@ -1,13 +1,14 @@
 /** Attention trail: a dot on the tab and sub-tab chip, and a warning state on the affected card. */
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
-import { fmtPctVal } from '../utils';
+import { fmtMon, fmtPctVal } from '../utils';
+import { dueMonths } from '../model/monthCalendar';
 import { attachInfoTips, hideInfoTip } from './infoTip';
 
 export type AttentionLevel = 'warn' | 'alert';
 
 export interface AttentionItem {
-  id: 'drift' | 'backup';
+  id: 'drift' | 'backup' | 'snapshot';
   level: AttentionLevel;
   /** Main navigation tab that leads to the item. */
   tabId: string;
@@ -25,6 +26,8 @@ export interface AttentionInput {
   driftThresholdPct?: number;
   /** Omit when backup state is unknown (signed out or settings not loaded). */
   backup?: { lastBackupAt?: string; hasData: boolean };
+  /** Snapshot dates; omit when the user cannot edit. */
+  snapshotDates?: string[];
   now?: Date;
 }
 
@@ -42,6 +45,14 @@ function driftAttention(
     level: high ? 'alert' : 'warn',
     text: `${status.label}: max allocation drift is ${fmtPctVal(maxDrift)}, ${limit}`,
   };
+}
+
+function dueLabel(due: string[]): string {
+  const first = due[0];
+  const last = due[due.length - 1];
+  if (due.length === 1) return `${fmtMon(first)} snapshot`;
+  const from = first.slice(0, 4) === last.slice(0, 4) ? fmtMon(first).slice(0, 3) : fmtMon(first);
+  return `${from} to ${fmtMon(last)} snapshots`;
 }
 
 export function collectAttention(input: AttentionInput): AttentionItem[] {
@@ -66,6 +77,17 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       cardId: 'settings-card-backup',
       badge: 'Backup due',
       text: backup.lastBackupAt ? 'Last backup is over 30 days old' : 'No backup yet',
+    });
+  }
+  const due = input.snapshotDates ? dueMonths(input.snapshotDates, input.now) : [];
+  if (due.length > 0) {
+    items.push({
+      id: 'snapshot',
+      level: 'warn',
+      tabId: 'tab-log',
+      chipId: 'log-tab-snapshots',
+      cardId: 'snap-strip',
+      text: `${dueLabel(due)} not logged yet`,
     });
   }
   return items;
@@ -148,6 +170,25 @@ export function applyAttention(root: Document = document): void {
     const badge = tipTrigger(`badge attn-badge attn-badge--${item.level}`, item.text, item.level);
     badge.textContent = item.badge;
     title.append(badge);
+  }
+  const note = root.getElementById('settings-attn-note');
+  if (note) {
+    const backup = _items.find((i) => i.id === 'backup');
+    note.hidden = !backup;
+    note.textContent = backup ? `${backup.text}.` : '';
+    if (backup) {
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'btn btn-sm btn-outline';
+      open.textContent = 'Go to backup';
+      open.addEventListener('click', () => {
+        root.getElementById('settings-tab-advanced')?.click();
+        const header = root.getElementById('settings-heading-backup');
+        if (header?.getAttribute('aria-expanded') === 'false') header.click();
+        header?.scrollIntoView({ block: 'start' });
+      });
+      note.append(open);
+    }
   }
   attachInfoTips(root);
 }

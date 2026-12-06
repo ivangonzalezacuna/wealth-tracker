@@ -1,3 +1,4 @@
+import { DEFAULT_ITEM_COLOR } from '../colors';
 import { normalizeSnapshotReview, type SnapshotReviewResult } from '../model/snapshotFx';
 import { isValidISIN, normalizeISIN } from '../model/isin';
 import { isAccountClosedInMonth } from '../model/accounts';
@@ -8,6 +9,7 @@ import {
 } from '../model/snapshotPositions';
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
+import { attachEtfPopovers } from './etfPopover';
 import { currentMonth, fmtEur2, fmtMon, safeColor, esc } from '../utils';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
@@ -126,7 +128,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
                 value="${_esc(draft?.notes || '')}" placeholder="e.g. catch-up done, got raise...">
             </div>
           </div>
-          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="dialog-label" style="cursor:pointer"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
+          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="u-cursor-pointer dialog-label"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
           <div class="snap-pdf-import"></div>
           ${_renderAccountFields(opts.accounts, opts.holdings, opts.configHoldings || [], draft)}
           <div class="dialog-error" id="snapd-review-err" role="alert"></div>
@@ -162,6 +164,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       initialFocusSelector: '#snapd-date',
     });
     attachInfoTips(overlay);
+    attachEtfPopovers(overlay, 'data-pop-isin');
     overlay.querySelector('.js-snapd-back')?.addEventListener('click', () => {
       if (_saving) return;
       _reviewed = null;
@@ -294,6 +297,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         if (count) count.textContent = ` · ${length} ETF${length === 1 ? '' : 's'}`;
       }
       attachInfoTips(overlay);
+      attachEtfPopovers(overlay, 'data-pop-isin');
     };
     const refreshEligibility = () => {
       const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
@@ -543,7 +547,7 @@ function _renderAccountFields(
 ): string {
   const dialogAccounts = _getDialogAccounts(accounts);
   if (dialogAccounts.length === 0) {
-    return '<div class="note" style="font-size:12px">No accounts configured yet. You can still save the month and note.</div>';
+    return '<div class="u-font-size-12px note">No accounts configured yet. You can still save the month and note.</div>';
   }
   return dialogAccounts
     .map((acct) => {
@@ -605,7 +609,8 @@ function _renderEtfBreakdown(
     const position = parsePositionKey(key);
     const isin = position?.accountId === acctKey ? position.isin : '';
     if (isin && typeof draft?.[key] === 'number') {
-      if (!rows.has(isin)) rows.set(isin, { isin, name: isin, shortName: isin, color: '#888888' });
+      if (!rows.has(isin))
+        rows.set(isin, { isin, name: isin, shortName: isin, color: DEFAULT_ITEM_COLOR });
     }
   }
   for (const [isin] of rows) if (typeof draft?.[valueKey(isin)] !== 'number') rows.delete(isin);
@@ -637,7 +642,8 @@ function _renderEtfBreakdown(
       <div class="snap-etf-row snap-etf-extra">
         <div class="snap-etf-meta">
           <span class="hold-dot" style="background:${safeColor(pos.color)}"></span>
-          <div class="snap-etf-name-col">
+          <div class="snap-etf-name-col" role="button" tabindex="0"
+               data-pop-isin="${_esc(pos.isin)}" data-pop-name="${_esc(pos.name || getName(pos.isin, pos.name, pos.shortName))}">
             <span class="snap-etf-name">${_esc(getName(pos.isin, pos.name, pos.shortName))}</span>
             <span class="snap-etf-isin">${_esc(pos.isin)}</span>
           </div>

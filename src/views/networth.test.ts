@@ -217,7 +217,7 @@ describe('renderNW', () => {
         option.series.find((series: AnyRec) => series.name === 'Baseline') ?? option.series[1];
       expect(baseline.data[12][1]).toBe(2200);
       expect(document.getElementById('nw-planning')!.textContent).toContain(
-        'closed — contributions paused',
+        'closed, contributions paused',
       );
       // Zero out return deltas so only contribution routing is under test.
       for (const id of ['optimistic', 'pessimistic']) {
@@ -265,7 +265,7 @@ describe('renderNW', () => {
     const opt = chartFor('c-nw-hist')!.option as AnyRec;
     expect(opt.xAxis.type).toBe('time');
     expect(seriesNames('c-nw-hist')).toEqual(['Total net worth', 'Trade Republic', 'Savings']);
-    expect(opt.dataZoom.map((z: AnyRec) => z.type)).toEqual(['inside', 'slider']);
+    expect(opt.dataZoom.map((z: AnyRec) => z.type)).toEqual(['inside']);
     expect(opt.graphic).toBeUndefined();
     expect(opt.dataZoom[0]).toMatchObject({ start: 0, end: 100 });
   });
@@ -398,7 +398,7 @@ describe('renderNW', () => {
     const snaps = makeMonthlySnaps(14);
     renderNW(snaps);
     const kpis = document.getElementById('nw-detail')!.innerHTML;
-    expect(kpis).toContain('CAGR');
+    expect(kpis).toContain('a year, deposits included');
     expect(kpis).not.toContain('TWR');
     expect(kpis).not.toContain('IRR (investments)');
   });

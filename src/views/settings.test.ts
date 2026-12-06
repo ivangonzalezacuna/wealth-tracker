@@ -387,9 +387,11 @@ describe('statement mapping settings', () => {
     const headings = Array.from(
       document.querySelectorAll<HTMLElement>('#settings-card-integrations .card-section-head'),
     );
-    expect(headings.find((heading) => heading.textContent === 'FRANKFURTER')!.style.marginTop).toBe(
-      '1.25rem',
-    );
+    expect(
+      headings
+        .find((heading) => heading.textContent === 'FRANKFURTER')!
+        .classList.contains('u-margin-top-1p25rem'),
+    ).toBe(true);
     selector.value = TRADE_REPUBLIC_VALUATION;
     selector.dispatchEvent(new Event('change'));
     expect(document.querySelector('[data-mapping-mode]')).not.toBeNull();
@@ -522,7 +524,8 @@ describe('Settings scoped re-render (repaintCard)', () => {
 
     // Simulate what repaintCard does: replace outerHTML of the accounts card
     const el = document.getElementById('settings-card-accounts')!;
-    el.outerHTML = el.outerHTML; // replace with same HTML
+    const html = el.outerHTML;
+    el.outerHTML = html; // replace with same HTML
 
     // After outerHTML replacement, the old reference is detached
     expect(document.getElementById('settings-card-accounts')).not.toBe(accountsBefore);
@@ -537,7 +540,8 @@ describe('Settings scoped re-render (repaintCard)', () => {
     card.classList.add('collapsed');
 
     // Simulate repaintCard: replace outerHTML then reapply collapse state
-    card.outerHTML = card.outerHTML;
+    const html = card.outerHTML;
+    card.outerHTML = html;
     const fresh = document.getElementById('settings-card-accounts')!;
     // repaintCard reapplies: if (isCollapsed('card:' + key)) fresh.classList.add('collapsed');
     if (isCollapsed('card:accounts')) fresh.classList.add('collapsed');

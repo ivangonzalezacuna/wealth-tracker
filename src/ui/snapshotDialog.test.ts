@@ -203,6 +203,33 @@ describe('snapshotDialog', () => {
     });
   });
 
+  it('opens the ETF popover from the name column only, never from the value inputs', async () => {
+    const result = snapshotDialog(
+      scopedOpts({
+        prefill: {
+          date: '2024-01',
+          cash: 0,
+          spain: 100,
+          france: 200,
+          [positionKey('spain', FAKE_ISINS[0])]: 80,
+          [positionKey('france', FAKE_ISINS[0])]: 150,
+        },
+      }),
+    );
+    const cols = document.querySelectorAll<HTMLElement>('.snap-etf-name-col[data-pop-isin]');
+    expect(cols.length).toBe(2);
+    expect(document.querySelectorAll('input[data-etf-isin][data-pop-isin]')).toHaveLength(0);
+    expect(cols[0].getAttribute('tabindex')).toBe('0');
+
+    cols[0].click();
+    const pop = document.querySelector('.etf-pop');
+    expect(pop?.querySelector('.etf-pop-isin')?.textContent).toBe(FAKE_ISINS[0]);
+    expect(pop?.querySelector('.etf-pop-name')?.textContent).toBeTruthy();
+
+    document.querySelector<HTMLElement>('.js-snapd-cancel')?.click();
+    await result;
+  });
+
   it('renders only saved account positions, isolates shared ISINs and omits coverage from financial review', async () => {
     const result = snapshotDialog(
       scopedOpts({
@@ -1323,7 +1350,7 @@ describe('snapshotDialog', () => {
     const tip = document.querySelector<HTMLElement>('.snapd-currency-help .info-tip')!;
     const checkbox = document.querySelector<HTMLInputElement>('#snapd-eur')!;
     expect(tip.closest('label')).toBe(checkbox.closest('label'));
-    expect(checkbox.closest('label')!.className).toBe('dialog-label');
+    expect(checkbox.closest('label')!.classList.contains('dialog-label')).toBe(true);
     expect(tip.dataset.tipBound).toBe('1');
     expect(tip.tabIndex).toBe(0);
     tip.click();

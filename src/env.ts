@@ -27,6 +27,6 @@ export function injectEnvBanner(): void {
   banner.id = 'env-banner';
   banner.setAttribute('role', 'status');
   banner.setAttribute('aria-label', 'Development environment indicator');
-  banner.textContent = 'DEVELOPMENT — test data only';
+  banner.textContent = 'DEVELOPMENT: test data only';
   document.body.prepend(banner);
 }

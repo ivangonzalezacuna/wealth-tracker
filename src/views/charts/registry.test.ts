@@ -24,6 +24,18 @@ import { toRgba } from './theme';
 
 type AnyRec = Record<string, any>;
 
+/** Long enough (over two years) to get a range slider. */
+const longLine = (): ChartOption => ({
+  ...line(),
+  series: [
+    {
+      type: 'line',
+      name: 'A',
+      data: Array.from({ length: 30 }, (_, i) => [addMonths(monthToTime('2024-01'), i), i]),
+    },
+  ],
+});
+
 const line = (): ChartOption => ({
   xAxis: { type: 'time' },
   yAxis: { type: 'value' },
@@ -208,13 +220,13 @@ describe('renderChart', () => {
   });
 
   it('adds inside + slider dataZoom showing everything by default', () => {
-    renderChart('c-test', line, { zoom: true, xAxisType: 'time' });
+    renderChart('c-test', longLine, { zoom: true, xAxisType: 'time' });
     const opt = chartFor('c-test')!.option as AnyRec;
     expect(opt.dataZoom.map((z: AnyRec) => z.type)).toEqual(['inside', 'slider']);
     expect(opt.dataZoom[0]).toMatchObject({ start: 0, end: 100, moveOnMouseMove: true });
     expect(opt.dataZoom[0].disabled).toBeUndefined();
-    expect(opt.toolbox.feature.dataZoom).toBeDefined();
-    expect(opt.toolbox.feature.restore).toBeDefined();
+    expect(opt.toolbox.feature.dataZoom).toBeUndefined();
+    expect(opt.toolbox.feature.myDataTable).toBeDefined();
     expect(opt.graphic).toBeUndefined();
   });
 
@@ -225,7 +237,7 @@ describe('renderChart', () => {
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
     const flush = () => frames.splice(0).forEach((cb) => cb(0));
     try {
-      renderChart('c-test', line, { zoom: true, window: { startValue: start }, onZoom });
+      renderChart('c-test', longLine, { zoom: true, window: { startValue: start }, onZoom });
       const chart = chartFor('c-test')!;
       const opt = chart.option as AnyRec;
       expect(opt.dataZoom[0]).toMatchObject({ startValue: start, end: 100 });
@@ -260,7 +272,7 @@ describe('renderChart', () => {
   it('uses a taller slider and touch-friendly panning on touch screens', () => {
     (window.matchMedia as ReturnType<typeof vi.fn>).mockReturnValue({ matches: true });
     document.body.innerHTML = '<div class="chart-wrap"><div id="c-test"></div></div>';
-    renderChart('c-test', line, { zoom: true });
+    renderChart('c-test', longLine, { zoom: true });
     const opt = chartFor('c-test')!.option as AnyRec;
     expect(opt.dataZoom[0]).toMatchObject({
       moveOnMouseMove: true,

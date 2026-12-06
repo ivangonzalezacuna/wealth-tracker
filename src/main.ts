@@ -1,8 +1,8 @@
+import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
 import { CONFIG } from './config';
-import { getACCTSList } from './constants';
 import { appTemplate } from './template';
 import { resetShowMore } from './views/pagination';
 import {
@@ -17,26 +17,7 @@ import {
 } from './auth/google';
 import { NeedsAuthError } from './auth/errors';
 import { fetchAccountEmail } from './sync/drive';
-import {
-  loadSnapshots,
-  saveSnapshots,
-  upsertSnapshot,
-  loadTransactions,
-  loadSettings,
-  mergeTransactions,
-  selectNewTransactions,
-  insertTransaction,
-  updateTransaction,
-  deleteTransaction,
-  deleteTransactions,
-  saveImportMeta,
-  loadImportMeta,
-  restoreAllData,
-  logConfigChange,
-  clearSyncMetadata,
-  loadAllFxRates,
-  restoreAllFxRates,
-} from './db';
+import { loadSnapshots, loadTransactions, loadSettings, loadImportMeta } from './db';
 import {
   pullFromCloud,
   pushToCloud,
@@ -44,11 +25,9 @@ import {
   cancelPendingUpload,
   SyncConflictError,
   getPendingSyncConflict,
-  overwriteCloudWithLocal,
   hasPendingChanges,
   onPendingChange,
   loadPendingState,
-  markLocalChange,
   getSyncStatus,
   getSyncError,
   hasPendingLocalChanges,
@@ -66,33 +45,12 @@ import {
   getAlertSettings,
   isConfigLoaded,
   hydrateConfigFromCache,
-  setSetting,
-  saveSnapshotMapping,
 } from './store/config';
-import { getSnapshotMapping, SNAPSHOT_MAPPINGS_KEY } from './import/snapshotMapping';
 import type { ConfigChangeKind } from './store/config';
-import {
-  buildBackup,
-  backupFilename,
-  validateBackup,
-  summarizeBackup,
-  migrateBackup,
-} from './backup/exportImport';
-import { getSetupState } from './model/setup';
-import { parsePositionKey } from './model/snapshotPositions';
-import { isAccountClosedInMonth } from './model/accounts';
 import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
-import type { SetupStep } from './model/setup';
 import { computePD } from './portfolio';
-import { detectProfile } from './import/parse';
-import { builtInProfiles } from './import/profiles/index';
-import {
-  nothingNewNotice,
-  openCsvImportPreview,
-  refreshCsvImportPreview,
-  type CsvImportResult,
-} from './ui/csvImportPanel';
+import { refreshCsvImportPreview } from './ui/csvImportPanel';
 import { renderNW } from './views/networth';
 import { renderAnalytics } from './views/analytics';
 import { renderPortfolio, getMaxDrift } from './views/portfolio';
@@ -106,9 +64,8 @@ import {
   getSettingsView,
   refreshSyncRecoveryControls,
 } from './views/settings';
-import { accountCurrencyList } from './model/accountSuggestions';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
-import { fmtMon, showMsg, reinjectPendingMsg, currentMonth, withButtonGuard } from './utils';
+import { fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
@@ -127,19 +84,16 @@ import {
   setInputsHash,
   computeInputsHash,
   holdingsSignature,
-  setCollapseState,
 } from './cache/db';
 import { onThemeChange, setUserTheme, getUserThemePref } from './theme';
 import { loadCharts, refreshChartsTheme } from './views/charts';
 import { shouldAutoResync } from './sync/policy';
-import { loadCollapseState, replaceCollapseState } from './ui/collapseState';
+import { loadCollapseState } from './ui/collapseState';
 import { restoreCollapseFromSettings, backupCollapseToSettings } from './ui/collapseSync';
 import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
-import { transactionDialog } from './ui/transactionDialog';
-import { snapshotDialog } from './ui/snapshotDialog';
 import { showSigninOverlay, hideSigninOverlay } from './ui/signinOverlay';
-import { initHeaderMenu, type HeaderMenu } from './ui/headerMenu';
+import { initHeaderMenu } from './ui/headerMenu';
 import { initMobileNavigation, isMobileLayout, touchInput } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
 import { replaceRoute } from './ui/overlayHistory';
@@ -151,13 +105,32 @@ import { withTimeout } from './sync/timeout';
 import { isBusy, onBusyChange, setBusy } from './sync/lock';
 import { registerSW } from 'virtual:pwa-register';
 import type { Snapshot, Transaction, PortfolioData } from './types';
-import { buildAppSecuritySuggestions } from './securitySuggestions';
-import { getNonBaseCurrencies } from './model/snapshotFx';
-import { APP_CURRENCY } from './fx';
-import { prefetchMonthEndRates, type FxPrefetchResult } from './services/fxRateService';
+import { initCSVDrop } from './app/csvImport';
+import { renderSetupBanner } from './app/setupBanner';
+import {
+  initSnapForm,
+  editSnap,
+  addSnapForMonth,
+  delSnap,
+  delSnapsBulk,
+  addManualTransaction,
+  editManualTransaction,
+  delManualTransaction,
+  delTransactionsBulk,
+} from './app/snapshotForm';
+import { app } from './app/state';
+import {
+  exportBackup,
+  refreshStateFromLocalDb,
+  openSyncConflictResolver,
+  setSyncStatus,
+  settleSyncStatus,
+} from './app/restore';
+export { exportBackup, restoreFromBackup } from './app/restore';
+export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
 // ── App state ────────────────────────────────────────────
-const state: {
+export const state: {
   snaps: Snapshot[];
   txs: Transaction[];
   pd: PortfolioData | null;
@@ -174,32 +147,22 @@ const state: {
 };
 
 // ── Render-on-show state ─────────────────────────────────
-let _activeSection = 'networth';
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
 // ── Portfolio sub-view state ─────────────────────────────
-let _portfolioSubview: 'holdings' | 'contributions' | 'dividends' = 'holdings';
-let _logView: LogView = 'transactions';
-let _analyticsRenderTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Subview to encode in the URL hash for a top-level section. */
 function sectionSubview(id: string): string | undefined {
-  if (id === 'portfolio') return _portfolioSubview;
-  if (id === 'log') return _logView;
+  if (id === 'portfolio') return app._portfolioSubview;
+  if (id === 'log') return app._logView;
   if (id === 'settings') return getSettingsView();
   return undefined;
 }
 
 // ── Unified sync/write lock (shared with settings.ts - see sync/lock.ts) ──
-let _lastSyncAt = 0;
 // Header state (declared before boot runs initHeader()).
-let _syncStatus: SyncStatus = '';
-let _syncStatusMsg = '';
-let _lastSyncOkAt: number | null = null;
-let _headerMenu: HeaderMenu | null = null;
-let _navScrollHint: (() => void) | null = null;
-const _conflictRecovery = createConflictRecovery({
+export const _conflictRecovery = createConflictRecovery({
   localIsEmpty: async () => {
     const [snapshots, transactions, settings] = await Promise.all([
       loadSnapshots(),
@@ -215,7 +178,7 @@ const _conflictRecovery = createConflictRecovery({
   setBusy: setSyncing,
   setStatus: setSyncStatus,
   onComplete: () => {
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     settleSyncStatus();
     renderAll();
   },
@@ -226,7 +189,7 @@ const _conflictRecovery = createConflictRecovery({
     }),
 });
 const AUTO_RESYNC_MIN_INTERVAL_MS = 2 * 60_000; // 2 minutes
-function setSyncing(v: boolean): void {
+export function setSyncing(v: boolean): void {
   setBusy(v);
   // Reconcile Settings button states immediately (not just at next renderAll).
   applySyncBusyState();
@@ -235,15 +198,14 @@ function setSyncing(v: boolean): void {
   // Reflect saves and auto-syncs on the header chip too.
   renderHeaderStatus();
 }
-function isSyncBusy(): boolean {
+export function isSyncBusy(): boolean {
   return isBusy() || isEngineSyncing();
 }
 
 // Set when the user dismisses the Google popup, so later saves in this page
 // session stay local instead of reopening it every time.
-let _autoConnectDeclined = false;
 
-function allowSyncWrite(): boolean {
+export function allowSyncWrite(): boolean {
   if (!getPendingSyncConflict() && !_conflictRecovery.needsRefresh()) return true;
   notify(
     'Resolve the sync conflict or finish recovery first, then retry saving. Nothing was saved.',
@@ -258,7 +220,7 @@ function allowSyncWrite(): boolean {
 window.__allowSyncWrite = allowSyncWrite;
 
 /** True when this browser may edit: connected now, or set up before (local-first). */
-function canEdit(): boolean {
+export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
@@ -267,13 +229,13 @@ function canEdit(): boolean {
  * triggering click is reused to reconnect (popups need a gesture). If that
  * fails, the edit stays pending until the next sync.
  */
-async function ensureWriteAccess(msgId: string): Promise<boolean> {
+export async function ensureWriteAccess(msgId: string): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, 'Please sign in first.', false);
     return false;
   }
   if (!allowSyncWrite()) return false;
-  if (!isSignedIn() && !_autoConnectDeclined && navigator.onLine && !isSyncBusy()) {
+  if (!isSignedIn() && !app._autoConnectDeclined && navigator.onLine && !isSyncBusy()) {
     await connectAndSync({ auto: true });
   }
   if (!allowSyncWrite()) return false;
@@ -284,7 +246,7 @@ async function ensureWriteAccess(msgId: string): Promise<boolean> {
   return true;
 }
 
-async function runSynchronizedWrite(opts: {
+export async function runSynchronizedWrite(opts: {
   action: () => Promise<void>;
   button?: HTMLButtonElement;
   busyText?: string;
@@ -321,7 +283,7 @@ function showSyncAwareSuccess(msgId: string, onlineMessage: string, offlineMessa
   );
 }
 
-async function performWriteAction(opts: {
+export async function performWriteAction(opts: {
   msgId: string;
   action: () => Promise<void>;
   button?: HTMLButtonElement;
@@ -349,7 +311,7 @@ async function performWriteAction(opts: {
   }
 }
 
-function refreshConflictAccess(): void {
+export function refreshConflictAccess(): void {
   renderHeaderStatus();
   refreshSyncRecoveryControls();
 }
@@ -359,7 +321,7 @@ function refreshConflictAccess(): void {
  * ARIA attributes and open the resolver. Returns true when the error was a
  * conflict (caller should stop further processing), false otherwise.
  */
-function handleSyncConflict(err: unknown): boolean {
+export function handleSyncConflict(err: unknown): boolean {
   if (!(err instanceof SyncConflictError)) return false;
   setSyncStatus('conflict');
   refreshConflictAccess();
@@ -369,7 +331,7 @@ function handleSyncConflict(err: unknown): boolean {
 }
 
 /** True when data is shown from cache and this browser was never set up to edit. */
-function isReadOnly(): boolean {
+export function isReadOnly(): boolean {
   return state.cacheLoaded && !canEdit();
 }
 
@@ -455,9 +417,8 @@ function applyReadOnlyMode(): void {
 }
 
 // ── Initial load overlay state ───────────────────────────
-let _initialLoad = false;
-function isInitialLoad(): boolean {
-  return _initialLoad;
+export function isInitialLoad(): boolean {
+  return app._initialLoad;
 }
 
 // ── Boot ─────────────────────────────────────────────────
@@ -494,7 +455,7 @@ function initNav() {
     });
   });
   const mainNav = document.querySelector<HTMLElement>('.nav[role="tablist"]');
-  if (mainNav) _navScrollHint = attachScrollHint(mainNav);
+  if (mainNav) app._navScrollHint = attachScrollHint(mainNav);
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.goto!;
@@ -571,10 +532,10 @@ function resolveInitialSection(): void {
   }
 }
 
-function showSection(id: string, btn: Element | null) {
+export function showSection(id: string, btn: Element | null) {
   mobileNavigation.reset();
   const alreadyActive =
-    _activeSection === id && document.getElementById(id)?.classList.contains('active');
+    app._activeSection === id && document.getElementById(id)?.classList.contains('active');
   // Settings always repaints to reflect live config edits; others are no-ops when re-clicking.
   if (alreadyActive && id !== 'settings') {
     // Still worth a defensive re-sync of the hash in case it drifted (e.g. via
@@ -582,7 +543,7 @@ function showSection(id: string, btn: Element | null) {
     replaceRoute(navHash(id, sectionSubview(id)));
     return;
   }
-  if (resetShowMore() && _activeSection) _dirty.add(_activeSection);
+  if (resetShowMore() && app._activeSection) _dirty.add(app._activeSection);
   document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach((b) => {
     b.classList.remove('active');
@@ -593,15 +554,15 @@ function showSection(id: string, btn: Element | null) {
   btn?.classList.add('active');
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
-  _activeSection = id;
+  app._activeSection = id;
   if (_dirty.has(id)) {
     _dirty.delete(id);
     renderSection(id);
   } else if (id === 'settings') {
     renderSection('settings');
   } // settings reflects live config; always repaint
-  if (id === 'portfolio') showPortfolioSubview(_portfolioSubview);
-  if (id === 'log') applyLogView(_logView);
+  if (id === 'portfolio') showPortfolioSubview(app._portfolioSubview);
+  if (id === 'log') applyLogView(app._logView);
   replaceRoute(navHash(id, sectionSubview(id)));
   if (isMobileLayout() && !alreadyActive) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -610,10 +571,10 @@ function showSection(id: string, btn: Element | null) {
 }
 
 /** Switch the Log tab between the transaction ledger and the snapshot history. */
-function showLogView(view: LogView): void {
-  _logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
-  applyLogView(_logView);
-  if (_activeSection === 'log') replaceRoute(navHash('log', _logView));
+export function showLogView(view: LogView): void {
+  app._logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
+  applyLogView(app._logView);
+  if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
 }
 
 // ── PWA update detection ──────────────────────────────────
@@ -729,7 +690,7 @@ function initHeader(): void {
       !isSyncBusy() &&
       !_conflictRecovery.needsRefresh() &&
       getSyncStatus() === 'done' &&
-      ['syncing', 'checking', 'uploading', 'downloading'].includes(_syncStatus)
+      ['syncing', 'checking', 'uploading', 'downloading'].includes(app._syncStatus)
     ) {
       settleSyncStatus();
     }
@@ -753,14 +714,14 @@ function initHeader(): void {
     applySyncBusyState();
     applyReadOnlyMode();
   });
-  _headerMenu = initHeaderMenu({
+  app._headerMenu = initHeaderMenu({
     getTheme: getUserThemePref,
     onTheme: (pref) => setUserTheme(pref),
     onSignOut: () => void confirmSignOut(),
   });
   // Keep "Synced · x min ago" current, and notice when the ~1h token expires.
   window.setInterval(() => {
-    if (_syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
+    if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
   }, 60_000);
   onPendingChange(() => renderHeaderStatus());
 }
@@ -802,12 +763,12 @@ function renderHeaderStatus(): void {
       status:
         state.offline || !navigator.onLine
           ? 'offline'
-          : getPendingSyncConflict() && !isSyncBusy() && _syncStatus !== 'error'
+          : getPendingSyncConflict() && !isSyncBusy() && app._syncStatus !== 'error'
             ? 'conflict'
-            : disconnectedStatus(_syncStatus),
-      msg: _syncStatusMsg,
+            : disconnectedStatus(app._syncStatus),
+      msg: app._syncStatusMsg,
       busy: isSyncBusy(),
-      lastOkAt: _lastSyncOkAt,
+      lastOkAt: app._lastSyncOkAt,
       now: Date.now(),
       pending: hasPendingChanges(),
       conflict: !!getPendingSyncConflict(),
@@ -824,8 +785,8 @@ function autoResyncIfNeeded(): void {
       signedIn: isSignedIn(),
       online: navigator.onLine,
       // Closing the Google popup focuses the page: don't race connectAndSync.
-      syncing: isSyncBusy() || _connecting,
-      lastSyncAt: _lastSyncAt,
+      syncing: isSyncBusy() || app._connecting,
+      lastSyncAt: app._lastSyncAt,
       now: Date.now(),
       minIntervalMs: AUTO_RESYNC_MIN_INTERVAL_MS,
     })
@@ -882,16 +843,15 @@ async function openLocalData(): Promise<void> {
 
 const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
-let _connecting = false;
 
 /**
  * Get a Google token from a click, check the account, then sync. With
  * `auto` (a save triggered it) a dismissed popup keeps later saves local for
  * the rest of the page session instead of reopening it.
  */
-async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
-  if (_connecting) return false;
-  _connecting = true;
+export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
+  if (app._connecting) return false;
+  app._connecting = true;
   let cancelled = false;
   showSigninOverlay(() => {
     cancelled = true;
@@ -902,11 +862,11 @@ async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
     hideSigninOverlay();
     setAuthStatus('');
     if (!(await verifyAccount())) {
-      _autoConnectDeclined = true;
+      app._autoConnectDeclined = true;
       updateAuthUI(false);
       return false;
     }
-    _autoConnectDeclined = false;
+    app._autoConnectDeclined = false;
     updateAuthUI(true);
     if (state.cacheLoaded) await syncInBackground({ userInitiated: !opts.auto });
     else await loadAllData();
@@ -914,7 +874,7 @@ async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
   } catch (err) {
     hideSigninOverlay();
     const msg = (err as Error).message;
-    if (opts.auto || cancelled || SIGNIN_CANCELLED.has(msg)) _autoConnectDeclined = true;
+    if (opts.auto || cancelled || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
     if (cancelled) {
       setAuthStatus('');
     } else if (msg === 'popup_closed') {
@@ -938,7 +898,7 @@ async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
     renderHeaderStatus();
     return false;
   } finally {
-    _connecting = false;
+    app._connecting = false;
   }
 }
 
@@ -965,7 +925,7 @@ async function verifyAccount(): Promise<boolean> {
     }
   }
   rememberAccount(email);
-  _headerMenu?.setAccount(email);
+  app._headerMenu?.setAccount(email);
   return true;
 }
 
@@ -974,8 +934,8 @@ function updateAuthUI(signedIn: boolean) {
   const content = document.getElementById('log-content');
   const signinGlobal = document.getElementById('btn-signin-global');
   const setUp = signedIn || hasEverGranted();
-  _headerMenu?.setSignedIn(setUp);
-  _headerMenu?.setAccount(getRememberedAccount());
+  app._headerMenu?.setSignedIn(setUp);
+  app._headerMenu?.setAccount(getRememberedAccount());
 
   if (setUp) {
     prompt?.style.setProperty('display', 'none');
@@ -1144,7 +1104,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
     }
   } finally {
     setSyncing(false);
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     renderAllIfChanged(forceRender);
   }
 }
@@ -1184,7 +1144,7 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
 
 // ── Data loading (full, used for first sign-in or force resync) ──
 async function loadAllData() {
-  _initialLoad = !state.cacheLoaded;
+  app._initialLoad = !state.cacheLoaded;
   setSyncStatus('loading');
   setSyncing(true);
   try {
@@ -1208,9 +1168,9 @@ async function loadAllData() {
       setSyncStatus('error', (err as Error).message);
     }
   } finally {
-    _initialLoad = false;
+    app._initialLoad = false;
     setSyncing(false);
-    _lastSyncAt = Date.now();
+    app._lastSyncAt = Date.now();
     renderAll();
   }
 }
@@ -1261,893 +1221,11 @@ export async function forceFullResync() {
 // Make it available on window for the settings button
 window.__forceFullResync = forceFullResync;
 
-// ── Backup export ─────────────────────────────────────────
-export async function exportBackup(): Promise<void> {
-  const fxRates = await loadAllFxRates();
-  const backup = buildBackup({
-    accounts: getAccounts(),
-    holdings: getHoldings(),
-    settings: getSettings(),
-    snapshots: state.snaps,
-    transactions: state.txs,
-    importMeta: state.importMeta,
-    fxRates,
-  });
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = backupFilename();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  await setSetting('last_backup_at', new Date().toISOString());
-}
-window.__exportBackup = exportBackup;
-
-async function refreshStateFromLocalDb(
-  opts: { clearCaches?: boolean; requireCache?: boolean } = {},
-): Promise<void> {
-  if (opts.clearCaches) await clearCache();
-
-  await loadConfig();
-  restoreCollapseFromSettings();
-  const [snaps, txs, meta] = await Promise.all([
-    loadSnapshots(),
-    loadTransactions(),
-    loadImportMeta(),
-  ]);
-  state.snaps = snaps;
-  state.txs = txs;
-  state.importMeta = meta;
-  state.pd = txs.length ? computePD(txs, { method: getCostBasisMethod() }) : null;
-  state.cacheLoaded = true;
-
-  const cached = await Promise.all([
-    setCachedConfig({
-      accounts: getAccounts(),
-      holdings: getHoldings(),
-      settings: getSettings(),
-    }),
-    setCachedSnapshots(snaps),
-    setCachedTransactions(txs),
-    setCachedImportMeta(meta),
-    state.pd ? setCachedAggregates(state.pd) : Promise.resolve(true),
-    state.pd
-      ? setInputsHash(
-          computeInputsHash(
-            txs.length,
-            txs[txs.length - 1]?.date || '',
-            getCostBasisMethod(),
-            holdingsSignature(getHoldings()),
-          ),
-        )
-      : Promise.resolve(true),
-  ]);
-  if (cached.some((saved) => saved === false)) {
-    showCacheWriteWarning();
-    if (opts.requireCache)
-      throw new Error('Local cache could not be saved. Retry updating local data.');
-  }
-}
-
-function openSyncConflictResolver(): Promise<void> {
-  return _conflictRecovery.open();
-}
-window.__openSyncConflictResolver = openSyncConflictResolver;
-window.__hasSyncConflict = () => !!getPendingSyncConflict();
-
-// ── Backup restore ────────────────────────────────────────
-export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
-  if (!isSignedIn())
-    throw new Error('Connect to Google first: select the sync status at the top of the page.');
-  if (!allowSyncWrite()) return 'cancelled';
-  // Note: no isSyncBusy() check here - the caller (withCardGuard) already
-  // holds the busy lock, so checking it would always self-deadlock.
-
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await file.text());
-  } catch {
-    throw new Error('That file is not valid JSON.');
-  }
-  const parsed = validateBackup(raw);
-  if (!parsed) throw new Error('That file is not a recognized Wealth Tracker backup.');
-  const backup = migrateBackup(parsed);
-
-  const ok = await confirmDialog({
-    title: 'Restore from backup?',
-    body: summarizeBackup(backup),
-    confirmLabel: 'Restore',
-    danger: true,
-  });
-  if (!ok) return 'cancelled';
-  if (!allowSyncWrite()) return 'cancelled';
-
-  setSyncing(true);
-  // Cancel any in-flight pre-restore upload so stale data is never pushed.
-  cancelPendingUpload();
-  try {
-    const { accounts, holdings, settings, snapshots, transactions, importMeta, fxRates } =
-      backup.data;
-
-    // Replace core financial data atomically; auxiliary metadata is restored below.
-    await restoreAllData({ accounts, holdings, settings, snapshots, transactions });
-
-    // Restore FX rate cache (non-critical; failures are tolerated).
-    // Only call when there are rates to restore — restoreAllFxRates always
-    // runs DELETE FROM fx_rates first, so passing [] would wipe the cache.
-    if (fxRates && fxRates.length > 0) {
-      await restoreAllFxRates(fxRates);
-    }
-
-    // Reload in-memory config store from the freshly written SQLite tables.
-    await loadConfig();
-    await logConfigChange('Restore', 'restored from backup');
-
-    // Reapply collapse/expand UI state from the backup
-    const rawCollapse = settings['ui_collapse_state'];
-    if (rawCollapse) {
-      try {
-        const parsedCollapse = JSON.parse(rawCollapse);
-        if (parsedCollapse && typeof parsedCollapse === 'object') {
-          replaceCollapseState(parsedCollapse);
-          await setCollapseState(parsedCollapse);
-        }
-      } catch {
-        /* malformed; leave current collapse state as-is */
-      }
-    }
-
-    if (importMeta.last_import) await saveImportMeta(importMeta.last_import);
-    // The restored data replaces Drive by design, so overwrite it explicitly.
-    await clearSyncMetadata();
-    markLocalChange();
-    if (!(await overwriteCloudWithLocal())) scheduleUpload();
-
-    state.snaps = snapshots;
-    state.txs = transactions;
-    state.importMeta = importMeta;
-    state.pd = transactions.length
-      ? computePD(transactions, { method: getCostBasisMethod() })
-      : null;
-
-    await Promise.all([
-      setCachedConfig({
-        accounts: getAccounts(),
-        holdings: getHoldings(),
-        settings: getSettings(),
-      }),
-      setCachedSnapshots(snapshots),
-      setCachedTransactions(transactions),
-      setCachedImportMeta(importMeta),
-      state.pd ? setCachedAggregates(state.pd) : Promise.resolve(),
-      state.pd
-        ? setInputsHash(
-            computeInputsHash(
-              transactions.length,
-              transactions[transactions.length - 1]?.date || '',
-              getCostBasisMethod(),
-              holdingsSignature(getHoldings()),
-            ),
-          )
-        : Promise.resolve(),
-    ]);
-    await setSetting('last_backup_at', new Date().toISOString());
-    renderAll();
-    return 'done';
-  } finally {
-    setSyncing(false);
-    _lastSyncAt = Date.now();
-  }
-}
-window.__restoreFromBackup = restoreFromBackup;
-
-function setSyncStatus(status: SyncStatus, msg = '') {
-  // "ok" with a message (e.g. "Back online") is a state change, not a completed sync.
-  if (status === 'ok' && !msg) _lastSyncOkAt = Date.now();
-  _syncStatus = status;
-  _syncStatusMsg = msg;
-  refreshConflictAccess();
-}
-
-function settleSyncStatus(): void {
-  const status = getSyncStatus();
-  if (getPendingSyncConflict()) {
-    setSyncStatus(status === 'error' ? 'error' : 'conflict', getSyncError());
-  } else if (status === 'pending') {
-    setSyncStatus('pending');
-  } else if (status === 'error') {
-    setSyncStatus('error', getSyncError());
-  } else {
-    setSyncStatus('ok');
-  }
-}
-// ── Setup banner (onboarding checklist) ───────────────────
-let _bannerDismissed = false;
-
-function renderSetupBanner(): void {
-  const el = document.getElementById('setup-banner');
-  if (!el) return;
-  if (isInitialLoad() || isSyncBusy()) {
-    el.style.display = 'none';
-    return;
-  }
-  if (_bannerDismissed) {
-    el.style.display = 'none';
-    return;
-  }
-
-  const step: SetupStep = getSetupState({
-    signedIn: isSignedIn(),
-    accountCount: getAccounts().length,
-    snapshotCount: state.snaps.length,
-    cacheLoaded: state.cacheLoaded,
-  });
-
-  if (step === 'done') {
-    // Show optional next-step hints until the user has imported transactions
-    // and configured at least one holding on an investment account. Both are
-    // optional but unlock Portfolio / Dividends functionality.
-    const hasTransactions = state.txs.length > 0;
-    const hasHoldings = getHoldings().length > 0;
-    if (hasTransactions && hasHoldings) {
-      el.style.display = 'none';
-      return;
-    }
-
-    const bonusSteps = [
-      ...(!hasTransactions
-        ? [
-            {
-              id: 'import-csv',
-              label: 'Import transactions',
-              note: 'enables cost-basis, P&L & dividends',
-            },
-          ]
-        : []),
-      ...(!hasHoldings
-        ? [
-            {
-              id: 'configure-holdings',
-              label: 'Configure holdings',
-              note: 'enables Portfolio & drift view',
-            },
-          ]
-        : []),
-    ];
-
-    const stepsHtml = bonusSteps
-      .map(
-        (s, i) => `
-      <span class="setup-step ${i === 0 ? 'step-current' : ''}">
-        <span class="step-check">${i === 0 ? '→' : '○'}</span>
-        ${s.label} <span style="color:var(--ink-3);font-size:10px">(${s.note})</span>
-      </span>
-    `,
-      )
-      .join('');
-
-    const firstStep = bonusSteps[0];
-    const ctaLabel = firstStep.id === 'import-csv' ? 'Import CSV' : 'Configure in Settings';
-    el.innerHTML = `
-      <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <div style="font-weight:500;font-size:13px;color:var(--ink)">Recommended next steps</div>
-        <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-        <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
-          <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
-          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
-        </div>
-      </div>
-    `;
-    el.style.display = 'block';
-
-    document.getElementById('setup-cta')?.addEventListener('click', () => {
-      if (firstStep.id === 'import-csv') {
-        showSection('log', document.querySelector('.nav button[data-section="log"]'));
-      } else {
-        showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
-      }
-    });
-    document.getElementById('setup-dismiss')?.addEventListener('click', () => {
-      _bannerDismissed = true;
-      el.style.display = 'none';
-    });
-    return;
-  }
-
-  const steps = [
-    { id: 'signin', label: 'Sign in', done: step !== 'signin' },
-    { id: 'accounts', label: 'Add accounts', done: step === 'first-update' },
-    { id: 'first-update', label: 'First monthly update', done: false },
-  ];
-
-  const stepsHtml = steps
-    .map(
-      (s) => `
-    <span class="setup-step ${s.done ? 'step-done' : ''} ${s.id === step ? 'step-current' : ''}">
-      <span class="step-check">${s.done ? '✓' : s.id === step ? '→' : '○'}</span>
-      ${s.label}
-    </span>
-  `,
-    )
-    .join('');
-
-  let ctaHtml = '';
-  if (step === 'signin') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Sign in to start</button>';
-  } else if (step === 'accounts') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Add your accounts</button>';
-  } else if (step === 'first-update') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Log your first month</button>';
-  }
-
-  el.innerHTML = `
-    <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-      <div style="font-weight:500;font-size:13px;color:var(--ink)">Get started</div>
-      <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-      <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
-        ${ctaHtml}
-        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
-      </div>
-    </div>
-  `;
-  el.style.display = 'block';
-
-  document.getElementById('setup-cta')?.addEventListener('click', () => {
-    if (step === 'signin') void connectAndSync();
-    else if (step === 'accounts') {
-      showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
-    } else if (step === 'first-update') {
-      showSection('log', document.querySelector('.nav button[data-section="log"]'));
-    }
-  });
-  document.getElementById('setup-dismiss')?.addEventListener('click', () => {
-    _bannerDismissed = true;
-    el.style.display = 'none';
-  });
-}
-
-// ── Snapshot form ─────────────────────────────────────────
-function initSnapForm() {
-  document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
-}
-
-async function saveSnapshot(snap: Snapshot): Promise<boolean> {
-  const date = snap.date;
-  if (!date) {
-    showMsg('snap-msg', 'Please select a month.', false);
-    return false;
-  }
-  if (date > currentMonth()) {
-    showMsg('snap-msg', 'Cannot log a future month.', false);
-    return false;
-  }
-
-  const btn = document.getElementById('btn-add-snap') as HTMLButtonElement;
-  return performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Saving...',
-    action: async () => {
-      await upsertSnapshot(snap);
-      scheduleUpload();
-      const idx = state.snaps.findIndex((s) => s.date === date);
-      if (idx >= 0) state.snaps[idx] = snap;
-      else {
-        state.snaps.push(snap);
-        state.snaps.sort((a, b) => a.date.localeCompare(b.date));
-      }
-      const snapCached = await setCachedSnapshots(state.snaps);
-      if (!snapCached) showCacheWriteWarning();
-      renderAll();
-      // Show the saved month in the history right away.
-      if (_activeSection === 'log') showLogView('snapshots');
-    },
-    onlineMessage: 'Saved ✓',
-    offlineMessage: 'Saved locally. Will sync to Drive when back online.',
-  });
-}
-
-/**
- * saveMonthlyUpdate - single orchestrator for the "Monthly update" flow.
- * Saves balances (snapshot) via the existing upsert path.
- * CSV import remains a separate confirm action within the same card.
- * Both paths run under the unified sync lock.
- */
-async function saveMonthlyUpdate(editDate?: string) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-
-  const accounts = getAccounts();
-  const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
-
-  await snapshotDialog({
-    mode: existing ? 'edit' : 'add',
-    existing,
-    prefill: existing ? undefined : prefillSnapFormFromLatest(),
-    accounts,
-    holdings: state.pd?.etfs || {},
-    configHoldings: getHoldings(),
-    existingMonths: state.snaps.map((s) => s.date),
-    copiedFromMonth: existing ? undefined : state.snaps[state.snaps.length - 1]?.date,
-    onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
-    importAccounts: getAccounts,
-    importMapping: (type) =>
-      getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts()),
-    onSaveImportMapping: async (type, mapping) => {
-      if (!(await ensureWriteAccess('snap-msg')))
-        throw new Error(
-          'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
-        );
-      await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
-    },
-    onSave: saveSnapshot,
-  });
-}
-
-async function prefetchSnapshotFxMonth(
-  accounts: ReturnType<typeof getAccounts>,
-  yearMonth: string,
-): Promise<FxPrefetchResult> {
-  return prefetchMonthEndRates(getNonBaseCurrencies(accounts), APP_CURRENCY, yearMonth);
-}
-
-function editSnap(date: string) {
-  const s = state.snaps.find((snap) => snap.date === date);
-  if (!s) return;
-
-  showSection('log', document.querySelector('.nav button[data-section="log"]'));
-  showLogView('snapshots');
-  void saveMonthlyUpdate(date);
-}
-
-async function delSnap(date: string, btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-  const ok = await confirmDialog({
-    title: `Delete snapshot for ${fmtMon(date)}?`,
-    body: 'This cannot be undone.',
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Removing...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      const previous = state.snaps;
-      state.snaps = state.snaps.filter((s) => s.date !== date);
-      try {
-        await saveSnapshots(state.snaps);
-        scheduleUpload();
-        const snapCachedDel = await setCachedSnapshots(state.snaps);
-        if (!snapCachedDel) showCacheWriteWarning();
-        renderAll();
-      } catch (err) {
-        state.snaps = previous;
-        throw err;
-      }
-    },
-    onlineMessage: 'Snapshot deleted.',
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
-  const existingDates = new Set(state.snaps.map((s) => s.date));
-  const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
-  if (!selectedDates.length) return;
-  const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
-  const summary =
-    summaryItems.join(', ') +
-    (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
-  const ok = await confirmDialog({
-    title: `Delete ${selectedDates.length} snapshots?`,
-    body: `This cannot be undone. Selected months: ${summary}.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'snap-msg',
-    button: btn,
-    busyText: 'Removing...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      const previous = state.snaps;
-      const selected = new Set(selectedDates);
-      state.snaps = state.snaps.filter((s) => !selected.has(s.date));
-      try {
-        await saveSnapshots(state.snaps);
-        const snapCachedDel = await setCachedSnapshots(state.snaps);
-        scheduleUpload();
-        if (!snapCachedDel) showCacheWriteWarning();
-        renderAll();
-      } catch (err) {
-        state.snaps = previous;
-        throw err;
-      }
-    },
-    onlineMessage: `${selectedDates.length} snapshots deleted.`,
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-function computePdOrThrow(txs: Transaction[]): PortfolioData | null {
-  if (!txs.length) return null;
-  return computePD(txs, { method: getCostBasisMethod() });
-}
-
-async function persistTransactionsState(nextPd: PortfolioData | null): Promise<void> {
-  state.txs = await loadTransactions();
-  state.pd = nextPd;
-  const txCached = await setCachedTransactions(state.txs);
-  const aggCached = nextPd ? await setCachedAggregates(nextPd) : true;
-  const hashCached = nextPd
-    ? await setInputsHash(
-        computeInputsHash(
-          state.txs.length,
-          state.txs[state.txs.length - 1]?.date || '',
-          getCostBasisMethod(),
-          holdingsSignature(getHoldings()),
-        ),
-      )
-    : true;
-  if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();
-}
-
-async function addManualTransaction(): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      suggestions,
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-    });
-    if (!draft) return;
-    const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
-    const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
-      msgId: 'tx-msg',
-      action: async () => {
-        await insertTransaction(draft);
-        scheduleUpload();
-        await persistTransactionsState(nextPd);
-        renderAll();
-      },
-      onlineMessage: 'Transaction added.',
-      offlineMessage: 'Transaction saved locally. Will sync to Drive when back online.',
-    });
-  } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
-  }
-}
-
-async function editManualTransaction(rowId: bigint): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const existing = state.txs.find((t) => t.rowId === rowId);
-  if (!existing) {
-    showMsg('tx-msg', 'Transaction not found.', false);
-    return;
-  }
-
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      existing,
-      suggestions,
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-    });
-    if (!draft) return;
-    const candidate = state.txs.map((t) => (t.rowId === rowId ? { ...draft, rowId } : t));
-    const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
-      msgId: 'tx-msg',
-      action: async () => {
-        await updateTransaction(rowId, draft);
-        scheduleUpload();
-        await persistTransactionsState(nextPd);
-        renderAll();
-      },
-      onlineMessage: 'Transaction updated.',
-      offlineMessage: 'Transaction updated locally. Will sync to Drive when back online.',
-    });
-  } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
-  }
-}
-
-async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const tx = state.txs.find((t) => t.rowId === rowId);
-  if (!tx) {
-    showMsg('tx-msg', 'Transaction not found.', false);
-    return;
-  }
-
-  const ok = await confirmDialog({
-    title: `Delete transaction on ${tx.date}?`,
-    body: `${tx.type} ${tx.isin || tx.name || ''}`.trim() || 'This cannot be undone.',
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  const candidate = state.txs.filter((t) => t.rowId !== rowId);
-  const nextPd = computePdOrThrow(candidate);
-  await performWriteAction({
-    msgId: 'tx-msg',
-    button: btn,
-    busyText: 'Deleting...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      await deleteTransaction(rowId);
-      scheduleUpload();
-      await persistTransactionsState(nextPd);
-      renderAll();
-    },
-    onlineMessage: 'Transaction deleted.',
-    offlineMessage: 'Transaction deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-async function delTransactionsBulk(rowIds: bigint[], btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
-  const selectedKeys = new Set(rowIds.map((id) => id.toString()));
-  const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
-  const uniqueIds = [
-    ...new Map(selectedTxs.map((tx) => [tx.rowId!.toString(), tx.rowId!])).values(),
-  ];
-  if (!uniqueIds.length) return;
-  const summaryItems = selectedTxs
-    .slice(0, 3)
-    .map((tx) => `${tx.date} ${tx.type}`)
-    .join(', ');
-  const summary =
-    summaryItems + (selectedTxs.length > 3 ? ` and ${selectedTxs.length - 3} more` : '');
-  const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
-  const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
-  const nextPd = computePdOrThrow(candidate);
-  const ok = await confirmDialog({
-    title: `Delete ${uniqueIds.length} transactions?`,
-    body: `This cannot be undone. Selected transactions: ${summary}.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  });
-  if (!ok) return;
-  await performWriteAction({
-    msgId: 'tx-msg',
-    button: btn,
-    busyText: 'Deleting...',
-    keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
-    action: async () => {
-      await deleteTransactions(uniqueIds);
-      await persistTransactionsState(nextPd);
-      scheduleUpload();
-      renderAll();
-    },
-    onlineMessage: `${uniqueIds.length} transactions deleted.`,
-    offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
-  });
-}
-
-function getLatestSnapshotValues(): Record<string, number | string | undefined> | null {
-  if (state.snaps.length === 0) return null;
-  return state.snaps[state.snaps.length - 1];
-}
-
-function prefillSnapFormFromLatest(): Snapshot | undefined {
-  const latest = getLatestSnapshotValues();
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() - 1);
-  const prefill: Snapshot = {
-    date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-  };
-  if (!latest) return prefill;
-
-  for (const a of getACCTSList()) {
-    const account = getAccounts().find((account) => (account.id || account.key) === a.key);
-    if (account && isAccountClosedInMonth(account, prefill.date)) {
-      prefill[a.key] = 0;
-      continue;
-    }
-    if (
-      account?.closedPeriods?.some(
-        (period) =>
-          period.closedFromMonth > String(latest.date).slice(0, 7) &&
-          period.closedFromMonth <= prefill.date,
-      )
-    )
-      continue;
-    const value = latest[a.key];
-    if (typeof value === 'number') prefill[a.key] = value;
-  }
-
-  for (const [key, val] of Object.entries(latest)) {
-    const parsed = parsePositionKey(key);
-    if (parsed && typeof val === 'number') {
-      const account = getAccounts().find((a) => (a.id || a.key) === parsed.accountId);
-      if (
-        account &&
-        !isAccountClosedInMonth(account, prefill.date) &&
-        !(account.closedPeriods || []).some(
-          (period) =>
-            period.closedFromMonth > String(latest.date).slice(0, 7) &&
-            period.closedFromMonth <= prefill.date,
-        )
-      )
-        prefill[key] = val;
-      continue;
-    }
-  }
-  return prefill;
-}
-
-// ── CSV import ────────────────────────────────────────────
-function initCSVDrop() {
-  const zone = document.getElementById('drop-zone');
-  const inp = document.getElementById('csv-file-input') as HTMLInputElement | null;
-
-  if (!zone || !inp) return;
-
-  inp.addEventListener('change', () => {
-    if (inp.files?.[0]) handleCSVFile(inp.files[0]);
-  });
-  // Dragging a file anywhere over the ledger card reveals the (collapsed) drop
-  // zone, and a drop anywhere on the card is accepted.
-  const card = document.getElementById('csv-import-card') ?? zone;
-  const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files');
-  card.addEventListener('dragenter', (e) => {
-    if (hasFiles(e)) setImportPanelOpen(true);
-  });
-  card.addEventListener('dragover', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.toggle('over', zone.contains(e.target as Node));
-  });
-  card.addEventListener('dragleave', (e) => {
-    if (!card.contains(e.relatedTarget as Node | null)) zone.classList.remove('over');
-  });
-  card.addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.remove('over');
-    const f = e.dataTransfer?.files[0];
-    if (f?.name.toLowerCase().endsWith('.csv')) handleCSVFile(f);
-    else showMsg('import-msg', 'Please drop a .csv file', false);
-  });
-}
-
-async function handleCSVFile(file: File) {
-  if (!canEdit()) {
-    showMsg('import-msg', 'Please sign in before importing.', false);
-    return;
-  }
-  if (isSyncBusy()) {
-    showMsg('import-msg', 'A sync is already in progress.', false);
-    return;
-  }
-  const container = document.getElementById('import-preview');
-  if (!container) return;
-  let csvText: string;
-  try {
-    csvText = await file.text();
-  } catch (err) {
-    showMsg('import-msg', `Could not read ${file.name}: ${(err as Error).message}`, false);
-    return;
-  }
-  showMsg('import-msg', '', true);
-  const headerLine = csvText.trim().split('\n')[0] || '';
-  const source = { csvText, fileName: file.name, profile: detectProfile(headerLine) ?? null };
-  const notice = nothingNewNotice(source, state.txs);
-  if (notice) {
-    const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
-    if (input) input.value = '';
-    showMsg('import-msg', notice, true);
-    return;
-  }
-  openCsvImportPreview(container, source, {
-    profiles: builtInProfiles,
-    existing: () => state.txs,
-    blocked: () =>
-      isReadOnly()
-        ? 'Sign in to enable editing'
-        : isSyncBusy()
-          ? 'Sync in progress - try again in a moment'
-          : '',
-    confirm: confirmCsvImport,
-    onOpenChange: (open) => {
-      const ledger = document.getElementById('tx-ledger-card');
-      if (ledger) ledger.hidden = open;
-      if (open) setImportPanelOpen(false);
-      const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
-      if (input) input.value = '';
-    },
-    onCancel: () => showMsg('import-msg', 'Import cancelled. Nothing was saved.', false),
-  });
-}
-
-/** Store the reviewed rows. Validates the merged ledger before writing anything. */
-async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
-  if (!(await ensureWriteAccess('import-msg'))) return false;
-  const newTxs = selectNewTransactions(state.txs, result.rows);
-  if (!newTxs.length) {
-    showMsg('import-msg', 'Nothing new to import.', false);
-    return false;
-  }
-  let nextPd: PortfolioData | null;
-  try {
-    nextPd = computePdOrThrow([...state.txs, ...newTxs]);
-  } catch (err) {
-    showMsg('import-msg', `Not imported: ${(err as Error).message}`, false);
-    return false;
-  }
-  const before = state.txs.length;
-  setSyncing(true);
-  try {
-    await mergeTransactions(state.txs, newTxs);
-    const today = new Date().toISOString().slice(0, 10);
-    await saveImportMeta(today);
-    state.importMeta = { last_import: today };
-    const metaCached = await setCachedImportMeta({ last_import: today });
-    await persistTransactionsState(nextPd);
-    if (!metaCached) showCacheWriteWarning();
-    renderAll();
-    const added = state.txs.length - before;
-    const parts = [
-      `\u2713 Imported ${added.toLocaleString('de-DE')} new transaction${added === 1 ? '' : 's'}`,
-    ];
-    if (result.duplicateCount)
-      parts.push(`${result.duplicateCount.toLocaleString('de-DE')} already in ledger`);
-    if (result.excludedCount)
-      parts.push(`${result.excludedCount.toLocaleString('de-DE')} excluded`);
-    const offline = state.offline || !navigator.onLine;
-    showMsg(
-      'import-msg',
-      parts.join(' \u00B7 ') +
-        (offline
-          ? '. Saved locally; will sync to Drive when back online.'
-          : isSignedIn()
-            ? '.'
-            : '. Saved on this device; select the sync status at the top to sync to Drive.'),
-      true,
-    );
-    // Push now so a reload can't pull the older cloud DB over the new rows;
-    // if that's not possible they go up on the next sync.
-    markLocalChange();
-    try {
-      await pushToCloud();
-    } catch (err) {
-      if (!handleSyncConflict(err))
-        showMsg('import-msg', `Saved locally, but sync failed: ${(err as Error).message}`, false);
-    }
-    return true;
-  } catch (err) {
-    showMsg('import-msg', 'Error: ' + (err as Error).message, false);
-    return false;
-  } finally {
-    setSyncing(false);
-  }
-}
-
 // ── Update subtitle ───────────────────────────────────────
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
-    parts.push(`CSV: ${state.importMeta.last_import}`);
+    parts.push(`Transactions imported ${formatEnglishDay(state.importMeta.last_import)}`);
   }
   if (state.snaps.length > 0) {
     parts.push(
@@ -2162,13 +1240,13 @@ function updateSub() {
 function showPortfolioSubview(sub: string, force = false): void {
   const alreadyActive =
     !force &&
-    _portfolioSubview === sub &&
+    app._portfolioSubview === sub &&
     document.getElementById(`subview-${sub}`)?.style.display === 'block';
   if (alreadyActive) {
     replaceRoute(navHash('portfolio', sub));
     return;
   }
-  _portfolioSubview = sub as typeof _portfolioSubview;
+  app._portfolioSubview = sub as typeof app._portfolioSubview;
   ['holdings', 'contributions', 'dividends'].forEach((s) => {
     const el = document.getElementById(`subview-${s}`);
     if (el) el.style.display = s === sub ? 'block' : 'none';
@@ -2211,7 +1289,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
         renderNW(state.snaps);
         break;
       case 'portfolio':
-        renderPortfolioSubview(_portfolioSubview);
+        renderPortfolioSubview(app._portfolioSubview);
         break;
       case 'settings':
         if (changed) {
@@ -2221,7 +1299,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
         }
         break;
       case 'analytics': {
-        clearTimeout(_analyticsRenderTimer);
+        clearTimeout(app._analyticsRenderTimer);
         const anContent = document.getElementById('an-content');
         if (anContent && state.snaps.length > 0) {
           if (!anContent.dataset.rendered && !anContent.querySelector('.an-computing')) {
@@ -2232,9 +1310,9 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
               'display:flex;align-items:center;gap:0.5rem;padding:2rem 1rem;font-size:13px;color:var(--ink-2)';
             anContent.prepend(placeholder);
           }
-          _analyticsRenderTimer = setTimeout(() => {
-            _analyticsRenderTimer = undefined;
-            if (_activeSection !== 'analytics') {
+          app._analyticsRenderTimer = setTimeout(() => {
+            app._analyticsRenderTimer = undefined;
+            if (app._activeSection !== 'analytics') {
               _dirty.add('analytics');
               return;
             }
@@ -2252,6 +1330,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
           snaps: state.snaps,
           importMeta: state.importMeta,
           onEditSnap: editSnap,
+          onAddSnap: addSnapForMonth,
           onDelSnap: delSnap,
           onBulkDelSnaps: delSnapsBulk,
           onAddTx: addManualTransaction,
@@ -2281,7 +1360,6 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
 
 // ── Render all ────────────────────────────────────────────
 /** Fingerprint of the inputs behind the last full render (null: nothing rendered yet). */
-let _renderedSignature: string | null = null;
 
 function currentRenderSignature(): string {
   return renderSignature({
@@ -2298,7 +1376,11 @@ function currentRenderSignature(): string {
 
 /** Repaint only when the render inputs changed, so a no-op sync does not rebuild the charts. */
 function renderAllIfChanged(force = false): void {
-  if (force || _renderedSignature === null || currentRenderSignature() !== _renderedSignature) {
+  if (
+    force ||
+    app._renderedSignature === null ||
+    currentRenderSignature() !== app._renderedSignature
+  ) {
     renderAll();
     return;
   }
@@ -2308,25 +1390,26 @@ function renderAllIfChanged(force = false): void {
   refreshAttention();
 }
 
-function renderAll(changed?: ConfigChangeKind) {
+export function renderAll(changed?: ConfigChangeKind) {
   // Sections show a loading overlay during the initial load, so nothing real is on screen yet.
-  _renderedSignature = isInitialLoad() ? null : currentRenderSignature();
+  app._renderedSignature = isInitialLoad() ? null : currentRenderSignature();
   updateSub();
   renderSetupBanner(); // update onboarding checklist
   _dirty.clear();
   for (const s of ALL_SECTIONS) _dirty.add(s);
-  _dirty.delete(_activeSection);
-  renderSection(_activeSection, changed);
+  _dirty.delete(app._activeSection);
+  renderSection(app._activeSection, changed);
   applyReadOnlyMode();
   // Re-inject transient feedback message if still within its display window
   reinjectPendingMsg();
   refreshAttention();
-  _navScrollHint?.();
+  app._navScrollHint?.();
 }
 
 setAttentionSource(() => ({
   maxDrift: getMaxDrift(state.pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
+  snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,
   backup:
     canEdit() && isConfigLoaded()
       ? {
@@ -2340,7 +1423,7 @@ setAttentionSource(() => ({
  * Shows a one-time dismissible warning banner when an IDB cache write fails.
  * Multiple failures within a session only show the banner once.
  */
-function showCacheWriteWarning(): void {
+export function showCacheWriteWarning(): void {
   if (document.getElementById('cache-warn-banner')) return;
   const banner = document.createElement('div');
   banner.id = 'cache-warn-banner';
@@ -2349,7 +1432,7 @@ function showCacheWriteWarning(): void {
     'position:sticky;top:0;z-index:100;padding:8px 12px;display:flex;align-items:center;gap:8px';
   banner.innerHTML =
     'Local cache could not be saved. Reopen the app while online to reload from your backup.' +
-    '<button aria-label="Dismiss" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;line-height:1;color:inherit">&#x2715;</button>';
+    '<button class="u-margin-left-auto u-background-none u-border-none u-cursor-pointer u-font-size-16px u-line-height-1 u-color-inherit" aria-label="Dismiss">&#x2715;</button>';
   banner.querySelector('button')?.addEventListener('click', () => banner.remove());
   const main = document.querySelector('main') || document.body;
   main.prepend(banner);

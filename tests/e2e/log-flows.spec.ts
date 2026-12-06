@@ -126,7 +126,7 @@ test('draft and review distinguish copied, modified and missing valuations', asy
   ).toBe(true);
   await expect(page.locator('.snapd-status-legend')).toHaveCount(0);
   await expect(rows.nth(0).getByLabel('Other ETF value')).toHaveAttribute('title', /Modified:/);
-  await expect(rows.nth(1).getByLabel('Other ETF value')).toHaveCSS('border-left-width', '2px');
+  await expect(rows.nth(1).getByLabel('Other ETF value')).toHaveCSS('border-left-width', '1px');
   expect(
     await rows
       .nth(0)
@@ -515,4 +515,39 @@ test('transaction create, edit, delete, and bulk delete flows update the ledger'
   await expect(page.locator('#tx-msg')).toContainText('Transaction deleted.');
   await openTab(page, 'tab-log');
   await expect(page.locator('#tx-ledger-list')).toContainText('No transactions yet.');
+});
+
+test('month strip opens the dialog on an unlogged month and the nudge follows last month', async ({
+  page,
+}) => {
+  const logged = monthOffsetValue(-3);
+  const gap = monthOffsetValue(-2);
+  const last = monthOffsetValue(-1);
+  await gotoApp(page);
+  await addAccount(page, { label: 'Strip Broker', institution: 'Trade Republic', primary: true });
+  await openTab(page, 'tab-log');
+  await waitForSyncIdle(page);
+  await page.click('#btn-add-snap');
+  await page.fill('#snapd-date', logged);
+  await page.getByLabel('Strip Broker (EUR)').fill('1000');
+  await reviewAndSaveSnapshot(page);
+  await waitForSyncIdle(page);
+
+  await page.click('#log-tab-snapshots');
+  await expect(page.locator('#snap-strip')).toBeVisible();
+  await expect(page.locator('#tab-log .attn-dot')).toHaveCount(1);
+  await expect(page.locator('#log-tab-snapshots .attn-dot')).toHaveCount(1);
+
+  const cell = page.locator(`#snap-strip [data-month="${last}"]`);
+  await expect(cell).toHaveClass(/is-next/);
+  await expect(page.locator(`#snap-strip [data-month="${gap}"]`)).toHaveClass(/is-next/);
+  await cell.click();
+  await expect(page.locator('#snapd-date')).toHaveValue(last);
+  await page.getByLabel('Strip Broker (EUR)').fill('1100');
+  await reviewAndSaveSnapshot(page);
+  await waitForSyncIdle(page);
+  await expect(page.locator('#tab-log .attn-dot')).toHaveCount(0);
+
+  await page.locator(`#snap-strip [data-month="${gap}"]`).click();
+  await expect(page.locator('#snapd-date')).toHaveValue(gap);
 });

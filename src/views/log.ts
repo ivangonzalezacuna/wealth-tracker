@@ -1,6 +1,7 @@
+import { renderMonthStrip } from './monthStrip';
 import { bindRowGestures } from '../ui/rowGestures';
 import { getACCTSList } from '../constants';
-import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, esc, safeColor } from '../utils';
+import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
 import { sourceLabel } from '../import/profiles/index';
 import { accountPositionValues } from '../model/snapshotPositions';
 import { getHoldings } from '../store/config';
@@ -34,6 +35,7 @@ interface LogState {
   snaps: Snapshot[];
   importMeta: Record<string, string> | null;
   onEditSnap: (date: string) => void;
+  onAddSnap?: (month: string) => void;
   onDelSnap: (date: string, btn?: HTMLButtonElement) => void;
   onBulkDelSnaps?: (dates: string[], btn?: HTMLButtonElement) => void;
   onAddTx?: () => void;
@@ -189,6 +191,20 @@ export function renderLog(state: LogState): void {
   attachFilterListeners();
   _updateBulkControls('snap');
   renderSnapList(_snaps, state.onEditSnap, state.onDelSnap);
+  const strip = document.getElementById('snap-strip');
+  if (strip)
+    renderMonthStrip(
+      strip,
+      snaps.map((s) => s.date),
+      {
+        onAdd: (m) => state.onAddSnap?.(m),
+        onReveal: (m) => {
+          const date = _snaps.find((s) => s.date.slice(0, 7) === m)?.date;
+          if (date) revealSnapshot(date);
+        },
+        readOnly: !!state.readOnly,
+      },
+    );
 }
 
 // ── Ledger header summary ────────────────────────────────────────
@@ -226,7 +242,8 @@ export function summarizeSources(txs: Transaction[]): SourceSummary[] {
  */
 function renderLedgerSummary(txs: Transaction[], importMeta: Record<string, string> | null): void {
   const btn = document.getElementById('btn-ledger-summary') as
-    (HTMLButtonElement & { _bound?: boolean }) | null;
+    | (HTMLButtonElement & { _bound?: boolean })
+    | null;
   const panel = document.getElementById('tx-ledger-summary');
   if (!btn || !panel) return;
   if (!btn._bound) {
@@ -943,7 +960,9 @@ function txColumns(): ColumnDef<Transaction>[] {
       cellAttrs: () => 'style="text-align:right" data-ledger-label="Amount"',
       cell: (t) => {
         const amountHtml = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
-        const sharesHtml = t.shares ? `<span class="tx-ledger-meta">${t.shares} shares</span>` : '';
+        const sharesHtml = t.shares
+          ? `<span class="tx-ledger-meta">${fmtShares(t.shares)} shares</span>`
+          : '';
         const taxHtml =
           t.type === 'INTEREST' && t.tax
             ? `<span class="tx-ledger-meta">Tax ${fmtTxMoney(t.tax, t.currency)}</span>`
@@ -968,12 +987,15 @@ export function fmtTxMoney(n: number, currency: string | undefined): string {
 
 function attachTxListeners(): void {
   const searchEl = document.getElementById('tx-search') as
-    (HTMLInputElement & { _bound?: boolean }) | null;
+    | (HTMLInputElement & { _bound?: boolean })
+    | null;
   const typeEl = document.getElementById('tx-type-filter');
   const addBtn = document.getElementById('btn-add-tx') as
-    (HTMLButtonElement & { _bound?: boolean }) | null;
+    | (HTMLButtonElement & { _bound?: boolean })
+    | null;
   const listEl = document.getElementById('tx-ledger-list') as
-    (HTMLElement & { _bound?: boolean }) | null;
+    | (HTMLElement & { _bound?: boolean })
+    | null;
 
   if (searchEl && !searchEl._bound) {
     searchEl._bound = true;
@@ -1153,7 +1175,7 @@ function renderTxList(txs: Transaction[]): void {
       ${renderTableHeader(columns, _txTableState.sort)}
       ${
         showActions
-          ? `<div role="columnheader" style="text-align:right">${showSelection ? 'Select' : 'Actions'}</div>`
+          ? `<div class="u-right" role="columnheader">${showSelection ? 'Select' : 'Actions'}</div>`
           : ''
       }
     </div>

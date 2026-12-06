@@ -14,10 +14,10 @@ export function showSigninOverlay(onCancel: () => void): void {
   overlay.id = 'signin-overlay';
   overlay.innerHTML = `
     <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="signin-overlay-title">
-      <div class="spinner" style="margin: 0 auto 10px;"></div>
-      <div class="confirm-title" id="signin-overlay-title" style="text-align:center;">Continue in the Google sign-in window</div>
-      <div class="confirm-body" style="text-align:center;">Waiting for you to finish signing in.</div>
-      <div class="confirm-actions" style="justify-content:center;">
+      <div class="u-margin-0-auto-10px spinner"></div>
+      <div class="u-text-align-center confirm-title" id="signin-overlay-title">Continue in the Google sign-in window</div>
+      <div class="u-text-align-center confirm-body">Waiting for you to finish signing in.</div>
+      <div class="u-justify-content-center confirm-actions">
         <button class="btn btn-sm btn-ghost js-signin-cancel">Cancel</button>
       </div>
     </div>`;

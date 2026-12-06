@@ -132,7 +132,7 @@ describe('renderDCA', () => {
     });
     renderDCA(makePD());
     expect(document.getElementById('dca-proj-card')!.textContent).toBe('');
-    expect(document.getElementById('dca-kpis')!.textContent).toContain('Current cost basis');
+    expect(document.getElementById('dca-kpis')!.textContent).toContain('Purchase cost');
   });
 
   it('shows empty state when pd has no months', () => {
@@ -142,15 +142,12 @@ describe('renderDCA', () => {
     expect(chartInstances.length).toBe(0);
   });
 
-  it('renders four KPI tiles with correct values', () => {
+  it('renders two KPI tiles with correct values', () => {
     renderDCA(makePD());
     const kpis = document.getElementById('dca-kpis')!.textContent!;
-    expect(kpis).toContain('Current cost basis');
-    expect(kpis).toContain('Active months');
-    expect(kpis).toContain('Avg / month');
+    expect(kpis).toContain('Purchase cost');
     expect(kpis).toContain('Latest month');
     // Total = 450, n = 3, avg = 150, latest = 200
-    expect(kpis).toContain('3');
   });
 
   it('creates DCA bar chart with one stacked series per ETF', () => {
@@ -307,7 +304,7 @@ describe('renderDCA', () => {
     renderDCA(makePD());
     renderDCA(makePD());
     const kpis = document.getElementById('dca-kpis')!;
-    expect(kpis.children.length).toBe(4);
+    expect(kpis.children.length).toBe(2);
   });
 
   it('re-render does not duplicate table rows', () => {

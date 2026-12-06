@@ -264,6 +264,25 @@ describe('renderPortfolio', () => {
     expect(document.querySelector('.hold-total')!.textContent).toContain('all accounts');
   });
 
+  it('keeps Unrealized gain visible on phones and moves Div (net) into the detail', () => {
+    const snap: Snapshot = { date: '2026-06-01', acct1: 1400, 'position:acct1:IE00B4L5Y983': 1400 };
+    renderPortfolio(makePD(), [snap]);
+    const first = document
+      .querySelector<HTMLElement>('.hold-row[data-etf-key]')!
+      .querySelectorAll<HTMLElement>('[role="cell"]');
+    // Column order: ETF, Cost, Shares, Avg price, Realized, Div (net), Market value, Unrealized.
+    expect(first[5].getAttribute('data-mobile-hidden')).toBe('1');
+    expect(first[7].hasAttribute('data-mobile-hidden')).toBe(false);
+
+    document.querySelector<HTMLElement>('.hold-row[data-etf-key]')!.click();
+    const detail = document.querySelector('.hold-detail')!;
+    const labels = Array.from(
+      detail.querySelectorAll('.hold-detail-mobile-only .hold-detail-label'),
+    ).map((l) => l.textContent);
+    expect(labels).toContain('Div (net)');
+    expect(labels).not.toContain('Unrealized gain');
+  });
+
   it('AND-composes account membership and search, then clears both without losing expansion', () => {
     MOCK_ACCOUNTS.push({ id: 'france', label: 'France', moneyType: 'investment' });
     const isin = 'IE00B4L5Y983';
@@ -448,10 +467,10 @@ describe('renderPortfolio', () => {
   it('renders the four KPI tiles with correct labels', () => {
     renderPortfolio(makePD(), []);
     const kpis = document.getElementById('port-kpis')!.textContent!;
-    expect(kpis).toContain('Total invested');
+    expect(kpis).toContain('Purchase cost');
     expect(kpis).toContain('Market value');
-    expect(kpis).toContain('Unrealized P&L');
-    expect(kpis).toContain('Realized P&L');
+    expect(kpis).toContain('Unrealized gain');
+    expect(kpis).toContain('Realized gain');
   });
 
   it('shows "-" for Market value when no snapshots are provided', () => {
@@ -468,7 +487,7 @@ describe('renderPortfolio', () => {
     // Market value = 1200 (from snapshot for primary investment account)
     expect(kpis).toContain('1.200,00');
     // Unrealized per-position requires ETF snapshot breakdown
-    expect(kpisHtml).toContain('Unrealized P&amp;L');
+    expect(kpisHtml).toContain('Unrealized gain');
     expect(kpisHtml).toContain('>-<');
   });
 
@@ -477,36 +496,31 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
 
     const kpis = document.getElementById('port-kpis')!.textContent!;
-    // Unrealized P&L should use ETF position market value: 1200 - 1000 = 200
+    // Unrealized gain should use ETF position market value: 1200 - 1000 = 200
     expect(kpis).toContain('200,00');
 
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Market value (positions)');
     expect(summary).toContain('Account value (snapshot)');
     expect(summary).toContain('Unexplained remainder');
-    expect(summary).toContain('1.200,00');
     expect(summary).toContain('1.600,00');
     expect(summary).toContain('400,00');
-    expect(summary).toContain('Unrealized P&L (positions)');
+    expect(summary).toContain('Unrealized gain (positions)');
   });
 
-  it('shows Market value (snapshot) and hides Account value row when no ETF breakdown', () => {
+  it('hides Account value row when no ETF breakdown', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Market value (snapshot)');
-    expect(summary).not.toContain('Market value (positions)');
     expect(summary).not.toContain('Account value (snapshot)');
     expect(summary).not.toContain('Unexplained remainder');
-    expect(summary).toContain('Unrealized P&L');
-    expect(summary).not.toContain('Unrealized P&L (positions)');
+    expect(summary).toContain('Unrealized gain');
+    expect(summary).not.toContain('Unrealized gain (positions)');
   });
 
   it('treats an explicit zero ETF market value as recorded rather than omitted', () => {
     renderPortfolio(makePD(), [{ date: '2026-06', acct1: 1200, 'position:acct1:IE00B4L5Y983': 0 }]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Market value (positions)');
-    expect(summary).toContain('Unrealized P&L (positions)');
+    expect(summary).toContain('Unrealized gain (positions)');
     expect(summary).toContain('Unexplained remainder');
   });
 
@@ -514,7 +528,6 @@ describe('renderPortfolio', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200, 'position:acct1:IE00B4L5Y983': 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Market value (positions)');
     expect(summary).not.toContain('Account value (snapshot)');
     expect(summary).not.toContain('Unexplained remainder');
   });
@@ -574,7 +587,6 @@ describe('renderPortfolio', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('PERFORMANCE');
     expect(summary).toContain('Income & costs');
     expect(summary).toContain('Total return');
     expect(summary.indexOf('Fees')).toBeLessThan(summary.indexOf('Total return'));
@@ -851,7 +863,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, [snap]);
     const note = document.getElementById('port-drift')!.innerHTML;
     expect(note).toContain('Allocation is based on purchase cost');
-    expect(note).toContain('Actual from cost basis (partial ETF snapshot coverage)');
+    expect(note).toContain('Actual from purchase cost (partial ETF snapshot coverage)');
   });
 
   it('draws drift as diverging bars, largest gap first, with the alert band', () => {
@@ -965,7 +977,8 @@ describe('renderPortfolio', () => {
     const detail = table.querySelector('.hold-detail') as HTMLElement;
     expect(detail).not.toBeNull();
     expect(detail.textContent).toContain('Market value');
-    expect(detail.textContent).toContain('Unrealized P&L');
+    // Unrealized gain lives in the collapsed row on every width, so the detail omits it.
+    expect(detail.textContent).not.toContain('Unrealized gain');
     expect(detail.innerHTML).toContain('hold-detail-value pos');
   });
 
@@ -977,7 +990,7 @@ describe('renderPortfolio', () => {
     const detail = table.querySelector('.hold-detail') as HTMLElement;
     expect(detail).not.toBeNull();
     expect(detail.textContent).toContain('Market value');
-    expect(detail.textContent).toContain('Unrealized P&L');
+    expect(detail.textContent).toContain('Div (net)');
   });
 
   it('tap-to-expand closes the panel when the same row is clicked again', () => {
@@ -1052,7 +1065,7 @@ describe('renderPortfolio', () => {
   it('renders summary section with total invested and fees', () => {
     renderPortfolio(makePD(), []);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Invested capital');
+    expect(summary).toContain('Fees');
     expect(summary).toContain('Fees');
     expect(summary).toContain('Dividends (gross)');
   });
@@ -1257,7 +1270,7 @@ describe('renderPortfolio', () => {
 
   it('sell advisory mentions reviewing tax and fee impact', () => {
     // Use a large portfolio where monthly contributions (500€/mo) cannot close
-    // the entire underweight gap in 12 months — IWDA remains overweight, so the
+    // the entire underweight gap in 12 months, IWDA remains overweight, so the
     // sell advisory is triggered.
     // IWDA: 80000 (80%, target 70%) → overweight +10%
     // EM:   20000 (20%, target 30%) → underweight −10%

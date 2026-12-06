@@ -34,7 +34,7 @@ export interface RenderChartOpts {
   slider?: boolean;
   /** Formatter for the data view table values. */
   valueFormatter?: (value: number) => string;
-  /** Axis type of xAxis[0] — used to format slider labels. */
+  /** Axis type of xAxis[0], used to format slider labels. */
   xAxisType?: 'time' | 'category' | 'value';
   /** Connect hover/zoom with other charts in the same group. */
   group?: string;
@@ -55,6 +55,7 @@ export interface ChartDrill {
 }
 
 interface Entry {
+  sliderOn?: boolean;
   id: string;
   host: HTMLElement;
   chart: ChartInstance;
@@ -171,7 +172,7 @@ function zoomComponents(entry: Entry): DataZoomComponentOption[] {
       ...win,
     },
   ];
-  if (entry.opts.slider !== false) {
+  if (entry.sliderOn) {
     out.push({
       id: 'slider',
       type: 'slider',
@@ -241,7 +242,8 @@ const escAttr = (s: string): string =>
 /** Drill axis value behind a tooltip: the category index, else the axis (time) value. */
 function drillValueOf(params: unknown, category: boolean, yAxis: boolean): number | null {
   const p = (Array.isArray(params) ? params[0] : params) as
-    { dataIndex?: number; axisValue?: unknown; value?: unknown } | undefined;
+    | { dataIndex?: number; axisValue?: unknown; value?: unknown }
+    | undefined;
   if (!p) return null;
   if (category) return typeof p.dataIndex === 'number' ? p.dataIndex : null;
   const axisValue = Number(p.axisValue);
@@ -259,7 +261,7 @@ function compose(entry: Entry): ChartOption {
   const toolbox = useToolbox
     ? buildToolbox({
         id: entry.id,
-        compact: ctx.compact && !ctx.expanded,
+        compact: !ctx.expanded,
         zoom: Boolean(opts.zoom),
         valueFormatter,
         surface: t.surface,
@@ -323,7 +325,11 @@ function compose(entry: Entry): ChartOption {
   const wrap = entry.host.closest<HTMLElement>('.chart-wrap');
   wrap?.style.setProperty('--chart-head-extra', `${Math.max(0, top - (HEADER_H + HEADER_GAP))}px`);
 
-  const sliderOn = Boolean(opts.zoom) && opts.slider !== false;
+  // A range slider only earns its space once there is more than two years of points.
+  const series = [out.series ?? []].flat() as Array<{ data?: unknown[] }>;
+  const longest = Math.max(0, ...series.map((x) => x.data?.length ?? 0));
+  const sliderOn = Boolean(opts.zoom) && opts.slider !== false && longest > 24;
+  entry.sliderOn = sliderOn;
   const timeAxis =
     out.xAxis && !Array.isArray(out.xAxis) && (out.xAxis as { type?: string }).type === 'time'
       ? (out.xAxis as Record<string, unknown>)
@@ -412,7 +418,7 @@ function render(entry: Entry, keepState: boolean): void {
   const wrap = entry.host.closest('.chart-wrap');
   if (wrap) {
     // Wrapper padding reserves room for the slider / header around the fixed plot height.
-    const slider = Boolean(entry.opts.zoom) && entry.opts.slider !== false;
+    const slider = entry.sliderOn;
     wrap.classList.toggle('chart-zoomable', slider);
     wrap.classList.toggle('chart-touch', slider && entry.ctx.touch);
     wrap.classList.toggle('chart-tools', !slider && entry.opts.toolbox !== false);

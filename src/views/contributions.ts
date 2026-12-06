@@ -1,3 +1,4 @@
+import { SERIES_PALETTE } from '../colors';
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
 import { getISIN_ORDERList, getISIN, getMETAMap } from '../constants';
 import { getMonthlyContribBudget, getAccounts } from '../store/config';
@@ -44,14 +45,11 @@ export function renderDCA(pd: PortfolioData | null): void {
 
   const total = pd.totalInv;
   const n = pd.months.length;
-  const avg = n > 0 ? total / n : 0;
   const lastM = pd.months[n - 1];
   const lastAmt = pd.monthly[lastM] || 0;
 
   document.getElementById('dca-kpis')!.innerHTML = `
-    ${kpiTile({ label: `Current cost basis${infoTip('The sum of purchase costs for all current open positions, net of any sold shares. Does not include positions fully exited.')}`, value: fmtEur(total), sub: 'shares still owned' })}
-    ${kpiTile({ label: 'Active months', value: String(n), sub: `${fmtMon(pd.months[0])} \u2192 ${fmtMon(lastM)}` })}
-    ${kpiTile({ label: `Avg / month${infoTip('Current cost basis divided by the number of active months. Sold shares are excluded, so this is not your lifetime average contribution.')}`, value: fmtEur(avg), sub: 'cost basis ÷ active months' })}
+    ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur(total), sub: 'shares still owned' })}
     ${kpiTile({ label: 'Latest month', value: fmtEur(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
   `;
   attachInfoTips(document.getElementById('dca-kpis')!);
@@ -157,7 +155,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
             : 'no contributions';
         contribStr = empAmt > 0 ? `${personalStr} + ${fmtEur(empAmt)} extra` : personalStr;
       }
-      return `<span style="color:var(--ink-2)">${esc(a.label || 'Account')}: ${contribStr}</span>`;
+      return `<span class="u-ink-2">${esc(a.label || 'Account')}: ${contribStr}</span>`;
     })
     .join('<br>');
 
@@ -168,10 +166,10 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     <div class="card">
       <div class="card-title">Cumulative contributions: <span id="dca-proj-range">${horizonLabel(_dcaFcMonths)}</span></div>
       <div class="chart-wrap chart-h-md"><div id="c-dca-proj" class="chart-host" role="img" aria-label="Cumulative contributions forecast chart"></div></div>
-      <div class="note" style="line-height:1.6">
-        <div style="margin-bottom:4px">Projected monthly contributions (Settings \u2192 Accounts):</div>
+      <div class="u-line-height-1p6 note">
+        <div class="u-margin-bottom-4px">Projected monthly contributions (Settings \u2192 Accounts):</div>
         ${acctSummaryLines}
-        <div style="margin-top:6px;color:var(--ink-4)">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
+        <div class="u-margin-top-6px u-color-ink-4">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
       </div>
     </div>`),
   );
@@ -274,7 +272,8 @@ function renderDCAChart(
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.map((sym, i) => {
-        const color = META[sym]?.color ? safeColor(META[sym].color) : t.ink4;
+        const fallback = [...SERIES_PALETTE.slice(0, 5), t.ink4];
+        const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
         return {
           name: ISIN[sym] || sym,
           type: 'bar' as const,
@@ -311,14 +310,14 @@ function dcaColumns(pd: PortfolioData): ColumnDef<string>[] {
       key: 'month',
       label: 'Month',
       sortValue: (m) => m,
-      cell: (m) => `<span style="color:var(--ink-2)">${fmtMon(m)}</span>`,
+      cell: (m) => `<span class="u-ink-2">${fmtMon(m)}</span>`,
     },
     {
       key: 'invested',
       label: 'Invested',
       align: 'right',
       sortValue: (m) => pd.monthly[m] || 0,
-      cell: (m) => `<span style="font-weight:500">${fmtEur(pd.monthly[m])}</span>`,
+      cell: (m) => `<span class="u-medium">${fmtEur(pd.monthly[m])}</span>`,
     },
   ];
 }
@@ -341,9 +340,9 @@ function renderDCATable(pd: PortfolioData): void {
     rowClassName: 'tbl-row dca-row',
     headerId: 'dca-table-header',
     emptyHtml: '',
-    footerHtml: `<div class="tbl-row dca-row" role="row" style="border-top:1px solid var(--line-2);margin-top:4px">
-      <div style="font-weight:500">Total</div>
-      <div style="font-weight:500;text-align:right">${fmtEur(filteredTotal)}</div>
+    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row dca-row" role="row">
+      <div class="u-medium">Total</div>
+      <div class="u-medium u-right">${fmtEur(filteredTotal)}</div>
     </div>`,
   });
   setTablePage(_dcaTableState, page);

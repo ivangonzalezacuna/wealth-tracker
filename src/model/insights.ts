@@ -213,6 +213,18 @@ export function normalizeExternalCashFlows(txs: Transaction[]): {
   return { monthlyExternalFlows, externalCashFlows };
 }
 
+/**
+ * True when returns are calculated but no deposit or withdrawal was ever recorded while
+ * purchases exist: purchases then count as performance, so TWR and IRR can be overstated.
+ */
+export function lacksExternalFlows(perf: InvestmentPerformanceData, txs: Transaction[]): boolean {
+  return (
+    perf.monthlyReturns.length > 0 &&
+    perf.externalCashFlows.length === 0 &&
+    txs.some((tx) => tx.type === TxType.BUY)
+  );
+}
+
 export function buildInvestmentPerformanceData(
   snaps: Snapshot[],
   txs: Transaction[],
@@ -844,7 +856,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
   }
 
   // ── Bisection fallback (robust, slower) ──────────────────────────
-  // Search in (-0.9999, 100) — covers from -99.99% to +10000% annual return.
+  // Search in (-0.9999, 100), covers from -99.99% to +10000% annual return.
   const bracket = bracketRoot(-0.9999, 100);
   if (!bracket) return null;
   let [lo, hi] = bracket;

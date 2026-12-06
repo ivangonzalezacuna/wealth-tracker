@@ -264,8 +264,8 @@ measure BUY activity, not net cash invested after sales.
 The app uses vanilla TypeScript, Vite, sql.js, IndexedDB, Apache ECharts and PDF.js.
 
 ```sh
-yarn lint          # ESLint unused-code errors, then formatting check
-yarn lint:fix      # ESLint fixes, then formatting
+yarn lint          # oxlint unused-code errors, then formatting check
+yarn lint:fix      # oxlint fixes, then formatting
 yarn format        # Formatting only
 yarn typecheck     # Source, browser tests, scripts and configuration
 yarn test          # Vitest unit/DOM tests

@@ -37,7 +37,14 @@ let _uploadRequested = false;
 const UPLOAD_DEBOUNCE_MS = 5_000; // 5 seconds after last write
 
 export type SyncStatus =
-  'idle' | 'pending' | 'syncing' | 'uploading' | 'downloading' | 'conflict' | 'error' | 'done';
+  | 'idle'
+  | 'pending'
+  | 'syncing'
+  | 'uploading'
+  | 'downloading'
+  | 'conflict'
+  | 'error'
+  | 'done';
 
 export interface SyncConflict {
   source: 'pull' | 'push';

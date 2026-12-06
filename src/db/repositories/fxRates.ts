@@ -1,5 +1,5 @@
 /**
- * FX rates repository — CRUD for the `fx_rates` cache table.
+ * FX rates repository, CRUD for the `fx_rates` cache table.
  *
  * The table stores historical FX rates fetched from Frankfurter. Records are
  * keyed by (base, target, date) so the same pair/date is never fetched twice.
@@ -32,7 +32,7 @@ export async function getRate(
 
 /**
  * Bulk cache lookup for multiple (base, target, date) triples. Only returns
- * rows that are actually present in the cache — missing pairs are simply
+ * rows that are actually present in the cache, missing pairs are simply
  * absent from the result array, so callers can diff against their request list.
  */
 export async function getRatesForPairs(
@@ -56,7 +56,7 @@ export async function getRatesForPairs(
 /**
  * Insert or replace a single FX rate record in the cache.
  * If a record for the same (base, target, date) already exists it is
- * overwritten — this allows refreshing stale entries.
+ * overwritten, this allows refreshing stale entries.
  */
 export async function upsertRate(record: FxRateRecord): Promise<void> {
   const db = await getDb();
@@ -71,7 +71,7 @@ export async function upsertRate(record: FxRateRecord): Promise<void> {
 
 /**
  * Replace the entire `fx_rates` table from a backup payload.
- * Called from the backup restore path — runs inside the caller's transaction
+ * Called from the backup restore path, runs inside the caller's transaction
  * if the caller manages one, otherwise opens its own.
  */
 export async function restoreAllFxRates(records: FxRateRecord[]): Promise<void> {
