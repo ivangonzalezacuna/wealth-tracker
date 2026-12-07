@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 100" role="img" aria-labelledby="title">
   <title id="title">Wealth Tracker logo, light theme</title>
   <g transform="translate(0 14)" fill="#0B2D5B">
-    <path d="M2 9h22l19 28L60 9h22L53 65H36z"/>
-    <path d="M60 34h25L68 65H43z"/>
-    <path d="M84 21h26L90 65H64z"/>
+    <path d="M2 8h21l20 34L61 8h22L52 65H35z"/>
+    <path d="M64 36h22L68 65H46z"/>
+    <path d="M89 23h22L90 65H68z"/>
   </g>
-  <path transform="translate(0 14)" fill="#D4AF37" d="M87 1h43l-20 20H67z"/>
+  <path transform="translate(0 14)" fill="#D4AF37" d="M88 1h43l-20 21H67z"/>
   <text x="155" y="67" fill="#0B2D5B" font-family="Inter, Arial, sans-serif" font-size="43" font-weight="600" letter-spacing="-1.35">Wealth Tracker</text>
 </svg>
