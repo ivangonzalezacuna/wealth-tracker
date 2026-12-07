@@ -1,6 +1,6 @@
 # Proposed implementation roadmap
 
-**Status:** Phase 0 source audit complete; formal design sign-off pending. No implementation authorized.
+**Status:** Source audit and responsive screen specification drafted; formal design sign-off and live visual validation pending. No implementation authorized.
 
 ## Phase 0 — Discovery, source audit and design decisions
 
@@ -9,24 +9,25 @@
 - Mapped the five actual primary sections and nested views.
 - Verified light/dark token values, fonts, app icon direction and key responsive/accessibility contracts.
 - Documented financial semantics, architecture constraints and regression guardrails.
-- Prepared source-based audit, decision register, screen blueprints and first logo exploration.
-- Incorporated maintainer feedback that the first Geometric W execution was too simple and insufficiently institutional; reset the logo brief for a distinct second round.
+- Prepared source-based audit, decision register, screen blueprints and logo explorations.
+- Incorporated maintainer feedback that the first Geometric W execution was too simple; explored custom WT monograms and selected Modern Ascent as the current leading direction, subject to final artwork approval.
+- Drafted a responsive screen specification covering all five sections, desktop/tablet/mobile behavior, shared components, interactive chart requirements, accessibility and acceptance gates.
 
 ### Still required for formal sign-off
-- Produce and compare three materially different logo territories in matched horizontal lockups and light/dark contexts.
+- Refine the Modern Ascent mark into production-quality vector artwork and approve its light/dark lockups and wordmark.
 - Run the app and capture representative screens at 1440×900, 1024×768, 390×844 and 320×720 in explicit light and dark modes.
 - Review empty, representative-data, long-value and error/validation states across all five primary sections and nested views.
 - Complete contrast review for text, controls, focus rings, charts and semantic states.
-- Obtain maintainer approval of the identity, screen hierarchy, decision register and implementation acceptance criteria.
+- Validate the responsive screen specification against actual application behavior and obtain maintainer approval of the identity, screen hierarchy, decision register and implementation acceptance criteria.
 
 ### Phase 0 exit criteria
-- Logo direction and execution explicitly approved.
+- Logo direction and final execution explicitly approved.
 - Screen plans accepted against actual running app behavior.
 - Light/dark color roles pass contrast review.
 - Existing feature semantics and data workflows are mapped and frozen for visual-only implementation.
 - Regression and accessibility test plan accepted.
 
-See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), [screen redesigns](screen-redesigns.md) and [logo concepts](logo-concepts.md).
+See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), [screen redesigns](screen-redesigns.md), [responsive screen specifications](responsive-screen-specifications.md) and [logo concepts](logo-concepts.md).
 
 ## Phase 1 — Brand and foundations
 
@@ -39,7 +40,7 @@ See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md)
 
 ## Phase 2 — Application shell
 
-- Refine desktop/mobile header, five-section navigation, nested tabs, page headings, theme selection and sync status.
+- Refine desktop sidebar, compact tablet navigation, persistent five-item mobile bottom dock, nested tabs, page headings, theme selection and sync status.
 - Preserve offline and sync feedback states, including conflicts and failures.
 
 **Exit:** all existing destinations remain reachable; keyboard and touch navigation work at supported viewports.
@@ -47,7 +48,7 @@ See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md)
 ## Phase 3 — Core financial screens
 
 - Net worth landing experience, Portfolio (Holdings/Contributions/Dividends) and Analytics.
-- Standardize metrics, charts, tables, filters and contextual explanations without changing meaning.
+- Standardize metrics, interactive charts, tables, filters and contextual explanations without changing meaning.
 
 **Exit:** financial outputs match before/after for identical fixture data; chart interactions, drill-downs and data tables remain available.
 
