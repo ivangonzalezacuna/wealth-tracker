@@ -1,13 +1,18 @@
 # Screen-by-screen redesign exploration
 
-**Status:** Source-grounded recommendations; validate against live UI before implementation  
+**Status:** Consolidated visual direction; validate against live UI before implementation  
 **Scope:** All existing primary sections and nested views; no new routes or features
 
 ## Global application shell
 
-Create a consistent visual frame with the approved horizontal brand lockup, product controls and visible sync state. Pending changes, transfer progress, failures, offline state, reconnection and conflict resolution must remain understandable and actionable. Preserve desktop tab navigation and the fixed mobile dock, including tested behavior and keyboard semantics.
+Use the proposed Modern Ascent horizontal lockup (pending final artwork approval), product controls and visible sync state. Pending changes, transfer progress, failures, offline state, reconnection and conflict resolution must remain understandable and actionable.
 
-## Net worth — landing/overview
+- Desktop: persistent sidebar with the five primary destinations.
+- Tablet: compact/collapsible sidebar with clear active destination.
+- Mobile: fixed five-item bottom dock, including tested behavior and keyboard semantics.
+- Reserve safe-area and bottom-dock spacing so content and actions are never obscured.
+
+## Net worth — landing experience
 
 This is the existing landing experience, not a new Overview route.
 - Give total net worth clear hierarchy with date/period context.
