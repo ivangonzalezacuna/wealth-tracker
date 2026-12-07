@@ -1,10 +1,21 @@
 # Proposed design system
 
-**Status:** Source-grounded design tokens and component principles; not wired into the application.
+**Status:** Selected visual direction and source-grounded design tokens; not wired into the application.
 
 ## Direction
 
-A warm, editorial take on a modern financial institution: quiet, precise, readable and data-led. Retain the current warm canvas and dark charcoal-brown theme. Introduce a stronger navy identity primarily through the logo and carefully selected brand accents, not by recoloring every chart or status.
+**Modern Ascent + modern minimal + subtle gold.** Wealth Tracker is a personal-use wealth tracker, not a bank or trading terminal. The interface should feel clear, contemporary, composed and approachable, with enough precision for serious financial data.
+
+Use balanced information density and card-based surfaces. Cards should group meaningful content; avoid nesting cards or adding decorative containers around every control. Retain the existing warm light and dark foundations.
+
+## Brand identity
+
+The selected logo direction is a clear WT monogram named **Modern Ascent**. Proposed vector artwork and lockups are documented in [logo concepts](logo-concepts.md). It is not production-approved; existing app icons and manifest remain unchanged pending explicit approval.
+
+- Midnight navy `#0B2D5B`: restrained brand identity and selected emphasis.
+- Slate blue `#6F89A8`: secondary data and supporting emphasis.
+- Muted gold `#B58A2A`: sparse brand signature only.
+- Green and red remain semantic financial movement colors, not brand colors.
 
 ## Verified existing tokens
 
@@ -25,38 +36,31 @@ The current values below are read from `src/styles/01-base-nav.css`, `src/styles
 | Negative | `#A32D2D` | `#E06060` |
 | Warning | `#BA7517` | `#D4A020` |
 
-## New identity palette proposal
-
-| Role | Proposed value | Intended use |
-|---|---|---|
-| Midnight navy | `#0B2D5B` | Primary logo field, brand lockup, restrained brand emphasis |
-| Slate blue | `#6F89A8` | Secondary brand graphics, selected chart series only after chart review |
-| Muted silver | `#B8C3D0` | Illustration, subtle dividers and secondary logo treatment |
-
-Do not use silver or mid-slate as small text on light backgrounds. Keep semantic colors (positive, negative, warning, info) separate from the brand palette. Keep the existing dark interactive blue until contrast testing proves a better replacement. A candidate light/dark logo treatment may use navy/ivory without requiring the UI's interactive blue to change.
-
 ## Typography
 
-- **Interface/body/headings:** Inter (already loaded in `index.html`).
+- **Interface/body/headings:** Inter.
 - **Financial values and technical identifiers:** JetBrains Mono only where tabular alignment or code-like semantics help.
 - Use tabular numerals for balances, percentages, quantities and dates.
-- Do not add Plus Jakarta Sans in the first release. One interface family plus a specialist numeric family is sufficient.
+- Do not add a third typeface.
 
-## Layout and spacing
+## Layout and surfaces
 
-The current system uses a 4–24 px spacing vocabulary, compact controls, 8/12 px card radii, and multiple mobile-specific overrides. Do not replace these wholesale. Normalize only where audit screenshots reveal inconsistencies. Retain 44 px navigation hit areas and existing phone-specific density patterns where tests require them.
+- Balanced density: prioritize headline metrics and useful context without hiding analytical detail.
+- Card-based surfaces with consistent radius, subtle borders and restrained elevation.
+- Use flat table regions for dense records; do not turn every row into a card.
+- Keep spacing and alignment consistent across sections.
+- Preserve 44 px navigation hit areas and existing phone-specific density patterns where tests require them.
 
 ## Component principles
 
-- **App shell:** stable five-section navigation, visible sync state, brand and theme/account controls.
+- **App shell:** desktop sidebar, compact tablet navigation, persistent five-section mobile dock, visible sync state and theme controls.
 - **Page heading:** title, context/date range, optional single primary action.
 - **Metric cards:** label, value, units/period, optional comparison and definition/help affordance.
 - **Tables:** aligned numeric columns, sticky headers only where helpful, responsive overflow or alternate mobile presentation, explicit empty/loading/error states.
-- **Charts:** restrained gridlines, labeled axes, accessible data table, clear series naming, keyboard-operable legends and touch-friendly controls.
+- **Charts:** restrained gridlines, labeled axes, accessible data table, clear series naming, keyboard-operable legends and touch-friendly tooltips.
 - **Forms:** persistent labels, inline validation, clear draft/saved state and confirmation for destructive actions.
-- **Dialogs:** focus management, escape behavior, clear primary/secondary actions.
 - **Status:** text plus icon/shape; never rely on color alone.
-- **Feedback:** consistent success, warning, error, and pending patterns.
+- **Feedback:** distinct success, warning, error, offline, stale and pending patterns.
 
 ## Financial data visualization
 
@@ -69,11 +73,11 @@ The current system uses a 4–24 px spacing vocabulary, compact controls, 8/12 p
 
 ## Responsive behavior
 
-Preserve the fixed mobile navigation dock and its tested hide/reveal behavior. Test existing viewport coverage at 320, 390, 640 and desktop widths. Keep tables readable through deliberate compact patterns or controlled horizontal scrolling; do not simply shrink text. Ensure chart tooltips, data tables, and drill-down actions remain touch and keyboard accessible. Respect reduced-motion preferences.
+Desktop uses the sidebar; mobile uses the persistent five-section bottom dock. Use a compact/collapsible sidebar at tablet widths. Test 1440, 1024, 390 and 320 px. Keep tables readable through deliberate compact patterns or controlled horizontal scrolling; do not simply shrink text. Ensure chart tooltips, data tables, and drill-down actions remain touch and keyboard accessible. Respect reduced-motion preferences and device safe-area insets.
 
 ## Accessibility checklist
 
-- WCAG 2.2 AA contrast checks for text and interactive controls.
+- WCAG 2.2 AA contrast checks for text and interactive controls in both themes.
 - Visible keyboard focus in both themes.
 - Semantic headings, labels, table headers and landmarks.
 - Keyboard access to navigation, charts, menus and dialogs.
