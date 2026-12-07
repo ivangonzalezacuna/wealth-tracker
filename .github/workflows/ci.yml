@@ -51,11 +51,40 @@ jobs:
           path: dist/
           retention-days: 7
 
+  # The e2e jobs run in Playwright's official image, which has the browsers and system
+  # packages built in (no apt install, no browser cache). The image tag must match the
+  # installed Playwright version, so it is read from the lockfile.
+  playwright-version:
+    name: Resolve Playwright version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.lock.outputs.version }}
+    steps:
+      - name: Checkout lockfile
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: yarn.lock
+          sparse-checkout-cone-mode: false
+
+      - name: Read @playwright/test version
+        id: lock
+        run: |
+          version=$(awk '/^"@playwright\/test@/{f=1} f&&/^  version:/{print $2; exit}' yarn.lock)
+          test -n "$version" || { echo "@playwright/test not found in yarn.lock" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   # Each browser runs as three shards in parallel. Shards write blob reports, which the
   # report job merges into one HTML report.
   e2e-playwright:
     name: Playwright e2e (${{ matrix.browser }}, shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    needs: playwright-version
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --ipc=host --init
+    env:
+      # Firefox needs a writable home directory in containers.
+      HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -77,16 +106,6 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
-
-      - name: Restore Playwright browser cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('yarn.lock') }}
-
-      # With a cache hit the browser is already present, so only system dependencies install.
-      - name: Install Playwright browser
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
         env:
@@ -112,6 +131,13 @@ jobs:
   e2e-production-pdf:
     name: Production PDF checks (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    needs: playwright-version
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --ipc=host --init
+    env:
+      # Firefox needs a writable home directory in containers.
+      HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -132,15 +158,6 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
-
-      - name: Restore Playwright browser cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('yarn.lock') }}
-
-      - name: Install Playwright browser
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
 
       - name: Verify production PDF worker, CSP, and offline import
         run: yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
