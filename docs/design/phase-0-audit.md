@@ -7,7 +7,9 @@
 
 ## 1. Executive conclusion
 
-Wealth Tracker should be redesigned as a focused, premium personal-finance instrument, not as a generic neobank dashboard. Preserve the app's warm editorial foundation, improve hierarchy and consistency, and develop a distinctive institutional identity. The first Geometric W execution was reviewed and judged too simple and insufficiently institutional; it is superseded. The next logo round must explore materially different constructions rather than minor variations of that mark.
+Wealth Tracker should be redesigned as a focused personal wealth tracker, not as a traditional bank, generic neobank dashboard or trading terminal. Preserve the app's warm light/dark foundations while introducing a modern-minimal visual language, balanced information density, card-based surfaces and a distinctive WT identity.
+
+The selected logo direction is **Modern Ascent**: a clear WT monogram with integrated ascending geometry, paired with a restrained horizontal wordmark and subtle gold accent. Proposal SVG artwork is now consolidated into one family; final vector approval and live app validation remain outstanding.
 
 The existing product has thoughtful mobile behavior, data semantics, chart interactions, accessibility patterns and local-first engineering. The highest-value work is visual hierarchy, typography consistency, component rhythm, navigation clarity and a more ownable identity—not replacing the framework, adding dependencies or flattening the product into generic cards.
 
@@ -44,7 +46,7 @@ The README is the public product contract. Property tracking is informational an
 - Styling is split across ordered CSS files imported by `src/styles.css`.
 - CSS custom properties live in `src/styles/01-base-nav.css`; dark and explicit light theme overrides are in `src/styles/06-settings-toasts.css`.
 - `src/theme.ts` duplicates selected color values as TypeScript constants for chart/inline-render paths. Any token change must update both sources or establish a safe shared token strategy.
-- Fonts loaded by `index.html`: Inter and JetBrains Mono. Plus Jakarta Sans is not currently loaded and is not proposed for v1.
+- Fonts loaded by `index.html`: Inter and JetBrains Mono.
 - Package scripts include build, unit tests, Playwright, typecheck, lint and format checks.
 
 **Architecture decision:** retain this stack and CSS architecture. No framework migration and no new runtime styling dependency.
@@ -69,9 +71,9 @@ The README is the public product contract. Property tracking is informational an
 
 ### Existing component language and identity
 
-Cards use borders, moderate rounding and restrained shadows. KPI values use tabular numerals. Inter is the interface font; JetBrains Mono is reserved for identifiers/code-like data. Desktop navigation is a horizontally scrollable tab row; mobile uses a fixed dock. Shared dialogs, toasts, status chips, filters, paginated tables, settings cards and chart toolboxes are present.
+Cards use borders, moderate rounding and restrained shadows. KPI values use tabular numerals. Inter is the interface font; JetBrains Mono is reserved for identifiers/code-like data. Desktop navigation currently uses a tab row; mobile uses a fixed dock. Shared dialogs, toasts, status chips, filters, paginated tables, settings cards and chart toolboxes are present.
 
-The current production icon is three ascending rounded bars in blue/green on a deep-blue field and is integrated into favicon, Apple touch and PWA assets. It is not a W monogram. First-round W SVGs in this PR are superseded concept studies, not production assets.
+The current production icon remains the existing ascending-bars mark and is integrated into favicon, Apple touch and PWA assets. It is not replaced by the proposal WT monogram. The Modern Ascent SVG family lives only under `docs/design/assets/`.
 
 ## 5. Existing strengths to preserve
 
@@ -83,16 +85,18 @@ The current production icon is three ascending rounded bars in blue/green on a d
 - Local-first storage, offline behavior, sync status and conflict recovery.
 - Existing unit and Playwright coverage.
 
-## 6. Design opportunities to validate visually
+## 6. Design direction selected
 
-These are source-based hypotheses, not claims that the rendered UI is defective:
-1. Test whether brand identity and sync state are sufficiently legible in the compact shell.
-2. Improve distinction between global navigation, section sub-navigation and contextual filters without changing route structure.
-3. Improve hierarchy and whitespace across dense analytical surfaces without hiding decision-relevant information.
-4. Normalize typographic and spacing rhythm across cards, tables and forms.
-5. Separate identity navy from interactive/focus blues, chart series and semantic colors.
-6. Improve Settings scanning without moving or renaming settings unnecessarily.
-7. Validate mobile behavior at existing 320, 390, 640, 768 and desktop widths.
+- **Brand:** Modern Ascent, clear WT monogram and horizontal Wealth Tracker wordmark, no tagline.
+- **Interface:** modern minimal, personal rather than bank-like.
+- **Surfaces:** card-based, restrained borders and elevation.
+- **Density:** balanced.
+- **Color:** preserve warm light/dark backgrounds; navy identity, subtle gold, semantic green/red kept separate.
+- **Typography:** Inter + JetBrains Mono.
+- **Responsive navigation:** desktop sidebar, compact/collapsible tablet sidebar, persistent five-item mobile dock.
+- **Charts:** interactive pointer/touch details with accessible summaries.
+
+These decisions are captured in [Phase 0 decisions](phase-0-decisions.md), [design system](design-system.md), [logo concepts](logo-concepts.md) and [responsive screen specifications](responsive-screen-specifications.md).
 
 ## 7. Audit gaps — not complete
 
@@ -108,4 +112,4 @@ These remain required for visual sign-off. No live-browser or test result should
 
 ## 8. Phase 0 exit recommendation
 
-The source-level audit is complete and the documentation has been reconciled around the verified five-section information architecture and current engineering constraints. Phase 0 is **not formally complete** until the second-round identity comparison, live screen captures, contrast review and maintainer approvals are finished. See [Phase 0 decisions](phase-0-decisions.md), [logo concepts](logo-concepts.md), [screen redesigns](screen-redesigns.md) and [implementation roadmap](implementation-roadmap.md).
+The source-level audit is complete and the documentation has been reconciled around the five-section information architecture and current engineering constraints. Phase 0 is **not formally signed off** until final Modern Ascent artwork approval, live screen captures, contrast review and maintainer acceptance are complete. No production icon, manifest or app branding changes are included in this proposal.
