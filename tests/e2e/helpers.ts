@@ -107,6 +107,8 @@ export async function preparePage(page: Page): Promise<void> {
 
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  // Boot is finished only once data is loaded and rendered (see markAppReady in src/main.ts).
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await expect(page.locator('#tab-networth')).toBeVisible();
 }
 

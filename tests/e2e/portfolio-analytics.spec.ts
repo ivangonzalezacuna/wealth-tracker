@@ -1,16 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  addAccount,
-  addHolding,
-  addSnapshot,
-  formatUiMoney,
-  gotoApp,
-  importCsvFixture,
-  monthOffsetValue,
-  openTab,
-  preparePage,
-  saveHoldings,
-} from './helpers';
+import { formatUiMoney, gotoApp, openTab, preparePage } from './helpers';
 import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
@@ -20,35 +9,9 @@ test.beforeEach(async ({ page }) => {
 test('portfolio and analytics surfaces core data points from imported and snapshot data', async ({
   page,
 }) => {
-  const firstMonth = monthOffsetValue(-2);
-  const secondMonth = monthOffsetValue(-1);
-
+  // Seeded: broker, holding, BUY transaction and two snapshots are in place.
+  await seedAppDatabase(page, 'portfolio');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Primary Broker',
-    institution: 'Trade Republic',
-    annualReturnPct: 6.5,
-    primary: true,
-  });
-  await addHolding(page, {
-    isin: 'IE00B4L5Y983',
-    shortName: 'IWDA',
-    name: 'MSCI World ETF',
-    targetPct: 100,
-    ter: 0.2,
-  });
-  await saveHoldings(page);
-  await importCsvFixture(page);
-  await addSnapshot(page, {
-    month: firstMonth,
-    note: 'Post-buy snapshot',
-    accountValues: { 'Primary Broker': 100 },
-  });
-  await addSnapshot(page, {
-    month: secondMonth,
-    note: 'Growth snapshot',
-    accountValues: { 'Primary Broker': 120 },
-  });
 
   await openTab(page, 'tab-portfolio');
   await expect(page.locator('#port-content')).toBeVisible();

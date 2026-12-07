@@ -818,7 +818,7 @@ function initAuth() {
   bootFromCache().then(async () => {
     if (isSignedIn()) {
       updateAuthUI(true);
-      syncInBackground();
+      await syncInBackground();
     } else if (hasEverGranted()) {
       preloadGis();
       await openLocalData();
@@ -826,7 +826,16 @@ function initAuth() {
     } else {
       updateAuthUI(false);
     }
+    markAppReady();
   });
+}
+
+/**
+ * Sets `data-app-ready` on <html> once boot has finished loading data (from cache, local
+ * database or Drive) and rendered it. Tests wait for this instead of guessing.
+ */
+function markAppReady(): void {
+  document.documentElement.dataset.appReady = 'true';
 }
 
 /** Load the local database without contacting Drive (not connected right now). */
