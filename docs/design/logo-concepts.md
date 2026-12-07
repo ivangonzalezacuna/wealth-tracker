@@ -1,51 +1,36 @@
-# Wealth Tracker identity — Modern Ascent
+# Wealth Tracker identity — Angular WT
 
-**Status:** Selected design direction; vector artwork is a proposal for maintainer review, not production approval.  
-**Active direction:** Modern Ascent (clear WT monogram)  
+**Status:** Vector redraw of the supplied approved visual reference; proposal assets only.  
+**Active artwork:** Angular WT monogram with a rising gold cap and Wealth Tracker wordmark.  
 **Production status:** Existing production branding, PWA manifest and app icons remain unchanged.
 
-## Brand intent
+## Visual source of truth
 
-Wealth Tracker is a personal-use wealth tracking tool. Its identity should feel personal, intelligent, confident and carefully crafted—not like a traditional bank, investment fund, neobank or trading terminal.
+The supplied brand-board image is the visual reference for the mark and wordmark. The SVG family follows its defining construction: a bold, angular navy WT ligature, three ascending/slanted geometric strokes, a restrained gold cap on the upper-right stroke, and a clean “Wealth Tracker” wordmark. This replaces the earlier rounded-line interpretation, which is not the selected design.
 
-The selected direction is **Modern Ascent**: a clear, custom WT monogram with an integrated vertical T structure and an ascending W silhouette. The mark should feel distinctive and interesting without relying on literal charts, coins, shields or wealth clichés.
+## SVG family
 
-## Current proposed artwork
-
-The following clean SVGs are the single active logo family in this proposal:
-
-- [Standalone WT symbol](assets/modern-ascent-symbol.svg)
+- [Standalone angular WT symbol](assets/modern-ascent-symbol.svg)
 - [Horizontal lockup — light theme](assets/modern-ascent-lockup-light.svg)
 - [Horizontal lockup — dark theme](assets/modern-ascent-lockup-dark.svg)
 - [Favicon study](assets/modern-ascent-favicon.svg)
 - [PWA maskable icon study](assets/modern-ascent-maskable.svg)
 
-The horizontal lockup pairs the symbol with the exact “Wealth Tracker” name. The mark is designed to work in monochrome; gold is a restrained optional accent, not a required recognition cue.
+## Theme application
 
-## Construction and color
+The artwork uses the established warm theme rather than introducing a new palette:
 
-- Midnight navy: `#0B2D5B` for the light-theme symbol.
-- Warm ivory: `#F5F4F0` for the dark-theme symbol and maskable foreground.
-- Muted gold: `#B58A2A` / `#C4A45A` as a small signature accent only.
-- Wordmark: Inter with restrained tracking and weight.
-- No tagline.
+- Light surfaces: warm ivory `#F5F4F0`; symbol and wordmark in navy `#0B2D5B`.
+- Dark surfaces: charcoal `#141210`; symbol and wordmark in warm ivory `#F5F4F0`.
+- Gold accent: muted gold `#B58A2A`, limited to the small upper-right cap.
+- Slate blue `#6F89AB` remains a supporting UI/chart color, not a dominant logo color.
 
-The logo palette is a proposal, not a replacement for existing semantic or interactive UI colors. The app's warm light and dark backgrounds remain `#F5F4F0` and `#141210`.
+The standalone lockups are transparent so they can sit on the app's established light and dark surfaces. The maskable icon uses the charcoal theme background and ivory mark.
 
-## Asset rules
+## Asset rules and remaining validation
 
-- Keep one active family only; do not retain discarded logo rounds in this proposal.
-- SVG artwork must remain vector, self-contained, and free of external dependencies.
-- Keep the mark legible in one color and at small sizes.
-- Favicon and maskable artwork are proposal studies; validate actual platform crops and export PNG/ICO sizes before production use.
-- Do not copy these proposal assets into `public/`, change the web manifest, or replace installed app icons until explicit production approval.
-- Do not describe the current SVG geometry as final approved branding.
-
-## Approval and validation still required
-
-1. Maintainer approval of the actual symbol geometry and wordmark proportions.
-2. Optical review at 16, 24, 32, 48, 180, 192 and 512 px.
-3. Light/dark header fit and contrast review in the running app.
-4. Browser favicon, iOS home-screen and Android maskable-crop checks.
-5. Monochrome reproduction and small-size legibility checks.
-6. Final SVG cleanup and production PNG/ICO export only after approval.
+- Keep one active family only; the earlier rounded WT line artwork is superseded.
+- SVGs are self-contained vectors with no external image dependencies.
+- Validate optical proportions at small sizes, light/dark header fit, browser favicon rendering, iOS/Android icon crops, and monochrome legibility before production rollout.
+- Do not copy proposal assets into `public/`, change the web manifest, or replace installed app icons until explicit production approval.
+- These files are a clean vector redraw from the supplied visual reference; final optical tuning may still be needed against the original high-resolution source artwork.
