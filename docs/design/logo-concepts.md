@@ -1,71 +1,99 @@
-# Logo concepts
+# Logo concepts — second exploration round
 
-**Status:** Concept A selected for refinement by the maintainer; final vector approval pending. No production assets changed.
+**Status:** Revised creative brief; no concept approved  
+**Supersedes:** The first-round Geometric W execution and its horizontal lockups  
+**Production status:** Existing production branding remains unchanged
+
+## The problem to solve
+
+The first Geometric W study was clean and legible, but its rounded-square container and simple monoline letterform felt generic, underdeveloped and insufficiently institutional. It did not establish the authority, precision or distinctiveness expected of a serious wealth-management tool.
+
+The first-round W is therefore retained only as a historical exploration. It is not the selected logo and must not be described as approved.
 
 ## Brand brief
 
-Wealth Tracker should feel like a modern financial institution: precise, dependable, calm, and contemporary. The identity should work in the app header, browser tab, PWA icon, documentation, and small mobile surfaces.
+Wealth Tracker should communicate:
 
-## Selected direction — Concept A: Geometric W
+- **Institutional credibility:** composed, stable and serious without pretending to be a bank.
+- **Financial intelligence:** measurement, stewardship, structure and long-term perspective.
+- **Precision:** intentional geometry, optical balance, controlled spacing and considered proportions.
+- **Distinctiveness:** a recognizable ownable mark, not a stock-chart icon or a generic letter in a rounded square.
+- **Clarity:** strong silhouette and legibility from favicon size to a full horizontal lockup.
+- **Longevity:** avoid fashionable gradients, excessive rounding, tiny details and literal wealth clichés.
 
-The maintainer selected Concept A with a horizontal symbol + wordmark presentation. The refined mark is a balanced, rounded angular W on a midnight navy field. Its simple continuous stroke is intended to remain recognizable at compact sizes while avoiding literal stock-chart imagery.
+The identity should work on the existing warm light canvas and dark charcoal-brown theme. It should pair with Inter and must not require a new font.
 
-### Horizontal lockups
+## Design territories for round two
 
-**Light surfaces**
+Explore materially different constructions rather than three cosmetic variants of the same W.
 
-![Wealth Tracker horizontal Geometric W lockup](assets/concept-a-wordmark.svg)
+### Territory 1 — The Ledger Monogram
 
-[Open light lockup SVG](assets/concept-a-wordmark.svg)
+A bespoke WT or W-derived monogram built from disciplined verticals, measured counters and deliberate negative space. The geometry should suggest the structure of a ledger or balanced columns without depicting literal bars or a chart. The mark should feel engineered and proprietary, not like a typed initial.
 
-**Dark surfaces**
+### Territory 2 — The Institutional Device
 
-![Wealth Tracker horizontal Geometric W lockup for dark surfaces](assets/concept-a-wordmark-dark.svg)
+A compact architectural device using a frame, inset, boundary or interlocking planes. It should communicate stewardship and permanence through proportion and negative space—not through a generic shield, crest or bank seal. Test whether the device remains distinctive without its container.
 
-[Open dark lockup SVG](assets/concept-a-wordmark-dark.svg)
+### Territory 3 — The Capital Signature
 
-### Icon and compact variants
+A typographic-led identity in which a carefully customized wordmark carries the brand, supported by a restrained abstract symbol. Prioritize exceptional letter spacing, optical kerning and a confident silhouette. Avoid default-font text with an unrelated app icon.
 
-![Geometric W app icon](assets/concept-a-geometric-w.svg)
+## Required presentation
 
-- [Square app icon concept](assets/concept-a-geometric-w.svg)
-- [Standalone navy mark](assets/concept-a-symbol.svg)
-- [Standalone ivory mark for dark surfaces](assets/concept-a-symbol-light.svg)
-- [Favicon candidate](assets/concept-a-favicon.svg)
-- [Maskable icon candidate](assets/concept-a-maskable.svg)
+Every territory must be shown as a complete identity system, not just a standalone icon:
 
-## Design rationale
+1. Horizontal lockup: symbol + “Wealth Tracker”.
+2. Light-theme treatment on the actual warm light background.
+3. Dark-theme treatment on the actual dark background.
+4. Standalone symbol and monochrome version.
+5. Favicon/app-icon crop and PWA maskable safe-area study.
+6. Header-scale comparison at desktop and mobile widths.
 
-- The W is more ownable than generic ascending bars.
-- Rounded caps and joins soften the geometry without making it playful.
-- Navy and warm ivory connect the mark to the proposed identity while respecting the current warm themes.
-- A separate horizontal lockup provides a clear app-header signature; icon-only versions suit compact surfaces.
-- Inter remains the wordmark family, avoiding an extra font dependency.
+Use the same canvas, wordmark size, optical alignment and scale when comparing concepts. Do not make one option appear stronger through presentation tricks.
 
-## Alternatives considered
+## Evaluation criteria
 
-- **Concept B — Measured Growth:** a conservative refinement of the current rising-bars icon. Familiar, but less distinctive.
-- **Concept C — Institutional Frame:** a framed W. Formal, but risks looking like a generic bank badge.
+Score each direction against the same criteria:
 
-The maintainer chose A, so B and C remain documented alternatives rather than active directions.
+- Institutional credibility and professional restraint.
+- Ownability and memorability.
+- Craft quality: geometry, optical balance, kerning and spacing.
+- Legibility at 16–32 px and at app-header scale.
+- Coherence between symbol and wordmark.
+- Performance on warm light and dark surfaces.
+- Reproduction in one color and at small sizes.
+- Distinction from generic fintech, bank and stock-market iconography.
 
-## Final approval checks
+A concept should not advance merely because it contains a W. It must express the product's character and remain recognizable without explanation.
 
-Before replacing any production asset:
-1. Review the light and dark lockups beside the actual app header at desktop and mobile widths.
-2. Test symbol recognition at 16, 24, 32, 48, 180, 192 and 512 px.
-3. Verify favicon rendering on browser tabs and PWA launcher crops.
-4. Verify maskable safe area on Android launchers.
-5. Check monochrome reproduction and contrast.
-6. Confirm the wordmark remains legible at the smallest supported header width.
+## Identity palette and typography constraints
 
-## Production asset requirements after approval
+Use midnight navy `#0B2D5B` and warm ivory as candidate identity colors, tested against the existing warm themes. Slate `#6F89A8` and muted silver `#B8C3D0` may support the wider system but should not be forced into the mark. Inter remains the wordmark/UI family; JetBrains Mono remains reserved for technical identifiers and selected numeric contexts.
 
-- Primary horizontal SVG.
-- Standalone symbol SVG.
-- Single-color light and dark variants.
-- Favicon set and browser PNG variants as required by the existing build.
-- Apple touch icon.
-- PWA maskable PNGs with safe-area validation.
+These are design constraints and candidates, not final contrast-certified production tokens.
 
-The candidate SVGs are review artifacts only. Existing production `public/icon.svg`, PWA icon assets and manifest are intentionally untouched.
+## First-round assets — superseded
+
+The following files document the rejected first execution and must be treated as historical comparison only:
+- [First-round preview](assets/logo-concepts-preview.svg)
+- [Geometric W horizontal light lockup](assets/concept-a-wordmark.svg)
+- [Geometric W horizontal dark lockup](assets/concept-a-wordmark-dark.svg)
+- [Geometric W square icon](assets/concept-a-geometric-w.svg)
+- [Standalone symbol](assets/concept-a-symbol.svg)
+- [Light standalone symbol](assets/concept-a-symbol-light.svg)
+- [Favicon study](assets/concept-a-favicon.svg)
+- [Maskable icon study](assets/concept-a-maskable.svg)
+
+Do not copy these into production assets or present them as the active recommendation.
+
+## Approval gates
+
+No concept is approved until the maintainer has reviewed a like-for-like comparison and explicitly selected a direction. After selection, validate:
+- Actual app-header fit at desktop and mobile widths.
+- 16, 24, 32, 48, 180, 192 and 512 px rendering.
+- Favicon and PWA launcher crops, including Android maskable safe area.
+- Monochrome reproduction, contrast and wordmark legibility.
+- SVG cleanliness and production export requirements.
+
+Existing `public/` icons, manifest and app branding remain untouched until explicit approval.
