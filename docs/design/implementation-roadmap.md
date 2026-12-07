@@ -1,110 +1,78 @@
 # Proposed implementation roadmap
 
-**Status:** Phase 0 desk audit and design package prepared; visual capture and maintainer sign-off still required. No implementation authorized.
+**Status:** Phase 0 source audit complete; formal design sign-off pending. No implementation authorized.
 
-## Phase 0 — Discovery and design decisions
+## Phase 0 — Discovery, source audit and design decisions
 
-**Completed desk investigation**
+### Completed
 - Inspected README, package scripts, main template, navigation parser, configuration defaults, theme/token implementation, ordered CSS layers, settings rendering, PWA manifest/icons and representative Playwright tests.
 - Mapped the five actual primary sections and nested views.
 - Verified light/dark token values, fonts, app icon direction and key responsive/accessibility contracts.
-- Prepared three logo SVG concepts and a visual comparison sheet.
-- Prepared a source-based audit, decision register and screen blueprints.
+- Documented financial semantics, architecture constraints and regression guardrails.
+- Prepared source-based audit, decision register, screen blueprints and first logo exploration.
+- Incorporated maintainer feedback that the first Geometric W execution was too simple and insufficiently institutional; reset the logo brief for a distinct second round.
 
-**Still required for formal sign-off**
+### Still required for formal sign-off
+- Produce and compare three materially different logo territories in matched horizontal lockups and light/dark contexts.
 - Run the app and capture representative screens at 1440×900, 1024×768, 390×844 and 320×720 in explicit light and dark modes.
-- Review empty, representative-data, long-value and error/validation states for each primary section.
-- Run a contrast audit for text, controls, focus rings, charts and semantic states.
-- Have the maintainer select/adjust the logo and accept the decision register.
+- Review empty, representative-data, long-value and error/validation states across all five primary sections and nested views.
+- Complete contrast review for text, controls, focus rings, charts and semantic states.
+- Obtain maintainer approval of the identity, screen hierarchy, decision register and implementation acceptance criteria.
 
-**Phase 0 exit criteria**
-- Maintainer accepts the decision register and screen priorities.
-- One logo concept is selected.
+### Phase 0 exit criteria
+- Logo direction and execution explicitly approved.
+- Screen plans accepted against actual running app behavior.
 - Light/dark color roles pass contrast review.
 - Existing feature semantics and data workflows are mapped and frozen for visual-only implementation.
+- Regression and accessibility test plan accepted.
 
-See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), and [logo concepts](logo-concepts.md).
+See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), [screen redesigns](screen-redesigns.md) and [logo concepts](logo-concepts.md).
 
 ## Phase 1 — Brand and foundations
 
-**Work**
-- Finalize production SVG lockups and PWA assets only after logo approval.
-- Map design roles to the existing CSS tokens and mirrored TypeScript values in `src/theme.ts`.
+- Finalize production SVG lockups and PWA assets only after explicit logo approval.
+- Map design roles to existing CSS tokens and mirrored TypeScript values in `src/theme.ts`.
 - Establish consistent typography, spacing, surface, border and focus patterns.
-- Add or refine reusable primitives only where justified by the current code.
+- Add/refine reusable primitives only where justified by the current code.
 
-**Risks**
-- Theme regressions, insufficient contrast, duplicate CSS systems, icon mismatch.
-
-**Exit criteria**
-- Both themes pass contrast review.
-- No production calculations or persistence behavior changed.
-- Representative components render consistently.
+**Exit:** both themes pass contrast review; representative components render consistently; no calculations or persistence behavior change.
 
 ## Phase 2 — Application shell
 
-**Work**
 - Refine desktop/mobile header, five-section navigation, nested tabs, page headings, theme selection and sync status.
 - Preserve offline and sync feedback states, including conflicts and failures.
 
-**Risks**
-- Navigation regressions; important sync state becoming less visible.
-
-**Exit criteria**
-- All existing destinations remain reachable.
-- Keyboard and touch navigation work at supported viewport sizes.
+**Exit:** all existing destinations remain reachable; keyboard and touch navigation work at supported viewports.
 
 ## Phase 3 — Core financial screens
 
-**Work**
-- Net worth (the existing landing/overview), portfolio, analytics, goals and projections/retirement.
-- Standardize metrics, charts, tables, filters and contextual explanations.
+- Net worth landing experience, Portfolio (Holdings/Contributions/Dividends) and Analytics.
+- Standardize metrics, charts, tables, filters and contextual explanations without changing meaning.
 
-**Risks**
-- Visual changes accidentally obscuring metric definitions, units, caveats or completeness gates.
+**Exit:** financial outputs match before/after for identical fixture data; chart interactions, drill-downs and data tables remain available.
 
-**Exit criteria**
-- Existing financial outputs match before/after for the same fixture data.
-- Chart interactions, drill-downs and data tables remain available.
+## Phase 4 — Log data and settings
 
-## Phase 4 — Data workflows and settings
-
-**Work**
-- Snapshot entry, PDF/CSV import, transactions, account management, properties, integrations, backup and settings.
+- Transactions, Snapshots, statement PDF/CSV import, account management, properties, integrations, backup and settings.
 - Refine review, validation, draft, save and destructive-action states.
 
-**Risks**
-- Breaking import mapping, deduplication, conflict resolution or save semantics.
-
-**Exit criteria**
-- Existing workflows pass regression tests with representative fixtures.
-- Explicit review and confirmation steps remain intact.
+**Exit:** existing workflows pass regression tests; explicit review and confirmation steps remain intact.
 
 ## Phase 5 — Responsive refinement and quality
 
-**Work**
 - Test mobile/tablet/desktop, long values, localization, empty/error/loading states, keyboard and screen-reader flows.
 - Run visual regression checks and existing CI commands.
 
-**Exit criteria**
-- Build, typecheck, lint, unit tests and relevant Playwright tests pass.
-- No known high-severity accessibility or responsive defects remain.
+**Exit:** build, typecheck, lint, unit tests and relevant Playwright tests pass; no known high-severity accessibility or responsive defects remain.
 
 ## Engineering guardrails
 
-- Keep the existing Vite/TypeScript architecture unless a separate proposal justifies change.
-- Preserve ECharts and existing chart affordances unless a distinct technical review approves otherwise.
-- Do not change SQLite schema, financial calculations, FX behavior, persistence, Google Drive AppData sync, import parsing, backup format, or offline behavior as part of visual-only work.
+- Keep Vite/TypeScript and the existing CSS architecture.
+- Preserve ECharts and existing chart affordances.
+- Do not change SQLite schema, financial calculations, FX behavior, persistence, Google Drive AppData sync, import parsing, backup format or offline behavior.
 - Add no runtime dependencies without a documented need and maintainer approval.
 - Use deterministic fixtures to compare financial values before and after UI changes.
 
 ## Suggested verification commands
 
-The repository package manifest documents:
-- `yarn build`
-- `yarn test`
-- `yarn test:e2e`
-- `yarn typecheck`
-- `yarn lint`
-
-Run the commands supported by the project environment and report results accurately. The proposal branch has not run the application test suite.
+The package manifest documents `yarn build`, `yarn test`, `yarn test:e2e`, `yarn typecheck` and `yarn lint`. Run commands supported by the project environment and report results accurately. The documentation/concept branch has not run the application test suite or a live browser audit.
