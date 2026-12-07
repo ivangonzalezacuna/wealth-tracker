@@ -1,25 +1,36 @@
 # Proposed implementation roadmap
 
-**Status:** Planning only. This document does not authorize implementation.
+**Status:** Phase 0 desk audit and design package prepared; visual capture and maintainer sign-off still required. No implementation authorized.
 
-## Phase 0 — Discovery and design approval
+## Phase 0 — Discovery and design decisions
 
-**Work**
-- Inventory actual routes, components, CSS, theme logic, PWA assets, chart wrappers, and responsive behavior.
-- Capture representative current screens in light/dark and mobile/desktop.
-- Confirm design direction, logo route, typography and color contrast.
-- Agree on visual acceptance criteria.
+**Completed desk investigation**
+- Inspected README, package scripts, main template, navigation parser, configuration defaults, theme/token implementation, ordered CSS layers, settings rendering, PWA manifest/icons and representative Playwright tests.
+- Mapped the five actual primary sections and nested views.
+- Verified light/dark token values, fonts, app icon direction and key responsive/accessibility contracts.
+- Prepared three logo SVG concepts and a visual comparison sheet.
+- Prepared a source-based audit, decision register and screen blueprints.
 
-**Exit criteria**
-- Maintainer approves a documented design system and screen priorities.
-- Existing behavior and data semantics are mapped before changes begin.
+**Still required for formal sign-off**
+- Run the app and capture representative screens at 1440×900, 1024×768, 390×844 and 320×720 in explicit light and dark modes.
+- Review empty, representative-data, long-value and error/validation states for each primary section.
+- Run a contrast audit for text, controls, focus rings, charts and semantic states.
+- Have the maintainer select/adjust the logo and accept the decision register.
+
+**Phase 0 exit criteria**
+- Maintainer accepts the decision register and screen priorities.
+- One logo concept is selected.
+- Light/dark color roles pass contrast review.
+- Existing feature semantics and data workflows are mapped and frozen for visual-only implementation.
+
+See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), and [logo concepts](logo-concepts.md).
 
 ## Phase 1 — Brand and foundations
 
 **Work**
-- Produce approved logo SVG variants and PWA assets.
-- Map design tokens to existing theme architecture.
-- Establish shared typography, spacing, surface, border and focus patterns.
+- Finalize production SVG lockups and PWA assets only after logo approval.
+- Map design roles to the existing CSS tokens and mirrored TypeScript values in `src/theme.ts`.
+- Establish consistent typography, spacing, surface, border and focus patterns.
 - Add or refine reusable primitives only where justified by the current code.
 
 **Risks**
@@ -33,7 +44,7 @@
 ## Phase 2 — Application shell
 
 **Work**
-- Refine desktop and mobile navigation, page headers, global actions, theme selection and sync status.
+- Refine desktop/mobile header, five-section navigation, nested tabs, page headings, theme selection and sync status.
 - Preserve offline and sync feedback states, including conflicts and failures.
 
 **Risks**
@@ -46,7 +57,7 @@
 ## Phase 3 — Core financial screens
 
 **Work**
-- Overview, portfolio, net worth, analytics, goals and projections/retirement.
+- Net worth (the existing landing/overview), portfolio, analytics, goals and projections/retirement.
 - Standardize metrics, charts, tables, filters and contextual explanations.
 
 **Risks**
@@ -96,8 +107,4 @@ The repository package manifest documents:
 - `yarn typecheck`
 - `yarn lint`
 
-Run the commands supported by the project environment and report results accurately. This proposal branch has not run the application test suite.
-
-## Suggested sequencing
-
-Prefer small implementation PRs after design approval: (1) foundations and brand assets, (2) shell, (3) overview, (4) portfolio and analytics, (5) net worth/goals/projections, (6) data workflows/settings, (7) responsive/accessibility polish. Adjust ordering after source-level dependency mapping.
+Run the commands supported by the project environment and report results accurately. The proposal branch has not run the application test suite.
