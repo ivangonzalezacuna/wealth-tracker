@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-labelledby="title desc">
+  <title id="title">Wealth Tracker — Geometric W wordmark</title>
+  <desc id="desc">The geometric W app mark alongside the Wealth Tracker name.</desc>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#0B2D5B"/>
+  <path d="M27 35 45 93 64 58 83 93 101 35" fill="none" stroke="#F5F4F0" stroke-width="10" stroke-linecap="square" stroke-linejoin="bevel"/>
+  <text x="151" y="76" fill="#182536" font-family="Inter, Arial, sans-serif" font-size="42" font-weight="600" letter-spacing="-1.4">Wealth Tracker</text>
+</svg>
