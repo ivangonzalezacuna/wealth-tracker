@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
-  <title id="title">Concept C — Institutional Frame</title>
-  <desc id="desc">A compact framed W monogram using a slate border and navy letterform.</desc>
-  <rect x="4" y="4" width="120" height="120" rx="26" fill="#E9EDF1"/>
-  <rect x="20" y="20" width="88" height="88" rx="15" fill="none" stroke="#6F89A8" stroke-width="3"/>
-  <path d="M34 42 48 86 64 58 80 86 94 42" fill="none" stroke="#0B2D5B" stroke-width="8" stroke-linecap="square" stroke-linejoin="bevel"/>
-</svg>
