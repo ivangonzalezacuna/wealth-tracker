@@ -1,77 +1,73 @@
 # Wealth Tracker visual redesign proposal
 
-**Status:** Exploratory proposal — not approved for implementation  
-**Direction:** Modern Financial Institution  
-**Scope:** Full application experience; documentation and concepts only  
-**Branch:** `docs/propose-modern-institution-redesign`
+**Status:** Exploratory design package — not approved for implementation  
+**Direction:** Modern Financial Institution, warm/editorial interpretation  
+**Scope:** Full application experience; documentation and concept assets only
 
 ## Executive summary
 
-This proposal explores a more cohesive, professional visual identity for Wealth Tracker, a self-hosted ETF portfolio and net-worth tracker. The proposed direction takes cues from modern financial institutions: precise typography, disciplined information hierarchy, restrained navy/slate accents, and calm data visualization.
+Wealth Tracker is a self-hosted personal wealth and ETF portfolio tracker. The redesign should feel like a serious financial instrument: measured, precise, dependable and professionally composed. It should not imitate a retail neobank, trading terminal or generic SaaS dashboard.
 
-The existing warm light and dark theme foundations should remain recognizable. The goal is refinement, not a wholesale change of personality.
+Retain the product's warm light and dark themes while improving brand distinctiveness, hierarchy, consistency and responsive behavior. The redesign is visual only: financial meaning, calculations, data handling and established workflows are invariants.
 
-**No application source, production branding, database, calculations, persistence, synchronization, imports, or deployment configuration is changed by this proposal.**
+## Decisions already established
 
-## Product context verified from the repository
+- Full visual redesign scope; all existing screens and nested views remain in scope.
+- Modern Financial Institution direction, with a warm/editorial character.
+- Preserve the existing light and dark theme foundations.
+- Keep Inter and JetBrains Mono; do not introduce a third font in the first release.
+- Keep the existing five primary sections and nested navigation. Net worth remains the landing/overview experience; do not create a separate Overview route.
+- Retain TypeScript, Vite, existing CSS architecture, ECharts and current dependencies.
+- Preserve financial/data semantics, local-first storage, persistence, Google Drive sync, offline/PWA behavior, imports, exports and recovery workflows.
+- No production branding or application code changes are authorized by this proposal.
 
-The README describes a browser-based, offline-capable PWA with local SQLite storage powered by sql.js, IndexedDB persistence, and Google Drive AppData synchronization. It documents portfolio and holdings, net worth, analytics (including TWR and IRR), transactions and CSV imports, monthly snapshots and statement PDF imports, goals, projections and retirement withdrawals, properties, account management, integrations, and backup/sync workflows.
+## Product context
 
-The application uses Vite and TypeScript, ECharts for charts, Vitest and Playwright for tests, and Oxlint/Oxfmt for linting and formatting. The README and package manifest should be treated as the source of truth when implementation planning is revisited.
+The repository documents a browser-based, offline-capable PWA using local SQLite through sql.js, IndexedDB persistence and Google Drive AppData synchronization. It includes portfolio/holdings, net worth, analytics (including TWR and IRR), transactions and imports, monthly snapshots, goals, projections, retirement withdrawals, properties, account management, integrations and backup/sync workflows.
+
+The implementation uses Vite and TypeScript, ECharts, Vitest, Playwright, Oxlint and Oxfmt. The README, package manifest and source are the implementation sources of truth.
 
 ## Design principles
 
-1. **Trust through restraint:** avoid gradients, decorative financial clichés, excessive color, and noisy surfaces.
-2. **Numbers first:** financial values, dates, units, and comparisons must be easy to scan.
-3. **Clear meaning:** distinguish net worth, liquid wealth, account balances, cost basis, performance, and cash flows.
-4. **Consistent patterns:** use a shared system for navigation, cards, tables, forms, charts, dialogs, and feedback.
-5. **Warmth retained:** preserve the current warm neutral background character in both themes.
-6. **Responsive by design:** dense tables and chart interactions must remain usable on touch screens and narrow viewports.
-7. **Accessible by default:** meaningful contrast, visible focus, keyboard operation, and non-color status cues.
-8. **Functional fidelity:** visual changes must not alter financial semantics or data workflows.
+1. **Institutional confidence:** precise alignment, controlled contrast, disciplined typography and a distinctive identity—not decorative finance clichés.
+2. **Numbers first:** financial values, dates, units and comparisons must scan quickly.
+3. **Semantic clarity:** distinguish net worth, liquid wealth, account balances, cost basis, performance and cash flows.
+4. **System consistency:** coherent navigation, tables, forms, charts, dialogs and feedback.
+5. **Warmth retained:** preserve the existing warm-neutral light and dark canvases.
+6. **Responsive by design:** dense data remains usable on touch screens and narrow viewports.
+7. **Accessible by default:** contrast, visible focus, keyboard operation and non-color status cues.
+8. **Functional fidelity:** visual changes must not alter calculations, data meaning or workflows.
 
-## Proposed visual direction
+## Visual foundation
 
-- Primary brand: midnight navy `#0B2D5B`
-- Secondary: slate blue `#6F89A8`
-- Muted accent: silver `#B8C3D0`
-- Existing light background proposal: `#F5F4F0`
-- Existing dark background proposal: `#141210`
-- Typography proposal: Inter for interface text; JetBrains Mono for financial figures; Plus Jakarta Sans for selected display headings.
+Verified theme tokens, typography and component constraints are documented in [the design system](design-system.md). The proposed identity palette is an accent system, not a replacement for semantic status colors or all existing interactive blues. No color token is approved for implementation until contrast and live UI review are complete.
 
-These are hypotheses for design exploration, not final approved tokens. Verify actual existing tokens and contrast before implementation. In particular, do not assume the proposed background values are exact current production values without checking the source.
+## Information architecture and scope
 
-## Proposed information architecture and screen coverage
+The five actual primary sections are:
 
-- **Overview:** net-worth headline, period context, historical trend, allocation, performance and recent activity.
-- **Portfolio:** holdings, account filters, allocation, target drift and buy-only rebalancing context.
-- **Net worth:** asset/liability composition and clear explanation of liquidity and property treatment.
-- **Analytics:** TWR/IRR, income, risk summaries and return history, with metric definitions discoverable.
-- **Transactions:** searchable/filterable ledger, import review and safe bulk actions.
-- **Snapshots / Log data:** month selection, draft review, statement import mapping and explicit save confirmation.
-- **Goals and projections:** progress based on the app's documented definitions; clear assumptions and scenario uncertainty.
-- **Retirement:** withdrawal assumptions, timing and pre-tax caveats visible near results.
-- **Settings:** accounts, holdings, contributions, goals, properties, integrations, imports, backup, sync and appearance.
-- **Global shell:** desktop/mobile navigation, sync state, theme control, responsive dialogs and consistent page headers.
+- **Net worth:** landing experience and overview.
+- **Portfolio:** Holdings, Contributions and Dividends.
+- **Analytics.**
+- **Settings:** Portfolio, Planning and Advanced.
+- **Log data:** Transactions and Snapshots.
 
-The exact current route/component names and any additional screens should be confirmed by inspecting the implementation before design work begins.
+All nested views and existing workflows are included. Screen-level proposals are in [screen redesigns](screen-redesigns.md) and [screen blueprints](screen-blueprints.md). Do not invent new routes or features.
+
+## Brand status
+
+The earlier Geometric W SVG is an exploratory study, not an approved identity. The maintainer's feedback is that it reads as too simple and insufficiently institutional. It is superseded as the active recommendation. The revised brief and distinct design territories are recorded in [logo concepts](logo-concepts.md). No logo direction is approved yet.
 
 ## Risks and non-goals
 
-- Do not change formulas, data definitions, rounding, date handling, FX behavior, or historical records as part of a visual redesign.
-- Do not imply property estimates feed financial totals, goals, returns, forecasts, retirement calculations, or reports where the README says they do not.
-- Do not imply that projections are guarantees or trading/tax advice.
-- Preserve local-first behavior, offline operation, Google Drive conflict handling, import review, and explicit user confirmation.
+- Do not change formulas, data definitions, rounding, date handling, FX behavior or historical records.
+- Property tracking does not feed financial totals, goals, returns, forecasts, retirement calculations or annual reports.
+- Do not imply projections are guarantees or trading/tax advice.
+- Preserve local-first behavior, offline operation, Google Drive conflict handling, import review, undo/recovery and explicit confirmation.
 - Do not add a framework or runtime dependency solely for styling.
 
-## Decisions requested from maintainers
+## Phase and approval status
 
-1. Is the Modern Financial Institution direction appropriate?
-2. Should the W monogram be the primary mark, or should the wordmark lead?
-3. Should Plus Jakarta Sans be introduced, or should the existing typography remain limited to current fonts?
-4. Which screens should be redesigned first after approval?
-5. Should the visual system favor compact information density or more generous spacing on desktop?
+The source-level desk audit and product/navigation mapping are complete. Phase 0 is **not formally signed off**: live browser captures, full contrast review, logo selection and maintainer acceptance remain outstanding. See [Phase 0 audit](phase-0-audit.md), [decision register](phase-0-decisions.md) and [implementation roadmap](implementation-roadmap.md).
 
-## Review outcome
-
-This document is a discussion artifact. Approval of this proposal should not be interpreted as approval to change production UI. A separate implementation plan/PR should follow explicit design review.
+No implementation PR should begin until the owner approves the identity and visual direction, screen plans and acceptance criteria. This documentation PR does not authorize production changes.
