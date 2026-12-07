@@ -10,8 +10,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // CI shards each browser across jobs; two workers per shard use the runner's cores.
-  workers: process.env.CI ? 2 : undefined,
+  // CI shards each browser across jobs; three workers per shard use the runner's four cores.
+  workers: process.env.CI ? 3 : undefined,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173',
