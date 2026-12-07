@@ -12,17 +12,13 @@ import initSqlJs, { type Database } from 'sql.js';
 import sqlWasmBrowserUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { SCHEMA_VERSION, SCHEMA_DDL } from './schema';
 import { MIGRATIONS } from './migrations';
+import { IDB_DB_NAME, IDB_KEY, IDB_STORE } from './idbLocation';
 import {
   ACCOUNT_COLUMNS,
   ACCOUNT_INSERT,
   readFinancialData,
   validateFinancialData,
 } from './accountData';
-
-// IndexedDB key where the raw database file is stored.
-const IDB_DB_NAME = 'wealth-tracker-sqlite';
-const IDB_STORE = 'db-store';
-const IDB_KEY = 'main.db';
 
 let _db: Database | null = null;
 let _sqlPromise: ReturnType<typeof initSqlJs> | null = null;

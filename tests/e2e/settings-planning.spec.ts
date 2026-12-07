@@ -9,6 +9,7 @@ import {
   preparePage,
   waitForSyncIdle,
 } from './helpers';
+import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -86,17 +87,9 @@ test('forecast shows grouped summary when accounts belong to different groups', 
 test('retirement withdrawal keeps the Fixed amount after typing a % rate and reloading', async ({
   page,
 }) => {
+  // Seeded: a retirement account with a snapshot is in place.
+  await seedAppDatabase(page, 'planning');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Retirement Broker',
-    institution: 'Interactive Brokers',
-    annualReturnPct: 5,
-    primary: true,
-  });
-  await addSnapshot(page, {
-    month: monthOffsetValue(-1),
-    accountValues: { 'Retirement Broker': 100000 },
-  });
   await waitForSyncIdle(page);
 
   await openTab(page, 'tab-networth');

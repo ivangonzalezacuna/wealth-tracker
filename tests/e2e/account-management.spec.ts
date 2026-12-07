@@ -8,6 +8,7 @@ import {
   waitForSyncIdle,
 } from './helpers';
 import { expectToast, openDialogOptional } from './helpers';
+import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -68,24 +69,15 @@ test('account dialog validation rejects empty label', async ({ page }) => {
 });
 
 test('multiple accounts appear in snapshot dialog with separate value inputs', async ({ page }) => {
+  // Seeded: four accounts exist before the app boots.
+  await seedAppDatabase(page, 'household');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Account A',
-    institution: 'Bank A',
-    annualReturnPct: 3,
-    primary: true,
-  });
-  await addAccount(page, {
-    label: 'Account B',
-    institution: 'Bank B',
-    annualReturnPct: 4,
-  });
 
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
   // Both account input fields should be present
-  await expect(page.getByLabel(/^Account A \([A-Z]{3}\)$/)).toBeVisible();
-  await expect(page.getByLabel(/^Account B \([A-Z]{3}\)$/)).toBeVisible();
+  await expect(page.getByLabel(/^German Account \([A-Z]{3}\)$/)).toBeVisible();
+  await expect(page.getByLabel(/^Irish Account \([A-Z]{3}\)$/)).toBeVisible();
   await page.click('.js-snapd-cancel');
 });
 

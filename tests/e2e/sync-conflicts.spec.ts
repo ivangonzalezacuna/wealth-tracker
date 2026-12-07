@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import {
   preparePage,
@@ -23,9 +24,13 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
     const enginePath = '/src/sync/engine.ts';
     const connectionPath = '/src/db/connection.ts';
     const dbPath = '/src/db/index.ts';
-    const db = await import(/* @vite-ignore */ dbPath);
+    const db = await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(
+      dbPath,
+    );
     if (budget) await db.setSetting('monthly_contrib_budget', budget.cloud);
-    const engine = await import(/* @vite-ignore */ enginePath);
+    const engine = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/sync/engine')
+    >(enginePath);
     // A background Drive check can briefly hold the sync lock; retry until it settles.
     let pushed = false;
     for (let attempt = 0; attempt < 50 && !pushed; attempt++) {
@@ -34,7 +39,9 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
       if (!pushed) await new Promise((resolve) => setTimeout(resolve, 100));
     }
     if (!pushed) throw new Error('Fixture sync failed');
-    const { exportDb } = await import(/* @vite-ignore */ connectionPath);
+    const { exportDb } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/db/connection')
+    >(connectionPath);
     return Array.from(exportDb() as Uint8Array);
   }, contributionBudget);
   const server = {
@@ -92,12 +99,18 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
   await page.evaluate(async (budget) => {
     const metaPath = '/src/db/repositories/meta.ts';
     const dbPath = '/src/db/index.ts';
-    const meta = await import(/* @vite-ignore */ metaPath);
-    const db = await import(/* @vite-ignore */ dbPath);
+    const meta = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/db/repositories/meta')
+    >(metaPath);
+    const db = await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(
+      dbPath,
+    );
     if (budget) {
       await db.setSetting('monthly_contrib_budget', budget.local);
       const configPath = '/src/store/config.ts';
-      const config = await import(/* @vite-ignore */ configPath);
+      const config = await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/store/config')
+      >(configPath);
       await config.loadConfig();
     }
     await db.upsertSnapshot({ date: '2024-01', notes: 'Fictional local-only snapshot' });
@@ -111,7 +124,9 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
 async function detectConflict(page: Page) {
   await page.evaluate(async () => {
     const enginePath = '/src/sync/engine.ts';
-    const engine = await import(/* @vite-ignore */ enginePath);
+    const engine = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/sync/engine')
+    >(enginePath);
     try {
       await engine.pullFromCloud();
     } catch (error) {
@@ -124,7 +139,9 @@ async function detectConflict(page: Page) {
 async function snapshots(page: Page) {
   return page.evaluate(async () => {
     const dbPath = '/src/db/index.ts';
-    const db = await import(/* @vite-ignore */ dbPath);
+    const db = await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(
+      dbPath,
+    );
     return db.loadSnapshots();
   });
 }
@@ -139,8 +156,12 @@ test('property-only local data can be kept during conflict recovery', async ({ p
   await page.evaluate(async () => {
     const dbPath = '/src/db/index.ts';
     const propertiesPath = '/src/model/properties.ts';
-    const db = await import(/* @vite-ignore */ dbPath);
-    const { serializeProperties, PROPERTIES_KEY } = await import(/* @vite-ignore */ propertiesPath);
+    const db = await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(
+      dbPath,
+    );
+    const { serializeProperties, PROPERTIES_KEY } = await (
+      window as unknown as E2EWindow
+    ).__wtE2E.load<typeof import('../../src/model/properties')>(propertiesPath);
     await db.saveSnapshots([]);
     await db.setSetting(
       PROPERTIES_KEY,
@@ -218,9 +239,7 @@ test('keep local explains checking and uploading until the operation really comp
   uploading.resolve();
   await expect(page.locator('#sync-status')).toContainText('Synced');
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'false');
-  expect(
-    (await snapshots(page)).some((row: { notes: string }) => row.notes.includes('local-only')),
-  ).toBe(true);
+  expect((await snapshots(page)).some((row) => row.notes?.includes('local-only'))).toBe(true);
   expect(server.downloads).toBe(0);
 });
 
@@ -239,7 +258,9 @@ test('going offline during recovery stays offline after successful completion', 
     .poll(() =>
       page.evaluate(async () => {
         const lockPath = '/src/sync/lock.ts';
-        const { isBusy } = await import(/* @vite-ignore */ lockPath);
+        const { isBusy } = await (window as unknown as E2EWindow).__wtE2E.load<
+          typeof import('../../src/sync/lock')
+        >(lockPath);
         return isBusy();
       }),
     )
@@ -412,7 +433,11 @@ test('a blocked CSV confirmation preserves the preview and imports nothing', asy
   await expect(page.locator('#import-preview')).toBeVisible();
   const count = await page.evaluate(async () => {
     const dbPath = '/src/db/index.ts';
-    return (await (await import(/* @vite-ignore */ dbPath)).loadTransactions()).length;
+    return (
+      await (
+        await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(dbPath)
+      ).loadTransactions()
+    ).length;
   });
   expect(count).toBe(0);
 });
@@ -458,7 +483,11 @@ test('a blocked transaction submit keeps the editing draft underneath recovery',
   await expect(page.locator('#txd-note')).toHaveValue('Unsaved fictional interest');
   const count = await page.evaluate(async () => {
     const dbPath = '/src/db/index.ts';
-    return (await (await import(/* @vite-ignore */ dbPath)).loadTransactions()).length;
+    return (
+      await (
+        await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/db')>(dbPath)
+      ).loadTransactions()
+    ).length;
   });
   expect(count).toBe(0);
 });
@@ -472,7 +501,11 @@ test('queued uploads show pending, detect conflict, and stay paused across focus
   server.checking = checking.promise;
   await page.evaluate(async () => {
     const enginePath = '/src/sync/engine.ts';
-    (await import(/* @vite-ignore */ enginePath)).scheduleUpload();
+    (
+      await (window as unknown as E2EWindow).__wtE2E.load<typeof import('../../src/sync/engine')>(
+        enginePath,
+      )
+    ).scheduleUpload();
   });
   await expect(page.locator('#sync-status')).toContainText('Changes pending');
   await page.clock.fastForward(5_000);

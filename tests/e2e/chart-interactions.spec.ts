@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
 import { ensureCardExpanded, gotoApp, openTab, preparePage } from './helpers';
@@ -31,7 +32,9 @@ async function showChart(page: Page, id: string) {
 
 async function zoomWindow(page: Page, id: string): Promise<Win | null> {
   return page.evaluate(async (chartId) => {
-    const { getChart } = await import('/src/views/charts/index.ts');
+    const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/views/charts/registry')
+    >('/src/views/charts/registry.ts');
     const dz = (getChart(chartId)?.getOption() as { dataZoom?: Win[] } | undefined)?.dataZoom?.[0];
     return dz
       ? { start: dz.start, end: dz.end, startValue: dz.startValue, endValue: dz.endValue }
@@ -53,7 +56,9 @@ async function clickToolbox(page: Page, id: string, title: string) {
   const box = await showChart(page, id);
   const at = await page.evaluate(
     async ([chartId, name]) => {
-      const { getChart } = await import('/src/views/charts/index.ts');
+      const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/views/charts/registry')
+      >('/src/views/charts/registry.ts');
       type El = {
         __title?: string;
         transform?: number[];
@@ -87,7 +92,9 @@ async function pointAt(page: Page, id: string, dataIndex: number) {
   const box = await showChart(page, id);
   const local = await page.evaluate(
     async ([chartId, i]) => {
-      const { getChart } = await import('/src/views/charts/index.ts');
+      const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/views/charts/registry')
+      >('/src/views/charts/registry.ts');
       const chart = getChart(chartId as string)!;
       const opt = chart.getOption() as { series: { data: unknown[] }[] };
       const data = opt.series[0].data;
@@ -179,7 +186,9 @@ for (const width of [390, 1365]) {
           ),
       );
       await page.evaluate(async (id) => {
-        const { getChart } = await import('/src/views/charts/registry.ts');
+        const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+          typeof import('../../src/views/charts/registry')
+        >('/src/views/charts/registry.ts');
         const chart = getChart(id)!;
         const host = document.getElementById(id)!;
         const resize = chart.resize.bind(chart);
@@ -205,7 +214,9 @@ for (const width of [390, 1365]) {
       await expect
         .poll(() =>
           page.evaluate(async (id) => {
-            const { getChart } = await import('/src/views/charts/registry.ts');
+            const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+              typeof import('../../src/views/charts/registry')
+            >('/src/views/charts/registry.ts');
             const chart = getChart(id)!,
               host = document.getElementById(id)!;
             return (
@@ -295,7 +306,9 @@ test('clicking a drift bar opens that holding', async ({ page }) => {
   await openTab(page, 'tab-portfolio');
   const box = await showChart(page, 'c-port-drift');
   const target = await page.evaluate(async () => {
-    const { getChart } = await import('/src/views/charts/index.ts');
+    const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/views/charts/registry')
+    >('/src/views/charts/registry.ts');
     const chart = getChart('c-port-drift')!;
     const opt = chart.getOption() as { series: { data: { value: number }[] }[] };
     const v = opt.series[0].data[0].value;

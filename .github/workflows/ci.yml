@@ -51,14 +51,142 @@ jobs:
           path: dist/
           retention-days: 7
 
-  e2e-playwright:
-    name: Playwright e2e (${{ matrix.browser }})
+  # The e2e jobs run in Playwright's official image, which has the browsers and system
+  # packages built in (no apt install, no browser cache). The image tag must match the
+  # installed Playwright version, so it is read from the lockfile.
+  playwright-version:
+    name: Resolve Playwright version
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.lock.outputs.version }}
+    steps:
+      - name: Checkout lockfile
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: yarn.lock
+          sparse-checkout-cone-mode: false
+
+      - name: Read @playwright/test version
+        id: lock
+        run: |
+          version=$(awk '/^"@playwright\/test@/{f=1} f&&/^  version:/{print $2; exit}' yarn.lock)
+          test -n "$version" || { echo "@playwright/test not found in yarn.lock" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Each browser runs as three shards in parallel. Shards write blob reports, which the
+  # report job merges into one HTML report.
+  e2e-playwright:
+    name: Playwright e2e (${{ matrix.browser }}, shard ${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    needs: playwright-version
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --ipc=host --init
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
+      # Yarn cache (which needs `yarn` on the path).
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Restore Yarn cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
+        env:
+          # Firefox needs a writable home directory in containers.
+          HOME: /root
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
+        run: yarn playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=blob
+
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-${{ matrix.browser }}-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+
+      - name: Upload failure traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: traces-${{ matrix.browser }}-${{ matrix.shard }}
+          path: test-results/playwright/
+          retention-days: 7
+
+  e2e-production-pdf:
+    name: Production PDF checks (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    needs: playwright-version
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --ipc=host --init
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
+      # Yarn cache (which needs `yarn` on the path).
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Restore Yarn cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Verify production PDF worker, CSP, and offline import
+        env:
+          HOME: /root
+        run: yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
+
+      - name: Upload production test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-results-${{ matrix.browser }}
+          path: test-results/production/
+          retention-days: 7
+
+  e2e-report:
+    name: Merge Playwright report
+    needs: e2e-playwright
+    if: always()
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -75,22 +203,19 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
-      - name: Install Playwright browser
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
+      - name: Download blob reports
+        uses: actions/download-artifact@v7
+        with:
+          pattern: blob-*
+          path: all-blob-reports
+          merge-multiple: true
 
-      - name: Run Playwright e2e tests
-        run: yarn playwright test --project=${{ matrix.browser }}
+      - name: Merge reports
+        run: yarn playwright merge-reports --reporter html ./all-blob-reports
 
-      - name: Verify production PDF worker, CSP, and offline import
-        run: yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
-
-      - name: Upload Playwright report
-        if: failure()
+      - name: Upload merged report
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.browser }}
-          path: |
-            playwright-report/
-            test-results/playwright/
-            test-results/production/
+          name: playwright-report
+          path: playwright-report/
           retention-days: 7

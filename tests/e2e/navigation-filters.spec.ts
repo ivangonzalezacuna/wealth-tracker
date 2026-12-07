@@ -1,16 +1,14 @@
+import type { E2EWindow } from './helpers';
 import { expect, test } from '@playwright/test';
 import {
-  addAccount,
   addManualTransaction,
-  addSnapshot,
   dayOffsetValue,
   gotoApp,
-  importCsvFixture,
-  monthOffsetValue,
   openTab,
   openTransactionDialog,
   preparePage,
 } from './helpers';
+import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -78,19 +76,9 @@ test('transaction search filters by type text', async ({ page }) => {
 });
 
 test('portfolio sub-view tabs switch correctly', async ({ page }) => {
+  // Seeded: a broker with a holding, a transaction and snapshots.
+  await seedAppDatabase(page, 'portfolio');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Broker',
-    institution: 'TR',
-    annualReturnPct: 7,
-    primary: true,
-  });
-  await importCsvFixture(page);
-  await addSnapshot(page, {
-    month: monthOffsetValue(-1),
-    note: 'Nav test',
-    accountValues: { Broker: 100 },
-  });
 
   await openTab(page, 'tab-portfolio');
   // Default: holdings
@@ -113,30 +101,18 @@ test('portfolio sub-view tabs switch correctly', async ({ page }) => {
 });
 
 test('net worth history chart offers zoom without range presets', async ({ page }) => {
+  // Seeded: two snapshots form a short series.
+  await seedAppDatabase(page, 'household');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Broker',
-    institution: 'TR',
-    annualReturnPct: 7,
-    primary: true,
-  });
-  await addSnapshot(page, {
-    month: monthOffsetValue(-2),
-    note: 'Range start',
-    accountValues: { Broker: 900 },
-  });
-  await addSnapshot(page, {
-    month: monthOffsetValue(-1),
-    note: 'Range test',
-    accountValues: { Broker: 1000 },
-  });
 
   await openTab(page, 'tab-networth');
   await expect(page.locator('#c-nw-hist canvas')).toHaveCount(1);
   await expect(page.locator('#c-nw-hist')).toHaveAttribute('aria-label', /Net worth/);
 
   const presets = await page.evaluate(async () => {
-    const { getChart } = await import('/src/views/charts/index.ts');
+    const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/views/charts/registry')
+    >('/src/views/charts/registry.ts');
     const opt = getChart('c-nw-hist')?.getOption() as
       | { graphic?: Array<{ elements?: Array<{ id?: string }> }>; dataZoom?: unknown[] }
       | undefined;

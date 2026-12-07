@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import {
   ensureCardExpanded,
@@ -81,7 +82,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.evaluate(
         async ({ isin, earlier, latest }) => {
           const modulePath = '/src/db/index.ts';
-          const db: typeof import('../../src/db') = await import(/* @vite-ignore */ modulePath);
+          const db: typeof import('../../src/db') = await (
+            window as unknown as E2EWindow
+          ).__wtE2E.load<typeof import('../../src/db')>(modulePath);
           await db.restoreAllData({
             accounts: [
               { id: 'daily', label: 'Spain daily', moneyType: 'cash', country: 'Spain' },
@@ -250,7 +253,9 @@ for (const theme of ['light', 'dark'] as const) {
       expect(
         await page.evaluate(async () => {
           const modulePath = '/src/db/index.ts';
-          const db: typeof import('../../src/db') = await import(/* @vite-ignore */ modulePath);
+          const db: typeof import('../../src/db') = await (
+            window as unknown as E2EWindow
+          ).__wtE2E.load<typeof import('../../src/db')>(modulePath);
           return (await db.loadHoldings()).length;
         }),
       ).toBe(1);
@@ -287,7 +292,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('#port-account-filter')).toHaveClass(/filter-chips/);
       await page.evaluate(async () => {
         const modulePath = '/src/db/index.ts';
-        const db: typeof import('../../src/db') = await import(/* @vite-ignore */ modulePath);
+        const db: typeof import('../../src/db') = await (
+          window as unknown as E2EWindow
+        ).__wtE2E.load<typeof import('../../src/db')>(modulePath);
         const holdings = await db.loadHoldings();
         await db.saveHoldings([
           ...holdings,
@@ -337,7 +344,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('.hold-row[data-etf-key]')).toHaveCount(2);
       await page.evaluate(async () => {
         const modulePath = '/src/db/index.ts';
-        const db: typeof import('../../src/db') = await import(/* @vite-ignore */ modulePath);
+        const db: typeof import('../../src/db') = await (
+          window as unknown as E2EWindow
+        ).__wtE2E.load<typeof import('../../src/db')>(modulePath);
         const holdings = await db.loadHoldings();
         await db.saveHoldings(
           holdings.map((holding) =>

@@ -1,6 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 import path from 'node:path';
 
+/**
+ * Test-only handles the e2e build exposes (src/e2e/hooks.ts). Inside page.evaluate, use
+ * `(window as unknown as E2EWindow).__wtE2E.load<typeof import('...')>('/src/...')` to get a
+ * source module. Module instances are the app's own, so state is shared with the running app.
+ */
+export interface E2EWindow {
+  __wtE2E: { load<T = unknown>(path: string): Promise<T> };
+}
+
 export const CSV_FIXTURE = path.resolve(
   process.cwd(),
   'tests',
@@ -107,6 +116,8 @@ export async function preparePage(page: Page): Promise<void> {
 
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
+  // Boot is finished only once data is loaded and rendered (see markAppReady in src/main.ts).
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await expect(page.locator('#tab-networth')).toBeVisible();
 }
 

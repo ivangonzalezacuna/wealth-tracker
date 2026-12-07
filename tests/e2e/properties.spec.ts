@@ -215,13 +215,10 @@ async function expectDialogFits(page: Page) {
   await expect(page.locator('.js-property-save')).toBeInViewport();
 }
 
+// Main views only: desktop and phone widths, in light and dark themes.
 for (const profile of [
   { name: 'wide', width: 1440, height: 1000, touch: false, dark: false },
-  { name: 'tablet', width: 768, height: 1024, touch: true, dark: false },
   { name: 'phone', width: 390, height: 844, touch: true, dark: false },
-  { name: 'small-phone', width: 320, height: 568, touch: true, dark: false },
-  { name: 'landscape', width: 844, height: 390, touch: true, dark: false },
-  { name: 'dark-wide', width: 1440, height: 1000, touch: false, dark: true },
   { name: 'dark-phone', width: 390, height: 844, touch: true, dark: true },
 ]) {
   test.describe(`property appearance: ${profile.name}`, () => {

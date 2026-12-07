@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import {
@@ -163,8 +164,10 @@ test('keeps imported review after a busy save and retries without losing the dra
   await expect(page.locator('.snapd-review')).toBeVisible();
   await waitForSyncIdle(page);
   await page.evaluate(async () => {
-    const lockModule = `${location.origin}/src/sync/lock.ts`;
-    const { setBusy } = await import(/* @vite-ignore */ lockModule);
+    const lockModule = '/src/sync/lock.ts';
+    const { setBusy } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/sync/lock')
+    >(lockModule);
     setBusy(true);
   });
   try {
@@ -200,8 +203,10 @@ test('keeps imported review after a busy save and retries without losing the dra
     }
   } finally {
     await page.evaluate(async () => {
-      const lockModule = `${location.origin}/src/sync/lock.ts`;
-      const { setBusy } = await import(/* @vite-ignore */ lockModule);
+      const lockModule = '/src/sync/lock.ts';
+      const { setBusy } = await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/sync/lock')
+      >(lockModule);
       setBusy(false);
     });
   }

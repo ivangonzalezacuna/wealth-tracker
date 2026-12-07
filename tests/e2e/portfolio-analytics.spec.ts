@@ -1,53 +1,17 @@
 import { expect, test } from '@playwright/test';
-import {
-  addAccount,
-  addHolding,
-  addSnapshot,
-  formatUiMoney,
-  gotoApp,
-  importCsvFixture,
-  monthOffsetValue,
-  openTab,
-  preparePage,
-  saveHoldings,
-} from './helpers';
+import { formatUiMoney, gotoApp, openTab, preparePage } from './helpers';
+import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
 });
 
-test('portfolio and analytics surfaces core data points from imported and snapshot data', async ({
+test('portfolio and analytics surfaces core data points from holdings, transactions and snapshots', async ({
   page,
 }) => {
-  const firstMonth = monthOffsetValue(-2);
-  const secondMonth = monthOffsetValue(-1);
-
+  // Seeded: broker, holding, BUY transaction and two snapshots are in place.
+  await seedAppDatabase(page, 'portfolio');
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Primary Broker',
-    institution: 'Trade Republic',
-    annualReturnPct: 6.5,
-    primary: true,
-  });
-  await addHolding(page, {
-    isin: 'IE00B4L5Y983',
-    shortName: 'IWDA',
-    name: 'MSCI World ETF',
-    targetPct: 100,
-    ter: 0.2,
-  });
-  await saveHoldings(page);
-  await importCsvFixture(page);
-  await addSnapshot(page, {
-    month: firstMonth,
-    note: 'Post-buy snapshot',
-    accountValues: { 'Primary Broker': 100 },
-  });
-  await addSnapshot(page, {
-    month: secondMonth,
-    note: 'Growth snapshot',
-    accountValues: { 'Primary Broker': 120 },
-  });
 
   await openTab(page, 'tab-portfolio');
   await expect(page.locator('#port-content')).toBeVisible();
@@ -65,32 +29,9 @@ test('portfolio and analytics surfaces core data points from imported and snapsh
 test('account allocation donut shows correct labels when switching to By country', async ({
   page,
 }) => {
-  const firstMonth = monthOffsetValue(-2);
-  const secondMonth = monthOffsetValue(-1);
-
+  // Seeded: accounts and two snapshots (required for the allocation section) are in place.
+  await seedAppDatabase(page);
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'German Account',
-    institution: 'DKB',
-    annualReturnPct: 5,
-    primary: true,
-    country: 'Germany',
-  });
-  await addAccount(page, {
-    label: 'Irish Account',
-    institution: 'DEGIRO',
-    annualReturnPct: 6,
-    country: 'Ireland',
-  });
-  // Two snapshots are required for the analytics allocation section to render
-  await addSnapshot(page, {
-    month: firstMonth,
-    accountValues: { 'German Account': 7500, 'Irish Account': 1800 },
-  });
-  await addSnapshot(page, {
-    month: secondMonth,
-    accountValues: { 'German Account': 8000, 'Irish Account': 2000 },
-  });
 
   await openTab(page, 'tab-analytics');
   await expect(page.locator('#an-content')).toBeVisible();
@@ -111,32 +52,9 @@ test('account allocation donut shows correct labels when switching to By country
 test('account allocation donut shows correct labels when switching to By group', async ({
   page,
 }) => {
-  const firstMonth = monthOffsetValue(-2);
-  const secondMonth = monthOffsetValue(-1);
-
+  // Seeded: accounts and two snapshots (required for the allocation section) are in place.
+  await seedAppDatabase(page);
   await gotoApp(page);
-  await addAccount(page, {
-    label: 'Pension Fund',
-    institution: 'Vanguard',
-    annualReturnPct: 6,
-    primary: true,
-    group: 'Retirement',
-  });
-  await addAccount(page, {
-    label: 'Trading Account',
-    institution: 'IBKR',
-    annualReturnPct: 8,
-    group: 'Active',
-  });
-  // Two snapshots are required for the analytics allocation section to render
-  await addSnapshot(page, {
-    month: firstMonth,
-    accountValues: { 'Pension Fund': 14000, 'Trading Account': 4500 },
-  });
-  await addSnapshot(page, {
-    month: secondMonth,
-    accountValues: { 'Pension Fund': 15000, 'Trading Account': 5000 },
-  });
 
   await openTab(page, 'tab-analytics');
   await expect(page.locator('#an-content')).toBeVisible();

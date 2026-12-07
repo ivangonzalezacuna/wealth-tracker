@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   addSnapshot,
@@ -183,7 +184,9 @@ test.describe('first sign-in on a new browser', () => {
     await waitForSyncIdle(seedPage);
     const binary = await seedPage.evaluate(async (month) => {
       const modulePath = '/src/db/index.ts';
-      const db: typeof import('../../src/db') = await import(/* @vite-ignore */ modulePath);
+      const db: typeof import('../../src/db') = await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/db')
+      >(modulePath);
       await db.restoreAllData({
         accounts: [
           {
