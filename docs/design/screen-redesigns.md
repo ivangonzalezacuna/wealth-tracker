@@ -1,86 +1,78 @@
 # Screen-by-screen redesign exploration
 
-**Status:** Conceptual recommendations. Confirm current routes and components against source before implementation.
+**Status:** Source-grounded recommendations; validate against live UI before implementation  
+**Scope:** All existing primary sections and nested views; no new routes or features
 
 ## Global application shell
 
-Create a consistent visual frame with a clear page title, predictable navigation, theme control, and sync status. Sync state is operationally important: pending changes, transfer progress, failures, offline state, reconnection, and conflict resolution must remain visible and understandable. Mobile navigation must not obscure these controls.
+Create a consistent visual frame with the approved horizontal brand lockup, product controls and visible sync state. Pending changes, transfer progress, failures, offline state, reconnection and conflict resolution must remain understandable and actionable. Preserve desktop tab navigation and the fixed mobile dock, including tested behavior and keyboard semantics.
 
-## Overview
+## Net worth — landing/overview
 
-- Give total net worth a clear primary hierarchy, with date/period context.
-- Separate liquid net worth from total net worth where both are shown.
-- Present historical evolution and allocation without crowding the first viewport.
-- Surface a small number of useful supporting metrics and recent activity.
-- Explain comparisons and avoid implying that a valuation change is necessarily investment return.
+This is the existing landing experience, not a new Overview route.
+- Give total net worth clear hierarchy with date/period context.
+- Separate liquid wealth from total net worth where those metrics already exist.
+- Present historical evolution and existing breakdowns without crowding the first viewport.
+- Distinguish valuation changes from investment returns.
+- Keep property tracking clearly separate: property data does not feed financial totals, goals, returns, forecasts, retirement calculations or annual reports.
 
-## Portfolio and holdings
+## Portfolio
 
+Preserve the existing Holdings, Contributions and Dividends subviews.
+
+### Holdings
 - Make account/security filters discoverable.
 - Use aligned numeric columns and stable units.
 - Distinguish account allocation (snapshot balances) from holding allocation (purchase-cost basis), as documented.
 - Make target drift and buy-only rebalancing suggestions understandable without presenting them as trade instructions.
 - Keep TER/fee context visible but secondary.
 
-## Net worth and properties
+### Contributions
+- Preserve the existing contribution summary, monthly purchase visualization and table/projection context.
+- Keep assumptions and periods visible.
 
-- Clearly distinguish assets, liabilities, property equity, and liquid wealth.
-- Show estimate dates and ownership context.
-- Preserve the documented property limitation: property tracking does not affect financial totals, goals, returns, forecasts, retirement calculations, or annual reports.
-- Make incomplete mortgage data visibly incomplete rather than implying a definitive equity total.
+### Dividends
+- Preserve income metrics, dividend payments, interest and annual breakdowns.
+- Keep gross/net and date context explicit wherever currently represented.
 
 ## Analytics
 
-- Separate net-worth growth from investment performance.
+- Separate net-worth/balance movement from investment performance.
 - Give TWR and IRR clear labels and concise explanations.
 - Place date range, data completeness and minimum-history caveats near the relevant chart/metric.
-- Group income, risk and return history into coherent sections.
-- Preserve accessible chart data tables and existing chart interactions.
+- Group return history, risk metrics and income history coherently.
+- Preserve accessible chart data tables and existing ECharts interactions.
+- Keep account allocation and holding allocation separate; their bases differ.
 
-## Transactions
+## Log data
 
+Preserve the Transactions and Snapshots subviews.
+
+### Transactions
 - Prioritize search, filters, date, account, security, transaction type and amount.
-- Make import preview and duplicate handling clear.
+- Make CSV import preview and duplicate handling clear.
 - Keep bulk deletion visibly distinct and confirm destructive actions.
-- Differentiate informational tax/refund history from tax reporting.
+- Do not imply the app provides tax reporting where it only records informational tax/refund history.
 
-## Monthly snapshots / Log data
-
-- Use a guided month-first workflow with explicit draft and saved states.
-- Visually distinguish copied, edited, missing and reviewed values.
+### Snapshots
+- Keep the monthly snapshot workflow explicit, with draft and saved states.
+- Visually distinguish copied, edited, missing and reviewed values where those states exist.
 - Keep statement PDF import mapping and undo discoverable.
 - Preserve review-before-save and replacement confirmation.
 - Explain that snapshot position changes can include trades and transfers and are not automatically investment returns.
 
-## Goals and projections
+## Settings
 
-- Show each goal's target, progress basis and milestone.
-- Keep locked-account treatment explicit where it affects progress.
-- Display scenario assumptions, return assumptions, inflation and withdrawal method next to outputs.
-- Make clear that withdrawal amounts are pre-tax and projections are illustrative, not guarantees.
+Preserve the existing Portfolio, Planning and Advanced subgroups and their actual settings. Improve scanning and grouping without moving or renaming settings unnecessarily. Keep per-card draft/save/discard behavior, sync locks and confirmation for destructive actions. Do not flatten settings into one long form.
 
-## Retirement
+## Cross-screen invariants
 
-- Use a clear timeline and scenario comparison.
-- Explain when locked balances are released under configured unlock years.
-- Show withdrawal assumptions and pre-tax status in the result context.
-- Avoid false precision; use ranges or scenario bands only where supported by the existing calculation model.
+- No new route or feature is implied by these visual recommendations.
+- Preserve every existing workflow and its current data semantics.
+- Do not change calculations, units, dates, FX, rounding or persisted data.
+- Keep offline, sync, conflict, import, backup and recovery states visible and usable.
+- Maintain keyboard, screen-reader, touch and reduced-motion behavior.
 
-## Settings and account management
+## Validation before sign-off
 
-- Group settings by user task: portfolio/accounts, contributions/goals, properties, integrations/imports, backup/sync, appearance.
-- Use consistent section headers and save/cancel behavior.
-- Make destructive, irreversible, and sync-sensitive actions explicit.
-- Avoid hiding important sync/conflict states deep in settings.
-
-## Mobile and responsive experience
-
-- Prioritize key balances, dates and primary actions.
-- Avoid shrinking desktop tables until text is unreadable.
-- Provide intentional compact row/card alternatives or horizontal scrolling.
-- Ensure chart tooltips, data tables, and drill-down actions work with touch and keyboard.
-- Test long labels, large values, negative values, and localized currency formats.
-
-## Validation before design sign-off
-
-For every screen, capture the current implementation in light and dark themes, document actual interactions and empty/error/loading states, and compare the proposal against real data density. The proposal must not assume features or screen routes that are not present in the source.
+Capture the running implementation in light and dark themes, including empty, representative-data, long-value and error/validation states. Compare actual data density and interactions before finalizing any layout. Do not treat source-level recommendations as proof of live visual quality.
