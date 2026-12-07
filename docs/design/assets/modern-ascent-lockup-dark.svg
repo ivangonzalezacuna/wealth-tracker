@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 100" role="img" aria-labelledby="title">
-  <title id="title">Wealth Tracker logo, dark theme</title>
-  <g transform="translate(0 14)" fill="#F5F4F0">
-    <path d="M2 8h21l20 34L61 8h22L52 65H35z"/>
-    <path d="M64 36h22L68 65H46z"/>
-    <path d="M89 23h22L90 65H68z"/>
-  </g>
-  <path transform="translate(0 14)" fill="#D4AF37" d="M88 1h43l-20 21H67z"/>
-  <text x="155" y="67" fill="#F5F4F0" font-family="Inter, Arial, sans-serif" font-size="43" font-weight="600" letter-spacing="-1.35">Wealth Tracker</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 96" role="img" aria-labelledby="title">
+<title id="title">Wealth Tracker logo, dark theme</title>
+<g transform="translate(0 18)">
+  <path fill="#F5F4F0" d="M0 5 17 6 31 32 45 11 60 11 33 56 28 55Z"/>
+  <path fill="#F5F4F0" d="M61 26 76 26 58 56 46 56 45 53Z"/>
+  <path fill="#F5F4F0" d="M89 21 104 20 83 56 72 56 71 52Z"/>
+  <path fill="#D4AF37" d="M89 0 112 0 97 17 78 17Z"/>
+</g>
+<text x="140" y="65" fill="#F5F4F0" font-family="Inter, Arial, sans-serif" font-size="43" font-weight="500" letter-spacing="-1.1">Wealth Tracker</text>
 </svg>
