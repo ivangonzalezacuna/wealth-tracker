@@ -9,25 +9,25 @@
 - Mapped the five actual primary sections and nested views.
 - Verified light/dark token values, fonts, app icon direction and key responsive/accessibility contracts.
 - Documented financial semantics, architecture constraints and regression guardrails.
-- Prepared source-based audit, decision register, screen blueprints and logo explorations.
-- Incorporated maintainer feedback that the first Geometric W execution was too simple; explored custom WT monograms and selected Modern Ascent as the current leading direction, subject to final artwork approval.
-- Drafted a responsive screen specification covering all five sections, desktop/tablet/mobile behavior, shared components, interactive chart requirements, accessibility and acceptance gates.
+- Prepared source-based audit, decision register, screen blueprints and responsive screen specification.
+- Consolidated the logo proposal to one Modern Ascent WT monogram family: standalone symbol, horizontal light/dark lockups, favicon study and maskable icon study. Removed superseded concept artwork and reconciled the identity documents.
+- Recorded the selected modern-minimal interface, balanced density, card-based surfaces, subtle gold, hybrid responsive navigation and interactive chart direction.
 
 ### Still required for formal sign-off
-- Refine the Modern Ascent mark into production-quality vector artwork and approve its light/dark lockups and wordmark.
+- Maintainer approval of the Modern Ascent vector geometry, wordmark proportions and light/dark lockups.
 - Run the app and capture representative screens at 1440×900, 1024×768, 390×844 and 320×720 in explicit light and dark modes.
 - Review empty, representative-data, long-value and error/validation states across all five primary sections and nested views.
 - Complete contrast review for text, controls, focus rings, charts and semantic states.
-- Validate the responsive screen specification against actual application behavior and obtain maintainer approval of the identity, screen hierarchy, decision register and implementation acceptance criteria.
+- Validate the responsive screen specification against actual application behavior and obtain maintainer approval of the implementation acceptance criteria.
 
 ### Phase 0 exit criteria
-- Logo direction and final execution explicitly approved.
+- Logo artwork and wordmark explicitly approved.
 - Screen plans accepted against actual running app behavior.
 - Light/dark color roles pass contrast review.
 - Existing feature semantics and data workflows are mapped and frozen for visual-only implementation.
 - Regression and accessibility test plan accepted.
 
-See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), [screen redesigns](screen-redesigns.md), [responsive screen specifications](responsive-screen-specifications.md) and [logo concepts](logo-concepts.md).
+See [Phase 0 audit](phase-0-audit.md), [Phase 0 decisions](phase-0-decisions.md), [screen blueprints](screen-blueprints.md), [screen redesigns](screen-redesigns.md), [responsive screen specifications](responsive-screen-specifications.md), [design system](design-system.md) and [logo concepts](logo-concepts.md).
 
 ## Phase 1 — Brand and foundations
 
