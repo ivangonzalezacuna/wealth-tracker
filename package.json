@@ -26,7 +26,7 @@
     "oxlint": "^1.96.0",
     "pdf-lib": "^1.17.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
