@@ -239,9 +239,7 @@ test('keep local explains checking and uploading until the operation really comp
   uploading.resolve();
   await expect(page.locator('#sync-status')).toContainText('Synced');
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'false');
-  expect(
-    (await snapshots(page)).some((row: { notes: string }) => row.notes.includes('local-only')),
-  ).toBe(true);
+  expect((await snapshots(page)).some((row) => row.notes?.includes('local-only'))).toBe(true);
   expect(server.downloads).toBe(0);
 });
 
