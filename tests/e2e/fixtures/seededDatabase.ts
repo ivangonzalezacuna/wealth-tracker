@@ -19,12 +19,8 @@ import {
   readFinancialData,
   validateFinancialData,
 } from '../../../src/db/accountData';
+import { IDB_DB_NAME, IDB_KEY, IDB_STORE } from '../../../src/db/idbLocation';
 import { monthOffsetValue } from '../helpers';
-
-// IndexedDB location used by src/db/connection.ts. Keep these in sync with that file.
-const IDB_DB_NAME = 'wealth-tracker-sqlite';
-const IDB_STORE = 'db-store';
-const IDB_KEY = 'main.db';
 
 type SeedAccount = Partial<Account> & { id: string; label: string };
 

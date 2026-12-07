@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await preparePage(page);
 });
 
-test('portfolio and analytics surfaces core data points from imported and snapshot data', async ({
+test('portfolio and analytics surfaces core data points from holdings, transactions and snapshots', async ({
   page,
 }) => {
   // Seeded: broker, holding, BUY transaction and two snapshots are in place.

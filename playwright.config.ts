@@ -34,10 +34,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // The e2e build is the production bundle plus test-only handles (src/e2e/hooks.ts).
+    // A minified production-mode build plus test-only handles (src/e2e/hooks.ts). Every source
+    // module also becomes lazily loadable there, so chunking differs from the real bundle, which
+    // the production PDF job covers.
     command: 'corepack yarn build:e2e && corepack yarn preview:e2e',
     url: 'http://127.0.0.1:4173',
-    reuseExistingServer: !process.env.CI,
+    // A dev server on this port lacks the e2e hooks, so reuse is opt-in: PW_REUSE_SERVER=1 with
+    // `yarn build:e2e && yarn preview:e2e` running.
+    reuseExistingServer: !!process.env.PW_REUSE_SERVER,
     timeout: 120_000,
   },
 });

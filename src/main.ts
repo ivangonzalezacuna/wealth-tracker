@@ -818,17 +818,21 @@ function initAuth() {
   // Boot: render from cache instantly, never open Google UI (popups need a
   // click). A browser set up before stays editable on its local database.
   bootFromCache().then(async () => {
-    if (isSignedIn()) {
-      updateAuthUI(true);
-      await syncInBackground();
-    } else if (hasEverGranted()) {
-      preloadGis();
-      await openLocalData();
-      updateAuthUI(false);
-    } else {
-      updateAuthUI(false);
+    try {
+      if (isSignedIn()) {
+        updateAuthUI(true);
+        await syncInBackground();
+      } else if (hasEverGranted()) {
+        preloadGis();
+        await openLocalData();
+        updateAuthUI(false);
+      } else {
+        updateAuthUI(false);
+      }
+    } finally {
+      // Also on failure: a boot error must not leave tests waiting for a marker that never comes.
+      markAppReady();
     }
-    markAppReady();
   });
 }
 
