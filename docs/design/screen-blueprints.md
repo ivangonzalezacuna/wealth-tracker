@@ -5,7 +5,7 @@ These are implementation-oriented layout decisions grounded in the current templ
 ## Global shell
 
 **Desktop**
-- Header row: brand mark + product name at left; auth/account/theme controls and sync status at right.
+- Header row: proposed Modern Ascent mark + Wealth Tracker wordmark at left (pending final artwork approval); account/theme controls and sync status at right.
 - Primary navigation immediately below, with the five existing sections and a clear active state.
 - Content width should remain comfortable for analytical tables; avoid arbitrarily narrowing the app.
 - A consistent page heading can be added inside each section where it clarifies context, but do not duplicate labels already obvious from navigation.
