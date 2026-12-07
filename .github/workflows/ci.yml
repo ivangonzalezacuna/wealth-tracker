@@ -82,9 +82,6 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
       options: --ipc=host --init
-    env:
-      # Firefox needs a writable home directory in containers.
-      HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -95,10 +92,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
+      # Yarn cache (which needs `yarn` on the path).
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Enable Corepack
         run: corepack enable
 
-      - name: Set up Node
+      - name: Restore Yarn cache
         uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -109,6 +113,8 @@ jobs:
 
       - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
         env:
+          # Firefox needs a writable home directory in containers.
+          HOME: /root
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
         run: yarn playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=blob
 
@@ -135,9 +141,6 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
       options: --ipc=host --init
-    env:
-      # Firefox needs a writable home directory in containers.
-      HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -147,10 +150,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
+      # Yarn cache (which needs `yarn` on the path).
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
       - name: Enable Corepack
         run: corepack enable
 
-      - name: Set up Node
+      - name: Restore Yarn cache
         uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -160,6 +170,8 @@ jobs:
         run: yarn install --immutable
 
       - name: Verify production PDF worker, CSP, and offline import
+        env:
+          HOME: /root
         run: yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
 
       - name: Upload production test results
