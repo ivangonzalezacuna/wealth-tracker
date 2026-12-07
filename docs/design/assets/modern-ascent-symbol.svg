@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title"><title id="title">Wealth Tracker angular WT mark</title><g fill="#0B2D5B"><path d="M4 8h30l34 72 35-61h31L84 116H65z"/><path d="m126 43 38 0-35 73H91z"/><path d="m174 30h38l-35 86h-38z"/></g><path fill="#B58A2A" d="M174 4h65l-25 29h-65z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 72" role="img" aria-labelledby="title">
+  <title id="title">Wealth Tracker angular WT mark</title>
+  <g fill="#0B2D5B">
+    <path d="M2 9h22l19 28L60 9h22L53 65H36z"/>
+    <path d="M60 34h25L68 65H43z"/>
+    <path d="M84 21h26L90 65H64z"/>
+  </g>
+  <path fill="#D4AF37" d="M87 1h43l-20 20H67z"/>
+</svg>
