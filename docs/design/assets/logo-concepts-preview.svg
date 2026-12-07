@@ -1,44 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
-  <title id="title">Wealth Tracker logo concepts</title>
-  <desc id="desc">Three logo directions shown on warm light and dark surfaces. Concept A geometric W is recommended.</desc>
+  <title id="title">Wealth Tracker — selected Geometric W identity</title>
+  <desc id="desc">The selected Geometric W logo with horizontal wordmark on warm light and dark surfaces, plus standalone icon and favicon scale previews.</desc>
   <rect width="1200" height="620" fill="#F5F4F0"/>
-  <text x="56" y="58" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="600">WEALTH TRACKER / IDENTITY STUDY</text>
-  <text x="56" y="91" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="15">Three vector directions · exploratory, not production assets</text>
-  <g transform="translate(56 130)">
-    <rect width="340" height="330" rx="18" fill="#FFFFFF" stroke="#E0DDD6"/>
-    <text x="26" y="38" fill="#0B2D5B" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1">A / GEOMETRIC W</text>
-    <rect x="105" y="72" width="130" height="130" rx="28" fill="#0B2D5B"/>
-    <path d="M132 106 151 170 170 132 189 170 208 106" fill="none" stroke="#F5F4F0" stroke-width="11" stroke-linecap="square" stroke-linejoin="bevel"/>
-    <text x="170" y="250" text-anchor="middle" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="600">Wealth Tracker</text>
-    <text x="170" y="282" text-anchor="middle" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="13">Precise · ownable · strongest fit</text>
-    <rect x="26" y="300" width="288" height="1" fill="#E0DDD6"/>
+  <text x="64" y="58" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="25" font-weight="650" letter-spacing="1">WEALTH TRACKER / IDENTITY REFINEMENT</text>
+  <text x="64" y="88" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="15">Concept A — Geometric W · horizontal lockup · selected direction, pending final approval</text>
+  <rect x="64" y="124" width="1072" height="190" rx="18" fill="#FFFFFF" stroke="#E0DDD6"/>
+  <text x="92" y="158" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650" letter-spacing="1.2">LIGHT SURFACE</text>
+  <rect x="100" y="182" width="112" height="112" rx="24" fill="#0B2D5B"/>
+  <path d="M124 207 142 269 156 238 170 269 188 207" fill="none" stroke="#F5F4F0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="250" y="258" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="47" font-weight="600" letter-spacing="-1.7">Wealth Tracker</text>
+  <rect x="64" y="338" width="1072" height="190" rx="18" fill="#141210"/>
+  <text x="92" y="372" fill="#B8B5AE" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650" letter-spacing="1.2">DARK SURFACE</text>
+  <rect x="100" y="396" width="112" height="112" rx="24" fill="#0B2D5B"/>
+  <path d="M124 421 142 483 156 452 170 483 188 421" fill="none" stroke="#F5F4F0" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="250" y="472" fill="#F2F0EC" font-family="Inter,Arial,sans-serif" font-size="47" font-weight="600" letter-spacing="-1.7">Wealth Tracker</text>
+  <g transform="translate(930 546)">
+    <rect width="44" height="44" rx="10" fill="#0B2D5B"/>
+    <path d="M9 12 16 33 22 22 28 33 35 12" fill="none" stroke="#F5F4F0" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="58" y="8" width="28" height="28" rx="7" fill="#0B2D5B"/>
+    <path d="M64 15 69 29 72 22 76 29 81 15" fill="none" stroke="#F5F4F0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <g transform="translate(430 130)">
-    <rect width="340" height="330" rx="18" fill="#FFFFFF" stroke="#E0DDD6"/>
-    <text x="26" y="38" fill="#0B2D5B" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1">B / MEASURED GROWTH</text>
-    <rect x="105" y="72" width="130" height="130" rx="28" fill="#F5F4F0" stroke="#E0DDD6"/>
-    <path d="M130 180H210" fill="none" stroke="#B8C3D0" stroke-width="6" stroke-linecap="round"/>
-    <rect x="132" y="146" width="18" height="34" rx="5" fill="#6F89A8"/>
-    <rect x="161" y="126" width="18" height="54" rx="5" fill="#365C86"/>
-    <rect x="190" y="104" width="18" height="76" rx="5" fill="#0B2D5B"/>
-    <text x="170" y="250" text-anchor="middle" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="600">Wealth Tracker</text>
-    <text x="170" y="282" text-anchor="middle" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="13">Familiar · evolution of current mark</text>
-    <rect x="26" y="300" width="288" height="1" fill="#E0DDD6"/>
-  </g>
-  <g transform="translate(804 130)">
-    <rect width="340" height="330" rx="18" fill="#FFFFFF" stroke="#E0DDD6"/>
-    <text x="26" y="38" fill="#0B2D5B" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1">C / INSTITUTIONAL FRAME</text>
-    <rect x="105" y="72" width="130" height="130" rx="28" fill="#E9EDF1"/>
-    <rect x="126" y="93" width="88" height="88" rx="15" fill="none" stroke="#6F89A8" stroke-width="4"/>
-    <path d="M140 116 153 159 170 132 187 159 200 116" fill="none" stroke="#0B2D5B" stroke-width="8" stroke-linecap="square" stroke-linejoin="bevel"/>
-    <text x="170" y="250" text-anchor="middle" fill="#182536" font-family="Inter,Arial,sans-serif" font-size="23" font-weight="600">Wealth Tracker</text>
-    <text x="170" y="282" text-anchor="middle" fill="#69717D" font-family="Inter,Arial,sans-serif" font-size="13">Formal · enclosed · more conservative</text>
-    <rect x="26" y="300" width="288" height="1" fill="#E0DDD6"/>
-  </g>
-  <rect x="56" y="492" width="1088" height="88" rx="16" fill="#141210"/>
-  <text x="82" y="526" fill="#B8B5AE" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="600" letter-spacing="1">DARK-SURFACE TEST / CONCEPT A</text>
-  <rect x="82" y="540" width="38" height="38" rx="9" fill="#0B2D5B"/>
-  <path d="M91 550 97 569 101 558 105 569 111 550" fill="none" stroke="#F5F4F0" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="bevel"/>
-  <text x="139" y="568" fill="#F2F0EC" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="600">Wealth Tracker</text>
-  <text x="1114" y="565" text-anchor="end" fill="#8A8780" font-family="Inter,Arial,sans-serif" font-size="12">Proposed primary mark</text>
 </svg>
