@@ -34,7 +34,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'corepack yarn dev --host 127.0.0.1 --port 4173',
+    // The e2e build is the production bundle plus test-only handles (src/e2e/hooks.ts).
+    command: 'corepack yarn build:e2e && corepack yarn preview:e2e',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

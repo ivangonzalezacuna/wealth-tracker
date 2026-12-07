@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test } from '@playwright/test';
 import {
   addManualTransaction,
@@ -109,7 +110,9 @@ test('net worth history chart offers zoom without range presets', async ({ page 
   await expect(page.locator('#c-nw-hist')).toHaveAttribute('aria-label', /Net worth/);
 
   const presets = await page.evaluate(async () => {
-    const { getChart } = await import('/src/views/charts/index.ts');
+    const { getChart } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/views/charts/registry')
+    >('/src/views/charts/registry.ts');
     const opt = getChart('c-nw-hist')?.getOption() as
       | { graphic?: Array<{ elements?: Array<{ id?: string }> }>; dataZoom?: unknown[] }
       | undefined;

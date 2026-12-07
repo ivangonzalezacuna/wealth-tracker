@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
 import { ensureCardExpanded, gotoApp, preparePage, waitForSyncIdle } from './helpers';
@@ -151,7 +152,9 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(async () => {
-    const { notify } = await import('/src/ui/toast.ts');
+    const { notify } = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/ui/toast')
+    >('/src/ui/toast.ts');
     notify('Mobile layout check');
   });
   const dock = (await page.locator('.nav').boundingBox())!;

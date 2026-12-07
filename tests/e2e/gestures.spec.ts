@@ -1,3 +1,4 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import {
   addAccount,
@@ -256,7 +257,11 @@ test('a closing editor cannot steal focus from the next dialog', async ({ page }
   await page.evaluate(async () => {
     (window as unknown as { resumeOverlayBack: () => void }).resumeOverlayBack();
     const path = '/src/ui/overlayHistory.ts';
-    await (await import(path)).whenOverlayHistorySettled();
+    await (
+      await (window as unknown as E2EWindow).__wtE2E.load<
+        typeof import('../../src/ui/overlayHistory')
+      >(path)
+    ).whenOverlayHistorySettled();
   });
   await expect(notes).toHaveValue('Preserve the next dialog draft');
   await expect(notes).toBeFocused();

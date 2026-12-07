@@ -423,6 +423,8 @@ export function isInitialLoad(): boolean {
 
 // ── Boot ─────────────────────────────────────────────────
 logEnvironment();
+// Test-only handles. Dead-code eliminated from every build except the e2e build.
+if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
 document.getElementById('app')!.innerHTML = appTemplate();
 injectEnvBanner();
 // Apply persisted theme preference before first render to avoid flash
