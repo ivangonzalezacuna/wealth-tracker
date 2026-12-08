@@ -134,6 +134,11 @@
 }
 
 /* Phone order: summary, holdings, then allocation. */
+#port-alloc-basis {
+  margin-bottom: var(--space-2);
+}
+
+/* Phone order: figures and return breakdown, holdings, then allocation. */
 @media (max-width: 640px) {
   #port-content[style*='block'] {
     display: flex !important;
@@ -163,6 +168,22 @@
     display: flex;
   }
   #port-content > .card {
+  #port-content > .two-col > .card:last-child {
+    order: 0;
+  }
+  #port-content > .two-col > .card:first-child {
+    order: 2;
+  }
+  #port-drift {
+    order: 3;
+  }
+  #port-content > .card {
+    order: 1;
+  }
+  #port-content > .two-col > .card {
+    margin-bottom: 1rem;
+  }
+  #port-kpis {
     order: -1;
   }
 }
@@ -647,16 +668,38 @@ body.signed-out {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* One foot block: sync line, data line, theme, account; separated by one hairline */
   header #app-sub {
     position: fixed;
-    bottom: 96px;
+    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3));
     left: var(--space-4);
     width: calc(var(--sidebar-w) - 2 * var(--space-4));
     margin: 0;
-    font-size: 11px;
+    font-size: var(--fs-7);
+    line-height: 16px;
+    color: var(--ink-3);
   }
   header #auth-bar {
-    bottom: 132px;
+    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3) + 16px + var(--space-1));
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-2);
+    min-height: 0;
+  }
+  header #auth-bar .sync-chip {
+    background: transparent;
+    padding: 0;
+    font-size: var(--fs-7);
+    color: var(--ink-2);
+  }
+  header #auth-bar .sync-chip.status-warn,
+  header #auth-bar .sync-chip.status-error {
+    color: var(--warn-fg);
+  }
+  header .side-account .range-toggle {
+    margin: 0;
+  }
+  body.signed-out header {
+    --foot-h: 28px;
   }
 }
 

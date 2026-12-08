@@ -3,6 +3,8 @@ import { gotoApp, preparePage } from './helpers';
 
 // ── Theme persistence ────────────────────────────────────────────────────────
 
+test.use({ viewport: { width: 900, height: 800 } });
+
 test.describe('Theme menu', () => {
   test.beforeEach(async ({ page }) => {
     await preparePage(page);

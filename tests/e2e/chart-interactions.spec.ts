@@ -1,7 +1,7 @@
 import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
-import { ensureCardExpanded, gotoApp, openTab, preparePage } from './helpers';
+import { ensureCardExpanded, gotoApp, openTab, preparePage, chooseTheme } from './helpers';
 
 type Win = { start: number; end: number; startValue?: number; endValue?: number };
 
@@ -255,8 +255,7 @@ test('Analytics refreshes keep existing content stable and interrupted work refr
     .evaluate((el) =>
       el.closest<HTMLElement>('.chart-wrap')!.style.getPropertyValue('--chart-head-extra'),
     );
-  await page.locator('#btn-header-menu').click();
-  await page.locator('[data-theme-choice="dark"]').click();
+  await chooseTheme(page, 'dark');
   await expect(page.locator('#c-an-contrib canvas')).toHaveCount(1);
   await expect(page.locator('#an-content')).toHaveAttribute('data-loading-rows', '0');
   expect(
@@ -267,7 +266,7 @@ test('Analytics refreshes keep existing content stable and interrupted work refr
       ),
   ).toBe(extra);
   await page.reload();
-  await page.locator('#app-sub').filter({ hasText: '30 snapshots' }).waitFor();
+  await expect(page.locator('#app-sub')).toContainText('30 snapshots');
   await page.evaluate(() => {
     document.getElementById('tab-analytics')!.click();
     document.getElementById('tab-networth')!.click();

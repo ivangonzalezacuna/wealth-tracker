@@ -15,6 +15,7 @@ import {
   snapshotRow,
   txRow,
   waitForSyncIdle,
+  chooseTheme,
 } from './helpers';
 
 async function openOtherEtfs(page: Page) {
@@ -47,8 +48,7 @@ async function captureSnapshotList(
   beforeCapture?: () => Promise<void>,
 ) {
   for (const theme of ['light', 'dark'] as const) {
-    await page.locator('#btn-header-menu').click();
-    await page.locator(`[data-theme-choice="${theme}"]`).click();
+    await chooseTheme(page, theme);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.keyboard.press('Escape');
     for (const width of [1440, 390, 320]) {

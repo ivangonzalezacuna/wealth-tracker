@@ -10,6 +10,8 @@ export function appTemplate(): string {
   return `
 <header>
   <h1>${brandMarkSvg({ className: 'brand-mark--header' })}<span>${CONFIG.app.title}</span></h1>
+  <h2 id="page-title" class="page-title">Net worth</h2>
+  <p class="page-sub" id="page-sub"></p>
   <div class="sub" id="app-sub">${CONFIG.app.subtitle}</div>
   ${headerMenuMarkup()}
   <div id="auth-bar">

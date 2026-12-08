@@ -6,6 +6,7 @@ import {
   openTab,
   preparePage,
   snapshotRow,
+  signOut,
 } from './helpers';
 
 // Changes that never reach Google Drive must stay on the device and be visible
@@ -81,8 +82,7 @@ test.describe('unsynced changes', () => {
     await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Before sign-out' });
     await expect(chip(page)).toContainText('Changes pending');
 
-    await page.click('#btn-header-menu');
-    await page.click('#btn-signout');
+    await signOut(page);
     const dialog = page.getByRole('alertdialog', { name: 'Sign out with unsynced changes?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();

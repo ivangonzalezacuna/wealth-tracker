@@ -6,6 +6,7 @@ import {
   preparePage,
   saveSettings,
   waitForSyncIdle,
+  chooseTheme,
 } from './helpers';
 
 async function capture(page: Page, info: TestInfo, card: string, name: string) {
@@ -40,8 +41,7 @@ for (const theme of ['light', 'dark']) {
       await preparePage(page);
       await gotoApp(page);
       await waitForSyncIdle(page);
-      await page.locator('#btn-header-menu').click();
-      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await chooseTheme(page, theme);
       await page.keyboard.press('Escape');
       await openTab(page, 'tab-settings');
       await ensureCardExpanded(page, 'settings-card-accounts');

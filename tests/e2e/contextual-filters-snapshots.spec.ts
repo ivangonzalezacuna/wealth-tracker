@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
-import { ensureCardExpanded, gotoApp, openTab, preparePage, waitForSyncIdle } from './helpers';
+import {
+  ensureCardExpanded,
+  gotoApp,
+  openTab,
+  preparePage,
+  waitForSyncIdle,
+  chooseTheme,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -151,8 +158,7 @@ test('saved month details align responsive accounts and historical ETF changes',
 
   for (const theme of ['light', 'dark']) {
     if ((await page.locator('html').getAttribute('data-theme')) !== theme) {
-      await page.locator('#btn-header-menu').click();
-      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await chooseTheme(page, theme);
       await page.keyboard.press('Escape');
     }
     if (

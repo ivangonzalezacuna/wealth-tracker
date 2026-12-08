@@ -65,7 +65,7 @@ import {
   refreshSyncRecoveryControls,
 } from './views/settings';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
-import { fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
+import { fmtDay, fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
@@ -94,7 +94,12 @@ import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
 import { showSigninOverlay, hideSigninOverlay } from './ui/signinOverlay';
 import { initHeaderMenu } from './ui/headerMenu';
-import { initMobileNavigation, isMobileLayout, touchInput } from './ui/mobileNavigation';
+import {
+  PHONE_QUERY,
+  initMobileNavigation,
+  isMobileLayout,
+  touchInput,
+} from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
 import { replaceRoute } from './ui/overlayHistory';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
@@ -457,7 +462,15 @@ function initNav() {
     });
   });
   const mainNav = document.querySelector<HTMLElement>('.nav[role="tablist"]');
-  if (mainNav) app._navScrollHint = attachScrollHint(mainNav);
+  if (mainNav) {
+    app._navScrollHint = attachScrollHint(mainNav);
+    // The same tablist is a sidebar on wide screens and a row (the dock) on phones.
+    const phone = matchMedia(PHONE_QUERY);
+    const orient = () =>
+      mainNav.setAttribute('aria-orientation', phone.matches ? 'horizontal' : 'vertical');
+    phone.addEventListener('change', orient);
+    orient();
+  }
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.goto!;
@@ -501,15 +514,18 @@ function initRovingTabindex(tablist: Element | null): void {
     t.setAttribute('tabindex', t.getAttribute('aria-selected') === 'true' ? '0' : '-1');
   tablist.addEventListener('keydown', (e) => {
     const ev = e as KeyboardEvent;
+    const vertical = tablist.getAttribute('aria-orientation') === 'vertical';
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (vertical) keys.push('ArrowUp', 'ArrowDown');
     if (!keys.includes(ev.key)) return;
     ev.preventDefault();
     const items = tabs();
     const cur = items.indexOf(document.activeElement as HTMLElement);
     if (cur < 0) return;
     let next: number;
-    if (ev.key === 'ArrowRight') next = (cur + 1) % items.length;
-    else if (ev.key === 'ArrowLeft') next = (cur - 1 + items.length) % items.length;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (cur + 1) % items.length;
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp')
+      next = (cur - 1 + items.length) % items.length;
     else if (ev.key === 'Home') next = 0;
     else next = items.length - 1; // End
     for (const t of items) t.setAttribute('tabindex', '-1');
@@ -557,6 +573,10 @@ export function showSection(id: string, btn: Element | null) {
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
   app._activeSection = id;
+  const title = document.getElementById('page-title');
+  const tabLabel = document.querySelector(`.nav button[data-section="${id}"] span`)?.textContent;
+  if (title && tabLabel) title.textContent = tabLabel;
+  updatePageSub();
   if (_dirty.has(id)) {
     _dirty.delete(id);
     renderSection(id);
@@ -1237,6 +1257,48 @@ export async function forceFullResync() {
 window.__forceFullResync = forceFullResync;
 
 // ── Update subtitle ───────────────────────────────────────
+/** The line under the page title says what the page shows. */
+function updatePageSub(): void {
+  const el = document.getElementById('page-sub');
+  if (el) el.textContent = pageSubText(app._activeSection || 'networth');
+}
+
+function pageSubText(section: string): string {
+  const first = state.snaps[0];
+  const latest = state.snaps[state.snaps.length - 1];
+  if (section === 'networth')
+    return latest ? `Month-end snapshot, ${fmtMon(latest.date)}` : 'No snapshots yet';
+  if (section === 'analytics')
+    return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
+  if (section === 'settings')
+    return (
+      document.querySelector<HTMLElement>('[data-settings-view][aria-selected="true"]')?.dataset
+        .desc ?? 'Accounts, planning and your data'
+    );
+  if (section === 'log') {
+    if (document.getElementById('balance-card')?.hidden === false)
+      return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
+    const dates = state.txs.map((t) => t.date).sort();
+    return dates.length
+      ? `${dates.length} transactions · ${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
+      : 'No transactions yet';
+  }
+  // Declared here: boot can call this before module-level constants exist.
+  const portfolio: Record<string, string> = {
+    holdings: 'Holdings across all accounts',
+    contributions: 'Money moved into investments and pensions',
+    dividends: 'Income from holdings and savings',
+  };
+  return portfolio[app._portfolioSubview] ?? '';
+}
+
+// Sub-tabs change what a page shows; refresh the line after they have switched.
+for (const type of ['click', 'keyup'])
+  document.addEventListener(type, (event) => {
+    if ((event.target as Element).closest?.('[data-logview], [data-settings-view]'))
+      setTimeout(updatePageSub);
+  });
+
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
@@ -1249,6 +1311,7 @@ function updateSub() {
   }
   const el = document.getElementById('app-sub');
   if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : CONFIG.app.subtitle;
+  updatePageSub();
 }
 
 // ── Portfolio sub-view helpers ─────────────────────────────
@@ -1262,6 +1325,7 @@ function showPortfolioSubview(sub: string, force = false): void {
     return;
   }
   app._portfolioSubview = sub as typeof app._portfolioSubview;
+  updatePageSub();
   ['holdings', 'contributions', 'dividends'].forEach((s) => {
     const el = document.getElementById(`subview-${s}`);
     if (el) el.style.display = s === sub ? 'block' : 'none';

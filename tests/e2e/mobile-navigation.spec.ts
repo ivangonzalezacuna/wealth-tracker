@@ -140,6 +140,8 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
       expect(Math.max(...heights)).toBeLessThanOrEqual(24);
       expect((await page.locator(selector).boundingBox())!.height).toBeLessThanOrEqual(30);
     }
+    // Transactions puts its actions on their own row; Snapshots shares the tab line.
+    await page.locator('#log-tab-snapshots').click();
     const action = page.getByRole('button', { name: 'Add monthly snapshot' });
     const [tabs, box] = await Promise.all([
       page.locator('#log-subnav').boundingBox(),
@@ -148,6 +150,7 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
     expect(Math.abs(tabs!.y + tabs!.height / 2 - (box!.y + box!.height / 2))).toBeLessThan(2);
     if (width < 360) expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
     else await expect(action).toHaveText('Snapshot', { useInnerText: true });
+    await page.locator('#log-tab-transactions').click();
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -175,8 +178,10 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
   const viewportMeta = () =>
     page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.locator('.nav')).toHaveCSS('position', 'relative');
-  await expect(page.locator('.nav-icon').first()).toBeHidden();
+  // Wide screens: the same tablist is a fixed sidebar with icons and labels.
+  await expect(page.locator('.nav')).toHaveCSS('flex-direction', 'column');
+  await expect(page.locator('.nav-icon').first()).toBeVisible();
+  await expect(page.locator('.nav')).toHaveAttribute('aria-orientation', 'vertical');
   await expect(page.locator('#btn-add-snap')).toHaveText('Add monthly snapshot', {
     useInnerText: true,
   });

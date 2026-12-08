@@ -49,6 +49,17 @@ export function headerMenuMarkup(): string {
         <button type="button" id="btn-signout" role="menuitem" class="header-menu-item" tabindex="-1">${SIGN_OUT_ICON}<span>Sign out</span></button>
       </div>
     </div>
+  </div>
+  <div class="side-account" role="group" aria-label="Theme and account">
+    <div class="range-toggle segmented side-theme" role="group" aria-label="Theme">${(
+      Object.keys(THEME_LABELS) as UserThemePref[]
+    )
+      .map(
+        (t) =>
+          `<button type="button" class="btn btn-sm btn-ghost" data-side-theme="${t}" aria-pressed="false">${THEME_LABELS[t]}</button>`,
+      )
+      .join('')}</div>
+    <div class="side-signed" hidden><span class="side-signed-note">Signed in with Google</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">Sign out</button></div>
   </div>`;
 }
 
@@ -83,7 +94,24 @@ export function initHeaderMenu(opts: {
       el.setAttribute('aria-checked', String(el.dataset.themeChoice === pref));
     }
     btn!.dataset.theme = pref;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-side-theme]')) {
+      const on = el.dataset.sideTheme === pref;
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-pressed', String(on));
+    }
   }
+  const side = document.querySelector<HTMLElement>('.side-account');
+  const sideSigned = side?.querySelector<HTMLElement>('.side-signed');
+  side?.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLElement>('button');
+    const theme = target?.dataset.sideTheme as UserThemePref | undefined;
+    if (theme) {
+      opts.onTheme(theme);
+      setTheme(theme);
+    } else if (target?.id === 'btn-side-signout') {
+      opts.onSignOut();
+    }
+  });
 
   let releaseHistory: (() => void) | undefined;
 
@@ -185,12 +213,18 @@ export function initHeaderMenu(opts: {
     setTheme,
     setSignedIn(signedIn) {
       account.hidden = !signedIn;
+      if (sideSigned) sideSigned.hidden = !signedIn;
     },
     setAccount(email) {
       const note = account.querySelector<HTMLElement>('.header-menu-note');
       if (!note) return;
       note.textContent = email ? `Signed in as ${email}` : 'Signed in with Google';
       note.title = email ?? '';
+      const sideNote = side?.querySelector<HTMLElement>('.side-signed-note');
+      if (sideNote) {
+        sideNote.textContent = note.textContent;
+        sideNote.title = note.title;
+      }
     },
     close: () => close(),
   };
