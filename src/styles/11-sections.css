@@ -303,7 +303,8 @@
   padding-top: var(--space-4);
 }
 #an-kpis-risk .kpi-group,
-#an-kpis-income .kpi-group {
+#an-kpis-income .kpi-group,
+#an-kpis-l2 .kpi-group {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -315,20 +316,23 @@
 }
 /* Figures in a grid, so every ratio is visible at once. */
 #an-kpis-risk .kpi-group,
-#an-kpis-income .kpi-group {
+#an-kpis-income .kpi-group,
+#an-kpis-l2 .kpi-group {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--space-4);
 }
 #an-kpis-risk .kpi-group-title,
-#an-kpis-income .kpi-group-title {
+#an-kpis-income .kpi-group-title,
+#an-kpis-l2 .kpi-group-title {
   display: none;
 }
 #an-kpis-risk .kpi-group + .kpi-group {
   margin-top: var(--space-4);
 }
 #an-kpis-risk .kpi-group-row,
-#an-kpis-income .kpi-group-row {
+#an-kpis-income .kpi-group-row,
+#an-kpis-l2 .kpi-group-row {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1054,18 +1058,21 @@ body.signed-out {
 }
 /* Each ratio reads label, figure, explanation, so figures line up across a row. */
 #an-kpis-risk .kpi-group-row .row-label,
-#an-kpis-income .kpi-group-row .row-label {
+#an-kpis-income .kpi-group-row .row-label,
+#an-kpis-l2 .kpi-group-row .row-label {
   display: contents;
 }
 #an-kpis-risk .kpi-group-row .row-val,
-#an-kpis-income .kpi-group-row .row-val {
+#an-kpis-income .kpi-group-row .row-val,
+#an-kpis-l2 .kpi-group-row .row-val {
   order: 1;
   font-size: 20px;
   font-weight: 600;
   text-align: left;
 }
 #an-kpis-risk .kpi-group-sub,
-#an-kpis-income .kpi-group-sub {
+#an-kpis-income .kpi-group-sub,
+#an-kpis-l2 .kpi-group-sub {
   order: 2;
   flex-basis: auto;
 }

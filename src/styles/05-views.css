@@ -859,11 +859,6 @@
   }
 }
 
-.an-block-title {
-  font-size: var(--fs-7);
-  font-weight: 600;
-  margin: var(--space-3) 0;
-}
 .an-insight:empty {
   display: none;
 }
@@ -873,9 +868,6 @@
 
 .settings-list:empty {
   display: none;
-}
-.an-more-ratios {
-  margin-bottom: var(--space-3);
 }
 
 @media (min-width: 600px) {

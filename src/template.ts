@@ -148,7 +148,7 @@ export function appTemplate(): string {
     <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
   </div></div></div>
-  <div id="an-content" style="display:none">
+  <div id="an-content" style="display:none" data-tab="returns">
 
     <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="Analytics view">
       <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">Returns</button>
@@ -166,15 +166,19 @@ export function appTemplate(): string {
 
     <!-- Investment returns and allocation -->
     <div id="an-level2">
-      <h2 class="an-block-title">How much did I gain?</h2>
-      <p class="note an-insight" id="an-insight-gain"></p>
-      <div class="card">
-        <div class="card-title">Contributions vs market movement</div>
+      <div class="card an-contrib-card" data-an-panel="returns">
+        <div class="card-title">Contributions vs market movement<span class="info-tip" data-tip="Market movement is the change in investment value not explained by recorded flows." data-tip-variant="" aria-label="Market movement is the change in investment value not explained by recorded flows." tabindex="0">?</span></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
-        <p class="note">Market movement is the change in investment value not explained by recorded flows.</p>
+        <p class="note an-insight" id="an-insight-gain"></p>
       </div>
 
-      <div class="card">
+      <div class="card an-annual-card" id="an-annual-table-card" data-an-panel="returns">
+        <div class="card-title">Annual investment returns</div>
+        <div id="an-annual-table"></div>
+        <p class="note">Years with fewer than 12 months of data are not directly comparable with full years.</p>
+      </div>
+
+      <div class="card an-heatmap-card" data-an-panel="returns">
         <div class="card-title">Monthly investment return heatmap</div>
         <div id="an-heatmap-note" class="note" style="display:none"></div>
         <div id="an-heatmap-pager" style="display:none;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ink-2)">
@@ -185,26 +189,19 @@ export function appTemplate(): string {
         <div id="an-heatmap"></div>
         <div class="chart-wrap" id="c-an-heatmap-wrap" style="display:none"><div id="c-an-heatmap" class="chart-host" role="img" aria-label="Monthly investment return heatmap"></div></div>
         <p class="note" id="an-heatmap-footer"></p>
-        <div class="analytics-subsection" id="an-annual-table-card">
-          <div class="card-title">Annual investment returns</div>
-          <div id="an-annual-table"></div>
-          <p class="note">Years with fewer than 12 months of data are not directly comparable with full years.</p>
-        </div>
       </div>
 
-      <div class="card" id="an-allocation-card">
-        <div class="card-title">Allocation<span class="info-tip" data-tip="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." data-tip-variant="" aria-label="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." tabindex="0">?</span></div>
-        <div class="analytics-allocation-grid">
-          <section class="alloc-panel" aria-labelledby="an-alloc-acct-title">
+      <div class="analytics-allocation-grid" id="an-allocation-card">
+          <section class="card alloc-panel" data-an-panel="allocation" aria-labelledby="an-alloc-acct-title">
             <div class="alloc-panel-head">
-              <span class="alloc-panel-title" id="an-alloc-acct-title">Accounts</span>
+              <span class="alloc-panel-title" id="an-alloc-acct-title">Accounts</span><span class="info-tip" data-tip="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." data-tip-variant="" aria-label="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." tabindex="0">?</span>
               <span class="alloc-panel-sub">Latest snapshot balances</span>
             </div>
             <div id="an-alloc-acct-toggle-wrap" class="chart-controls alloc-controls"></div>
             <p class="note alloc-empty" id="an-alloc-acct-empty" hidden>No account balances in the latest snapshot.</p>
             <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-acct" class="chart-host" role="img" aria-label="Allocation by account chart"></div></div>
           </section>
-          <section class="alloc-panel" aria-labelledby="an-alloc-hold-title">
+          <section class="card alloc-panel" data-an-panel="allocation" aria-labelledby="an-alloc-hold-title">
             <div class="alloc-panel-head">
               <span class="alloc-panel-title" id="an-alloc-hold-title">Holdings</span>
               <span class="alloc-panel-sub">Purchase costs</span>
@@ -213,48 +210,40 @@ export function appTemplate(): string {
             <p class="note alloc-empty" id="an-alloc-hold-empty" hidden>No holding purchases to break down yet.</p>
             <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-hold" class="chart-host" role="img" aria-label="Allocation by holding chart"></div></div>
           </section>
-        </div>
       </div>
     </div>
 
-    <!-- Level 3: Advanced Analytics (collapsible) -->
-    <details id="an-advanced" class="u-margin-top-1rem card-collapsible inline-details">
-      <summary class="section-label">
-        How risky was it?
-      </summary>
-      <div class="u-padding-top-p75rem" id="an-advanced-content">
-        <div class="card" id="an-risk-metrics-note-card" style="margin:0 0 1rem;display:none">
-          <div class="card-title">Investment risk analytics</div>
+    <div class="an-pair">
+      <div class="card" id="an-advanced" data-an-panel="risk">
+        <h2 class="card-title">How risky was it?</h2>
+      <div id="an-advanced-content">
+        <div id="an-risk-metrics-note-card" style="display:none">
           <div id="an-risk-metrics-note" class="note"></div>
         </div>
         <p class="note an-insight" id="an-insight-risk"></p>
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
 
-        <div class="u-margin-0-0-1rem card" id="an-drawdown-card">
+        <div class="analytics-subsection" id="an-drawdown-card">
           <div class="card-title">Investment drawdown history</div>
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-drawdown" class="chart-host" role="img" aria-label="Portfolio drawdown chart"></div></div>
         </div>
 
-        <div class="u-margin-0-0-1rem card" id="an-rolling-cagr-card">
+        <div class="analytics-subsection" id="an-rolling-cagr-card">
           <div class="card-title">Rolling 3-year investment CAGR</div>
           <div id="an-rolling-cagr-note" class="note" style="display:none"></div>
           <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="Rolling CAGR chart"></div></div>
         </div>
-
       </div>
-    </details>
+      </div>
 
-        <div id="an-income" style="display:none">
-          <h2 class="an-block-title">What income did I get?</h2>
-          <div class="u-margin-top-8px" id="an-kpis-income"></div>
-          <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
-          <div class="u-margin-0 card">
-            <div class="card-title">
-              Income by month (dividends and interest)
-            </div>
-            <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
-          </div>
-        </div>
+      <div class="card" id="an-income" data-an-panel="income" style="display:none">
+        <h2 class="card-title">What income did I get?</h2>
+        <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
+        <div id="an-kpis-income"></div>
+        <div class="card-title">Income by month (dividends and interest)</div>
+        <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
+      </div>
+    </div>
 
   </div>
 </div>

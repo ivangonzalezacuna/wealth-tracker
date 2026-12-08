@@ -213,41 +213,34 @@ export function renderAnalytics(
       value: netWorthGainVal !== null ? fmtEurNeg(netWorthGainVal, 2) : '-',
       valueClass: netWorthGainVal === null ? '' : netWorthGainVal >= 0 ? 'pos' : 'neg',
       sub: netWorthGainVal !== null ? `since ${fmtMon(firstDate)}` : 'needs 2 snapshots',
-      lead: true,
     })}
-    ${kpiGroup(
-      'Investment value and returns',
-      [
-        {
-          label: `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
-          value: absoluteGainVal !== null ? fmtEurNeg(absoluteGainVal, 2) : '-',
-          valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
-          sub:
-            absoluteGainVal !== null
-              ? `purchase cost ${fmtEur(pd!.totalInv)}`
-              : 'import transactions to calculate',
-        },
-        {
-          label: `Investment return (TWR)${infoTip('How your investments performed, ignoring when you added or took out money. Total for the whole period, not per year.')}`,
-          value: twrVal !== null ? fmtPctNeg(twrVal * 100) : '-',
-          valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
-          sub:
-            twrVal !== null
-              ? `${investmentReturnCount} monthly periods, not annualized${investmentReturnCount < 24 ? ' (early data)' : ''}`
-              : 'insufficient investment history',
-        },
-        {
-          label: `Your yearly return (IRR)${infoTip('Your personal yearly return. Unlike the figure above, it counts when you added or took out money.')}`,
-          value: irrVal !== null ? fmtPctNeg(irrVal * 100) : '-',
-          valueClass: irrVal === null ? '' : irrVal >= 0 ? 'pos' : 'neg',
-          sub:
-            irrVal !== null
-              ? `XIRR, annualized${monthsSpan < 24 ? ' (early data)' : ''}`
-              : 'needs external cash flows and terminal value',
-        },
-      ],
-      { result: false },
-    )}
+    ${kpiTile({
+      label: `Investment return (TWR)${infoTip('How your investments performed, ignoring when you added or took out money. Total for the whole period, not per year.')}`,
+      value: twrVal !== null ? fmtPctNeg(twrVal * 100) : '-',
+      valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
+      sub:
+        twrVal !== null
+          ? `${investmentReturnCount} monthly periods, not annualized${investmentReturnCount < 24 ? ' (early data)' : ''}`
+          : 'insufficient investment history',
+    })}
+    ${kpiTile({
+      label: `Your yearly return (IRR)${infoTip('Your personal yearly return. Unlike the figure above, it counts when you added or took out money.')}`,
+      value: irrVal !== null ? fmtPctNeg(irrVal * 100) : '-',
+      valueClass: irrVal === null ? '' : irrVal >= 0 ? 'pos' : 'neg',
+      sub:
+        irrVal !== null
+          ? `XIRR, annualized${monthsSpan < 24 ? ' (early data)' : ''}`
+          : 'needs external cash flows and terminal value',
+    })}
+    ${kpiTile({
+      label: `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
+      value: absoluteGainVal !== null ? fmtEurNeg(absoluteGainVal, 2) : '-',
+      valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
+      sub:
+        absoluteGainVal !== null
+          ? `purchase cost ${fmtEur(pd!.totalInv)}`
+          : 'import transactions to calculate',
+    })}
   `;
 
   document.getElementById('an-kpis-l2')!.innerHTML = kpiGroup(
@@ -378,16 +371,14 @@ export function renderAnalytics(
               sub: volResult.annualized !== null ? 'per year, all history' : 'needs more data',
             },
             {
-              label: `Biggest fall (max drawdown)${infoTip('The biggest fall from a high point in your investment returns. Deposits and withdrawals are ignored.')}`,
+              label: `Biggest fall${infoTip('The biggest fall from a high point in your investment returns. Deposits and withdrawals are ignored.')}`,
               value: dd !== null ? (dd === 0 ? '0%' : fmtPctNeg(dd * 100)) : '-',
               valueClass: dd === null ? '' : dd < 0 ? 'neg' : '',
-              sub: dd !== null ? 'all history' : 'needs more data',
+              sub: dd !== null ? 'max drawdown, all history' : 'needs more data',
             },
           ],
           { result: false },
         )}
-        <details class="inline-details an-more-ratios">
-        <summary>More ratios</summary>
         ${kpiGroup(
           'Ratios and dips',
           [
@@ -413,7 +404,7 @@ export function renderAnalytics(
               sub: sortino !== null ? 'downward swings only' : 'needs more data',
             },
             {
-              label: `Typical dip (avg drawdown)${infoTip('How far below the last high point you typically were, in months spent below it.')}`,
+              label: `Typical dip${infoTip('How far below the last high point you typically were, in months spent below it.')}`,
               value:
                 avgDD !== null && avgDD < 0 ? fmtPctNeg(avgDD * 100) : avgDD === 0 ? '0%' : '-',
               valueClass: avgDD !== null && avgDD < 0 ? 'neg' : '',
@@ -428,7 +419,6 @@ export function renderAnalytics(
           ],
           { result: false },
         )}
-        </details>
     `
         : '';
     }
@@ -455,19 +445,34 @@ export function renderAnalytics(
     _renderIncomeAnalytics(txs, latestInvestmentValue || 0, pd?.totalInv || 0);
   }
 
-  // Bind advanced section open/close arrow via CSS class
-  const advancedEl = document.getElementById('an-advanced') as HTMLDetailsElement | null;
-  if (advancedEl && !(advancedEl as HTMLDetailsElement & { _arrowBound?: boolean })._arrowBound) {
-    (advancedEl as HTMLDetailsElement & { _arrowBound?: boolean })._arrowBound = true;
-    advancedEl.addEventListener('toggle', () => {
-      advancedEl.classList.toggle('collapsed', !advancedEl.open);
-    });
-    // Sync initial state
-    advancedEl.classList.toggle('collapsed', !advancedEl.open);
-  }
+  _bindAnalyticsTabs();
 
   attachInfoTips(document.getElementById('analytics')!);
   document.getElementById('an-content')!.dataset.rendered = 'true';
+}
+
+/** Phone layout shows one group of cards at a time; wider screens show all of them. */
+function _bindAnalyticsTabs(): void {
+  const content = document.getElementById('an-content')!;
+  const tabs = document.getElementById('an-tabs') as HTMLElement & { _bound?: boolean };
+  const income = document.getElementById('an-income');
+  const incomeTab = tabs.querySelector<HTMLElement>('[data-an-tab="income"]')!;
+  incomeTab.hidden = income?.style.display === 'none';
+  const select = (tab: string) => {
+    content.dataset.tab = tab;
+    for (const btn of tabs.querySelectorAll<HTMLElement>('[data-an-tab]')) {
+      const on = btn.dataset.anTab === tab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+  };
+  if (incomeTab.hidden && content.dataset.tab === 'income') select('returns');
+  if (tabs._bound) return;
+  tabs._bound = true;
+  tabs.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-an-tab]');
+    if (btn) select(btn.dataset.anTab!);
+  });
 }
 
 // ── Portfolio growth chart ─────────────────────────────────
@@ -985,7 +990,7 @@ function _syncToggle(wrapEl: HTMLElement, sig: string, html: string, activeKeys:
 function _renderAcctAllocation(): void {
   const slices = _acctSlices().filter((s) => s.value > 0);
   const noun = _ACCT_DIMS.find((d) => d.id === _acctGroupDim)?.noun ?? 'account';
-  _renderAllocDonut('acct', slices, `Allocation by ${noun}`);
+  _renderAllocBar('acct', slices, `Allocation by ${noun}`);
 
   const wrapEl = document.getElementById('an-alloc-acct-toggle-wrap') as
     | (HTMLElement & { _acctBound?: boolean })
@@ -1021,7 +1026,7 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
   const dim = _resolvedHoldDim(holdings, pd);
   const slices = _getHoldingSlices(holdings, pd, dim, _holdIncludeInactive);
   const noun = _HOLD_DIMS.find((d) => d.id === dim)?.noun ?? 'asset class';
-  _renderAllocDonut('hold', slices, `Holdings by ${noun}`);
+  _renderAllocBar('hold', slices, `Holdings by ${noun}`);
   const emptyEl = document.getElementById('an-alloc-hold-empty');
   if (emptyEl) {
     const hasPurchases = Object.values(pd?.etfs ?? {}).some((e) => e.cost > 0);
@@ -1090,21 +1095,14 @@ function _fitText(text: string, maxW: number, font: string): string {
 }
 
 /** Toolbox row height (matches the registry header: 22 + 10 gap). */
-const DONUT_HEAD = 32;
-const DONUT_HOVER_GROW = 3;
-const DONUT_LEGEND_GAP = 7;
-/** Legend row pitch (measured): 12px text line + gap. */
-const DONUT_LEGEND_ROW = 12 + DONUT_LEGEND_GAP;
-const DONUT_MAX_H = 260;
+const ALLOC_HEAD = 32;
+const ALLOC_BAR_H = 14;
+const ALLOC_LEGEND_GAP = 12;
+/** Legend row pitch: 12px text line + gap. */
+const ALLOC_LEGEND_ROW = 24;
 
-/** Outer radius: the ring gets ~40% of the width, capped so both panels match, and fits the height. */
-function _donutOuter(width: number, bodyH: number): number {
-  const ringW = Math.round(width * 0.4);
-  return Math.max(30, Math.floor(Math.min(ringW / 2 - 4, bodyH / 2 - 4 - DONUT_HOVER_GROW, 84)));
-}
-
-/** Shared donut: ring on the left, legend with right-aligned shares on the right, total inside. */
-function _renderAllocDonut(key: 'acct' | 'hold', slices: AllocSlice[], seriesName: string): void {
+/** One bar split by share, with a full-width legend carrying the percentages. */
+function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName: string): void {
   const canvasId = `c-an-alloc-${key}`;
   const host = document.getElementById(canvasId);
   const wrap = host?.closest<HTMLElement>('.chart-wrap');
@@ -1116,14 +1114,9 @@ function _renderAllocDonut(key: 'acct' | 'hold', slices: AllocSlice[], seriesNam
     disposeChart(canvasId);
     return;
   }
-  // Fit the content area (below the toolbox row) to the taller of ring and legend, so there is no
-  // empty band under short legends. The wrap's `chart-tools` bottom padding hosts the toolbox row.
-  const wrapW = wrap?.clientWidth || 320;
-  const ringD = 2 * _donutOuter(wrapW, Infinity) + 2 * DONUT_HOVER_GROW;
-  const legendH = slices.length * DONUT_LEGEND_ROW - DONUT_LEGEND_GAP;
   wrap?.style.setProperty(
     '--chart-fit-h',
-    `${Math.min(DONUT_MAX_H, Math.max(ringD, legendH) + 8)}px`,
+    `${ALLOC_BAR_H + ALLOC_LEGEND_GAP + slices.length * ALLOC_LEGEND_ROW + 4}px`,
   );
 
   const total = slices.reduce((s, x) => s + x.value, 0);
@@ -1136,63 +1129,29 @@ function _renderAllocDonut(key: 'acct' | 'hold', slices: AllocSlice[], seriesNam
     canvasId,
     ({ tokens: t, width }) => {
       const w = width || host?.clientWidth || 320;
-      const h = host?.clientHeight || 165 + DONUT_HEAD;
-      // Content area under the toolbox row; ring and legend are centred in it.
-      const bodyH = Math.max(40, h - DONUT_HEAD);
-      const ringW = Math.round(w * 0.4);
-      const outer = _donutOuter(w, bodyH);
-      const cx = Math.round(ringW / 2);
-      const cy = Math.round(DONUT_HEAD + bodyH / 2);
-      const legendTop = DONUT_HEAD + Math.max(0, Math.round((bodyH - legendH) / 2));
-      const legendLeft = ringW + 10;
-      // Capped so shares stay next to their names on wide panels.
-      const legendW = Math.max(90, Math.min(300, w - legendLeft));
-      const shareW = 46;
-      const nameW = legendW - 20 - shareW;
+      const shareW = 56;
+      const nameW = Math.max(60, w - 24 - shareW);
       const nameFont = `12px ${t.fontFamily}`;
       return {
-        // Total pinned to the ring centre; a series label would be re-laid out on hover.
-        graphic: [
-          {
-            type: 'text',
-            x: cx,
-            y: cy,
-            silent: true,
-            z: 10,
-            style: {
-              text: `{v|${fmtEurCompact(total)}}\n{l|total}`,
-              align: 'center',
-              verticalAlign: 'middle',
-              rich: {
-                v: {
-                  fontSize: outer < 50 ? 11 : 13,
-                  fontWeight: 600,
-                  fill: t.ink,
-                  lineHeight: 18,
-                  align: 'center',
-                  fontFamily: t.fontFamily,
-                },
-                l: { fontSize: 10, fill: t.ink4, align: 'center', fontFamily: t.fontFamily },
-              },
-            },
-          },
-        ],
+        grid: { left: 0, right: 0, top: ALLOC_HEAD, height: ALLOC_BAR_H, containLabel: false },
+        xAxis: { type: 'value', max: total, show: false },
+        yAxis: { type: 'category', data: [seriesName], show: false },
         tooltip: {
           trigger: 'item',
           confine: true,
           formatter: (p: unknown) => {
-            const it = p as { marker?: string; name?: string; value?: number };
-            return `<div class="ec-tt"><div class="ec-tt-row">${it.marker ?? ''}<span class="ec-tt-name">${esc(it.name ?? '')}</span><span class="ec-tt-val">${esc(fmtEur(Number(it.value)))}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(share(Number(it.value)))}</span></div></div>`;
+            const it = p as { marker?: string; seriesName?: string; value?: number };
+            return `<div class="ec-tt"><div class="ec-tt-row">${it.marker ?? ''}<span class="ec-tt-name">${esc(it.seriesName ?? '')}</span><span class="ec-tt-val">${esc(fmtEur(Number(it.value)))}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(share(Number(it.value)))}</span></div></div>`;
           },
         },
         legend: {
           orient: 'vertical',
-          left: legendLeft,
-          top: legendTop,
+          left: 0,
+          top: ALLOC_HEAD + ALLOC_BAR_H + ALLOC_LEGEND_GAP,
           padding: 0,
-          width: legendW,
-          itemGap: 7,
-          tooltip: { show: true },
+          itemGap: ALLOC_LEGEND_ROW - 12,
+          itemWidth: 10,
+          itemHeight: 10,
           formatter: (name: string) =>
             `{n|${plain(_fitText(name, nameW - 6, nameFont))}}{s|${share(byName.get(name) ?? 0)}}`,
           textStyle: {
@@ -1202,24 +1161,14 @@ function _renderAllocDonut(key: 'acct' | 'hold', slices: AllocSlice[], seriesNam
             },
           },
         },
-        series: [
-          {
-            name: seriesName,
-            type: 'pie',
-            radius: [Math.round(outer * 0.66), outer],
-            center: [cx, cy],
-            padAngle: slices.length > 1 ? 1 : 0,
-            itemStyle: { borderColor: t.surface, borderWidth: slices.length > 1 ? 2 : 0 },
-            label: { show: false },
-            emphasis: { scale: true, scaleSize: DONUT_HOVER_GROW, label: { show: false } },
-            labelLine: { show: false },
-            data: slices.map((s) => ({
-              name: s.label,
-              value: s.value,
-              itemStyle: { color: safeColor(s.color) },
-            })),
-          },
-        ],
+        series: slices.map((s) => ({
+          name: s.label,
+          type: 'bar' as const,
+          stack: 'share',
+          barWidth: ALLOC_BAR_H,
+          data: [s.value],
+          itemStyle: { color: safeColor(s.color), borderColor: t.surface, borderWidth: 1 },
+        })),
       };
     },
     { valueFormatter: fmtEur2 },

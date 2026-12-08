@@ -64,7 +64,13 @@ test('dock hides on long pages without reflow and returns upward, on focus and a
   }
 
   await openPhone(page, 'analytics');
-  await page.evaluate(() => scrollTo(0, 0));
+  // Analytics is split into tabs on phones, so pad it to guarantee a long page.
+  await page.evaluate(() => {
+    document
+      .getElementById('analytics')!
+      .insertAdjacentHTML('beforeend', '<div style="height: 1400px"></div>');
+    scrollTo(0, 0);
+  });
   await wheel(page, 120);
   await expect(body(page)).toHaveClass(HIDDEN);
   const heights = await page.evaluate(() => {
