@@ -13,6 +13,8 @@ export interface ChartTokens {
   brandWeak: string;
   brandBorder: string;
   brandText: string;
+  series2: string;
+  series3: string;
   pos: string;
   neg: string;
   warn: string;
@@ -32,6 +34,8 @@ const CSS_VARS: Partial<Record<keyof ChartTokens, string>> = {
   brandWeak: '--brand-weak',
   brandBorder: '--brand-border',
   brandText: '--brand',
+  series2: '--series-2',
+  series3: '--series-3',
   pos: '--pos',
   neg: '--neg',
   warn: '--warn',
@@ -53,6 +57,8 @@ export function readChartTokens(): ChartTokens {
     brandWeak: C.brandWeak,
     brandBorder: C.brandBorder,
     brandText: C.brand,
+    series2: C.series2,
+    series3: C.series3,
     pos: C.pos,
     neg: C.neg,
     warn: C.warn,
@@ -72,7 +78,7 @@ export function readChartTokens(): ChartTokens {
 
 /** Default series colours (shared by the theme and the HTML legend). */
 export function chartPalette(t: ChartTokens): string[] {
-  return [t.brand, t.pos, t.warn, t.neg, t.ink3];
+  return [t.brand, t.series2, t.series3, t.warn, t.ink3];
 }
 
 /** ECharts theme object built from the app tokens (axis, tooltip, legend, toolbox, dataZoom). */
