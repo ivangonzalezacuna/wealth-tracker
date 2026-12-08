@@ -147,7 +147,7 @@ export function openCsvImportPreview(
       <div id="import-pagination" class="pagination"></div>
     </div>
     <div class="import-preview-actions">
-      <span class="note" id="import-preview-hint" role="status" aria-live="polite"></span>
+      <span class="import-bar-text"><b class="import-bar-count" id="import-bar-count"></b><span class="note" id="import-preview-hint" role="status" aria-live="polite"></span></span>
       <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-import">Cancel</button>
       <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-import" disabled>Import</button>
     </div>`;
@@ -160,6 +160,7 @@ export function openCsvImportPreview(
   const listEl = $('#import-preview-list');
   const chipsEl = $('#import-status-filter');
   const hintEl = $('#import-preview-hint');
+  const barCountEl = $('#import-bar-count');
   const confirmBtn = $<HTMLButtonElement>('#btn-confirm-import');
   const cancelBtn = $<HTMLButtonElement>('#btn-cancel-import');
   const profileSelect = $<HTMLSelectElement>('#import-profile-select');
@@ -225,28 +226,48 @@ export function openCsvImportPreview(
     );
   }
 
-  function statusBadge(r: PreviewRow, oversells: Set<Transaction>): string {
-    const pill = (cls: string, label: string, title = '') =>
-      `<span class="status-pill import-status ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</span>`;
+  function statusInfo(
+    r: PreviewRow,
+    oversells: Set<Transaction>,
+  ): { cls: string; label: string; title: string } {
     if (r.status === 'duplicate')
-      return pill('status-empty', 'In ledger', 'Already stored; skipped');
+      return { cls: 'status-empty', label: 'In ledger', title: 'Already stored; skipped' };
     if (r.status === 'changed')
-      return pill(
-        'status-warn',
-        'In ledger \u00B7 differs',
-        'Already stored with different values; the stored row is kept',
-      );
-    if (excluded.has(r.idx)) return pill('status-empty', 'Excluded');
+      return {
+        cls: 'status-warn',
+        label: 'In ledger \u00B7 differs',
+        title: 'Already stored with different values; the stored row is kept',
+      };
+    if (excluded.has(r.idx)) return { cls: 'status-empty', label: 'Excluded', title: '' };
     if (oversells.has(r.tx))
-      return pill(
-        'status-err',
-        'Exceeds holdings',
-        'Sells more shares than held; exclude it to continue',
-      );
-    if (r.unmapped) return pill('status-warn', 'Unknown type', `Stored as "${r.tx.type}"`);
+      return {
+        cls: 'status-err',
+        label: 'Exceeds holdings',
+        title: 'Sells more shares than held; exclude it to continue',
+      };
+    if (r.unmapped)
+      return { cls: 'status-warn', label: 'Unknown type', title: `Stored as "${r.tx.type}"` };
     if (r.numberError)
-      return pill('status-warn', 'Check values', 'A number could not be read and was set to 0');
-    return pill('status-ok', 'New');
+      return {
+        cls: 'status-warn',
+        label: 'Check values',
+        title: 'A number could not be read and was set to 0',
+      };
+    return { cls: 'status-ok', label: 'New', title: '' };
+  }
+
+  function statusBadge(r: PreviewRow, oversells: Set<Transaction>): string {
+    const { cls, label, title } = statusInfo(r, oversells);
+    return `<span class="status-pill import-status ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</span>`;
+  }
+
+  /** Phone sub line, as in the ledger: date, type and the status as plain words. */
+  function subLine(r: PreviewRow, oversells: Set<Transaction>): string {
+    const { cls, label, title } = statusInfo(r, oversells);
+    const parts = [fmtDay(r.tx.date), r.tx.name ? txTypeLabel(r.tx.type || '-') : ''].filter(
+      Boolean,
+    );
+    return `<div role="cell" class="tx-row-sub">${parts.map(esc).join(' \u00B7 ')} \u00B7 <span class="import-sub-status ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</span></div>`;
   }
 
   function columns(oversells: Set<Transaction>): ColumnDef<PreviewRow>[] {
@@ -454,6 +475,8 @@ export function openCsvImportPreview(
           return `<div class="${rowCls}" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}" data-txkey="${esc(key)}" data-idx="${r.idx}">
             <div class="tx-card-header"><div role="cell" class="import-include-cell" data-ledger-label="Include">${include}</div>${renderTableRow([dateCol, typeCol], r)}<div role="cell" class="tx-actions tx-actions-mobile" data-ledger-label="Status">${statusBadge(r, oversells)}</div></div>
             ${renderTableRow(restCols, r)}
+            ${r.tx.name ? '' : `<span class="tx-row-title" role="cell">${esc(txTypeLabel(r.tx.type || '-'))}</span>`}
+            ${subLine(r, oversells)}
             ${statusCol.cell!(r)}
           </div>`;
         })
@@ -514,11 +537,15 @@ export function openCsvImportPreview(
     const stored = rows.filter((r) => r.status !== 'new').length;
     const excludedCount = rows.filter((r) => r.status === 'new' && excluded.has(r.idx)).length;
     const blockedReason = host.blocked();
-    confirmBtn.textContent = saving
+    // Phones pin this bar and show the count beside it, so the label shrinks to "Import".
+    confirmBtn.innerHTML = saving
       ? 'Importing\u2026'
       : included
-        ? `Import ${plural(included, 'transaction')}`
+        ? `Import<span class="import-btn-count"> ${esc(plural(included, 'transaction'))}</span>`
         : 'Import';
+    barCountEl.textContent = saving
+      ? 'Importing\u2026'
+      : `${included.toLocaleString('de-DE')} selected`;
     confirmBtn.disabled =
       saving || !parsed || included === 0 || oversells.size > 0 || !!blockedReason;
     confirmBtn.title = blockedReason;

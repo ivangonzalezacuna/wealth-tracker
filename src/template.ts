@@ -312,7 +312,6 @@ export function appTemplate(): string {
       <div class="dialog-card csv-import-dialog" role="dialog" aria-labelledby="csv-import-title" tabindex="-1">
         <div class="dialog-header csv-import-head">
           <div class="dialog-title" id="csv-import-title">Import CSV</div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-csv-modal-close" aria-label="Close import">Close</button>
         </div>
         <div id="csv-import-panel" class="log-import-panel" hidden>
           <div class="drop-zone" id="drop-zone">

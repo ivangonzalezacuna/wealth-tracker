@@ -743,7 +743,7 @@
   }
 
   /* Title over date, type and source, with a trailing amount. */
-  #tx-ledger-list .tx-row:not(.th) {
+  :is(#tx-ledger-list, #import-preview-list) .tx-row:not(.th) {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'name amount'
@@ -758,7 +758,7 @@
     border-radius: 0;
     background: none;
   }
-  #tx-ledger-list .tx-card-header {
+  :is(#tx-ledger-list, #import-preview-list) .tx-card-header {
     display: contents;
   }
   #tx-ledger-list .tx-card-header > [role='cell']:not(.tx-actions-mobile),
@@ -771,12 +771,41 @@
       'select name amount'
       'select sub amount';
   }
+  /* Import rows: the include box leads, a row stored already has none, and the status joins the sub line. */
+  #import-preview-list .tx-card-header > [role='cell']:not(.import-include-cell) {
+    display: none;
+  }
+  #import-preview-list .tx-row:not(.th) {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'select name amount'
+      'select sub amount';
+  }
+  #import-preview-list .import-include-cell {
+    grid-area: select;
+    justify-content: center;
+  }
+  #import-preview-list .tx-row.import-row-blocked {
+    background: var(--err-bg);
+  }
+  #import-preview-list .import-sub-status {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-weight: 500;
+  }
+  #import-preview-list .import-sub-status.status-warn {
+    color: var(--warn-fg);
+  }
+  #import-preview-list .import-sub-status.status-err {
+    color: var(--err-fg);
+  }
   #tx-ledger-list .tx-actions-mobile {
     grid-area: select;
     justify-content: center;
     margin: 0;
   }
-  #tx-ledger-list .tx-row > .tx-row-title {
+  :is(#tx-ledger-list, #import-preview-list) .tx-row > .tx-row-title {
     grid-area: name;
     display: block;
     overflow: hidden;
@@ -784,7 +813,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #tx-ledger-list .tx-row > .tx-row-sub {
+  :is(#tx-ledger-list, #import-preview-list) .tx-row > .tx-row-sub {
     grid-area: sub;
     display: block;
     padding: 0;
@@ -794,10 +823,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #tx-ledger-list .tx-row > .tx-row-sub::before {
+  :is(#tx-ledger-list, #import-preview-list) .tx-row > .tx-row-sub::before {
     display: none;
   }
-  .tbl:has(> #tx-ledger-wrap) {
+  .tbl:has(> :is(#tx-ledger-wrap, #import-preview-wrap)) {
     overflow: visible;
   }
   #tx-ledger-list .tx-month-head {
@@ -814,7 +843,7 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  #tx-ledger-list .tx-detail {
+  :is(#tx-ledger-list, #import-preview-list) .tx-detail {
     margin: 0;
     border: 0;
     border-bottom: 1px solid var(--line);

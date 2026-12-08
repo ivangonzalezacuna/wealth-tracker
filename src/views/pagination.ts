@@ -82,7 +82,61 @@ function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): str
     next > 0
       ? `<button type="button" class="btn btn-sm btn-outline js-page-more">Show ${next} more</button>`
       : ''
-  }<span>Showing ${shown} of ${extras.totalItems}</span></span>`;
+  }<span>${next > 0 ? `Showing ${shown} of ${extras.totalItems}` : `End of list · ${shown} of ${extras.totalItems}`}</span></span>`;
+}
+
+/** First, last and the neighbours of the current page; 0 marks a gap. */
+export function pageNumbers(page: number, totalPages: number): number[] {
+  const wanted = [...new Set([1, page - 1, page, page + 1, totalPages])]
+    .filter((n) => n >= 1 && n <= totalPages)
+    .sort((a, b) => a - b);
+  return wanted.flatMap((n, i) => {
+    const gap = i ? n - wanted[i - 1] : 1;
+    return gap > 2 ? [0, n] : gap === 2 ? [n - 1, n] : [n];
+  });
+}
+
+/** Long enough to read "Loading N more" before the rows appear. */
+export const AUTO_LOAD_DELAY_MS = 600;
+
+/** Phones load the next rows when the end of a list scrolls into view. */
+const autoLoad = new Map<string, IntersectionObserver>();
+
+/** Scrolled when the page has, or when the list sits in a scrolling panel (a dialog) that has. */
+function hasScrolled(from: HTMLElement): boolean {
+  if (scrollY > 0) return true;
+  for (let el = from.parentElement; el; el = el.parentElement) {
+    if (el.scrollTop > 0) return true;
+  }
+  return false;
+}
+
+function watchListEnd(containerId: string, el: HTMLElement): void {
+  autoLoad.get(containerId)?.disconnect();
+  autoLoad.delete(containerId);
+  const button = el.querySelector<HTMLButtonElement>('.js-page-more');
+  if (!button || typeof IntersectionObserver === 'undefined') return;
+  if (!globalThis.matchMedia?.('(max-width: 768px)').matches) return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      // Only after the reader has scrolled, so opening a page never loads more by itself.
+      if (!entries.some((e) => e.isIntersecting) || !hasScrolled(button)) return;
+      observer.disconnect();
+      const footer = button.parentElement!;
+      const label = footer.querySelector('span');
+      const count = button.textContent!.replace(/\D/g, '');
+      if (label)
+        label.textContent = `Loading ${count} more · ${label.textContent!.replace('Showing ', '')}`;
+      footer.classList.add('is-loading');
+      setTimeout(() => {
+        // The list may have been filtered or re-rendered while waiting.
+        if (button.isConnected) button.click();
+      }, AUTO_LOAD_DELAY_MS);
+    },
+    { rootMargin: '0px 0px 160px 0px' },
+  );
+  observer.observe(button);
+  autoLoad.set(containerId, observer);
 }
 
 /**
@@ -129,7 +183,14 @@ export function renderPagination(
     totalPages > 1
       ? `<span class="pagination-nav">
     <button class="btn btn-sm btn-ghost js-page-prev" aria-label="Previous page" ${page <= 1 ? 'disabled' : ''}>\u2190</button>
-    <span class="page-info" aria-live="polite">${page} / ${totalPages}</span>
+    <span class="page-info sr-only" aria-live="polite">${page} / ${totalPages}</span>
+    ${pageNumbers(page, totalPages)
+      .map((n) =>
+        n
+          ? `<button type="button" class="btn btn-sm btn-ghost js-page-n${n === page ? ' active' : ''}" data-page="${n}" aria-label="Page ${n}"${n === page ? ' aria-current="page"' : ''}>${n}</button>`
+          : '<span class="page-gap" aria-hidden="true">…</span>',
+      )
+      .join('')}
     <button class="btn btn-sm btn-ghost js-page-next" aria-label="Next page" ${page >= totalPages ? 'disabled' : ''}>\u2192</button>
   </span>`
       : '';
@@ -145,6 +206,13 @@ export function renderPagination(
     });
     onPageChange(1);
   });
+  watchListEnd(containerId, el);
+  for (const button of el.querySelectorAll<HTMLElement>('.js-page-n')) {
+    button.addEventListener('click', () => {
+      const next = Number(button.dataset.page);
+      if (next !== page) onPageChange(next);
+    });
+  }
   el.querySelector('.js-page-prev')?.addEventListener('click', () => {
     if (page > 1) onPageChange(page - 1);
   });

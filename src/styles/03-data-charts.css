@@ -97,9 +97,19 @@
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
 }
-.import-preview-actions .note {
+.import-bar-text {
+  display: flex;
+  flex-direction: column;
   margin: 0 auto 0 0;
   min-width: 0;
+}
+.import-bar-text .note {
+  margin: 0;
+}
+.import-bar-count {
+  display: none;
+  font-size: var(--fs-6);
+  font-weight: 500;
 }
 
 /* Snapshot detail: shares the flush .hold-detail panel; only inner layout differs. */

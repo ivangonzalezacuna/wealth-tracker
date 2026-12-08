@@ -808,6 +808,7 @@
   grid-column: 1 / -1;
 }
 #tx-ledger-list .tx-row > :is(.tx-row-title, .tx-row-sub),
+#import-preview-list .tx-row > :is(.tx-row-title, .tx-row-sub),
 .tx-month-head,
 .tx-detail > .tx-detail-actions {
   display: none;

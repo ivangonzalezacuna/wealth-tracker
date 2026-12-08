@@ -531,6 +531,10 @@
     z-index: 3;
     background: var(--surface);
   }
+  /* The import dialog ends in its own action row, so its page bar sits in the flow above it. */
+  .csv-import-dialog .pagination {
+    position: static;
+  }
 }
 /* Sticky headers need no scroll container; from this width the columns fit. */
 @media (min-width: 1000px) and (min-height: 501px) {
@@ -1455,6 +1459,28 @@ body.signed-out {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+/* Phones: the action bar stays pinned to the foot of the sheet, with the count beside Import. */
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .csv-import-dialog .import-preview-actions {
+    position: sticky;
+    bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    flex-wrap: nowrap;
+    margin: 0.75rem -1.25rem calc(-1rem - env(safe-area-inset-bottom, 0px));
+    padding: var(--space-3) 1.25rem calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+  }
+  .csv-import-dialog .import-bar-count {
+    display: block;
+  }
+  .csv-import-dialog .import-btn-count,
+  .csv-import-dialog #btn-cancel-import {
+    display: none;
+  }
+  .csv-import-dialog #btn-confirm-import {
+    flex: 0 0 auto;
+  }
 }
 .csv-import-overlay [hidden] {
   display: none !important;
