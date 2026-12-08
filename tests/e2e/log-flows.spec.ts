@@ -195,7 +195,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   await page.click('.js-snapd-submit');
   const review = page.locator('.snapd-review');
   await expect(review).toBeVisible();
-  await expect(page.locator('.dialog-header')).toBeHidden();
+  await expect(page.locator('.snap-dialog-card > .dialog-header')).toBeHidden();
   for (const width of [390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const layout = await review.evaluate((element) => {
@@ -221,7 +221,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
     });
   }
   await page.getByRole('button', { name: 'Back to edit' }).click();
-  await expect(page.locator('.dialog-header')).toBeVisible();
+  await expect(page.locator('.snap-dialog-card > .dialog-header')).toBeVisible();
   await expect(page.getByLabel(/^Primary investment account with a long label \(/)).toHaveValue(
     '19845.48',
   );

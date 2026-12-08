@@ -526,7 +526,7 @@ html {
     background: var(--line-2);
   }
   body.mobile-nav-hidden,
-  body:has(.dialog-overlay),
+  body:has(.dialog-overlay:not([hidden])),
   body.chart-expanded-open {
     --mobile-overlay-offset: 0px;
   }

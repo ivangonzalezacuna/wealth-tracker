@@ -70,7 +70,7 @@ for (const table of tables) {
   });
 }
 
-test('ledger summary, import and snapshot ETF toggles keep their chevron and keyboard behavior', async ({
+test('ledger summary and snapshot ETF toggles keep, and the import dialog opens and closes with their chevron and keyboard behavior', async ({
   page,
 }) => {
   async function checkToggle(control: Locator, panel: Locator): Promise<void> {
@@ -90,7 +90,13 @@ test('ledger summary, import and snapshot ETF toggles keep their chevron and key
 
   await page.goto('/#log');
   await checkToggle(page.locator('#btn-ledger-summary'), page.locator('#tx-ledger-summary'));
-  await checkToggle(page.locator('#btn-toggle-import'), page.locator('#csv-import-panel'));
+  const importButton = page.locator('#btn-toggle-import');
+  await importButton.click();
+  await expect(page.locator('#csv-import-modal')).toBeVisible();
+  await expect(page.locator('#drop-zone')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#csv-import-modal')).toBeHidden();
+  await expect(importButton).toBeFocused();
   await page.locator('#log-tab-snapshots').click();
   await page.locator('#btn-add-snap').click();
   const toggle = page.locator('.snap-etf-toggle').first();

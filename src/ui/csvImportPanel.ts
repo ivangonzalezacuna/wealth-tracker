@@ -139,7 +139,7 @@ export function openCsvImportPreview(
           <button type="button" class="btn btn-ghost btn-sm" id="btn-import-select"></button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-import-clear"></button>
         </div>
-        <div id="import-status-filter" class="range-toggle filter-chips" role="group" aria-label="Filter import rows by status"></div>
+        <div id="import-status-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter import rows by status"></div>
       </div>
       <div class="tbl">
         <div id="import-preview-wrap"><div id="import-preview-list" class="tx-ledger-grid" role="table" aria-label="Rows to import"></div></div>

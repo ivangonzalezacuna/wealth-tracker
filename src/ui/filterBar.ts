@@ -23,7 +23,7 @@ export interface ChipGroupOptions {
 const fmtCount = (n: number) => n.toLocaleString('de-DE');
 
 export function chipGroupHtml(o: ChipGroupOptions): string {
-  return `<div class="range-toggle filter-chips"${o.id ? ` id="${esc(o.id)}"` : ''} role="group" aria-label="${esc(o.ariaLabel)}">${chipButtonsHtml(o)}</div>`;
+  return `<div class="range-toggle segmented filter-chips"${o.id ? ` id="${esc(o.id)}"` : ''} role="group" aria-label="${esc(o.ariaLabel)}">${chipButtonsHtml(o)}</div>`;
 }
 
 /** Just the chip buttons, for a static group container in the template. */

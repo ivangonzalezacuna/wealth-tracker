@@ -1180,7 +1180,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         </summary>
         <div class="rebalance-body">
           <div class="filter-bar rebalance-controls">
-            <div class="range-toggle filter-chips rebalance-range-toggle" role="group" aria-label="Rebalance timeline">
+            <div class="range-toggle segmented filter-chips rebalance-range-toggle" role="group" aria-label="Rebalance timeline">
               ${pickerBtns}
             </div>
             <select class="form-input form-input-sm" data-rebalance-interval aria-label="Contribution cadence">${cadenceOptions}</select>

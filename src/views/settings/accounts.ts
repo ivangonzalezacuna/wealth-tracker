@@ -211,8 +211,8 @@ export function renderAccountsCard(accounts: Account[]): string {
             placeholder: 'Search name, institution or group',
             ariaLabel: 'Search accounts by name, institution, group or country',
           })}
-          <div class="range-toggle filter-chips" id="acct-lifecycle-toggle" role="group" aria-label="Show account lifecycle"${ss._accountsLifecycleFilter === 'all' && !accounts.some((a) => !isAccountOpenNow(a)) ? ' hidden' : ''}>${settingsLifecycleChips(accounts)}</div>
-          <div class="range-toggle filter-chips" id="acct-filter-toggle" role="group" aria-label="Show account types"${types.length < 2 ? ' hidden' : ''}>${settingsAccountChips(accounts)}</div>
+          <div class="range-toggle segmented filter-chips" id="acct-lifecycle-toggle" role="group" aria-label="Show account lifecycle"${ss._accountsLifecycleFilter === 'all' && !accounts.some((a) => !isAccountOpenNow(a)) ? ' hidden' : ''}>${settingsLifecycleChips(accounts)}</div>
+          <div class="range-toggle segmented filter-chips" id="acct-filter-toggle" role="group" aria-label="Show account types"${types.length < 2 ? ' hidden' : ''}>${settingsAccountChips(accounts)}</div>
         </div>
         <div id="settings-accounts-tbl" class="settings-items settings-list">
           ${rows}

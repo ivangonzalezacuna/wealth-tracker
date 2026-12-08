@@ -15,6 +15,7 @@ import { loadPageSize, renderPagination, rowsFor, savePageSize } from './paginat
 import { bindExpandableRows, restoreExpandableRows } from './expandableRows';
 import { bindSortedTableHeader, sortAndPaginate, tableEmptyStateHtml } from './tableView';
 import { LOG_VIEWS, type LogView } from '../nav';
+import { activateModalShell } from '../ui/modalShell';
 import {
   bindChipGroup,
   bindFilterStatus,
@@ -90,7 +91,6 @@ export function txTypeLabel(type: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 const _openTxDetails = new Set<string>();
-let _importPanelTouched = false;
 
 const LOG_VIEW_PANELS: Record<LogView, string> = {
   transactions: 'csv-import-card',
@@ -112,18 +112,40 @@ export function applyLogView(view: LogView): void {
   }
 }
 
-/** Open or close the collapsible CSV import panel. `userAction` remembers an explicit choice. */
-export function setImportPanelOpen(open: boolean, userAction = false): void {
-  if (userAction) _importPanelTouched = true;
+let _importModalCleanup: (() => void) | null = null;
+
+/** Open or close the CSV import dialog. `userAction` remembers an explicit choice. */
+export function setImportPanelOpen(open: boolean, _userAction = false): void {
+  const modal = document.getElementById('csv-import-modal');
   const panel = document.getElementById('csv-import-panel');
   const toggle = document.getElementById('btn-toggle-import');
-  if (panel) panel.hidden = !open;
   toggle?.setAttribute('aria-expanded', String(open));
+  if (!modal) return;
+  if (open === !modal.hidden) {
+    if (panel && open) panel.hidden = false;
+    return;
+  }
+  modal.hidden = !open;
+  if (panel) panel.hidden = !open;
+  if (open) {
+    _importModalCleanup = activateModalShell({
+      overlay: modal,
+      onDismiss: () => setImportPanelOpen(false, true),
+    });
+    const card = modal.querySelector<HTMLElement>('.dialog-card');
+    card?.setAttribute('aria-modal', 'true');
+    card?.focus({ preventScroll: true });
+  } else {
+    modal.querySelector('.dialog-card')?.removeAttribute('aria-modal');
+    _importModalCleanup?.();
+    _importModalCleanup = null;
+    toggle?.focus({ preventScroll: true });
+  }
 }
 
 export function isImportPanelOpen(): boolean {
-  const panel = document.getElementById('csv-import-panel');
-  return !!panel && !panel.hidden;
+  const modal = document.getElementById('csv-import-modal');
+  return !!modal && !modal.hidden;
 }
 
 /** Short tab-badge label: exact up to 9.999, then "12k" / "1,2M" so the chip stays narrow. */
@@ -158,8 +180,6 @@ function updateLogSummary(txs: Transaction[], snaps: Snapshot[]): void {
       ? `Latest ${fmtMon(latest.date)} \u00B7 ${fmtEur2(snapTotal(latest))}`
       : '';
   }
-  // First-time users land on an empty ledger: show the drop zone right away.
-  if (!_importPanelTouched) setImportPanelOpen(txs.length === 0);
 }
 
 /** Renders the snapshot log tab: the add/edit form and the snapshot history list. */
@@ -549,7 +569,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
     },
     {
       key: 'segbar',
-      label: '',
+      label: 'Accounts',
       cellClass: () => 'snap-segbar',
       cellAttrs: (s) => {
         const shares = snapShares(s);
@@ -567,6 +587,26 @@ function snapColumns(): ColumnDef<Snapshot>[] {
           )
           .join('');
       },
+    },
+    {
+      key: 'change',
+      label: 'Change',
+      mobileHidden: true,
+      cellClass: (s) => {
+        const delta = change.get(s.date) ?? 0;
+        return `snap-change${delta > 0 ? ' pos' : delta < 0 ? ' neg' : ''}`;
+      },
+      cell: (s) => {
+        const delta = change.get(s.date);
+        return delta === undefined ? '-' : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
+      },
+    },
+    {
+      key: 'note',
+      label: 'Note',
+      mobileHidden: true,
+      cellClass: () => 'snap-note',
+      cell: (s) => esc(String(s.notes || '')),
     },
   );
   return columns;
@@ -776,7 +816,11 @@ function _createSnapDetail(
   const positionGroups = getACCTSList()
     .map((account) => ({
       account,
-      positions: Object.entries(accountPositionValues(snap, account.key)),
+      positions: Object.entries(accountPositionValues(snap, account.key)).sort(
+        ([isinA, a], [isinB, b]) =>
+          b - a ||
+          (holdingNames.get(isinA) || isinA).localeCompare(holdingNames.get(isinB) || isinB),
+      ),
       baseline: accountPositionValues(previous ?? null, account.key),
     }))
     .filter((group) => group.positions.length);
@@ -1167,7 +1211,7 @@ function renderTxList(txs: Transaction[]): void {
   const showSelection = !_readOnly && !!_lastOnBulkDelTxs && _txBulkMode;
   const pageStart = (page - 1) * txRows;
   const byDate = !_txTableState.sort.key || _txTableState.sort.key === 'date';
-  let prevMonth = '';
+  let prevDate = '';
   _txByKey = new Map();
 
   listEl.innerHTML = `
@@ -1215,13 +1259,13 @@ function renderTxList(txs: Transaction[]): void {
             ${actionBtns}
           </div>`;
         const bodyCells = renderTableRow(restCols, tx);
-        const month = (tx.date || '').slice(0, 7);
-        const monthHead =
-          byDate && month && month !== prevMonth
-            ? `<div class="tx-month-head" aria-hidden="true">${fmtMon(month)}</div>`
+        // Sorted by date, phones group rows under their day, so the row line omits it.
+        const dayHead =
+          byDate && tx.date && tx.date !== prevDate
+            ? `<div class="tx-month-head" aria-hidden="true">${fmtDay(tx.date)}</div>`
             : '';
-        prevMonth = month;
-        const day = byDate ? fmtDay(tx.date).replace(/ \d{4}$/, '') : fmtDay(tx.date);
+        prevDate = tx.date;
+        const day = byDate ? '' : fmtDay(tx.date);
         const sub = [
           day,
           tx.name ? txTypeLabel(tx.type || '-') : '',
@@ -1233,7 +1277,7 @@ function renderTxList(txs: Transaction[]): void {
         const title = tx.name
           ? ''
           : `<span class="tx-row-title" role="cell">${esc(txTypeLabel(tx.type || '-'))}</span>`;
-        return `${monthHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
+        return `${dayHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
           <div class="tx-card-header">${headerCells}${sourceChip}${mobileActionsCell}</div>
           ${bodyCells}${title}
           <div role="cell" class="tx-row-sub">${sub}</div>

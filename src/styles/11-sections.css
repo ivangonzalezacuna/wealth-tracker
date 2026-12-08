@@ -1464,6 +1464,8 @@ body.signed-out {
 .log-toolbar-actions .btn {
   min-height: 26px;
   height: 26px;
+  min-height: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2013,3 +2015,87 @@ body.signed-out {
   padding-inline: 0;
 }
   padding-block: var(--space-2);
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+  }
+}
+
+/* Disclosures and the snapshot detail: one quiet style */
+.hold-detail-accounts > summary,
+.snap-detail-positions > summary,
+.rebalance-zero-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-size: var(--fs-6);
+  font-weight: 400;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.hold-detail-accounts > summary::-webkit-details-marker {
+  display: none;
+}
+.hold-detail-accounts[open] > summary .row-expand-chevron {
+  transform: rotate(90deg);
+}
+.ledger-summary-toggle .row-expand-chevron {
+  order: -1;
+}
+.snap-account-grid {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.snap-account-grid .snap-detail-account {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.snap-account-grid .hold-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+}
+.snap-account-grid .hold-detail-value {
+  display: block;
+  text-align: left;
+  font-size: var(--fs-6);
+}
+.snap-detail-share {
+  margin-left: 6px;
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .settings-tabs.range-toggle > .btn {
+    position: relative;
+  }
+  .settings-tabs.range-toggle > .btn > .attn-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+  }
+}
+@media (max-width: 640px) {
+  .snap-account-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .snap-account-grid .snap-detail-account {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 4px 0;
+  }
+  .snap-account-grid .hold-detail-value {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

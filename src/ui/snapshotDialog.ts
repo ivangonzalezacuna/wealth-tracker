@@ -109,6 +109,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           <div class="dialog-title" id="snap-dialog-title">${_esc(title)}</div>
         </div>
         <div class="dialog-fields dialog-fields-relaxed">
+          ${opts.accounts.length ? '<aside class="snapd-live" aria-label="Summary of this snapshot"></aside>' : ''}
           <div class="dialog-row dialog-row-relaxed">
             <div class="dialog-field">
               <label class="dialog-label" for="snapd-date">Month</label>
@@ -331,7 +332,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       }
       fieldStatus.refresh();
     };
-    const fieldStatus = trackSnapshotFieldStatus(
+    const trackedStatus = trackSnapshotFieldStatus(
       overlay,
       draft,
       !opts.existing && mode !== 'edit' ? opts.copiedFromMonth : undefined,
@@ -342,8 +343,54 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           : fieldCurrency(input)),
       parseNum,
     );
+    const fieldStatus = {
+      statuses: trackedStatus.statuses,
+      refresh: (input?: HTMLInputElement) => {
+        trackedStatus.refresh(input);
+        updateLive();
+      },
+    };
+    /** Net worth, change and review count for the values typed so far. */
+    const updateLive = () => {
+      const live = overlay.querySelector<HTMLElement>('.snapd-live');
+      if (!live) return;
+      const eur = overlay.querySelector<HTMLInputElement>('#snapd-eur')?.checked;
+      const fields = Array.from(overlay.querySelectorAll<HTMLInputElement>('[data-account-key]'));
+      let total = 0;
+      let unconverted = false;
+      let filled = 0;
+      let copied = 0;
+      for (const field of fields) {
+        const status = field.dataset.fieldStatus;
+        if (status === 'copied') copied++;
+        const value = field.value.trim() ? parseNum(field.value) : NaN;
+        if (!Number.isFinite(value)) continue;
+        if (status !== 'copied') filled++;
+        const currency = eur || field.dataset.pdfCurrency ? 'EUR' : fieldCurrency(field);
+        const rate = currency === 'EUR' ? 1 : fxRates[currency];
+        if (rate) total += value * rate;
+        else unconverted = true;
+      }
+      const from = !opts.existing && mode !== 'edit' ? opts.copiedFromMonth : undefined;
+      // A change only means something against an earlier month.
+      const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
+      const delta =
+        from && from < month && opts.prefill
+          ? total -
+            fields.reduce((sum, f) => sum + (Number(opts.prefill![f.dataset.accountKey!]) || 0), 0)
+          : null;
+      const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';
+      live.innerHTML = `<span class="note">Net worth after saving</span>
+        <strong class="snapd-live-total">${unconverted ? '-' : fmtEur2(total)}</strong>
+        ${unconverted ? '<span class="note">Converted to EUR in Review.</span>' : ''}
+        ${delta === null || unconverted ? '' : `<span class="${tone}">${delta > 0 ? '+' : ''}${fmtEur2(delta)} vs ${_esc(fmtMon(from!))}</span>`}
+        <progress max="${fields.length || 1}" value="${filled}" aria-hidden="true"></progress>
+        <span class="note">${filled} of ${fields.length} reviewed</span>
+        ${copied ? `<span class="snapd-live-copied">${copied} copied value${copied === 1 ? '' : 's'} to check</span>` : ''}`;
+    };
     _fieldStatuses.set(overlay, fieldStatus.statuses);
     fieldStatus.refresh();
+    overlay.querySelector('#snapd-date')?.addEventListener('change', updateLive);
     const foreignFields = () =>
       Array.from(
         overlay.querySelectorAll<HTMLInputElement>('[data-account-key], [data-etf-isin]'),
@@ -370,12 +417,14 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       ++prefetchRequestSeq;
       fxRates = {};
       _updateAllFxHints(overlay, fxRates);
+      updateLive();
       if (!opts.onFxPrefetchMonth || !fxStatusEl || !yearMonth) return;
       const cached = prefetchCache.get(yearMonth);
       if (cached) {
         fxRates = cached.rates || {};
         renderFxPrefetchStatus(fxStatusEl, cached);
         _updateAllFxHints(overlay, fxRates);
+        updateLive();
         return;
       }
       fxStatusEl.textContent = 'FX: fetching month-end rates…';
@@ -388,6 +437,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           fxRates = result.rates || {};
           renderFxPrefetchStatus(fxStatusEl, result);
           _updateAllFxHints(overlay, fxRates);
+          updateLive();
         })
         .catch(() => {
           if (requestSeq !== prefetchRequestSeq || _dialog.overlay() !== overlay) return;

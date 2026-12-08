@@ -86,7 +86,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
             placeholder: 'Search ISIN or name',
             ariaLabel: 'Search holdings by ISIN or name',
           })}
-          <div class="range-toggle filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
+          <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
         </div>
         ${holdings.length ? '' : '<p class="note">No holdings yet. Auto-fill creates them from your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list">

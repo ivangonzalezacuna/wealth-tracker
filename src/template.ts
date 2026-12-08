@@ -1,7 +1,6 @@
 import { CONFIG } from './config';
 import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
-import { ROW_DISCLOSURE_ICON } from './views/icons';
 
 const navIcon = (body: string) =>
   `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -271,6 +270,8 @@ export function appTemplate(): string {
       </div>
       <div class="log-toolbar-actions" id="snap-add-row">
         <span id="snap-msg" class="log-inline-msg" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">Import CSV</button>
+        <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
         <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="Add monthly snapshot" title="Log month-end balances. Saving the same month overwrites the previous entry."><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">Add monthly snapshot</span><span class="btn-add-snap-short" aria-hidden="true">Snapshot</span></button>
       </div>
     </div>
@@ -280,29 +281,18 @@ export function appTemplate(): string {
         <div class="card-title">Transaction ledger</div>
         <div class="log-panel-head-actions">
           <button type="button" class="ledger-summary-toggle log-panel-meta" id="btn-ledger-summary" aria-expanded="false" aria-controls="tx-ledger-summary" hidden></button>
-          <button type="button" class="btn btn-ghost btn-sm log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-controls="csv-import-panel">${ROW_DISCLOSURE_ICON} Import CSV</button>
         </div>
       </div>
       <div id="tx-ledger-summary" class="ledger-summary" hidden></div>
-      <div id="csv-import-panel" class="log-import-panel" hidden>
-        <div class="drop-zone" id="drop-zone">
-          <input type="file" id="csv-file-input" accept=".csv" aria-label="Choose CSV file to import">
-          <div id="csv-import-label" class="drop-zone-label">Drop CSV file here</div>
-          <div id="csv-import-hint" class="drop-zone-hint">or click to browse</div>
-        </div>
-        <p class="note log-import-note">Parsed locally and synced to your Google Drive. You review every row before anything is saved; rows already in the ledger are skipped.</p>
-      </div>
       <div id="import-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
-      <div id="import-preview" class="log-panel-body import-preview" hidden></div>
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
           <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, source…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
-            <button class="btn btn-outline btn-sm" id="btn-add-tx">Add transaction</button>
           </div>
-          <div id="tx-type-filter" class="range-toggle filter-chips" role="group" aria-label="Filter transactions by type"></div>
+          <div id="tx-type-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by type"></div>
           <div class="bulk-actions" id="tx-bulk-actions" hidden>
             <button class="btn btn-ghost btn-sm" id="btn-tx-select-all">Select all</button>
             <button class="btn btn-ghost btn-sm" id="btn-tx-clear-all">Deselect all</button>
@@ -315,6 +305,24 @@ export function appTemplate(): string {
         </div>
         <div id="tx-pagination" class="pagination"></div>
         <div id="tx-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="dialog-overlay csv-import-overlay" id="csv-import-modal" hidden>
+      <div class="dialog-card csv-import-dialog" role="dialog" aria-labelledby="csv-import-title" tabindex="-1">
+        <div class="dialog-header csv-import-head">
+          <div class="dialog-title" id="csv-import-title">Import CSV</div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-csv-modal-close" aria-label="Close import">Close</button>
+        </div>
+        <div id="csv-import-panel" class="log-import-panel" hidden>
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="csv-file-input" accept=".csv" aria-label="Choose CSV file to import">
+            <div id="csv-import-label" class="drop-zone-label">Drop CSV file here</div>
+            <div id="csv-import-hint" class="drop-zone-hint">or click to browse</div>
+          </div>
+          <p class="note log-import-note">Parsed locally and synced to your Google Drive. You review every row before anything is saved; rows already in the ledger are skipped.</p>
+        </div>
+        <div id="import-preview" class="log-panel-body import-preview" hidden></div>
       </div>
     </div>
 

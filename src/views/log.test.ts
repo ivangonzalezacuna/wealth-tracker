@@ -2,7 +2,14 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderLog, applyLogView, fmtCountBadge, revealSnapshot, showTransactions } from './log';
+import {
+  renderLog,
+  applyLogView,
+  fmtCountBadge,
+  revealSnapshot,
+  setImportPanelOpen,
+  showTransactions,
+} from './log';
 import type { Snapshot, Transaction } from '../types';
 
 vi.mock('../constants', () => ({
@@ -202,6 +209,29 @@ describe('renderLog', () => {
     );
     expect(detail).toContain('IE00B4L5Y983');
     expect(detail).not.toContain('position:');
+  });
+
+  it('lists ETF positions by value, largest first', () => {
+    renderLog({
+      txs: [],
+      snaps: [
+        {
+          date: '2026-06',
+          acct_1: 9000,
+          'position:acct_1:IE00BKM4GZ66': 1000,
+          'position:acct_1:IE00B4L5Y983': 6000,
+          'position:acct_1:IE00B1YZSC51': 2000,
+        },
+      ],
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    (document.querySelector('.snap-row-compact:not(.th)') as HTMLElement).click();
+    const names = [
+      ...document.querySelectorAll('.snap-position-table tbody tr th[scope="row"]'),
+    ].map((el) => el.textContent);
+    expect(names).toEqual(['IE00B4L5Y983', 'IE00B1YZSC51', 'IE00BKM4GZ66']);
   });
 
   it('compares saved position values with the previous available month, not filtered rows', () => {
@@ -1027,8 +1057,8 @@ const LAYOUT_DOM_FIXTURE = `
   <button id="log-tab-snapshots" role="tab"><span id="log-count-snapshots"></span></button>
   <div id="csv-import-card">
     <button id="btn-toggle-import" aria-expanded="false"></button>
-    <div id="csv-import-panel" hidden></div>
   </div>
+  <div id="csv-import-modal" hidden><div class="dialog-card" tabindex="-1"><div id="csv-import-panel" hidden></div></div></div>
   <div id="balance-card" hidden><span id="snap-latest-meta"></span></div>
   ${DOM_FIXTURE}
 `;
@@ -1142,13 +1172,14 @@ describe('log layout helpers', () => {
     reset.dispatchEvent(new Event('change'));
   });
 
-  it('opens the import panel automatically only while the ledger is empty', () => {
+  it('opens the import dialog only on request, never by itself', () => {
     render([]);
-    expect(document.getElementById('csv-import-panel')?.hidden).toBe(false);
+    expect(document.getElementById('csv-import-panel')?.hidden).toBe(true);
+    setImportPanelOpen(true);
     expect(document.getElementById('btn-toggle-import')?.getAttribute('aria-expanded')).toBe(
       'true',
     );
-    render([makeTx(1n)]);
+    setImportPanelOpen(false);
     expect(document.getElementById('csv-import-panel')?.hidden).toBe(true);
   });
 

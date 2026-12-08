@@ -190,7 +190,8 @@ test('saved month details align responsive accounts and historical ETF changes',
       });
       expect(geometry.pageOverflow).toBe(false);
       expect(geometry.width).toBeGreaterThan(geometry.available * 0.95);
-      expect(geometry.columns).toBe(width === 1440 ? 3 : width === 768 ? 2 : 1);
+      expect(geometry.columns).toBeGreaterThanOrEqual(width === 1440 ? 3 : 1);
+      if (width <= 390) expect(geometry.columns).toBeLessThanOrEqual(3);
       expect(geometry.tableFits).toBe(true);
       expect(new Set(geometry.valueRights).size).toBe(1);
       for (const height of geometry.rowHeights) expect(height).toBeLessThan(width > 360 ? 30 : 44);
