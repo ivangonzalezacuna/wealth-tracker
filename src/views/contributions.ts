@@ -5,11 +5,7 @@ import { getMonthlyContribBudget, getAccounts } from '../store/config';
 import { annualizeContrib, INTERVAL_LABELS } from '../model/contributions';
 import { isAccountOpenNow } from '../model/accounts';
 import type { PortfolioData, Account } from '../types';
-import { bindSortedTableHeader, renderTableSection } from './tableView';
-import type { ColumnDef } from './tableColumns';
-import { createPageSizePref, MONTH_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
-import { createTableState, setTablePage, setTableSort } from './tableState';
 import {
   addMonths,
   axisTooltip,
@@ -26,13 +22,11 @@ import {
 import { drillToTransactions } from './drill';
 import { TxType } from '../types';
 
-const _dcaPageSize = createPageSizePref('wt:dca:pageSize', MONTH_PAGE_SIZES);
-const _dcaTableState = createTableState({ sort: { key: null, dir: null }, filters: {} });
 let _dcaFcMonths = 60; // visible forecast horizon (follows the chart zoom)
 
 /**
  * Renders the Contributions (DCA) tab: monthly-total KPI tiles, the
- * per-ETF stacked contribution chart, and the month-by-month table.
+ * per-ETF stacked contribution chart and the cumulative forecast.
  */
 export function renderDCA(pd: PortfolioData | null): void {
   const ISIN_ORDER = getISIN_ORDERList();
@@ -51,6 +45,15 @@ export function renderDCA(pd: PortfolioData | null): void {
   document.getElementById('dca-kpis')!.innerHTML = `
     ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur(total), sub: 'shares still owned' })}
     ${kpiTile({ label: 'Latest month', value: fmtEur(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
+    ${
+      getMonthlyContribBudget() > 0
+        ? kpiTile({
+            label: 'Monthly plan',
+            value: `${fmtEur(getMonthlyContribBudget())} / month`,
+            sub: 'from Settings',
+          })
+        : ''
+    }
   `;
   attachInfoTips(document.getElementById('dca-kpis')!);
 
@@ -60,8 +63,6 @@ export function renderDCA(pd: PortfolioData | null): void {
   );
 
   renderDCAChart(pd, ordSyms, ISIN, META);
-
-  renderDCATable(pd);
 
   // Contributions forecast (cumulative cash invested)
   const accounts = getAccounts();
@@ -297,88 +298,6 @@ function renderDCAChart(
       drill: {
         resolve: (v) => months[Math.round(v)] ?? null,
         select: (month) => drillToTransactions(month, TxType.BUY),
-      },
-    },
-  );
-}
-
-// ── DCA table with pagination ────────────────────────────
-
-function dcaColumns(pd: PortfolioData): ColumnDef<string>[] {
-  return [
-    {
-      key: 'month',
-      label: 'Month',
-      sortValue: (m) => m,
-      cell: (m) => `<span class="u-ink-2">${fmtMon(m)}</span>`,
-    },
-    {
-      key: 'invested',
-      label: 'Invested',
-      align: 'right',
-      sortValue: (m) => pd.monthly[m] || 0,
-      cell: (m) => `<span class="u-medium">${fmtEur(pd.monthly[m])}</span>`,
-    },
-  ];
-}
-
-function renderDCATable(pd: PortfolioData): void {
-  const el = document.getElementById('dca-table');
-  if (!el) return;
-
-  const months = [...pd.months].reverse();
-  const columns = dcaColumns(pd);
-  const filteredTotal = months.reduce((sum, m) => sum + (pd.monthly[m] || 0), 0);
-
-  const { page, totalPages } = renderTableSection({
-    container: el,
-    items: months,
-    columns,
-    sortState: _dcaTableState.sort,
-    page: _dcaTableState.page,
-    pageSize: rowsFor('dca-pagination', _dcaPageSize.size, months.length),
-    rowClassName: 'tbl-row dca-row',
-    headerId: 'dca-table-header',
-    emptyHtml: '',
-    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row dca-row" role="row">
-      <div class="u-medium">Total</div>
-      <div class="u-medium u-right">${fmtEur(filteredTotal)}</div>
-    </div>`,
-  });
-  setTablePage(_dcaTableState, page);
-
-  // Bind sort handler on header row
-  bindSortedTableHeader(
-    document.getElementById('dca-table-header'),
-    _dcaTableState.sort,
-    (newState) => {
-      setTableSort(_dcaTableState, newState);
-      renderDCATable(pd);
-    },
-  );
-
-  // Pagination controls
-  renderDCAPagination(totalPages, months.length, pd);
-}
-
-function renderDCAPagination(totalPages: number, totalItems: number, pd: PortfolioData): void {
-  renderPagination(
-    'dca-pagination',
-    _dcaTableState.page,
-    totalPages,
-    (p) => {
-      setTablePage(_dcaTableState, p);
-      renderDCATable(pd);
-    },
-    {
-      totalItems,
-      pageSize: rowsFor('dca-pagination', _dcaPageSize.size, totalItems),
-      pageSizeOptions: _dcaPageSize.options,
-      itemLabel: 'months',
-      onPageSizeChange: (size) => {
-        _dcaPageSize.set(size);
-        setTablePage(_dcaTableState, 1);
-        renderDCATable(pd);
       },
     },
   );

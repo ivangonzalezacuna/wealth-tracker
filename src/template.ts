@@ -103,14 +103,7 @@ export function appTemplate(): string {
         <div class="card-title">Monthly purchases by ETF</div>
         <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Monthly contributions bar chart"></div></div>
       </div>
-      <div class="two-col">
-        <div class="card">
-          <div class="card-title">Month-by-month</div>
-          <div class="tbl" role="table" aria-label="Monthly contributions"><div id="dca-table"></div></div>
-          <div id="dca-pagination" class="pagination"></div>
-        </div>
-        <div id="dca-proj-card"></div>
-      </div>
+      <div id="dca-proj-card"></div>
     </div>
   </div>
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">

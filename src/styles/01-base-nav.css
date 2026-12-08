@@ -836,10 +836,6 @@ details[open] > summary .card-chevron {
   margin: 0;
   font-style: normal;
 }
-.dca-row {
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-}
 .div-row {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
@@ -847,8 +843,4 @@ details[open] > summary .card-chevron {
 .int-row {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
-}
-#dca-table {
-  display: grid;
-  grid-template-columns: minmax(8ch, 1fr) minmax(9ch, 1fr);
 }
