@@ -180,9 +180,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const [time, value] = baselinePoints[idx];
     const delta = value - anchor[1];
     const real = realPoints?.[idx]?.[1];
-    return `<div class="proj-answer-label">Net worth in ${esc(fmtMon(timeToMonth(time)))}</div>
-      <div class="proj-answer-row"><span class="proj-answer-value">${fmtEur(value)}</span>
-        <span class="proj-answer-delta ${delta >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(delta, 0)} vs today</span></div>
+    return `<div class="proj-answer-row"><span class="proj-answer-value">${fmtEur(value)}</span>
+        <span class="proj-answer-delta ${delta >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(delta, 0)} by ${esc(fmtMon(timeToMonth(time)))}</span></div>
       ${real != null ? `<div class="proj-answer-sub">${fmtEur(real)} in today's euros</div>` : ''}`;
   };
 

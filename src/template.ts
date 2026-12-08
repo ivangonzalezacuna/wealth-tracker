@@ -39,7 +39,9 @@ export function appTemplate(): string {
     <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
   </div></div></div>
   <div id="nw-content" style="display:none">
+    <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>+ Add snapshot</button>
     <div class="kpi-row" id="nw-kpis"></div>
+    <div class="nw-grid">
     <div class="card">
       <div class="card-title" id="nw-chart-title">Net worth by account</div>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
@@ -48,10 +50,13 @@ export function appTemplate(): string {
       <div class="card-title" id="nw-detail-title">Accounts</div>
       <div id="nw-detail"></div>
     </div>
+    </div>
+  </div>
+  <div class="nw-bottom">
     <div id="nw-goal"></div>
     <div id="nw-planning"></div>
+    <div id="nw-properties" hidden></div>
   </div>
-  <div id="nw-properties" hidden></div>
 </div>
 
 <!-- ════ PORTFOLIO ════ -->

@@ -515,8 +515,7 @@ describe('renderNW', () => {
   it('forecast headline shows the net worth at the end of the visible window', () => {
     renderNW([makeSnap('2026-01-01', 5000, 2000), makeSnap('2026-02-01', 5100, 2050)]);
     const answer = document.getElementById('nw-fc-answer')!;
-    expect(answer.textContent).toContain('Net worth in Feb 2031');
-    expect(answer.textContent).toContain('vs today');
+    expect(answer.textContent).toContain('by Feb 2031');
   });
 
   it('marks the retirement start on the forecast when it falls inside the horizon', () => {
@@ -581,7 +580,7 @@ describe('renderNW', () => {
     );
   });
 
-  it('multiple goals render a single card with a tab strip', () => {
+  it('multiple goals render as one card listing each goal with its own bar', () => {
     const snaps = [makeSnap('2026-01-01', 5000, 2000)];
     vi.mocked(configStore.getGoals).mockReturnValueOnce([
       { label: 'FIRE', targetNetWorth: '500000', targetDate: '' },
@@ -589,17 +588,10 @@ describe('renderNW', () => {
     ]);
     renderNW(snaps);
     const goalEl = document.getElementById('nw-goal')!;
-    // Should have exactly one card, not two
     expect(goalEl.querySelectorAll('.card').length).toBe(1);
-    // Tab strip is present
-    expect(goalEl.querySelector('#nw-goal-tabs')).not.toBeNull();
-    // Both goal labels appear as tabs
-    expect(goalEl.innerHTML).toContain('FIRE');
-    expect(goalEl.innerHTML).toContain('House');
-    // First tab is active by default
-    const activeTabs = goalEl.querySelectorAll('.range-toggle .btn.active');
-    expect(activeTabs.length).toBe(1);
-    expect(activeTabs[0].textContent).toBe('FIRE');
+    const names = [...goalEl.querySelectorAll('.goal-block h3')].map((h) => h.textContent);
+    expect(names).toEqual(['FIRE', 'House']);
+    expect(goalEl.querySelectorAll('.goal-progress-bar').length).toBe(2);
   });
 
   it('re-render does not throw or duplicate KPI tiles', () => {
@@ -618,7 +610,7 @@ describe('renderNW', () => {
     const planningEl = document.getElementById('nw-planning')!;
     expect(planningEl.querySelector('#nw-planning-tabs')).not.toBeNull();
     expect(planningEl.innerHTML).toContain('Forecast');
-    expect(planningEl.innerHTML).toContain('Retirement withdrawals');
+    expect(planningEl.innerHTML).toContain('data-planning-tab="drawdown"');
     // Forecast panel should be visible by default
     const fcPanel = document.getElementById('nw-fc-panel')!;
     expect(fcPanel.hidden).toBe(false);

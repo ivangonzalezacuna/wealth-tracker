@@ -55,7 +55,7 @@ test('goal with milestones renders progress and milestone markers on net worth',
   // Verify goal renders on net worth tab with milestone info
   await openTab(page, 'tab-networth');
   await expect(page.locator('#nw-goal')).toContainText('Retirement');
-  await expect(page.locator('#nw-goal')).toContainText('5% complete');
+  await expect(page.locator('#nw-goal')).toContainText('5%');
 });
 
 test('goal edit and delete flows work correctly', async ({ page }) => {

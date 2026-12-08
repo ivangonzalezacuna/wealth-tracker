@@ -820,6 +820,123 @@ body.signed-out {
   }
 }
 
+/* ── Net worth: one hero, a bottom row of goals, projection and property ── */
+#nw-kpis.kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+}
+#nw-kpis > .kpi {
+  padding: 0;
+  box-shadow: none;
+  min-width: 140px;
+}
+#nw-kpis > .kpi-lead {
+  flex: 1 1 100%;
+}
+#nw-kpis > .kpi:not(.kpi-lead) {
+  flex: 1 1 140px;
+}
+#nw-kpis > .nw-split {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.nw-acct-row .row-val {
+  text-align: right;
+}
+.nw-acct-row .row-val > .nw-acct-meta {
+  display: block;
+  font-weight: 400;
+}
+.nw-add {
+  display: none;
+}
+@media (min-width: 900px) {
+  #nw-kpis > .kpi-lead {
+    flex: 2 1 0;
+  }
+  #nw-kpis > .kpi:not(.kpi-lead) {
+    flex: 1 1 0;
+  }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  #networth {
+    position: relative;
+  }
+  .nw-add {
+    display: inline-flex;
+    position: absolute;
+    top: -52px;
+    right: 0;
+  }
+}
+.goal-block + .goal-block {
+  margin-top: var(--space-4);
+}
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.goal-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.goal-block .note {
+  margin: var(--space-2) 0 var(--space-1);
+}
+#nw-content[style*='none'] + .nw-bottom > :not(#nw-properties) {
+  display: none;
+}
+.property-overview {
+  border-style: dashed;
+}
+.property-overview > summary {
+  flex-wrap: wrap;
+}
+.property-glance {
+  flex-basis: 100%;
+}
+.property-glance-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: 13px;
+}
+.property-overview[open] .property-glance {
+  display: none;
+}
+.nw-acct-row .nw-acct-meta::first-letter {
+  text-transform: uppercase;
+}
+.nw-acct-text > .nw-acct-meta {
+  display: block;
+}
+@media (min-width: 1200px) {
+  .nw-bottom {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .nw-bottom > * {
+    grid-row: 1;
+    min-width: 0;
+  }
+  .nw-bottom > :has(.card) > .card {
+    margin: 0;
+  }
+  .nw-bottom > :empty {
+    display: none;
+  }
+}
+
 /* Phone: the ledger actions get their own row above the sub-tabs. */
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   #log-content:has(#balance-card[hidden]) .log-toolbar-actions {
@@ -941,6 +1058,23 @@ body.signed-out {
 }
 .settings-adv-group > .card + .card {
   border-top: 1px solid var(--line-2);
+#settings-group-advanced > .card {
+  margin-bottom: 0;
+  border-radius: 0;
+}
+#settings-group-advanced > .card + .card {
+  border-top: 0;
+}
+#settings-group-advanced > .settings-subhead + .card {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+#settings-group-advanced > .card:has(+ .settings-subhead),
+#settings-group-advanced > .card:last-child {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+#settings-group-advanced > .settings-subhead + .card:last-child,
+#settings-group-advanced > .settings-subhead + .card:has(+ .settings-subhead) {
+  border-radius: var(--radius-lg);
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle {
@@ -1642,4 +1776,163 @@ body.signed-out {
     font-weight: 400;
     letter-spacing: -0.01em;
   }
+}
+
+/* By year: total on top, four labelled parts underneath */
+.annual-row {
+  display: block;
+}
+.annual-row.th {
+  display: flex;
+  justify-content: space-between;
+}
+.annual-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.annual-year {
+  font-size: var(--fs-5);
+  font-weight: 500;
+}
+.annual-net {
+  font-size: var(--fs-5);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.annual-split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: 2px;
+}
+.annual-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.annual-cell-label {
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.annual-cell-val {
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#div-annual-table {
+  display: block;
+}
+.annual-row,
+.annual-row:not(.th):hover {
+  cursor: default;
+  background: transparent;
+  padding-block: var(--space-3);
+}
+.annual-row.th {
+  padding-block: var(--space-2);
+}
+.analytics-balance-details .kpi-group {
+  margin-top: var(--space-3);
+}
+
+/* Analytics figure groups: label, figure and note share rows across a line, whatever wraps */
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group {
+  row-gap: var(--space-1);
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-row {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: 0;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label {
+  align-self: end;
+  line-height: 1.3;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label .info-tip {
+  vertical-align: middle;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-sub {
+  align-self: start;
+}
+/* Info tips sit in the corner of each figure, like the KPI strips */
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-row {
+  position: relative;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label {
+  padding-right: 24px;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label .info-tip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-sub {
+  padding-bottom: var(--space-3);
+}
+
+/* Advanced groups: rows line up with the group title, names are plain text */
+.settings-adv-group > .card .card-header {
+  padding: var(--space-3) 0;
+  min-height: 0;
+/* Goals: milestones on one tight line each */
+.goal-ms-list {
+  margin-top: var(--space-1);
+/* Advanced groups: rows line up with the group title, names are plain text */
+.settings-adv-group > .card .card-header {
+  padding: var(--space-3) 0;
+  min-height: 0;
+}
+.settings-adv-group > .card .settings-card-label .card-title {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 500;
+.goal-ms {
+  min-height: 22px;
+  font-size: var(--fs-7);
+  gap: var(--space-2);
+}
+.goal-ms-status {
+  font-size: var(--fs-7);
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .goal-ms {
+    grid-template-columns: 10px auto 1fr;
+    padding-block: 0;
+  }
+  .goal-ms-status {
+    grid-column: auto;
+    text-align: right;
+  }
+}
+.nw-acct-share {
+  display: none;
+}
+
+.settings-adv-group > .card .settings-card-label .card-title {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  color: var(--ink);
+}
+.settings-adv-group > .card .settings-card-summary {
+  font-size: var(--fs-6);
+.settings-adv-group > .card .settings-card-summary {
+  font-size: var(--fs-6);
+  color: var(--ink-3);
+}
+.settings-adv-group > .card [id^='settings-body-'] {
+  padding-inline: 0;
+.settings-adv-group > .card [id^='settings-body-'] {
+  padding-inline: 0;
 }

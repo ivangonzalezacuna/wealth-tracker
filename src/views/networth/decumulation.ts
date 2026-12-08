@@ -272,12 +272,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const [ey, em] = endMonth.split('-').map(Number);
       const [ry, rm] = dd.retirementDate.split('-').map(Number);
       const totalMonths = (ey - ry) * 12 + (em - rm);
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
           <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
     } else {
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
           <span class="proj-answer-delta">after retiring in ${fmtMon(dd.retirementDate)}${lastsTip}</span></div>`;
     }
   }

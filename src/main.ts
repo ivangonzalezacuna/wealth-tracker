@@ -471,6 +471,20 @@ function initNav() {
     phone.addEventListener('change', orient);
     orient();
   }
+  document.getElementById('btn-signin-screen')?.addEventListener('click', () => {
+    document.getElementById('btn-signin-global')?.click();
+  });
+  document.querySelector('[data-add-snapshot]')?.addEventListener('click', () => {
+    showSection('log', document.querySelector('.nav button[data-section="log"]'));
+    document.getElementById('btn-add-snap')?.click();
+  });
+  document.querySelector('[data-restore]')?.addEventListener('click', () => {
+    showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
+    document.getElementById('settings-tab-advanced')?.click();
+    const header = document.getElementById('settings-heading-backup');
+    if (header?.getAttribute('aria-expanded') === 'false') header.click();
+    header?.scrollIntoView({ block: 'start' });
+  });
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.goto!;
