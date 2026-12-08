@@ -1,5 +1,4 @@
-import { fmtEur2, fmtMon, fmtDay, esc, safeColor, kpiGroup } from '../utils';
-import { bindExpandableRows, restoreExpandableRows } from './expandableRows';
+import { fmtEur, fmtEur2, fmtMon, fmtDay, esc, safeColor, kpiTile } from '../utils';
 import type { PortfolioData, DivHistEntry, IntHistEntry, Transaction } from '../types';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { attachEtfPopovers } from '../ui/etfPopover';
@@ -14,21 +13,20 @@ import {
   renderPagination,
   rowsFor,
 } from './pagination';
+import { fmtEurCompact, renderChart } from './charts';
 import { createTableState, setTablePage, setTableSort } from './tableState';
 
-const _divPageSize = createPageSizePref('wt:div:pageSize', MONTH_PAGE_SIZES);
-const _intPageSize = createPageSizePref('wt:int:pageSize', MONTH_PAGE_SIZES);
+const _payPageSize = createPageSizePref('wt:div:pageSize', MONTH_PAGE_SIZES);
 const _annualPageSize = createPageSizePref('wt:divAnnual:pageSize', DEFAULT_PAGE_SIZES);
 let _annualPage = 1;
-let _expandedAnnualYear = '';
-const _divTableState = createTableState({ sort: { key: null, dir: null }, filters: {} });
-const _intTableState = createTableState({ sort: { key: null, dir: null }, filters: {} });
+const _payTableState = createTableState({ sort: { key: null, dir: null }, filters: {} });
+let _paymentFilter: 'all' | 'dividend' | 'interest' = 'all';
 let _lastPd: PortfolioData | null = null;
 let _lastTxs: Transaction[] = [];
 
 /**
  * Renders the Dividends tab: gross/tax/net/interest KPI tiles plus the
- * dividend and interest history tables. Shows the empty state if no
+ * combined payments list and the yearly summary. Shows the empty state if no
  * portfolio data or no income history exists yet.
  */
 export function renderDividends(pd: PortfolioData | null, txs: Transaction[] = []): void {
@@ -57,59 +55,32 @@ export function renderDividends(pd: PortfolioData | null, txs: Transaction[] = [
 
   _lastPd = pd;
   _lastTxs = txs;
-  setTablePage(_divTableState, 1);
-  setTablePage(_intTableState, 1);
-  _divTableState.sort = { key: null, dir: null };
-  _intTableState.sort = { key: null, dir: null };
+  setTablePage(_payTableState, 1);
+  _payTableState.sort = { key: null, dir: null };
+  _paymentFilter = 'all';
   _annualPage = 1;
-  _expandedAnnualYear = '';
 
   const totalGross = pd.divHist.reduce((s, d) => s + d.gross, 0);
-  document.getElementById('div-kpis')!.innerHTML = `
-    ${kpiGroup('Dividends', [
-      {
-        label: `Gross dividends${infoTip('Before tax: Total distribution payments received from ETFs and stocks, before withholding tax is deducted.')}`,
-        value: fmtEur2(totalGross),
-      },
-      {
-        label: `Tax withheld${infoTip('Aggregated withholding imported on dividend transactions. Useful as a cashflow signal, not jurisdiction-aware tax reporting or filing guidance.')}`,
-        value: fmtEur2(Math.abs(pd.totalTax)),
-        valueClass: pd.totalTax >= 0 ? 'neg' : 'pos',
-        sub: 'aggregated imported signal',
-      },
-      {
-        label: `Net received${infoTip('Gross dividends minus dividend withholding tax for imported dividend rows.')}`,
-        value: fmtEur2(pd.totalDivNet),
-        valueClass: 'pos',
-        sub: 'dividends',
-      },
-    ])}
-    ${kpiGroup('Savings interest', [
-      {
-        label: `Gross interest${infoTip('Interest credited on cash/savings balances before any withholding or refunds.')}`,
-        value: fmtEur2(pd.totalIntGross),
-        sub: 'on cash savings',
-      },
-      {
-        label: `Tax on savings${infoTip('Aggregated savings-interest withholding and refunds imported from broker transactions. Useful as a cashflow signal, not jurisdiction-aware tax reporting or filing guidance.')}`,
-        value: fmtEur2(pd.totalIntTax),
-        valueClass: pd.totalIntTax > 0 ? 'neg' : 'ok',
-        sub: 'aggregated withheld + refunds',
-      },
-      {
-        label: `Net interest${infoTip('Gross interest minus savings-interest withholding tax, including imported refunds.')}`,
-        value: fmtEur2(pd.totalInterest),
-        valueClass: 'pos',
-        sub: 'received',
-      },
-    ])}
-    <div class="u-grid-column-1-1 u-line-height-1p5 note">
-      Tax figures in this tab are aggregated from imported transactions (withholding + refunds) for personal tracking only. They are not tax filing guidance, are not residence-aware, and may become incomplete if your tax country changes over time.
-    </div>
-  `;
+  document.getElementById('div-kpis')!.innerHTML = [
+    kpiTile({
+      label: 'Net income received',
+      value: fmtEur2(pd.totalDivNet + pd.totalInterest),
+      valueClass: 'pos',
+      sub: 'all time',
+    }),
+    kpiTile({
+      label: `Dividends, net${infoTip('Gross dividends minus withholding tax on imported dividend rows. A cashflow signal, not tax reporting.')}`,
+      value: fmtEur2(pd.totalDivNet),
+      sub: `${fmtEur2(totalGross)} gross · ${fmtEur2(Math.abs(pd.totalTax))} ${pd.totalTax < 0 ? 'tax refunded' : 'tax'}`,
+    }),
+    kpiTile({
+      label: `Interest, net${infoTip('Interest on cash savings after imported withholding and refunds.')}`,
+      value: fmtEur2(pd.totalInterest),
+      sub: `${fmtEur2(pd.totalIntGross)} gross · ${pd.totalIntTax < 0 ? 'tax refunded ' : 'tax '}${fmtEur2(Math.abs(pd.totalIntTax))}`,
+    }),
+  ].join('');
 
-  renderDivTable(pd);
-  renderIntTable(pd);
+  renderPayments(pd);
   renderAnnualSummary(pd, txs);
 
   attachInfoTips(document.getElementById('subview-dividends')!);
@@ -159,6 +130,10 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   }
 
   const years = Object.keys(byYear).sort().reverse();
+  renderYearChart(
+    [...years].reverse(),
+    (y) => byYear[y].netDiv + byYear[y].netInt + byYear[y].realizedPnL,
+  );
   const target = document.getElementById('div-annual');
   if (!target) return;
   if (!years.length) {
@@ -201,120 +176,23 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
       const taxesPaid = r.divTax + r.intTax;
       const taxesPaidColor =
         taxesPaid > 0 ? 'var(--neg)' : taxesPaid < 0 ? 'var(--pos)' : 'var(--ink-3)';
-      const detailOpen = _expandedAnnualYear === y;
-      return `<div class="tbl-row annual-row" role="row" tabindex="0" aria-expanded="${String(detailOpen)}" data-annual-year="${y}">
-        <div class="u-medium">${y}</div>
-        <div style="text-align:right;color:${taxesPaidColor}">${fmtEur2(taxesPaid)}</div>
-        <div style="text-align:right;color:${benefitsNet >= 0 ? 'var(--pos)' : 'var(--neg)'};font-weight:500">${fmtEur2(benefitsNet)}</div>
+      const cell = (label: string, value: number, color = ''): string =>
+        `<div class="annual-cell"><span class="annual-cell-label">${label}</span><span class="annual-cell-val"${color ? ` style="color:${color}"` : ''}>${Math.abs(value) > 1e-9 ? fmtEur(value) : '-'}</span></div>`;
+      return `<div class="tbl-row annual-row" role="row" data-annual-year="${y}">
+        <div class="annual-head"><span class="annual-year">${y}</span><span class="annual-net" style="color:${benefitsNet >= 0 ? 'var(--pos)' : 'var(--neg)'}">${fmtEur2(benefitsNet)}</span></div>
+        <div class="annual-split">${cell('Dividends', r.netDiv)}${cell('Savings', r.netInt)}${cell('Sales', r.realizedPnL)}${cell('Tax withheld', taxesPaid, taxesPaidColor)}</div>
       </div>`;
     })
     .join('');
   target.innerHTML = `<div class="tbl" role="table" aria-label="Annual income summary">
     <div id="div-annual-table">
       <div class="tbl-row th annual-row" role="row">
-        <div>Year</div>
-        <div class="u-right">Withheld / refunded${infoTip('Aggregated dividend and savings tax amounts imported during the year. Useful as a personal tracking signal, not tax filing guidance.')}</div>
-        <div class="u-right">Benefits (net)${infoTip('Net dividends + net savings interest + realized profit/loss from sells for the year. A personal tracking total, not a tax calculation.')}</div>
+        <div>Year${infoTip('Tax withheld is the dividend and savings tax imported during the year, a refund shows as a negative amount. A personal tracking signal, not tax filing guidance.')}</div>
+        <div class="u-right">Net benefits${infoTip('Net dividends + net savings interest + realized profit/loss from sells for the year. A personal tracking total, not a tax calculation.')}</div>
       </div>
       ${rows}
     </div>
   </div>`;
-  const annualEl = document.getElementById('div-annual-table');
-  const expandable = {
-    container: annualEl,
-    rowSelector: '[data-annual-year]',
-    detailSelector: '.annual-detail',
-    getItem: (row: HTMLElement) => byYear[row.dataset.annualYear || ''],
-    createDetail: (_row: HTMLElement, item: (typeof byYear)[string]) => {
-      const el = document.createElement('div');
-      el.className = 'annual-detail';
-      el.innerHTML = renderAnnualDetail(item);
-      return el;
-    },
-    onExpandedChange: (row: HTMLElement, expanded: boolean) => {
-      const y = row.dataset.annualYear || '';
-      if (expanded) _expandedAnnualYear = y;
-      else if (_expandedAnnualYear === y) _expandedAnnualYear = '';
-    },
-  };
-  bindExpandableRows(expandable);
-  restoreExpandableRows({
-    ...expandable,
-    isExpanded: (row) => row.dataset.annualYear === _expandedAnnualYear,
-  });
-
-  function renderAnnualDetail(r: {
-    grossDiv: number;
-    divTax: number;
-    netDiv: number;
-    grossInt: number;
-    intTax: number;
-    netInt: number;
-    realizedPnL: number;
-  }): string {
-    const detailGroups = [
-      {
-        title: 'Dividends',
-        items: [
-          { label: 'Gross', value: r.grossDiv },
-          { label: 'Taxes', value: r.divTax, className: taxToneClass(r.divTax) },
-          { label: 'Net', value: r.netDiv, className: toneClass(r.netDiv) },
-        ],
-      },
-      {
-        title: 'Savings',
-        items: [
-          { label: 'Gross', value: r.grossInt },
-          { label: 'Taxes', value: r.intTax, className: taxToneClass(r.intTax) },
-          { label: 'Net', value: r.netInt, className: toneClass(r.netInt) },
-        ],
-      },
-      {
-        title: 'Profit / loss',
-        items: [
-          {
-            label: 'Realized profit and loss from sells',
-            value: r.realizedPnL,
-            className: toneClass(r.realizedPnL),
-          },
-        ],
-      },
-    ];
-
-    const groupsHtml = detailGroups
-      .map((g) => {
-        const itemsHtml = g.items
-          .filter((i) => !isZero(i.value))
-          .map(
-            (i) =>
-              `<div class="row"><span class="row-label">${i.label}</span><span class="row-val ${i.className || ''}">${fmtEur2(i.value)}</span></div>`,
-          )
-          .join('');
-        if (!itemsHtml) return '';
-        return `<div class="annual-detail-group"><div class="annual-detail-group-title">${g.title}</div>${itemsHtml}</div>`;
-      })
-      .join('');
-
-    return (
-      groupsHtml || '<div class="annual-detail-empty">No yearly breakdown available yet.</div>'
-    );
-  }
-
-  function toneClass(value: number): 'pos' | 'neg' | '' {
-    if (value > 0) return 'pos';
-    if (value < 0) return 'neg';
-    return '';
-  }
-
-  function taxToneClass(value: number): 'pos' | 'neg' | '' {
-    if (value > 0) return 'neg';
-    if (value < 0) return 'pos';
-    return '';
-  }
-
-  function isZero(value: number): boolean {
-    return Math.abs(value) < 1e-9;
-  }
   attachInfoTips(target);
   renderPagination(
     'div-annual-pagination',
@@ -322,7 +200,6 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
     totalPages,
     (p) => {
       _annualPage = p;
-      _expandedAnnualYear = '';
       renderAnnualSummary(_lastPd!, _lastTxs);
     },
     {
@@ -333,251 +210,231 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
       onPageSizeChange: (size) => {
         _annualPageSize.set(size);
         _annualPage = 1;
-        _expandedAnnualYear = '';
         renderAnnualSummary(_lastPd!, _lastTxs);
       },
     },
   );
 }
 
-function dividendColumns(pd: PortfolioData): ColumnDef<DivHistEntry>[] {
+/** Net income per year, the latest year in the brand colour. */
+function renderYearChart(years: string[], netOf: (year: string) => number): void {
+  const host = document.getElementById('c-div-year');
+  if (!host) return;
+  host.parentElement!.hidden = years.length === 0;
+  if (!years.length) return;
+  renderChart(
+    'c-div-year',
+    ({ tokens: t }) => ({
+      tooltip: { trigger: 'axis', confine: true },
+      grid: { left: 4, right: 8, top: 30, bottom: 4, containLabel: true },
+      xAxis: { type: 'category', data: years, axisTick: { show: false } },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => fmtEurCompact(v) } },
+      series: [
+        {
+          name: 'Net',
+          type: 'bar',
+          barMaxWidth: 28,
+          data: years.map((y, i) => ({
+            value: Math.round(netOf(y) * 100) / 100,
+            itemStyle: { color: i === years.length - 1 ? t.brand : t.series2 },
+          })),
+        },
+      ],
+    }),
+    { valueFormatter: (v) => fmtEur2(v) },
+  );
+}
+
+type PaymentKind = 'dividend' | 'interest';
+
+interface Payment {
+  kind: PaymentKind;
+  date: string;
+  gross: number;
+  tax: number;
+  net: number;
+  isin: string;
+  shortName: string;
+  color: string;
+}
+
+function allPayments(pd: PortfolioData): Payment[] {
+  const dividends = pd.divHist.map((d: DivHistEntry) => ({
+    kind: 'dividend' as const,
+    date: d.date,
+    gross: d.gross,
+    tax: d.tax,
+    net: d.net,
+    isin: d.isin,
+    shortName: d.shortName,
+    color: d.color,
+  }));
+  const interest = pd.intHist.map((i: IntHistEntry) => ({
+    kind: 'interest' as const,
+    date: i.date,
+    gross: i.gross,
+    tax: i.tax,
+    net: i.net,
+    isin: '',
+    shortName: 'Savings',
+    color: '',
+  }));
+  // Newest first; interest is dated by month, so it sorts after the days of that month.
+  return [...dividends, ...interest].sort((a, b) =>
+    a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
+  );
+}
+
+const KIND_LABEL: Record<PaymentKind, string> = { dividend: 'Dividend', interest: 'Interest' };
+
+function paymentColumns(pd: PortfolioData): ColumnDef<Payment>[] {
   // Build ISIN → name lookup from holdings config, falling back to position data
   const nameMap: Record<string, string> = {};
   for (const h of getHoldings()) {
     if (h.name) nameMap[h.isin] = h.name;
   }
-  // Fill gaps from portfolio position names (from transactions)
   if (pd.etfs) {
     for (const [isin, pos] of Object.entries(pd.etfs)) {
       if (!nameMap[isin] && pos.name) nameMap[isin] = pos.name;
     }
   }
+  const when = (p: Payment) => (p.kind === 'interest' ? fmtMon(p.date) : fmtDay(p.date));
+  const tone = (tax: number) => (tax > 0 ? '--neg' : tax < 0 ? '--pos' : '--ink-3');
 
   return [
     {
-      key: 'swatch',
-      label: '',
-      raw: true,
-      cell: (d) =>
-        `<span class="leg-sq" style="background:${safeColor(d.color)};display:block"></span>`,
+      key: 'date',
+      label: 'Source / date',
+      sortValue: (p) => p.date,
+      cell: (p) => {
+        const name =
+          p.kind === 'dividend'
+            ? `<span data-etf-isin="${esc(p.isin)}" data-etf-name="${esc(nameMap[p.isin] || '')}">${esc(p.shortName)}</span>`
+            : esc(p.shortName);
+        const swatch = p.color
+          ? `<span class="leg-sq" style="background:${safeColor(p.color)}"></span>`
+          : '';
+        return `<div class="u-font-weight-500 u-font-size-12px">${swatch}${name}<span class="pay-phone"> · ${KIND_LABEL[p.kind]}</span></div><div class="u-font-size-11px u-color-ink-3">${when(p)}<span class="pay-phone"> · gross ${fmtEur2(p.gross)} · tax ${fmtEur2(p.tax)}</span></div>`;
+      },
     },
     {
-      key: 'date',
-      label: 'ETF / Date',
-      cell: (d) =>
-        `<div class="u-font-weight-500 u-font-size-12px"><span data-etf-isin="${esc(d.isin)}" data-etf-name="${esc(nameMap[d.isin] || '')}">${esc(d.shortName)}</span></div><div class="u-font-size-11px u-color-ink-3">${fmtDay(d.date)}</div>`,
+      key: 'kind',
+      label: 'Type',
+      sortValue: (p) => p.kind,
+      cell: (p) => `<span class="u-ink-2">${KIND_LABEL[p.kind]}</span>`,
     },
     {
       key: 'gross',
       label: 'Gross',
       align: 'right',
-      sortValue: (d) => d.gross,
-      cell: (d) => `<span class="u-ink-2">${fmtEur2(d.gross)}</span>`,
+      sortValue: (p) => p.gross,
+      cell: (p) => `<span class="u-ink-2">${fmtEur2(p.gross)}</span>`,
     },
     {
       key: 'tax',
       label: 'Tax',
       align: 'right',
-      sortValue: (d) => d.tax,
-      cell: (d) =>
-        `<span style="color:var(${d.tax > 0 ? '--neg' : d.tax < 0 ? '--pos' : '--ink-3'})" aria-label="Tax ${fmtEur2(d.tax)}">${fmtEur2(d.tax)}</span>`,
+      sortValue: (p) => p.tax,
+      cell: (p) =>
+        `<span style="color:var(${tone(p.tax)})" aria-label="Tax ${fmtEur2(p.tax)}">${fmtEur2(p.tax)}</span>`,
     },
     {
       key: 'net',
       label: 'Net',
       align: 'right',
-      sortValue: (d) => d.net,
-      cell: (d) => `<span class="u-pos u-medium">${fmtEur2(d.net)}</span>`,
+      sortValue: (p) => p.net,
+      cell: (p) => `<span class="u-pos u-medium">${fmtEur2(p.net)}</span>`,
     },
   ];
 }
 
-function renderDivTable(pd: PortfolioData): void {
-  const list = pd.divHist;
-  const hasDiv = list.length > 0;
-  const totalGross = list.reduce((s, d) => s + d.gross, 0);
-  const totalTax = list.reduce((s, d) => s + d.tax, 0);
-  const totalNet = list.reduce((s, d) => s + d.net, 0);
+function renderPayments(pd: PortfolioData): void {
+  const all = allPayments(pd);
+  const hasBoth = pd.divHist.length > 0 && pd.intHist.length > 0;
+  const filter = hasBoth ? _paymentFilter : 'all';
+  const list = filter === 'all' ? all : all.filter((p) => p.kind === filter);
 
-  // Column definitions
-  const columns = dividendColumns(pd);
+  const toggle = document.getElementById('div-filter');
+  if (toggle) {
+    toggle.hidden = !hasBoth;
+    const counts: Record<string, number> = {
+      all: all.length,
+      dividend: all.filter((p) => p.kind === 'dividend').length,
+      interest: all.filter((p) => p.kind === 'interest').length,
+    };
+    toggle.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => {
+      const kind = b.dataset.kind || 'all';
+      const base = b.dataset.label ?? (b.dataset.label = b.textContent || '');
+      b.innerHTML = `${esc(base)}<span class="chip-count">${counts[kind] ?? 0}</span>`;
+      const on = b.dataset.kind === filter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    toggle.onclick = (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLElement>('[data-kind]');
+      if (!button) return;
+      _paymentFilter = button.dataset.kind as 'all' | PaymentKind;
+      setTablePage(_payTableState, 1);
+      renderPayments(_lastPd || pd);
+    };
+  }
 
-  // Apply sort (before pagination)
+  const sum = (pick: (p: Payment) => number) => list.reduce((s, p) => s + pick(p), 0);
   const { page, totalPages } = renderTableSection({
     container: document.getElementById('div-history'),
     items: list,
-    columns,
-    sortState: _divTableState.sort,
-    page: _divTableState.page,
-    pageSize: rowsFor('div-pagination', _divPageSize.size, list.length),
-    rowClassName: 'tbl-row div-row',
+    columns: paymentColumns(pd),
+    sortState: _payTableState.sort,
+    page: _payTableState.page,
+    pageSize: rowsFor('div-pagination', _payPageSize.size, list.length),
+    rowClassName: 'tbl-row pay-row',
     headerId: 'div-table-header',
     emptyHtml:
-      '<p class="note">No dividend payments recorded yet. Import transactions with dividend rows to populate this table.</p>',
-    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row div-row">
-      <div></div><div class="u-medium">Total</div>
-      <div class="u-right u-medium">${fmtEur2(totalGross)}</div>
-      <div class="u-right u-neg">${fmtEur2(totalTax)}</div>
-      <div class="u-right u-pos u-medium">${fmtEur2(totalNet)}</div>
+      '<p class="note">No dividend or interest payments recorded yet. Import transactions with those rows to populate this table.</p>',
+    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row pay-row" role="row">
+      <div class="u-medium">Total</div><div></div>
+      <div class="u-right u-medium">${fmtEur2(sum((p) => p.gross))}</div>
+      <div class="u-right">${fmtEur2(sum((p) => p.tax))}</div>
+      <div class="u-right u-pos u-medium">${fmtEur2(sum((p) => p.net))}</div>
     </div>`,
   });
-  setTablePage(_divTableState, page);
+  setTablePage(_payTableState, page);
 
-  const divPagination = document.getElementById('div-pagination');
-  if (divPagination) {
-    divPagination.style.display = hasDiv ? '' : 'none';
-    if (!hasDiv) divPagination.innerHTML = '';
+  const pagination = document.getElementById('div-pagination');
+  if (pagination) {
+    pagination.style.display = list.length ? '' : 'none';
+    if (!list.length) pagination.innerHTML = '';
   }
-
-  // Bind sort handler on header row
-  if (hasDiv) {
+  if (list.length) {
     bindSortedTableHeader(
       document.getElementById('div-table-header'),
-      _divTableState.sort,
+      _payTableState.sort,
       (newState) => {
-        setTableSort(_divTableState, newState);
-        renderDivTable(pd);
+        setTableSort(_payTableState, newState);
+        renderPayments(pd);
       },
     );
   }
+  const table = document.getElementById('div-history');
+  if (table) attachEtfPopovers(table);
 
-  // Attach ETF info popovers on shortName spans
-  const divHistEl = document.getElementById('div-history');
-  if (divHistEl) attachEtfPopovers(divHistEl);
-
-  renderDivPagination(totalPages, list.length, pd);
-}
-
-function renderDivPagination(totalPages: number, totalItems: number, pd: PortfolioData): void {
   renderPagination(
     'div-pagination',
-    _divTableState.page,
+    _payTableState.page,
     totalPages,
     (p) => {
-      setTablePage(_divTableState, p);
-      renderDivTable(_lastPd || pd);
+      setTablePage(_payTableState, p);
+      renderPayments(_lastPd || pd);
     },
     {
-      totalItems,
-      pageSize: rowsFor('div-pagination', _divPageSize.size, totalItems),
-      pageSizeOptions: _divPageSize.options,
-      itemLabel: 'dividend payments',
+      totalItems: list.length,
+      pageSize: rowsFor('div-pagination', _payPageSize.size, list.length),
+      pageSizeOptions: _payPageSize.options,
+      itemLabel: 'payments',
       onPageSizeChange: (size) => {
-        _divPageSize.set(size);
-        setTablePage(_divTableState, 1);
-        renderDivTable(_lastPd || pd);
-      },
-    },
-  );
-}
-
-function intColumns(): ColumnDef<IntHistEntry>[] {
-  return [
-    {
-      key: 'date',
-      label: 'Month',
-      cell: (i) => fmtMon(i.date),
-      sortValue: (i) => i.date,
-    },
-    {
-      key: 'gross',
-      label: 'Gross',
-      align: 'right',
-      sortValue: (i) => i.gross,
-      cell: (i) => `<span class="u-ink-2">${fmtEur2(i.gross)}</span>`,
-    },
-    {
-      key: 'tax',
-      label: 'Tax',
-      align: 'right',
-      sortValue: (i) => i.tax,
-      cell: (i) =>
-        i.tax > 0
-          ? `<span class="u-neg">${fmtEur2(i.tax)}</span>`
-          : i.tax < 0
-            ? `<span class="u-pos">${fmtEur2(i.tax)}</span>`
-            : `<span class="u-ink-3">-</span>`,
-    },
-    {
-      key: 'net',
-      label: 'Net',
-      align: 'right',
-      sortValue: (i) => i.net,
-      cell: (i) => `<span class="u-pos u-medium">${fmtEur2(i.net)}</span>`,
-    },
-  ];
-}
-
-function renderIntTable(pd: PortfolioData): void {
-  const list = pd.intHist;
-  const hasInt = list.length > 0;
-  const totalGross = list.reduce((s, i) => s + i.gross, 0);
-  const totalTax = list.reduce((s, i) => s + i.tax, 0);
-  const totalNet = list.reduce((s, i) => s + i.net, 0);
-
-  // Column definitions
-  const columns = intColumns();
-
-  // Apply sort (before pagination)
-  const { page, totalPages } = renderTableSection({
-    container: document.getElementById('div-interest'),
-    items: list,
-    columns,
-    sortState: _intTableState.sort,
-    page: _intTableState.page,
-    pageSize: rowsFor('int-pagination', _intPageSize.size, list.length),
-    rowClassName: 'tbl-row int-row',
-    headerId: 'int-table-header',
-    emptyHtml:
-      '<p class="note">No interest payments recorded yet. Import transactions with interest rows to populate this table.</p>',
-    headerAttrs: 'style="border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px"',
-    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row int-row" role="row">
-        <div class="u-medium">Total</div>
-        <div class="u-medium u-right">${fmtEur2(totalGross)}</div>
-        <div style="text-align:right;color:var(${totalTax > 0 ? '--neg' : '--pos'})">${fmtEur2(totalTax)}</div>
-        <div class="u-medium u-right u-pos">${fmtEur2(totalNet)}</div></div>`,
-  });
-  setTablePage(_intTableState, page);
-
-  const intPagination = document.getElementById('int-pagination');
-  if (intPagination) {
-    intPagination.style.display = hasInt ? '' : 'none';
-    if (!hasInt) intPagination.innerHTML = '';
-  }
-
-  // Bind sort handler on header row
-  if (hasInt) {
-    bindSortedTableHeader(
-      document.getElementById('int-table-header'),
-      _intTableState.sort,
-      (newState) => {
-        setTableSort(_intTableState, newState);
-        renderIntTable(pd);
-      },
-    );
-  }
-
-  renderIntPagination(totalPages, list.length, pd);
-}
-
-function renderIntPagination(totalPages: number, totalItems: number, pd: PortfolioData): void {
-  renderPagination(
-    'int-pagination',
-    _intTableState.page,
-    totalPages,
-    (p) => {
-      setTablePage(_intTableState, p);
-      renderIntTable(_lastPd || pd);
-    },
-    {
-      totalItems,
-      pageSize: rowsFor('int-pagination', _intPageSize.size, totalItems),
-      pageSizeOptions: _intPageSize.options,
-      itemLabel: 'interest payments',
-      onPageSizeChange: (size) => {
-        _intPageSize.set(size);
-        setTablePage(_intTableState, 1);
-        renderIntTable(_lastPd || pd);
+        _payPageSize.set(size);
+        setTablePage(_payTableState, 1);
+        renderPayments(_lastPd || pd);
       },
     },
   );

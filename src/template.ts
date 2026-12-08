@@ -117,21 +117,25 @@ export function appTemplate(): string {
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="div-content" style="display:none">
-      <div class="kpi-row kpi-row-groups" id="div-kpis"></div>
+      <div class="kpi-row" id="div-kpis"></div>
+      <div class="div-grid">
       <div class="card">
-        <div class="card-title">Dividend payments</div>
-        <div class="tbl" role="table" aria-label="Dividend history"><div id="div-history"></div></div>
+        <div class="card-title">Payments</div>
+        <div class="range-toggle segmented" id="div-filter" role="group" aria-label="Payment type" hidden>
+          <button type="button" class="btn btn-sm btn-ghost active" data-kind="all" aria-pressed="true">All</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="dividend" aria-pressed="false">Dividends</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="interest" aria-pressed="false">Interest</button>
+        </div>
+        <div class="tbl" role="table" aria-label="Payment history"><div id="div-history"></div></div>
         <div id="div-pagination" class="pagination"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Interest</div>
-        <div id="div-interest"></div>
-        <div id="int-pagination" class="pagination"></div>
+        <p class="note div-disclaimer">Tax figures come from imported transactions. For personal tracking only, not tax filing guidance.</p>
       </div>
       <div class="card">
         <div class="card-title">By year</div>
+        <div class="chart-wrap chart-h-sm"><div id="c-div-year" class="chart-host" role="img" aria-label="Net income by year"></div></div>
         <div id="div-annual"></div>
         <div id="div-annual-pagination" class="pagination"></div>
+      </div>
       </div>
     </div>
   </div>
@@ -146,13 +150,19 @@ export function appTemplate(): string {
   </div></div></div>
   <div id="an-content" style="display:none">
 
-    <div class="kpi-row kpi-row-groups" id="an-kpis-l1"></div>
-    <p class="note" id="an-deposits-note" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
-    <details id="an-balance-details" class="inline-details analytics-balance-details">
-      <summary>How my total balance changed</summary>
+    <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="Analytics view">
+      <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">Returns</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="allocation" aria-pressed="false">Allocation</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="risk" aria-pressed="false">Risk</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">Income</button>
+    </div>
+    <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
+    <p class="note" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
+    <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
+      <div class="card-title">How my total balance changed</div>
       <p class="note">These include money you added or took out, so they are not investment returns.</p>
       <div id="an-kpis-l2"></div>
-    </details>
+    </div>
 
     <!-- Investment returns and allocation -->
     <div id="an-level2">

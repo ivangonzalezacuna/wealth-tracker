@@ -37,12 +37,6 @@ const tables = [
     row: '#tx-ledger-list .tx-row:not(.th)',
     detail: '#tx-ledger-list .tx-detail',
   },
-  {
-    name: 'by-year',
-    hash: '#portfolio/dividends',
-    row: '#div-annual-table [data-annual-year]',
-    detail: '#div-annual-table .annual-detail',
-  },
 ];
 
 for (const table of tables) {

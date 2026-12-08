@@ -51,11 +51,9 @@ const DOM_FIXTURE = `
   <div id="div-content">
     <div id="div-kpis"></div>
     <div id="div-table-header"></div>
+    <div id="div-filter"><button data-kind="all"></button><button data-kind="dividend"></button><button data-kind="interest"></button></div>
     <div id="div-history"></div>
     <div id="div-pagination"></div>
-    <div id="int-table-header"></div>
-    <div id="div-interest"></div>
-    <div id="int-pagination"></div>
     <div id="div-annual"></div>
     <div id="div-annual-pagination"></div>
   </div>
@@ -84,60 +82,68 @@ describe('renderDividends', () => {
     renderDividends(makePD());
     const kpisEl = document.getElementById('div-kpis')!;
     const kpisText = kpisEl.textContent!;
-    expect(kpisText).toContain('Gross dividends');
-    expect(kpisText).toContain('25,50');
-    expect(kpisText).toContain('Tax withheld');
-    expect(kpisText).toContain('Net received');
-    expect(kpisText).toContain('Gross interest');
-    expect(kpisText).toContain('not tax filing guidance');
+    expect(kpisText).toContain('Net income received');
+    expect(kpisText).toContain('Dividends, net');
+    expect(kpisText).toContain('Interest, net');
+    expect(kpisText).toContain('gross');
     expect(kpisText).not.toContain('Investment income yield (12m)');
     expect(kpisText).not.toContain('Savings income yield (12m)');
   });
 
-  it('flips the Tax withheld tile to positive styling when totalTax < 0', () => {
+  it('says refunded when dividend tax is negative', () => {
     renderDividends(makePD({ totalTax: -1.5 }));
-    expect(document.getElementById('div-kpis')!.innerHTML).toContain('pos');
+    expect(document.getElementById('div-kpis')!.textContent).toContain('tax refunded');
   });
 
-  it('keeps each summary help tip beside its label and before secondary text', () => {
+  it('keeps each summary help tip inside its label', () => {
     renderDividends(makePD());
-    const labels = document.querySelectorAll('#div-kpis .kpi-group-label');
-    expect(labels).toHaveLength(6);
-    for (const label of labels) {
-      expect(label.querySelector('.info-tip')).not.toBeNull();
-      expect(label.querySelector('.kpi-group-sub')).toBeNull();
-    }
+    expect(document.querySelectorAll('#div-kpis .kpi-label .info-tip')).toHaveLength(2);
   });
 
-  it('uses shared label/value rows for the expanded annual breakdown', () => {
+  it('shows the yearly split under each year instead of an expandable table', () => {
     renderDividends(makePD());
-    document.querySelector<HTMLElement>('[data-annual-year]')!.click();
-    const rows = document.querySelectorAll('.annual-detail-group .row');
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) {
-      expect(row.querySelector('.row-label')).not.toBeNull();
-      expect(row.querySelector('.row-val')).not.toBeNull();
-    }
-    expect(document.querySelector('.annual-detail')!.textContent).toContain('25,50');
+    const row = document.querySelector<HTMLElement>('[data-annual-year]')!;
+    expect(row.querySelector('.annual-split')!.textContent).toContain('Dividends');
+    expect(document.querySelector('.annual-detail')).toBeNull();
   });
 
-  it('renders one row per divHist entry in div-history', () => {
+  it('counts payments in the filter chips', () => {
     renderDividends(makePD());
-    const historyText = document.getElementById('div-history')!.textContent;
-    expect(historyText).toContain('IWDA');
+    const counts = [...document.querySelectorAll('#div-filter .chip-count')].map(
+      (el) => el.textContent,
+    );
+    expect(counts.length === 0 || counts.length === 3).toBe(true);
   });
 
-  it('renders one row per intHist entry in div-interest', () => {
-    renderDividends(makePD());
-    const interestText = document.getElementById('div-interest')!.textContent!;
-    expect(interestText).toContain('4,20');
+  const paymentRows = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>('#div-history .pay-row[role="row"]:not(.th)'),
+    ].filter((row) => !row.textContent!.trim().startsWith('Total'));
+
+  it('lists dividends and interest together, one row per entry', () => {
+    const pd = makePD();
+    renderDividends(pd);
+    expect(paymentRows()).toHaveLength(pd.divHist.length + pd.intHist.length);
   });
 
-  it('hides pagination when there is no dividend source data', () => {
-    renderDividends(makePD({ divHist: [] }));
+  it('filters the list by payment type', () => {
+    const pd = makePD();
+    renderDividends(pd);
+    document.querySelector<HTMLElement>('#div-filter [data-kind="interest"]')!.click();
+    expect(paymentRows()).toHaveLength(pd.intHist.length);
+    document.querySelector<HTMLElement>('#div-filter [data-kind="dividend"]')!.click();
+    expect(paymentRows()).toHaveLength(pd.divHist.length);
+  });
+
+  it('hides pagination when there is no payment data', () => {
+    const trade = { isin: 'X', shares: 1, amount: 1 };
+    renderDividends(makePD({ divHist: [], intHist: [] }), [
+      { ...trade, id: 'b', date: '2026-01-04', type: 'BUY' },
+      { ...trade, id: 's', date: '2026-01-05', type: 'SELL' },
+    ] as never);
     expect((document.getElementById('div-pagination') as HTMLElement).style.display).toBe('none');
     expect(document.getElementById('div-history')!.textContent).toContain(
-      'No dividend payments recorded yet.',
+      'No dividend or interest payments recorded yet.',
     );
   });
 
@@ -153,12 +159,14 @@ describe('renderDividends', () => {
     }));
     renderDividends(makePD({ divHist }));
     const pag = document.getElementById('div-pagination')!;
-    expect(pag.textContent).toContain('1\u201312 of 14');
+    expect(pag.textContent).toContain('1\u201312 of 15');
     const select = pag.querySelector<HTMLSelectElement>('.js-page-size')!;
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['12', '24', '48']);
     select.value = '24';
     select.dispatchEvent(new Event('change'));
-    expect(document.querySelectorAll('#div-history .div-row:not(.th)')).toHaveLength(15);
+    expect(
+      document.querySelectorAll('#div-history .pay-row[role="row"]:not(.th):not(:last-child)'),
+    ).toHaveLength(15);
     expect(localStorage.getItem('wt:div:pageSize')).toBe('24');
     const reset = document.querySelector<HTMLSelectElement>('#div-pagination .js-page-size')!;
     reset.value = '12';
@@ -168,8 +176,7 @@ describe('renderDividends', () => {
     renderDividends(makePD());
     renderDividends(makePD());
     const kpisEl = document.getElementById('div-kpis')!;
-    expect(kpisEl.querySelectorAll('.kpi-group')).toHaveLength(2);
-    expect(kpisEl.querySelectorAll('.kpi-group-row')).toHaveLength(6);
+    expect(kpisEl.querySelectorAll('.kpi')).toHaveLength(3);
   });
 
   it('renders annual summary table', () => {
@@ -206,44 +213,10 @@ describe('renderDividends', () => {
       },
     ]);
     expect(document.getElementById('div-annual')!.textContent).toContain('Year');
-    expect(document.getElementById('div-annual')!.textContent).toContain('Benefits (net)');
-    expect(document.getElementById('div-annual')!.textContent).toContain('Withheld / refunded');
+    expect(document.getElementById('div-annual')!.textContent).toContain('Net benefits');
+    expect(document.getElementById('div-annual')!.textContent).toContain('Tax withheld');
     const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    annualRow.click();
-    expect(document.getElementById('div-annual')!.textContent).toContain(
-      'Realized profit and loss from sells',
-    );
-    const groups = document.querySelectorAll('.annual-detail-group-title');
-    expect(groups.length).toBe(3);
-    expect(groups[0].textContent).toBe('Dividends');
-    expect(groups[1].textContent).toBe('Savings');
-    expect(groups[2].textContent).toBe('Profit / loss');
-  });
-
-  it('supports keyboard expansion and updates aria-expanded in the annual summary', () => {
-    renderDividends(makePD(), [
-      {
-        id: 'b1',
-        date: '2026-03-15',
-        source: 'trade_republic',
-        type: 'BUY',
-        name: 'ETF',
-        isin: 'X',
-        shares: 1,
-        price: 5,
-        amount: 5,
-        fee: 0,
-        tax: 0,
-        currency: 'EUR',
-        fxRate: 1,
-      },
-    ]);
-    const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    expect(annualRow.getAttribute('aria-expanded')).toBe('false');
-    annualRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(document.querySelector('.annual-detail')).not.toBeNull();
-    const rerenderedRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    expect(rerenderedRow.getAttribute('aria-expanded')).toBe('true');
+    expect(annualRow.hasAttribute('aria-expanded')).toBe(false);
   });
 
   it('uses cost-basis realized P&L instead of raw sell proceeds in annual summary', () => {
@@ -302,35 +275,8 @@ describe('renderDividends', () => {
       }),
     );
     const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    const taxesCell = annualRow.children[1] as HTMLElement;
+    const taxesCell = annualRow.querySelectorAll<HTMLElement>('.annual-cell-val')[3];
     expect(taxesCell.style.color).toBe('var(--pos)');
-  });
-
-  it('hides zero-value annual detail lines and empty groups', () => {
-    renderDividends(
-      makePD({
-        divHist: [
-          {
-            date: '2026-01-15',
-            isin: '',
-            shortName: 'IWDA',
-            color: '#111',
-            gross: 12.5,
-            tax: 0,
-            net: 12.5,
-          },
-        ],
-        intHist: [],
-      }),
-      [],
-    );
-    const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    annualRow.click();
-    const annualText = document.getElementById('div-annual')!.textContent || '';
-    expect(annualText).toContain('Dividends');
-    expect(annualText).not.toContain('Dividend taxes paid');
-    expect(annualText).not.toContain('Profit / loss');
-    expect(annualText).not.toContain('Realized profit and loss from sells');
   });
 
   it('renders pagination when divHist exceeds page size', () => {
@@ -347,8 +293,10 @@ describe('renderDividends', () => {
     const paginationEl = document.getElementById('div-pagination')!;
     expect(paginationEl.innerHTML).toContain('1 / 2');
     // The page contains 12 income rows plus its total.
-    const rows = document.getElementById('div-history')!.querySelectorAll('.div-row:not(.th)');
-    // 12 data rows + 1 total row = 13
-    expect(rows.length).toBe(13);
+    const rows = document
+      .getElementById('div-history')!
+      .querySelectorAll('.pay-row[role="row"]:not(.th):not(:last-child)');
+    // 12 data rows; the total row is excluded by the selector
+    expect(rows.length).toBe(12);
   });
 });

@@ -955,6 +955,33 @@ function _acctSlices(): AllocSlice[] {
   return _getAccountSlices(_lastSnaps);
 }
 
+/**
+ * Update a segmented toggle in place so buttons keep focus and never flash.
+ * The markup is only rebuilt when its set of buttons changes.
+ */
+function _syncToggle(wrapEl: HTMLElement, sig: string, html: string, activeKeys: string[]): void {
+  if (wrapEl.dataset.sig !== sig || wrapEl.childElementCount === 0) {
+    wrapEl.dataset.sig = sig;
+    wrapEl.innerHTML = html;
+    return;
+  }
+  wrapEl.querySelectorAll<HTMLElement>('button').forEach((b) => {
+    const key =
+      b.dataset.acctGroup ??
+      b.dataset.holdDim ??
+      (b.hasAttribute('data-hold-inactive') ? 'inactive' : '');
+    const on = activeKeys.includes(key);
+    b.classList.toggle('active', on);
+    if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on));
+    if (key === 'inactive') {
+      b.textContent = on ? 'Hide inactive' : 'Include inactive';
+      b.title = on
+        ? 'Inactive holdings are included in this chart'
+        : 'Only active holdings are shown';
+    }
+  });
+}
+
 function _renderAcctAllocation(): void {
   const slices = _acctSlices().filter((s) => s.value > 0);
   const noun = _ACCT_DIMS.find((d) => d.id === _acctGroupDim)?.noun ?? 'account';
@@ -964,12 +991,17 @@ function _renderAcctAllocation(): void {
     | (HTMLElement & { _acctBound?: boolean })
     | null;
   if (!wrapEl) return;
-  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
-    .map(
-      (d) =>
-        `<button type="button" class="btn btn-sm btn-ghost${_acctGroupDim === d.id ? ' active' : ''}" data-acct-group="${d.id}" aria-pressed="${_acctGroupDim === d.id}">${d.label}</button>`,
-    )
-    .join('')}</div>`;
+  _syncToggle(
+    wrapEl,
+    'acct',
+    `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group accounts by">${_ACCT_DIMS
+      .map(
+        (d) =>
+          `<button type="button" class="btn btn-sm btn-ghost${_acctGroupDim === d.id ? ' active' : ''}" data-acct-group="${d.id}" aria-pressed="${_acctGroupDim === d.id}">${d.label}</button>`,
+      )
+      .join('')}</div>`,
+    [_acctGroupDim],
+  );
   if (!wrapEl._acctBound) {
     wrapEl._acctBound = true;
     wrapEl.addEventListener('click', (e) => {
@@ -978,6 +1010,8 @@ function _renderAcctAllocation(): void {
       const next = btn.dataset.acctGroup as AcctDim;
       if (_acctGroupDim === next) return;
       _acctGroupDim = next;
+      // Same behaviour for every switch: the chart is redrawn and its bars animate in.
+      disposeChart('c-an-alloc-acct');
       _renderAcctAllocation();
     });
   }
@@ -1001,16 +1035,21 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
     | null;
   if (!wrapEl) return;
   const showInactive = _hasInactiveHoldingCost(holdings, pd);
-  wrapEl.innerHTML = `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
-    .map(
-      (d) =>
-        `<button type="button" class="btn btn-sm btn-ghost${dim === d.id ? ' active' : ''}" data-hold-dim="${d.id}" aria-pressed="${dim === d.id}">${d.label}</button>`,
-    )
-    .join('')}</div>${
-    showInactive
-      ? `<button type="button" class="btn btn-sm btn-ghost alloc-inactive${_holdIncludeInactive ? ' active' : ''}" data-hold-inactive title="${_holdIncludeInactive ? 'Inactive holdings are included in this donut' : 'Only active holdings are shown'}">${_holdIncludeInactive ? 'Hide inactive' : 'Include inactive'}</button>`
-      : ''
-  }`;
+  _syncToggle(
+    wrapEl,
+    `hold:${showInactive}`,
+    `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
+      .map(
+        (d) =>
+          `<button type="button" class="btn btn-sm btn-ghost${dim === d.id ? ' active' : ''}" data-hold-dim="${d.id}" aria-pressed="${dim === d.id}">${d.label}</button>`,
+      )
+      .join('')}</div>${
+      showInactive
+        ? `<button type="button" class="btn btn-sm btn-ghost alloc-inactive${_holdIncludeInactive ? ' active' : ''}" data-hold-inactive title="${_holdIncludeInactive ? 'Inactive holdings are included in this donut' : 'Only active holdings are shown'}">${_holdIncludeInactive ? 'Hide inactive' : 'Include inactive'}</button>`
+        : ''
+    }`,
+    [dim, ...(_holdIncludeInactive ? ['inactive'] : [])],
+  );
   if (!wrapEl._holdBound) {
     wrapEl._holdBound = true;
     wrapEl.addEventListener('click', (e) => {
@@ -1023,6 +1062,7 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
       } else {
         return;
       }
+      disposeChart('c-an-alloc-hold');
       _renderHoldAllocation(getHoldings(), _lastPd);
     });
   }

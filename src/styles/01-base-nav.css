@@ -836,11 +836,3 @@ details[open] > summary .card-chevron {
   margin: 0;
   font-style: normal;
 }
-.div-row {
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-}
-.int-row {
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-}

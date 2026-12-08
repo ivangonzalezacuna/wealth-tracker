@@ -2005,3 +2005,4 @@ body.signed-out {
 .settings-adv-group > .card [id^='settings-body-'] {
   padding-inline: 0;
 }
+  padding-block: var(--space-2);
