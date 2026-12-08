@@ -174,7 +174,7 @@ for (const width of [390, 1365]) {
       ),
     );
     for (const [section, id] of [
-      ['portfolio', 'c-port-donut'],
+      ['portfolio', 'c-port-drift'],
       ['analytics', 'c-an-contrib'],
     ]) {
       await openTab(page, `tab-${section}`);

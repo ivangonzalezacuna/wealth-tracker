@@ -23,7 +23,7 @@ function mount(): void {
       <button id="tab-log" aria-label="Log data (add snapshot)">Log data</button>
     </nav>
     <button id="tab-holdings">Holdings</button>
-    <div class="card" id="port-drift-card"><div class="card-title">Allocation drift</div></div>
+    <div class="card" id="port-alloc-card"><div class="card-title">Allocation drift</div></div>
     <button id="settings-tab-advanced">Advanced</button>
     <div class="card" id="settings-card-backup">
       <button id="settings-heading-backup"><span class="card-title">Backup &amp; restore</span></button>
@@ -91,7 +91,7 @@ describe('collectAttention', () => {
       id: 'drift',
       level: 'warn',
       chipId: 'tab-holdings',
-      cardId: 'port-drift-card',
+      cardId: 'port-alloc-card',
     });
     expect(moderate.text).toContain('Moderate drift');
     expect(moderate.text).toContain('(threshold)');
@@ -172,11 +172,11 @@ describe('attention trail', () => {
 
   it('puts the warning state on the affected card and removes it once resolved', () => {
     show({ maxDrift: 12, driftThresholdPct: 5, backup: { hasData: true } });
-    expect(el('port-drift-card').className).toBe('card attn-card attn-card--alert');
-    expect(el('port-drift-card').querySelector('.attn-badge')).toBeNull();
+    expect(el('port-alloc-card').className).toBe('card attn-card attn-card--alert');
+    expect(el('port-alloc-card').querySelector('.attn-badge')).toBeNull();
     expect(el('settings-card-backup').classList).toContain('attn-card--warn');
     show({ maxDrift: 1, driftThresholdPct: 5, backup: { lastBackupAt: FRESH, hasData: true } });
-    expect(el('port-drift-card').className).toBe('card');
+    expect(el('port-alloc-card').className).toBe('card');
     expect(el('settings-card-backup').className).toBe('card');
   });
 

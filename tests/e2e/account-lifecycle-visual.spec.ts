@@ -274,7 +274,7 @@ for (const theme of ['light', 'dark'] as const) {
       if ((await row.getAttribute('aria-expanded')) === 'true') await row.click();
       expect(
         await row.evaluate((element) => element.getBoundingClientRect().height),
-      ).toBeLessThanOrEqual(40);
+      ).toBeLessThanOrEqual(48); // two lines: ticker, then fund name
       await capture(page, info, 'holdings-compact', '#port-table');
       await row.click();
       await expect(page.locator('#port-table .hold-detail-accounts')).not.toHaveAttribute(

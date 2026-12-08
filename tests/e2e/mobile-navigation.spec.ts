@@ -202,9 +202,9 @@ test('warning dots never steal navigation and the affected card carries the warn
   await expect(page.locator('.info-tip-pop')).toHaveCSS('z-index', '101');
   await portfolioDot.click();
   await expect(page).toHaveURL(/#portfolio$/);
-  const driftCard = page.locator('#port-drift-card');
+  const driftCard = page.locator('#port-alloc-card');
   await expect(driftCard).toHaveClass(/attn-card--(warn|alert)/);
-  await expect(driftCard.locator('.drift-title-status')).toContainText('drift');
+  await expect(driftCard.locator('.drift-chip')).toContainText('drift');
   await page.locator('#tab-contributions').click();
   await page.locator('#tab-holdings .attn-dot').click();
   await expect(page.locator('#tab-holdings')).toHaveAttribute('aria-selected', 'true');

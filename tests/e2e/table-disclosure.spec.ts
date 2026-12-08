@@ -106,3 +106,13 @@ test('ledger summary, import and snapshot ETF toggles keep their chevron and key
   await expect(toggle.locator('svg.row-expand-chevron')).toHaveCSS('transition-duration', '0s');
   await page.locator('.js-snapd-cancel').click();
 });
+
+test('the allocation view can be switched back and forth', async ({ page }) => {
+  await page.goto('/#portfolio');
+  const toggle = page.locator('#port-alloc-basis');
+  if (!(await toggle.isVisible())) test.skip(true, 'fixture has no allocation targets');
+  await toggle.locator('[data-basis="cost"]').click();
+  await expect(page.locator('#port-alloc-card')).toHaveAttribute('data-view', 'cost');
+  await toggle.locator('[data-basis="target"]').click();
+  await expect(page.locator('#port-alloc-card')).toHaveAttribute('data-view', 'target');
+});

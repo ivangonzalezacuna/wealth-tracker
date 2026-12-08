@@ -73,23 +73,27 @@ export function appTemplate(): string {
       <button class="btn btn-primary" data-goto="log">Import CSV →</button>
     </div></div></div>
     <div id="port-content" style="display:none">
-      <div class="kpi-row kpi-row-groups" id="port-kpis"></div>
+      <div class="kpi-row" id="port-kpis"></div>
+      <div class="two-col port-two">
+        <div class="card" id="port-return-card">
+          <div class="card-title">How total return adds up</div>
+          <div id="port-summary"></div>
+        </div>
+        <div class="card" id="port-alloc-card" data-view="target">
+          <div class="card-title port-alloc-title">Allocation</div>
+          <div class="range-toggle segmented" id="port-alloc-basis" role="group" aria-label="Allocation view" hidden>
+            <button type="button" class="btn btn-sm btn-ghost active" data-basis="target" aria-pressed="true">Market value vs target</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-basis="cost" aria-pressed="false">Purchase cost</button>
+          </div>
+          <div id="port-drift"></div>
+          <div class="chart-wrap chart-h-sm chart-h-fit" id="port-alloc-cost"><div id="c-port-donut" class="chart-host" role="img" aria-label="Purchase cost allocation chart"></div></div>
+        </div>
+      </div>
       <div class="card">
         <div class="card-title">Holdings</div>
         <div class="tbl" role="table" aria-label="Holdings"><div id="port-table"></div></div>
         <div id="port-pagination" class="pagination"></div>
       </div>
-      <div class="two-col">
-        <div class="card">
-          <div class="card-title">Purchase cost allocation</div>
-          <div class="chart-wrap chart-h-sm chart-h-fit"><div id="c-port-donut" class="chart-host" role="img" aria-label="Purchase cost allocation chart"></div></div>
-        </div>
-        <div class="card">
-          <div class="card-title">How total return adds up</div>
-          <div id="port-summary"></div>
-        </div>
-      </div>
-      <div id="port-drift"></div>
     </div>
   </div>
   <div class="subview" id="subview-contributions" role="tabpanel" aria-labelledby="tab-contributions" style="display:none">

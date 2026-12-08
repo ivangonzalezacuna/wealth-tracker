@@ -135,10 +135,54 @@
 
 /* Phone order: summary, holdings, then allocation. */
 #port-alloc-basis {
-  margin-bottom: var(--space-2);
+  order: -1;
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+}
+#port-alloc-card:has(#port-drift-card) .port-alloc-title {
+  display: none;
+}
+#port-alloc-card[data-view='target'] #port-alloc-cost,
+#port-alloc-card[data-view='cost'] #port-drift-card > :not(.drift-title) {
+  display: none;
+}
+#port-summary .phone-only {
+  display: none;
+}
+.hold-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hold-id-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hold-sub {
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1000px) {
+  .hold-grid {
+    grid-template-columns: minmax(16ch, 1.8fr) repeat(7, minmax(7ch, 1fr));
+  }
+  #port-content > .card {
+    position: relative;
+  }
+  #port-table .hold-filter-bar:not(:has(.filter-chips)) {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-4);
+    width: 260px;
+    margin: 0;
+  }
 }
 
-/* Phone order: figures and return breakdown, holdings, then allocation. */
+/* Phone order: summary, holdings, then allocation. */
 @media (max-width: 640px) {
   #port-content[style*='block'] {
     display: flex !important;
@@ -171,19 +215,21 @@
   #port-content > .two-col > .card:last-child {
     order: 0;
   }
-  #port-content > .two-col > .card:first-child {
-    order: 2;
+  #port-kpis > .kpi:not(:first-child) {
+    display: none;
   }
-  #port-drift {
-    order: 3;
+  #port-return-card {
+    order: -2;
+    border-top: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  #port-return-card > .card-title {
+    display: none;
+  }
+  #port-summary .phone-only {
+    display: flex;
   }
   #port-content > .card {
-    order: 1;
-  }
-  #port-content > .two-col > .card {
-    margin-bottom: 1rem;
-  }
-  #port-kpis {
     order: -1;
   }
 }
@@ -1916,6 +1962,21 @@ body.signed-out {
   display: none;
 }
 
+/* Allocation status: a quiet chip like the sync status */
+.drift-title-status {
+  display: none;
+}
+.drift-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--fs-7);
+  font-weight: 400;
 .settings-adv-group > .card .settings-card-label .card-title {
   margin: 0;
   font-size: var(--fs-5);
@@ -1923,10 +1984,18 @@ body.signed-out {
   letter-spacing: 0;
   text-transform: none;
   color: var(--ink);
+  white-space: nowrap;
   color: var(--ink);
 }
 .settings-adv-group > .card .settings-card-summary {
   font-size: var(--fs-6);
+.drift-chip > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
 .settings-adv-group > .card .settings-card-summary {
   font-size: var(--fs-6);
   color: var(--ink-3);
