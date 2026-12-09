@@ -288,13 +288,6 @@ export function appTemplate(): string {
         <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">Import CSV</button>
         <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
       </div>
-      <div class="log-panel-head">
-        <div class="card-title">Transaction ledger</div>
-        <div class="log-panel-head-actions">
-          <button type="button" class="ledger-summary-toggle log-panel-meta" id="btn-ledger-summary" aria-expanded="false" aria-controls="tx-ledger-summary" hidden></button>
-        </div>
-      </div>
-      <div id="tx-ledger-summary" class="ledger-summary" hidden></div>
       <div id="import-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
 
       <div id="tx-ledger-card" class="log-panel-body">
@@ -303,7 +296,10 @@ export function appTemplate(): string {
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
           </div>
-          <div id="tx-type-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by type"></div>
+          <div class="filter-groups" id="tx-filter-groups">
+            <div class="filter-group" hidden><div id="tx-source-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by source"></div></div>
+            <div class="filter-group"><div id="tx-type-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by type"></div></div>
+          </div>
           <div class="bulk-actions" id="tx-bulk-actions" hidden>
             <button class="btn btn-ghost btn-sm" id="btn-tx-select-all">Select all</button>
             <button class="btn btn-ghost btn-sm" id="btn-tx-clear-all">Deselect all</button>

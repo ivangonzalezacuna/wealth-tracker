@@ -1145,14 +1145,6 @@ body.signed-out {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-/* Ledger: no card title, the totals line stays as a quiet toggle */
-#csv-import-card .log-panel-head .card-title {
-  display: none;
-}
-#csv-import-card .log-panel-head {
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
-}
 
 /* Snapshot rows: quiet, like the transaction ledger */
 #snaps-list .snap-change {
@@ -1175,7 +1167,10 @@ body.signed-out {
   gap: 2px;
 }
 .tx-ledger-chip {
+  /* inline-block keeps ::first-letter working; the line height centres the label in the pill. */
   display: inline-block;
+  line-height: 18px;
+  vertical-align: middle;
   text-transform: lowercase;
 }
 .tx-ledger-chip::first-letter {
@@ -1570,9 +1565,6 @@ body.signed-out {
 }
 .hold-detail-accounts[open] > summary .row-expand-chevron {
   transform: rotate(90deg);
-}
-.ledger-summary-toggle .row-expand-chevron {
-  order: -1;
 }
 .snap-account-grid {
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));

@@ -89,7 +89,6 @@ test('ledger summary and snapshot ETF toggles keep, and the import dialog opens 
   }
 
   await page.goto('/#log');
-  await checkToggle(page.locator('#btn-ledger-summary'), page.locator('#tx-ledger-summary'));
   const importButton = page.locator('#btn-toggle-import');
   await importButton.click();
   await expect(page.locator('#csv-import-modal')).toBeVisible();

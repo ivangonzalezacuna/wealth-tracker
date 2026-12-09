@@ -83,8 +83,7 @@ const DOM_FIXTURE = `
   <div id="tx-pagination"></div>
   <div id="tx-filter-status" hidden></div>
   <div id="snap-filter-status" hidden></div>
-  <button id="btn-ledger-summary" hidden></button>
-  <div id="tx-ledger-summary" hidden></div>
+  <div id="tx-filter-groups"><div class="filter-group"><div id="tx-source-filter"></div></div></div>
 `;
 
 const BULK_DOM_FIXTURE = `
@@ -109,8 +108,7 @@ const BULK_DOM_FIXTURE = `
     <button id="btn-tx-clear-all"></button>
     <button id="btn-del-txs" disabled></button>
   </div>
-  <button id="btn-ledger-summary" hidden></button>
-  <div id="tx-ledger-summary" hidden></div>
+  <div id="tx-filter-groups"><div class="filter-group"><div id="tx-source-filter"></div></div></div>
 `;
 
 describe('renderLog', () => {
@@ -413,37 +411,7 @@ describe('renderLog', () => {
     expect(document.getElementById('snaps-list')!.textContent).toContain('No matching snapshots');
   });
 
-  it('shows import status when importMeta has last_import and txs are present', () => {
-    renderLog({
-      txs: [
-        {
-          id: '1',
-          date: '2026-01-01',
-          source: 'TR',
-          type: 'BUY',
-          name: 'IWDA',
-          isin: 'IE00',
-          shares: 1,
-          price: 80,
-          amount: 80,
-          fee: 0,
-          tax: 0,
-          currency: 'EUR',
-          fxRate: 1,
-        },
-      ],
-      snaps: [],
-      importMeta: { last_import: '2026-07-01' },
-      onEditSnap: vi.fn(),
-      onDelSnap: vi.fn(),
-    });
-    const btn = document.getElementById('btn-ledger-summary')!;
-    expect(btn.hidden).toBe(false);
-    expect(btn.textContent).toContain('1 transaction ·');
-    expect(btn.textContent).not.toContain('transactions');
-  });
-
-  it('toggles a per-source breakdown with the last import date', () => {
+  it('filters the ledger by source chips, counted within the other filters', () => {
     const tx = {
       id: 's1',
       date: '2025-03-01',
@@ -462,35 +430,35 @@ describe('renderLog', () => {
     renderLog({
       txs: [
         tx,
-        { ...tx, id: 's2', source: 'TR', date: '2025-01-10' },
-        { ...tx, id: 's3', source: 'TR', date: '2025-06-20' },
+        { ...tx, id: 's2', source: 'trade_republic', date: '2025-01-10' },
+        { ...tx, id: 's3', source: 'trade_republic', date: '2025-06-20', type: 'DEPOSIT' as const },
       ],
       snaps: [],
-      importMeta: { last_import: '2025-07-01' },
+      importMeta: null,
       onEditSnap: vi.fn(),
       onDelSnap: vi.fn(),
     });
-    const btn = document.getElementById('btn-ledger-summary')!;
-    const panel = document.getElementById('tx-ledger-summary')!;
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.hidden).toBe(true);
-    btn.click();
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(panel.hidden).toBe(false);
-    const rows = [...panel.querySelectorAll('.ledger-summary-item')];
-    expect(rows).toHaveLength(2);
-    // Largest source first, with its own count and range.
-    expect(rows[0].textContent).toContain('2');
-    expect(rows[0].textContent).toContain('Jan 2025');
-    expect(rows[0].textContent).toContain('Jun 2025');
-    expect(rows[1].textContent).toContain('Manual');
-    expect(panel.textContent).toContain('Last CSV import');
-    btn.click();
-    expect(panel.hidden).toBe(true);
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    const chips = () => [...document.querySelectorAll('#tx-source-filter .filter-chip')];
+    // Largest source first, after "All".
+    expect(chips().map((c) => c.getAttribute('data-tx-source'))).toEqual([
+      '',
+      'trade_republic',
+      'manual',
+    ]);
+    const rows = () => document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)').length;
+    expect(rows()).toBe(3);
+    (chips()[1] as HTMLButtonElement).click();
+    expect(rows()).toBe(2);
+    expect(chips()[1].getAttribute('aria-pressed')).toBe('true');
+    // Source counts follow the other filters; the picked source narrows the type counts.
+    expect(
+      document.querySelector('#tx-type-filter [data-tx-type="BUY"] .chip-count')!.textContent,
+    ).toBe('1');
+    (chips()[0] as HTMLButtonElement).click();
+    expect(rows()).toBe(3);
   });
 
-  it('shows the ledger meta even without an import, and clears it when empty', () => {
+  it('hides the source chips with a single source and clears the filter', () => {
     const tx = {
       id: 'm1',
       date: '2026-02-03',
@@ -513,10 +481,9 @@ describe('renderLog', () => {
       onEditSnap: vi.fn(),
       onDelSnap: vi.fn(),
     });
-    expect(document.getElementById('btn-ledger-summary')!.textContent).toContain('2 transactions');
+    expect(document.getElementById('tx-source-filter')!.hidden).toBe(true);
+    expect(document.getElementById('tx-source-filter')!.innerHTML).toBe('');
     renderLog({ txs: [], snaps: [], importMeta: null, onEditSnap: vi.fn(), onDelSnap: vi.fn() });
-    expect(document.getElementById('btn-ledger-summary')!.hidden).toBe(true);
-    expect(document.getElementById('tx-ledger-summary')!.hidden).toBe(true);
     expect(
       document.getElementById('tx-ledger-list')!.querySelector('.tbl-empty-state'),
     ).not.toBeNull();
