@@ -112,7 +112,8 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
           );
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          buttons: visible('.btn:not(.js-card-toggle)').every(
+          // Side rail tabs are two lines by design.
+          buttons: visible('.btn:not(.js-card-toggle, [data-settings-view])').every(
             (el) => el.getBoundingClientRect().height <= 28,
           ),
           inputs: visible('.form-input, .planning-input').every(

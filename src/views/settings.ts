@@ -161,7 +161,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
     <div class="subnav range-toggle settings-tabs" role="tablist" aria-label="Settings sections">
       ${SETTINGS_TABS.map(
         (t) =>
-          `<button type="button" class="btn btn-sm btn-ghost" id="settings-tab-${t.view}" role="tab" data-settings-view="${t.view}" aria-controls="${t.panel}">${t.label}</button>`,
+          `<button type="button" class="btn btn-sm btn-ghost" id="settings-tab-${t.view}" role="tab" data-settings-view="${t.view}" data-desc="${t.desc}" aria-controls="${t.panel}">${t.label}</button>`,
       ).join('')}
     </div>
     <div class="note settings-attn-note" id="settings-attn-note" hidden></div>
@@ -176,12 +176,21 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
       ${cardHtml('goal', () => renderGoalCard(settings))}
     </div>
     <div class="settings-group" id="settings-group-advanced" role="tabpanel" aria-labelledby="settings-tab-advanced">
-      ${cardHtml('portfolio-behavior', () => renderPortfolioBehaviorCard(settings))}
-      ${cardHtml('integrations', () => renderFxIntegrationsCard(settings))}
-      ${cardHtml('cache', renderCacheCard)}
-      ${cardHtml('backup', renderBackupCard)}
-      ${cardHtml('reports', renderReportCard)}
-      ${cardHtml('config-history', () => renderConfigHistoryCard([]))}
+      <section class="settings-adv-group" aria-labelledby="adv-data">
+        <h3 class="settings-adv-label" id="adv-data">Your data</h3>
+        ${cardHtml('backup', renderBackupCard)}
+        ${cardHtml('reports', renderReportCard)}
+        ${cardHtml('config-history', () => renderConfigHistoryCard([]))}
+      </section>
+      <section class="settings-adv-group" aria-labelledby="adv-behaviour">
+        <h3 class="settings-adv-label" id="adv-behaviour">Behaviour and connections</h3>
+        ${cardHtml('portfolio-behavior', () => renderPortfolioBehaviorCard(settings))}
+        ${cardHtml('integrations', () => renderFxIntegrationsCard(settings))}
+      </section>
+      <section class="settings-adv-group" aria-labelledby="adv-trouble">
+        <h3 class="settings-adv-label" id="adv-trouble">Troubleshooting</h3>
+        ${cardHtml('cache', renderCacheCard)}
+      </section>
     </div>
   `;
 
@@ -273,16 +282,22 @@ function attachSettingsGroupNavListeners(root: HTMLElement): void {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-settings-view]');
     if (btn) selectSettingsView(btn.dataset.settingsView as SettingsView);
   });
+  // Matches the side rail breakpoint in the section styles.
+  const rail = globalThis.matchMedia?.('(min-width: 1000px) and (min-height: 501px)');
+  const orient = () =>
+    tablist.setAttribute('aria-orientation', rail?.matches ? 'vertical' : 'horizontal');
+  orient();
+  rail?.addEventListener?.('change', orient);
   tablist.addEventListener('keydown', (event) => {
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
     const cur = SETTINGS_VIEWS.indexOf(ss._settingsView);
     const n = SETTINGS_VIEWS.length;
     const next =
-      event.key === 'ArrowRight'
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
         ? (cur + 1) % n
-        : event.key === 'ArrowLeft'
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
           ? (cur - 1 + n) % n
           : event.key === 'Home'
             ? 0

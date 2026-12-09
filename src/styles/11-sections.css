@@ -1118,20 +1118,11 @@ body.signed-out {
 #settings-group-advanced > .card {
   margin-bottom: 0;
   border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-#settings-group-advanced > .card + .card {
-  border-top: 0;
-}
-#settings-group-advanced > .settings-subhead + .card {
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-#settings-group-advanced > .card:has(+ .settings-subhead),
-#settings-group-advanced > .card:last-child {
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-#settings-group-advanced > .settings-subhead + .card:last-child,
-#settings-group-advanced > .settings-subhead + .card:has(+ .settings-subhead) {
-  border-radius: var(--radius-lg);
+.settings-adv-group > .card + .card {
+  border-top: 1px solid var(--line-2);
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle {
@@ -1958,22 +1949,10 @@ body.signed-out {
   padding-bottom: var(--space-3);
 }
 
-/* Advanced groups: rows line up with the group title, names are plain text */
-.settings-adv-group > .card .card-header {
-  padding: var(--space-3) 0;
-  min-height: 0;
 /* Goals: milestones on one tight line each */
 .goal-ms-list {
   margin-top: var(--space-1);
-/* Advanced groups: rows line up with the group title, names are plain text */
-.settings-adv-group > .card .card-header {
-  padding: var(--space-3) 0;
-  min-height: 0;
 }
-.settings-adv-group > .card .settings-card-label .card-title {
-  margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 500;
 .goal-ms {
   min-height: 22px;
   font-size: var(--fs-7);
@@ -2012,18 +1991,10 @@ body.signed-out {
   color: var(--ink-2);
   font-size: var(--fs-7);
   font-weight: 400;
-.settings-adv-group > .card .settings-card-label .card-title {
-  margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--ink);
   white-space: nowrap;
-  color: var(--ink);
 }
-.settings-adv-group > .card .settings-card-summary {
-  font-size: var(--fs-6);
 .drift-chip > i {
   width: 7px;
   height: 7px;
@@ -2031,20 +2002,41 @@ body.signed-out {
   flex: none;
 }
 
-.settings-adv-group > .card .settings-card-summary {
-  font-size: var(--fs-6);
+/* Advanced settings: the same cards as the other tabs, with a quiet label per group */
+.settings-adv-label {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--fs-7);
+  font-weight: 500;
   color: var(--ink-3);
 }
-.settings-adv-group > .card [id^='settings-body-'] {
-  padding-inline: 0;
-.settings-adv-group > .card [id^='settings-body-'] {
-  padding-inline: 0;
+.settings-adv-group:first-child .settings-adv-label {
+  margin-top: 0;
 }
   padding-block: var(--space-2);
     width: 32px;
     min-width: 32px;
     padding: 0;
   }
+
+/* Advanced groups: rows line up with the group title, names are plain text */
+.settings-adv-group > .card .card-header {
+  padding: var(--space-3) 0;
+  min-height: 0;
+}
+.settings-adv-group > .card .settings-card-label .card-title {
+  margin: 0;
+  font-size: var(--fs-5);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+.settings-adv-group > .card .settings-card-summary {
+  font-size: var(--fs-6);
+  color: var(--ink-3);
+}
+.settings-adv-group > .card [id^='settings-body-'] {
+  padding-inline: 0;
 }
 
 /* Disclosures and the snapshot detail: one quiet style */
