@@ -71,8 +71,8 @@ export function computeDrift(
       actualPct: Math.round(actualPct * 10) / 10,
       driftPct: Math.round(driftPct * 10) / 10,
       actualValue,
-      targetValue: Math.round(targetValue),
-      deltaValue: Math.round(deltaValue),
+      targetValue,
+      deltaValue,
       valuationMode: snapVal !== undefined ? 'market' : 'cost',
     });
   }
@@ -99,7 +99,7 @@ export function computeDrift(
       driftPct: Math.round(actualPct * 10) / 10,
       actualValue,
       targetValue: 0,
-      deltaValue: Math.round(actualValue),
+      deltaValue: actualValue,
       valuationMode: snapVal !== undefined ? 'market' : 'cost',
     });
   }

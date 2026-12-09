@@ -1,4 +1,4 @@
-import { fmtEur, fmtEur2, fmtMon, fmtDay, esc, safeColor, kpiTile } from '../utils';
+import { fmtEur2, fmtMon, fmtDay, esc, safeColor, kpiTile } from '../utils';
 import type { PortfolioData, DivHistEntry, IntHistEntry, Transaction } from '../types';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { attachEtfPopovers } from '../ui/etfPopover';
@@ -177,7 +177,7 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
       const taxesPaidColor =
         taxesPaid > 0 ? 'var(--neg)' : taxesPaid < 0 ? 'var(--pos)' : 'var(--ink-3)';
       const cell = (label: string, value: number, color = ''): string =>
-        `<div class="annual-cell"><span class="annual-cell-label">${label}</span><span class="annual-cell-val"${color ? ` style="color:${color}"` : ''}>${Math.abs(value) > 1e-9 ? fmtEur(value) : '-'}</span></div>`;
+        `<div class="annual-cell"><span class="annual-cell-label">${label}</span><span class="annual-cell-val"${color ? ` style="color:${color}"` : ''}>${Math.abs(value) > 1e-9 ? fmtEur2(value) : '-'}</span></div>`;
       return `<div class="tbl-row annual-row" role="row" data-annual-year="${y}">
         <div class="annual-head"><span class="annual-year">${y}</span><span class="annual-net" style="color:${benefitsNet >= 0 ? 'var(--pos)' : 'var(--neg)'}">${fmtEur2(benefitsNet)}</span></div>
         <div class="annual-split">${cell('Dividends', r.netDiv)}${cell('Savings', r.netInt)}${cell('Sales', r.realizedPnL)}${cell('Tax withheld', taxesPaid, taxesPaidColor)}</div>

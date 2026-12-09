@@ -2,7 +2,6 @@ import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
-  fmtEur,
   fmtEur2,
   fmtMon,
   fmtEurNeg,
@@ -238,7 +237,7 @@ export function renderAnalytics(
       valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
       sub:
         absoluteGainVal !== null
-          ? `purchase cost ${fmtEur(pd!.totalInv)}`
+          ? `purchase cost ${fmtEur2(pd!.totalInv)}`
           : 'import transactions to calculate',
     })}
   `;
@@ -824,8 +823,8 @@ function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: numb
       return `<tr>
         <th scope="row">${row.year}${months}</th>
         <td class="an-annual-return ${tone(row.return)}">${pct(row.return)}</td>
-        <td class="num ${tone(m.market)}">${esc(fmtEurSigned(m.market))}</td>
-        <td class="num">${esc(fmtEurSigned(m.flows))}</td>
+        <td class="num ${tone(m.market)}">${esc(fmtEurSigned(m.market, 2))}</td>
+        <td class="num">${esc(fmtEurSigned(m.flows, 2))}</td>
       </tr>`;
     })
     .join('');
@@ -1138,7 +1137,7 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
           confine: true,
           formatter: (p: unknown) => {
             const it = p as { marker?: string; seriesName?: string; value?: number };
-            return `<div class="ec-tt"><div class="ec-tt-row">${it.marker ?? ''}<span class="ec-tt-name">${esc(it.seriesName ?? '')}</span><span class="ec-tt-val">${esc(fmtEur(Number(it.value)))}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(share(Number(it.value)))}</span></div></div>`;
+            return `<div class="ec-tt"><div class="ec-tt-row">${it.marker ?? ''}<span class="ec-tt-name">${esc(it.seriesName ?? '')}</span><span class="ec-tt-val">${esc(fmtEur2(Number(it.value)))}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(share(Number(it.value)))}</span></div></div>`;
           },
         },
         legend: {

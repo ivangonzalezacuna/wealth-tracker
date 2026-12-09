@@ -194,7 +194,7 @@ function portfolioDrift(pd: PortfolioData, valuation: DriftValuationPolicy): Dri
       driftPct: pct,
       actualValue: value,
       targetValue: 0,
-      deltaValue: Math.round(value),
+      deltaValue: value,
       valuationMode: 'market',
     });
   }
@@ -242,7 +242,7 @@ function holdingsColumns(
       cellAttrs: () => 'style="text-align:right;font-weight:500"',
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
-        return `<div class="hold-value-line"><span>${fmtEur(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;
+        return `<div class="hold-value-line"><span>${fmtEur2(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;
       },
     },
     {
@@ -569,7 +569,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       </div>${rows}${noMatch}
       <div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row hold-total" role="row">
         <div class="u-medium">Total (all accounts)</div>
-        <div class="u-medium u-right"><div class="hold-value-line"><span>${fmtEur(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
+        <div class="u-medium u-right"><div class="hold-value-line"><span>${fmtEur2(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
         <div></div><div></div>
         <div style="text-align:right;color:${pd.realizedPnL >= 0 ? 'var(--pos)' : 'var(--neg)'};font-weight:500">${pd.realizedPnL === 0 ? '-' : fmtEurNeg(pd.realizedPnL, 2)}</div>
         <div class="u-right u-pos u-medium">${fmtEur2(pd.totalDivNet)}</div>
@@ -711,7 +711,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const detailColRows = detailCols
     .map((c) => {
       // Purchase cost shows the amount only; its share of the total lives in the allocation card.
-      const value = c.key === 'cost' && 'cost' in e ? fmtEur(e.cost) : c.cell ? c.cell(e) : '';
+      const value = c.key === 'cost' && 'cost' in e ? fmtEur2(e.cost) : c.cell ? c.cell(e) : '';
       const detailValueClass = c.detailValueClass ? c.detailValueClass(e) : '';
       const valueClass = detailValueClass ? ` ${detailValueClass}` : '';
       const rowClass = c.mobileHidden ? ' class="hold-detail-mobile-only"' : '';
@@ -863,7 +863,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     }),
     kpiTile({
       label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis. Sold shares are not included.')}`,
-      value: fmtEur(pd.totalInv),
+      value: fmtEur2(pd.totalInv),
       sub: 'shares still owned',
     }),
     kpiTile({
@@ -982,7 +982,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
     ${summaryRow(`Fees and taxes ${infoTip('Tax withheld on dividends and on savings interest, plus fees. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
-    <div class="sum-recon">${phoneRow('Purchase cost', fmtEur(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
+    <div class="sum-recon">${phoneRow('Purchase cost', fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
     <p class="note">${valueNote}</p>
   `;
   const portSummary = document.getElementById('port-summary');
@@ -1290,7 +1290,7 @@ function _renderDriftChart(
             fmtPctVal(d.actualPct) + (d.valuationMode === 'cost' ? ' (cost)' : ''),
           )}${row('Drift', fmtPctSigned(d.driftPct), levelColor(t, d))}${row(
             d.deltaValue >= 0 ? 'Above target' : 'Below target',
-            fmtEurSigned(d.deltaValue),
+            fmtEurSigned(d.deltaValue, 2),
           )}${tooltipHint(drillHint({ touch }, 'show it in Holdings'))}</div>`;
         },
       },
@@ -1491,7 +1491,7 @@ function _renderCostBasisChart(
             fontWeight: 600,
             color: t.ink2,
             formatter: (p: { dataIndex: number }) =>
-              rows[p.dataIndex] ? fmtEur(valueOf(rows[p.dataIndex])) : '',
+              rows[p.dataIndex] ? fmtEur2(valueOf(rows[p.dataIndex])) : '',
           },
           data: rows.map((_, i) => [Math.ceil(topShare * 1.12), i]),
         },

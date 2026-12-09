@@ -43,8 +43,8 @@ export function renderDCA(pd: PortfolioData | null): void {
   const lastAmt = pd.monthly[lastM] || 0;
 
   document.getElementById('dca-kpis')!.innerHTML = `
-    ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur(total), sub: 'shares still owned' })}
-    ${kpiTile({ label: 'Latest month', value: fmtEur(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
+    ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur2(total), sub: 'shares still owned' })}
+    ${kpiTile({ label: 'Latest month', value: fmtEur2(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
     ${
       getMonthlyContribBudget() > 0
         ? kpiTile({
@@ -182,7 +182,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
       tooltip: {
         trigger: 'axis',
         confine: true,
-        formatter: axisTooltip({ value: (v) => fmtEur(v) }),
+        formatter: axisTooltip({ value: (v) => fmtEur2(v) }),
       },
       xAxis: monthTimeAxis(),
       yAxis: {
