@@ -31,67 +31,44 @@ export function setUserTheme(pref: UserThemePref): void {
 
 /** Match the browser/OS chrome (status bar, task switcher) to the page background. */
 function syncThemeColor(): void {
-  const bg = resolvedT().bg;
+  const { bg } = readColorTokens({ bg: '--bg' });
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
-    meta.content = bg;
+    meta.content = toHex(bg);
 }
 
-/** Shared design tokens used from TS - mirror the CSS :root tokens in styles.css. */
-export const T = {
-  bg: '#f7f4ec',
-  surface: '#fdfcf8',
-  surface3: '#eae5d6',
-  ink: '#1f2937',
-  ink2: '#4b5563',
-  ink3: '#667085',
-  ink4: '#646d7d',
-  line: '#e3ddce',
-  line2: '#cfc8b5',
-  brand: '#0b2d4b',
-  brandBorder: '#5e7f99',
-  brandWeak: '#e5eaec',
-  brandChart: '#0b2d4b',
-  series2: '#547a99',
-  series3: '#9aabb9',
-  pos: '#0f6e56',
-  neg: '#a32d2d',
-  warn: '#ba7517',
-  white: '#fff',
-} as const;
+/**
+ * Resolve colour tokens (see src/styles/00-tokens.css) to concrete colours. Custom properties hold
+ * the unresolved light-dark() text, so a probe element computes them under the live theme.
+ * Without a stylesheet (unit tests) the raw property value is used instead.
+ */
+export function readColorTokens<K extends string>(names: Record<K, string>): Record<K, string> {
+  const out = {} as Record<K, string>;
+  if (typeof document === 'undefined') {
+    for (const key of Object.keys(names) as K[]) out[key] = '';
+    return out;
+  }
+  const root = document.documentElement;
+  const rootStyle = getComputedStyle(root);
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  root.append(probe);
+  for (const key of Object.keys(names) as K[]) {
+    probe.style.color = `var(${names[key]})`;
+    out[key] = getComputedStyle(probe).color || rootStyle.getPropertyValue(names[key]).trim();
+  }
+  probe.remove();
+  return out;
+}
 
-/** Runtime dark-mode resolution for inline colours computed at render time. */
-export function resolvedT(): Record<keyof typeof T, string> {
-  const pref = getUserThemePref();
-  const dark =
-    pref === 'dark' ||
-    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  if (!dark) return T;
-  return {
-    ...T,
-    bg: '#171d23',
-    surface: '#202a33',
-    surface3: '#2b3945',
-    line: '#35434f',
-    line2: '#465662',
-    ink: '#f2f1ed',
-    ink2: '#b6c0c8',
-    ink3: '#8f9da8',
-    ink4: '#8794a0',
-    brand: '#9dbad1',
-    brandBorder: '#3c6585',
-    brandWeak: '#163851',
-    brandChart: '#d9e1e7',
-    series2: '#86a7c0',
-    series3: '#587c96',
-    pos: '#64c6a0',
-    neg: '#f0938b',
-    warn: '#e0a93b',
-    white: '#fff',
-  };
+/** "rgb(247, 244, 236)" or "#f7f4ec" as #rrggbb, for places that only take hex (meta tags). */
+function toHex(color: string): string {
+  const m = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(color.trim());
+  if (!m) return color;
+  return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
 }
 
 // ── Live OS/browser theme-change notification ────────────────────
-// resolvedT() is only read at render time, so CSS (media-query driven)
+// Colours are only read at render time, so CSS (media-query driven)
 // re-themes instantly on an OS dark/light switch while chart canvases
 // - which bake colors into the canvas at creation time - would otherwise
 // stay stale until the next unrelated re-render. This lets callers (main.ts)

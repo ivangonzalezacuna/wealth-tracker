@@ -538,13 +538,13 @@ body.signed-out :is(header, .nav, .section, #setup-banner) {
   width: 80px;
   height: 80px;
   border-radius: 18px;
-  background: #0b2d4a;
+  background: var(--signin-bg);
 }
 .signin-tile .brand-mark {
   width: 52px;
   height: auto;
-  --logo-1: #f4f1ea;
-  --logo-2: #cfd8e2;
+  --logo-1: var(--signin-logo-1);
+  --logo-2: var(--signin-logo-2);
 }
 #signin-screen h2 {
   margin: 0;

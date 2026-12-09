@@ -1,4 +1,4 @@
-import { resolvedT } from '../../theme';
+import { readColorTokens } from '../../theme';
 
 export interface ChartTokens {
   surface: string;
@@ -21,7 +21,7 @@ export interface ChartTokens {
   fontFamily: string;
 }
 
-const CSS_VARS: Partial<Record<keyof ChartTokens, string>> = {
+const CSS_VARS: Record<Exclude<keyof ChartTokens, 'fontFamily'>, string> = {
   surface: '--surface',
   surface3: '--surface-3',
   ink: '--ink',
@@ -41,39 +41,14 @@ const CSS_VARS: Partial<Record<keyof ChartTokens, string>> = {
   warn: '--warn',
 };
 
-/** Resolve chart colours from the live CSS custom properties, falling back to the TS mirror. */
+/** Resolve chart colours from the live theme tokens. */
 export function readChartTokens(): ChartTokens {
-  const C = resolvedT();
-  const fallback: ChartTokens = {
-    surface: C.surface,
-    surface3: C.surface3,
-    ink: C.ink,
-    ink2: C.ink2,
-    ink3: C.ink3,
-    ink4: C.ink4,
-    line: C.line,
-    line2: C.line2,
-    brand: C.brandChart,
-    brandWeak: C.brandWeak,
-    brandBorder: C.brandBorder,
-    brandText: C.brand,
-    series2: C.series2,
-    series3: C.series3,
-    pos: C.pos,
-    neg: C.neg,
-    warn: C.warn,
-    fontFamily: "'Inter', system-ui, sans-serif",
-  };
-  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return fallback;
-  const css = getComputedStyle(document.documentElement);
-  const out = { ...fallback };
-  for (const [key, name] of Object.entries(CSS_VARS) as [keyof ChartTokens, string][]) {
-    const v = css.getPropertyValue(name).trim();
-    if (v) out[key] = v;
-  }
-  const font = document.body ? getComputedStyle(document.body).fontFamily : '';
-  if (font) out.fontFamily = font;
-  return out;
+  const colours = readColorTokens(CSS_VARS);
+  const font =
+    typeof document !== 'undefined' && document.body
+      ? getComputedStyle(document.body).fontFamily
+      : '';
+  return { ...colours, fontFamily: font || "'Inter', system-ui, sans-serif" };
 }
 
 /** Default series colours (shared by the theme and the HTML legend). */
@@ -168,6 +143,8 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
 
 /** `#rgb`/`#rrggbb` → `rgba(r,g,b,a)`; returns the input untouched for other formats. */
 export function toRgba(color: string, alpha: number): string {
+  const rgb = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(color.trim());
+  if (rgb) return `rgba(${rgb[1]},${rgb[2]},${rgb[3]},${alpha})`;
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
   if (!m) return color;
   let hex = m[1];

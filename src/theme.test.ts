@@ -3,8 +3,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
-  T,
-  resolvedT,
+  readColorTokens,
   onThemeChange,
   setUserTheme,
   getUserThemePref,
@@ -32,21 +31,23 @@ function mockMatchMedia(initialMatches: boolean) {
   };
 }
 
-describe('resolvedT', () => {
+describe('readColorTokens', () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('style');
   });
 
-  it('returns light palette when prefers-color-scheme does not match', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    expect(resolvedT()).toEqual(T);
+  it('reads each named token from the document', () => {
+    document.documentElement.style.setProperty('--bg', '#123456');
+    document.documentElement.style.setProperty('--ink', '#abcdef');
+    const out = readColorTokens({ bg: '--bg', ink: '--ink' });
+    expect(out.bg).toMatch(/#123456|rgb\(18, 52, 86\)/);
+    expect(out.ink).toMatch(/#abcdef|rgb\(171, 205, 239\)/);
   });
 
-  it('returns dark palette when prefers-color-scheme matches', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const result = resolvedT();
-    expect(result.bg).not.toBe(T.bg);
-    expect(result.ink).not.toBe(T.ink);
+  it('leaves no probe element behind', () => {
+    const before = document.documentElement.children.length;
+    readColorTokens({ bg: '--bg' });
+    expect(document.documentElement.children.length).toBe(before);
   });
 });
 
@@ -140,17 +141,14 @@ describe('setUserTheme / getUserThemePref', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
-  it('resolvedT returns dark palette when user pref is "dark" regardless of OS', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn() }));
+  it('keeps the theme-color meta in step with the --bg token', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.append(meta);
+    document.documentElement.style.setProperty('--bg', '#171d23');
     setUserTheme('dark');
-    const result = resolvedT();
-    expect(result.bg).not.toBe(T.bg);
-  });
-
-  it('resolvedT returns light palette when user pref is "light" even if OS is dark', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn() }));
-    setUserTheme('light');
-    const result = resolvedT();
-    expect(result.bg).toBe(T.bg);
+    expect(meta.content).toBe('#171d23');
+    meta.remove();
+    document.documentElement.removeAttribute('style');
   });
 });

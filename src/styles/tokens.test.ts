@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import indexHtml from '../../index.html?raw';
+import manifestJson from '../../public/manifest.json?raw';
+import tokensCss from './00-tokens.css?raw';
+
+const sheets = import.meta.glob<string>('./*.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** Colour tokens: every `--name: light-dark(a, b)` (or one shared hex) declared in the tokens file. */
+const colourTokens = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)]
+  .map(([, name, value]) => ({ name, value }))
+  .filter(({ value }) => /^(light-dark\(|#)/.test(value));
+
+describe('design tokens', () => {
+  it('define every colour once, as light-dark(light, dark) or one shared value', () => {
+    expect(colourTokens.length).toBeGreaterThan(30);
+    const names = colourTokens.map((t) => t.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('are not redeclared on :root in any other stylesheet', () => {
+    const names = new Set(colourTokens.map((t) => t.name));
+    const offenders: string[] = [];
+    for (const [file, css] of Object.entries(sheets)) {
+      if (file.endsWith('00-tokens.css')) continue;
+      for (const [, selector, body] of css.matchAll(/([^{}]*:root[^{}]*)\{([^{}]*)\}/g)) {
+        for (const [, name] of body.matchAll(/(--[\w-]+)\s*:/g)) {
+          if (names.has(name)) offenders.push(`${file}: ${selector.trim()} sets ${name}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('match the static copies that cannot read CSS: theme-color metas and manifest', () => {
+    const bg = tokensCss.match(/--bg:\s*light-dark\((#\w+),\s*(#\w+)\)/);
+    expect(bg).not.toBeNull();
+    const [, light, dark] = bg as RegExpMatchArray;
+    expect(indexHtml).toContain(`media="(prefers-color-scheme: light)" content="${light}"`);
+    expect(indexHtml).toContain(`media="(prefers-color-scheme: dark)" content="${dark}"`);
+    const manifest = JSON.parse(manifestJson);
+    expect(manifest.theme_color).toBe(light);
+    expect(manifest.background_color).toBe(light);
+  });
+
+  it('are the only place that decides light or dark: no other stylesheet switches on the theme', () => {
+    const offenders = Object.entries(sheets)
+      .filter(([path]) => !path.endsWith('00-tokens.css'))
+      .filter(([, css]) => /prefers-color-scheme|data-theme|light-dark\(/.test(css))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+});
