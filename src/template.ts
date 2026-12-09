@@ -28,14 +28,23 @@ export function appTemplate(): string {
   <button id="tab-log" class="log-btn" data-section="log" role="tab" aria-selected="false" aria-controls="log" aria-label="Log data (add snapshot or import CSV)">${navIcon('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/>')}<span>Log data</span></button>
 </nav>
 
+<main id="signin-screen" aria-labelledby="signin-screen-title">
+  <span class="signin-tile">${brandMarkSvg({ className: 'brand-mark--tile' })}</span>
+  <h2 id="signin-screen-title">${CONFIG.app.title}</h2>
+  <p>Your data stays on this device and in your own Google Drive.</p>
+  <button type="button" id="btn-signin-screen" class="btn btn-primary">Sign in with Google</button>
+  <p class="note" id="signin-screen-msg" role="status" aria-live="polite"></p>
+  <a href="./privacy.html">Privacy</a>
+</main>
+
 <div id="setup-banner" style="display:none"></div>
 
 <!-- ════ NET WORTH ════ -->
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-title">No snapshots yet</div>
-    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Log your first monthly entry to start tracking net worth across all accounts. Takes ~2 minutes per month.</p>
-    <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
+    <div class="empty-title">Log your first month</div>
+    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
+    <div class="empty-actions"><button class="btn btn-primary" data-goto="log">Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
   </div></div></div>
   <div id="nw-content" style="display:none">
     <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>+ Add snapshot</button>
@@ -69,7 +78,7 @@ export function appTemplate(): string {
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title">No transaction data imported</div>
       <p class="u-font-size-13px u-margin-bottom-1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
-      <button class="btn btn-primary" data-goto="log">Import CSV →</button>
+      <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="port-content" style="display:none">
       <div class="kpi-row" id="port-kpis"></div>
@@ -98,7 +107,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-contributions" role="tabpanel" aria-labelledby="tab-contributions" style="display:none">
     <div id="dca-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title">No transaction data imported</div>
-      <button class="btn btn-primary" data-goto="log">Import CSV →</button>
+      <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
@@ -113,7 +122,7 @@ export function appTemplate(): string {
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title" id="div-empty-title">No transaction data imported</div>
       <p class="u-font-size-13px u-margin-bottom-1rem u-max-width-360px u-margin-left-auto u-margin-right-auto" id="div-empty-body">Import your broker CSV to unlock dividend and interest tracking.</p>
-      <button class="btn btn-primary" data-goto="log">Import CSV →</button>
+      <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="div-content" style="display:none">
       <div class="kpi-row" id="div-kpis"></div>
@@ -145,7 +154,7 @@ export function appTemplate(): string {
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
     <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
-    <button class="btn btn-primary" data-goto="log">Add first snapshot →</button>
+    <button class="btn btn-primary" data-goto="log">Add first snapshot</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
 

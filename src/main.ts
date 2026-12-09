@@ -1017,6 +1017,9 @@ function setAuthStatus(msg: string, isErr = false, isBusy = false) {
   if (!el) return;
   el.textContent = msg;
   el.hidden = !msg;
+  // The sign-in screen covers the header, so it repeats progress and errors.
+  const screenMsg = document.getElementById('signin-screen-msg');
+  if (screenMsg) screenMsg.textContent = msg === 'Not signed in' ? '' : msg;
   el.classList.toggle('auth-status-busy', isBusy);
   el.style.color = isErr ? 'var(--neg)' : 'var(--ink-2)';
 }

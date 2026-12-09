@@ -1,4 +1,4 @@
-import { isSignedIn } from '../auth/google';
+import { hasEverGranted, isSignedIn } from '../auth/google';
 import { getHoldings, getAccounts } from '../store/config';
 import { getSetupState } from '../model/setup';
 import type { SetupStep } from '../model/setup';
@@ -10,6 +10,13 @@ let _bannerDismissed = false;
 export function renderSetupBanner(): void {
   const el = document.getElementById('setup-banner');
   if (!el) return;
+  // A browser with no account and no data gets the sign-in screen instead of an empty app.
+  if (!isInitialLoad()) {
+    document.body.classList.toggle(
+      'signed-out',
+      !isSignedIn() && !hasEverGranted() && !state.cacheLoaded,
+    );
+  }
   if (isInitialLoad() || isSyncBusy()) {
     el.style.display = 'none';
     return;
