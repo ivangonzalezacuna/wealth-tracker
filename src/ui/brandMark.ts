@@ -1,5 +1,5 @@
 /**
- * Wealth Tracker symbol, direction A1 "Soft Tonal" (docs/design/brand/final/logo-a1-soft-tonal.svg).
+ * Wealth Tracker symbol, direction A1 "Soft Tonal".
  * Geometry is the approved A1 artwork. Fills come from the --logo-1, --logo-2 and --logo-gold
  * tokens so the same markup works on light and dark surfaces; the tonal pair is intentionally close.
  */
