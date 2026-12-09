@@ -134,55 +134,6 @@
 }
 
 /* Phone order: summary, holdings, then allocation. */
-#port-alloc-basis {
-  order: -1;
-  align-self: flex-start;
-  margin-bottom: var(--space-3);
-}
-#port-alloc-card:has(#port-drift-card) .port-alloc-title {
-  display: none;
-}
-#port-alloc-card[data-view='target'] #port-alloc-cost,
-#port-alloc-card[data-view='cost'] #port-drift-card > :not(.drift-title) {
-  display: none;
-}
-#port-summary .phone-only {
-  display: none;
-}
-.hold-id {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.hold-id-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.hold-sub {
-  color: var(--ink-3);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (min-width: 1000px) {
-  .hold-grid {
-    grid-template-columns: minmax(16ch, 1.8fr) repeat(7, minmax(7ch, 1fr));
-  }
-  #port-content > .card {
-    position: relative;
-  }
-  #port-table .hold-filter-bar:not(:has(.filter-chips)) {
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-4);
-    width: 260px;
-    margin: 0;
-  }
-}
-
-/* Phone order: summary, holdings, then allocation. */
 @media (max-width: 640px) {
   #port-content[style*='block'] {
     display: flex !important;
@@ -196,24 +147,6 @@
     grid-template-columns: minmax(0, 1fr);
     margin-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-  #port-kpis > .kpi:not(:first-child) {
-    display: none;
-  }
-  #port-return-card {
-    order: -2;
-    border-top: 0;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  }
-  #port-return-card > .card-title {
-    display: none;
-  }
-  #port-summary .phone-only {
-    display: flex;
-  }
-  #port-content > .card {
-  #port-content > .two-col > .card:last-child {
-    order: 0;
   }
   #port-kpis > .kpi:not(:first-child) {
     display: none;
@@ -874,123 +807,6 @@ body.signed-out {
   }
 }
 
-/* ── Net worth: one hero, a bottom row of goals, projection and property ── */
-#nw-kpis.kpi-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-4) var(--space-6);
-  padding: var(--space-5);
-}
-#nw-kpis > .kpi {
-  padding: 0;
-  box-shadow: none;
-  min-width: 140px;
-}
-#nw-kpis > .kpi-lead {
-  flex: 1 1 100%;
-}
-#nw-kpis > .kpi:not(.kpi-lead) {
-  flex: 1 1 140px;
-}
-#nw-kpis > .nw-split {
-  flex: 1 0 100%;
-  margin: 0;
-}
-.nw-acct-row .row-val {
-  text-align: right;
-}
-.nw-acct-row .row-val > .nw-acct-meta {
-  display: block;
-  font-weight: 400;
-}
-.nw-add {
-  display: none;
-}
-@media (min-width: 900px) {
-  #nw-kpis > .kpi-lead {
-    flex: 2 1 0;
-  }
-  #nw-kpis > .kpi:not(.kpi-lead) {
-    flex: 1 1 0;
-  }
-}
-@media (min-width: 1000px) and (min-height: 501px) {
-  #networth {
-    position: relative;
-  }
-  .nw-add {
-    display: inline-flex;
-    position: absolute;
-    top: -52px;
-    right: 0;
-  }
-}
-.goal-block + .goal-block {
-  margin-top: var(--space-4);
-}
-.goal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-.goal-head h3 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-.goal-block .note {
-  margin: var(--space-2) 0 var(--space-1);
-}
-#nw-content[style*='none'] + .nw-bottom > :not(#nw-properties) {
-  display: none;
-}
-.property-overview {
-  border-style: dashed;
-}
-.property-overview > summary {
-  flex-wrap: wrap;
-}
-.property-glance {
-  flex-basis: 100%;
-}
-.property-glance-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  font-size: 13px;
-}
-.property-overview[open] .property-glance {
-  display: none;
-}
-.nw-acct-row .nw-acct-meta::first-letter {
-  text-transform: uppercase;
-}
-.nw-acct-text > .nw-acct-meta {
-  display: block;
-}
-@media (min-width: 1200px) {
-  .nw-bottom {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
-    align-items: start;
-  }
-  .nw-bottom > * {
-    grid-row: 1;
-    min-width: 0;
-  }
-  .nw-bottom > :has(.card) > .card {
-    margin: 0;
-  }
-  .nw-bottom > :empty {
-    display: none;
-  }
-}
-
 /* Phone: the ledger actions get their own row above the sub-tabs. */
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   #log-content:has(#balance-card[hidden]) .log-toolbar-actions {
@@ -1097,32 +913,6 @@ body.signed-out {
   border-radius: var(--radius-md);
   background: var(--warn-bg);
   color: var(--warn-fg);
-}
-/* Advanced: each group is one card with its title inside; the settings rows are flat. */
-.settings-adv-group {
-  margin-bottom: var(--space-3);
-}
-.settings-adv-group > .card-title {
-  margin-bottom: var(--space-2);
-}
-.settings-adv-group > .card {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.settings-adv-group > .card + .card {
-  border-top: 1px solid var(--line-2);
-#settings-group-advanced > .card {
-  margin-bottom: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.settings-adv-group > .card + .card {
-  border-top: 1px solid var(--line-2);
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle {
@@ -1481,8 +1271,6 @@ body.signed-out {
 .log-toolbar-actions .btn {
   min-height: 26px;
   height: 26px;
-  min-height: 32px;
-  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2012,32 +1800,6 @@ body.signed-out {
 .settings-adv-group:first-child .settings-adv-label {
   margin-top: 0;
 }
-  padding-block: var(--space-2);
-    width: 32px;
-    min-width: 32px;
-    padding: 0;
-  }
-
-/* Advanced groups: rows line up with the group title, names are plain text */
-.settings-adv-group > .card .card-header {
-  padding: var(--space-3) 0;
-  min-height: 0;
-}
-.settings-adv-group > .card .settings-card-label .card-title {
-  margin: 0;
-  font-size: var(--fs-5);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-}
-.settings-adv-group > .card .settings-card-summary {
-  font-size: var(--fs-6);
-  color: var(--ink-3);
-}
-.settings-adv-group > .card [id^='settings-body-'] {
-  padding-inline: 0;
-}
 
 /* Disclosures and the snapshot detail: one quiet style */
 .hold-detail-accounts > summary,
@@ -2087,7 +1849,6 @@ body.signed-out {
   margin-left: 6px;
   font-size: var(--fs-8);
   color: var(--ink-3);
-}
 }
 @media (min-width: 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle > .btn {
