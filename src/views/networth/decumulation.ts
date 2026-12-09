@@ -376,24 +376,23 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel}</label>
+          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel} <span class="proj-unit">${withdrawalUnit}</span></label>
           <div class="proj-input-row">
             <input id="dd-withdrawal" class="planning-input" type="number" inputmode="decimal"
                    min="${withdrawalMin}"${withdrawalMax ? ` max="${withdrawalMax}"` : ''} step="${withdrawalStep}" value="${withdrawal}"
                    aria-label="${withdrawalLabel} (${withdrawalUnit})">
-            <span class="proj-unit">${withdrawalUnit}</span>
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', 'Reset to suggested (4% of balance)') : ''}
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-return">Return in retirement</label>
+          <label class="planning-label" for="dd-return">Return in retirement <span class="proj-unit">%/yr</span></label>
           <div class="proj-input-row">
             <input id="dd-return" class="planning-input" type="number" inputmode="decimal"
                    min="0" max="20" step="0.1" value="${dd.returnPct}"
                    aria-label="Expected annual return in retirement (%/yr)">
-            <span class="proj-unit">%/yr</span>
-            ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : '<span class="proj-hint">from accounts</span>'}
+            ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
           </div>
+          ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}
         </div>
       </div>
       ${

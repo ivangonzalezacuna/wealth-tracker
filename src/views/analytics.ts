@@ -811,7 +811,6 @@ function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: numb
   const rows = annualReturnsFromMonthlyReturns(monthlyReturns)
     .filter((row) => years.includes(row.year))
     .reverse();
-  const maxAbs = Math.max(...rows.map((r) => Math.abs(r.return)), 0.001);
   const tone = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
   const pct = (r: number) =>
     `${r > 0 ? '+' : r < 0 ? '\u2212' : ''}${Math.abs(r * 100).toFixed(1)}%`;
@@ -819,14 +818,12 @@ function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: numb
   const body = rows
     .map((row) => {
       const m = money.get(row.year) ?? { market: 0, flows: 0 };
-      const width = Math.max((Math.abs(row.return) / maxAbs) * 50, row.return ? 2 : 0);
-      const side = row.return < 0 ? 'right:50%' : 'left:50%';
       const months = row.isPartial
         ? `<span class="an-annual-months">${row.monthsCount} of 12 months</span>`
         : '';
       return `<tr>
         <th scope="row">${row.year}${months}</th>
-        <td class="an-annual-return ${tone(row.return)}"><span class="an-annual-bar" aria-hidden="true"><span style="${side};width:${width.toFixed(1)}%"></span></span><span>${pct(row.return)}</span></td>
+        <td class="an-annual-return ${tone(row.return)}">${pct(row.return)}</td>
         <td class="num ${tone(m.market)}">${esc(fmtEurSigned(m.market))}</td>
         <td class="num">${esc(fmtEurSigned(m.flows))}</td>
       </tr>`;
@@ -837,7 +834,7 @@ function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: numb
     <thead>
       <tr>
         <th scope="col">Year</th>
-        <th scope="col">Return${infoTip('Cash-flow-adjusted return compounded from the available months of that year. The bar is scaled to the largest return on this page; losses extend left, gains right.')}</th>
+        <th scope="col">Return${infoTip('Cash-flow-adjusted return compounded from the available months of that year.')}</th>
         <th scope="col" class="num">Market gain${infoTip('Change in investment value that is not explained by deposits or withdrawals: price moves, dividends and interest kept in the accounts.')}</th>
         <th scope="col" class="num">Net added${infoTip('Recorded deposits minus withdrawals into investment accounts during the year.')}</th>
       </tr>

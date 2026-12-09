@@ -643,7 +643,8 @@ export function renderNW(snaps: Snapshot[]): void {
         : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${growthHtml}</span></div></div>`;
+        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${growthHtml}</span></div>
+        <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
   if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;

@@ -587,7 +587,7 @@ describe('renderPortfolio', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Income and costs');
+    expect(summary).toContain('Fees and taxes');
     expect(summary).toContain('Total return');
     expect(summary.indexOf('Fees')).toBeLessThan(summary.indexOf('Total return'));
   });
@@ -1103,8 +1103,7 @@ describe('renderPortfolio', () => {
     expect((pickerBtns[0] as HTMLElement).className).toContain('btn');
     expect((pickerBtns[0] as HTMLElement).className).toContain('btn-ghost');
     const labels = Array.from(pickerBtns).map((b) => (b as HTMLElement).textContent?.trim());
-    expect(labels).toContain('1 mo');
-    expect(labels).toContain('1 yr');
+    expect(labels).toEqual(['1', '2', '3', '6', '12']);
   });
 
   it('rebalance section stays collapsed but flags a suggestion when drift is high', () => {

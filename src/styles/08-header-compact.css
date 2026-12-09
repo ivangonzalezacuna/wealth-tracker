@@ -628,6 +628,29 @@ html {
     display: inline;
   }
 }
+/* Landscape phone: the dock is one slim row and charts leave room for the page around them. */
+@media (min-width: 641px) and (max-height: 500px) and (pointer: coarse) {
+  body {
+    --mobile-dock-height: calc(46px + env(safe-area-inset-bottom, 0px));
+    --mobile-overlay-offset: 46px;
+  }
+  .nav button {
+    flex-direction: row;
+    gap: var(--space-2);
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .nav .attn-dot {
+    top: 6px;
+    right: 10px;
+  }
+  .chart-h-lg {
+    height: min(260px, 50vh);
+  }
+  .chart-h-md {
+    height: min(180px, 42vh);
+  }
+}
 @media (max-width: 359px) {
   .btn-add-snap {
     justify-content: center;
@@ -666,9 +689,9 @@ html {
   .info-tip::after {
     inset: -10px;
   }
+  /* A little taller for the thumb, without pulling the row into its neighbours. */
   .filter-chips {
-    padding-block: 8px;
-    margin-block: -5px;
+    padding-block: 5px;
   }
   .drop-zone {
     display: flex;

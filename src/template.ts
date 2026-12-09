@@ -202,8 +202,8 @@ export function appTemplate(): string {
       <div class="analytics-allocation-grid" id="an-allocation-card">
           <section class="card alloc-panel" data-an-panel="allocation" aria-labelledby="an-alloc-acct-title">
             <div class="alloc-panel-head">
-              <span class="alloc-panel-title" id="an-alloc-acct-title">Accounts</span><span class="info-tip" data-tip="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." data-tip-variant="" aria-label="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." tabindex="0">?</span>
-              <span class="alloc-panel-sub">Latest snapshot balances</span>
+              <span class="alloc-panel-title" id="an-alloc-acct-title">Accounts</span>              <span class="alloc-panel-sub">Latest snapshot balances</span>
+              <span class="info-tip" data-tip="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." data-tip-variant="" aria-label="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." tabindex="0">?</span>
             </div>
             <div id="an-alloc-acct-toggle-wrap" class="chart-controls alloc-controls"></div>
             <p class="note alloc-empty" id="an-alloc-acct-empty" hidden>No account balances in the latest snapshot.</p>
@@ -279,13 +279,15 @@ export function appTemplate(): string {
       </div>
       <div class="log-toolbar-actions" id="snap-add-row">
         <span id="snap-msg" class="log-inline-msg" role="status" aria-live="polite"></span>
-        <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">Import CSV</button>
-        <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
         <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="Add monthly snapshot" title="Log month-end balances. Saving the same month overwrites the previous entry."><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">Add monthly snapshot</span><span class="btn-add-snap-short" aria-hidden="true">Snapshot</span></button>
       </div>
     </div>
 
     <div class="card log-panel" id="csv-import-card" role="tabpanel" aria-labelledby="log-tab-transactions">
+      <div class="log-card-actions">
+        <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">Import CSV</button>
+        <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
+      </div>
       <div class="log-panel-head">
         <div class="card-title">Transaction ledger</div>
         <div class="log-panel-head-actions">

@@ -64,14 +64,9 @@
 }
 .proj-controls {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
-  justify-content: start;
-  gap: 10px 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px var(--space-4);
   margin: 0.25rem 0 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
 }
 .proj-field {
   display: grid;
@@ -83,25 +78,21 @@
   grid-column: 1 / -1;
   grid-row: 1;
 }
-.proj-field .planning-input[type='month'] {
-  width: 9rem;
+.proj-field .planning-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
   text-align: left;
+  font-family: inherit;
 }
-.proj-field .planning-input[type='number'] {
-  width: 6rem;
+.proj-field .planning-label {
+  flex-wrap: wrap;
 }
 .proj-input-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-/* The input gives way first so the unit and the reset button always fit the column. */
-.proj-field .proj-input-row .planning-input {
-  flex: 1 1 6rem;
-  width: auto;
-  min-width: 3.5rem;
-  max-width: 6rem;
 }
 .proj-unit {
   flex-shrink: 0;
@@ -135,10 +126,6 @@
   gap: var(--space-1);
 }
 @media (max-width: 480px) {
-  .proj-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px var(--space-4);
-  }
   .proj-field-wide .range-toggle {
     flex-wrap: wrap;
   }
@@ -151,11 +138,6 @@
   }
   .forecast-scenario-label .proj-swatch {
     display: none;
-  }
-}
-@media (max-width: 359px) {
-  .proj-controls {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 .range-toggle {
@@ -474,7 +456,6 @@
   }
   .card-title {
     font-size: 10px;
-    margin-bottom: 0.5rem;
     letter-spacing: 0.04em;
   }
   .chart-wrap {

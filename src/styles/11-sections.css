@@ -97,9 +97,6 @@
 #port-alloc-card[data-view='cost'] #port-drift-card > :not(.drift-title) {
   display: none;
 }
-#port-summary .phone-only {
-  display: none;
-}
 .hold-id {
   display: flex;
   flex-direction: column;
@@ -158,9 +155,6 @@
   }
   #port-return-card > .card-title {
     display: none;
-  }
-  #port-summary .phone-only {
-    display: flex;
   }
   #port-content > .card {
     order: -1;
@@ -312,20 +306,17 @@
     display: none !important;
   }
 }
-#an-annual-table-card .tbl-wrap,
 #an-annual-table {
   overflow-x: auto;
 }
-.an-annual-card .an-annual-bar {
-  display: none;
-}
 #an-kpis-l1.kpi-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
 }
 #an-kpis-l1 > .kpi {
   grid-column: auto;
 }
-@media (min-width: 1000px) {
+@media (min-width: 1000px), (min-width: 641px) and (max-height: 500px) {
   #an-kpis-l1.kpi-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -335,7 +326,8 @@
 }
 
 /* ── Log data ──────────────────────────────────────────── */
-#log-content:has(#balance-card:not([hidden])) .log-tx-action {
+/* The page subtitle already carries the latest snapshot; the card does not repeat it. */
+#snap-latest-meta {
   display: none;
 }
 #snaps-list .snap-row-compact > [data-mobile-hidden] {
@@ -478,17 +470,6 @@
 }
 
 /* ── Settings ──────────────────────────────────────────── */
-.settings-subhead {
-  margin: var(--space-4) 0 var(--space-2);
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.settings-subhead:first-child {
-  margin-top: 0;
-}
 /* Status chips sit at the end of a card's header row. */
 .settings-card-label .attn-badge {
   margin-left: auto;
@@ -550,9 +531,6 @@ body.signed-out #signin-screen {
 }
 body.signed-out :is(header, .nav, .section, #setup-banner) {
   display: none !important;
-}
-body.signed-out {
-  padding-left: 0;
 }
 .signin-tile {
   display: grid;
@@ -744,13 +722,14 @@ body.signed-out {
 }
 .goal-block + .goal-block {
   margin-top: var(--space-4);
+  border-top: 1px solid var(--line-2);
 }
 .goal-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  margin-bottom: 4px;
 }
 .goal-head h3 {
   margin: 0;
@@ -758,7 +737,8 @@ body.signed-out {
   font-weight: 600;
 }
 .goal-block .note {
-  margin: var(--space-2) 0 var(--space-1);
+  margin: 0;
+  line-height: 1.4;
 }
 #nw-content[style*='none'] + .nw-bottom > :not(#nw-properties) {
   display: none;
@@ -804,15 +784,6 @@ body.signed-out {
   }
   .nw-bottom > :empty {
     display: none;
-  }
-}
-
-/* Phone: the ledger actions get their own row above the sub-tabs. */
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  #log-content:has(#balance-card[hidden]) .log-toolbar-actions {
-    order: -1;
-    flex-basis: 100%;
-    margin-left: 0;
   }
 }
 
@@ -862,10 +833,7 @@ body.signed-out {
   }
 }
 
-/* Equal tiles in every strip; the headline figure is bold like the others. */
-#an-kpis-l1.kpi-row {
-  align-items: stretch;
-}
+/* The headline figure is bold like the others. */
 .kpi-lead .kpi-val {
   font-weight: 600;
 }
@@ -875,6 +843,9 @@ body.signed-out {
   color: var(--ink-2);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+.alloc-panel-head > .info-tip {
+  margin-left: auto;
 }
 /* Each ratio reads label, figure, explanation, so figures line up across a row. */
 #an-kpis-risk .kpi-group-row .row-label,
@@ -945,9 +916,16 @@ body.signed-out {
 
 /* Mid widths: the rail takes room, so strips and tables give some back. */
 @media (min-width: 641px) and (max-width: 999px) {
-  #port-kpis > .kpi:first-child,
-  #div-kpis > .kpi:first-child {
-    grid-column: 1 / -1;
+  /* Lead tile on its own row; the others share the next row, none left over. */
+  :is(#port-kpis, #div-kpis) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  :is(#port-kpis, #div-kpis) > .kpi {
+    flex: 1 1 140px;
+  }
+  :is(#port-kpis, #div-kpis) > .kpi:first-child {
+    flex-basis: 100%;
   }
   .hold-sub {
     display: none;
@@ -981,29 +959,30 @@ body.signed-out {
 }
 
 /* Accounts card: tighter rows, share bar sits right under the text */
+#nw-detail-title {
+  margin-bottom: var(--space-2);
+}
 #nw-detail .nw-acct-row {
   padding-block: var(--space-1);
   row-gap: 0;
+  border-bottom: 0;
 }
 #nw-detail .nw-acct-share {
   margin-top: 5px;
   height: 3px;
 }
 
-/* Goals: one flat block per goal, milestones always visible */
+/* Goals: one flat block per goal, milestones always visible, one tight line each */
 .goal-block {
-  padding-block: var(--space-3);
-}
-.goal-block + .goal-block {
-  border-top: 1px solid var(--line-2);
+  padding-block: var(--space-2);
 }
 .goal-progress-bar {
   position: relative;
-  height: 8px;
+  height: 6px;
   background: var(--surface-3);
   border-radius: 99px;
   overflow: hidden;
-  margin-bottom: var(--space-2);
+  margin-bottom: 4px;
 }
 .goal-progress-fill {
   height: 100%;
@@ -1017,22 +996,22 @@ body.signed-out {
   background: var(--surface);
   transform: translateX(-50%);
 }
-.goal-eta {
-  margin-top: 2px;
+.goal-block .goal-eta {
+  margin-top: 0;
 }
 .goal-ms-list {
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   display: grid;
-  gap: 2px;
 }
 .goal-ms {
   display: grid;
   grid-template-columns: 10px auto 1fr;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--fs-6);
+  min-height: 22px;
+  font-size: var(--fs-7);
 }
 .goal-ms-dot {
   width: 8px;
@@ -1047,6 +1026,9 @@ body.signed-out {
 .goal-ms-status {
   text-align: right;
   color: var(--ink-3);
+  font-size: var(--fs-7);
+  line-height: 1.3;
+  white-space: nowrap;
 }
 .goal-foot {
   margin-top: var(--space-2);
@@ -1075,103 +1057,7 @@ body.signed-out {
   margin-bottom: 0;
 }
 
-/* Summary card: ordered rows, quiet header, airy rows */
-#port-summary {
-  display: flex;
-  flex-direction: column;
-}
-#port-summary .sum-head {
-  margin-top: var(--space-2);
-  display: flex;
-  justify-content: space-between;
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--line-2);
-  color: var(--ink-3);
-  font-size: 12px;
-}
-#port-summary .row {
-  padding-block: var(--space-3);
-}
-#port-summary .row-val {
-  font-weight: 400;
-}
-#port-summary .sum-pct {
-  font-size: 12px;
-  font-weight: 400;
-  opacity: 0.85;
-}
-#port-summary .inline-details {
-  margin-top: 0;
-  border-top: 0;
-}
-#port-summary .inline-details > summary {
-  min-height: 40px;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--ink);
-}
-#port-summary .inline-details-sub {
-  font-size: 14px;
-  color: var(--ink);
-}
-#port-summary .inline-details-sub.pos {
-  color: var(--pos);
-}
-#port-summary [data-sum='acct'] {
-  order: 1;
-}
-#port-summary [data-sum='cash'] {
-  order: 2;
-}
-#port-summary [data-sum='gain'] {
-  order: 3;
-}
-#port-summary [data-sum='real'] {
-  order: 4;
-}
-#port-summary [data-sum='income'] {
-  order: 5;
-}
-#port-summary [data-sum='total'] {
-  order: 6;
-}
-#port-summary [data-sum='note'] {
-  order: 9;
-}
-#port-summary .sum-head {
-  order: 0;
-}
 @media (max-width: 640px) {
-  #port-summary .sum-head {
-    display: none;
-  }
-  #port-summary [data-sum='cost'] {
-    order: 1;
-  }
-  #port-summary [data-sum='gain'] {
-    order: 2;
-  }
-  #port-summary [data-sum='real'] {
-    order: 3;
-  }
-  #port-summary [data-sum='income'] {
-    order: 4;
-  }
-  #port-summary [data-sum='total'] {
-    order: 5;
-  }
-  #port-summary [data-sum='acct'] {
-    order: 6;
-  }
-  #port-summary [data-sum='cash'] {
-    order: 7;
-  }
-  #port-summary [data-sum='fee'] {
-    order: 8;
-  }
-  #port-summary .row {
-    padding-block: var(--space-2);
-  }
   /* Market value reads as the page figure */
   #port-kpis > .kpi:first-child .kpi-val {
     font-size: 28px;
@@ -1190,45 +1076,19 @@ body.signed-out {
 .port-two {
   align-items: start;
 }
-/* Rebalance plan: states as quiet chips, suggested amount carries the weight */
-.rebalance-state-overweight,
-.rebalance-state-underweight {
-  display: inline-block;
-  padding: 0 6px;
-  border-radius: 99px;
-  font-size: 11px;
-  background: var(--surface-3);
-}
-.rebalance-amount-primary {
-  font-weight: 500;
-}
-.rebalance-summary {
-  padding-block: var(--space-3);
-}
-
 /* By-year rows: split under the year, no second table */
-.annual-sub {
-  display: block;
-  color: var(--ink-3);
-  font-size: 11px;
-}
 @media (min-width: 641px) {
   .kpi-label {
     font-size: 12px;
   }
 }
 
-.annual-row {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-}
-.annual-sub {
-  white-space: nowrap;
-}
 /* Analytics balance card: the KPI group inside is flat, not a second box */
 .analytics-balance-details .kpi-group {
   background: transparent;
   box-shadow: none;
   padding: 0;
+  margin-top: var(--space-3);
 }
 
 /* CSV import dialog */
@@ -1268,7 +1128,8 @@ body.signed-out {
 }
 
 /* Log header actions: one height, no stray icons */
-.log-toolbar-actions .btn {
+.log-toolbar-actions .btn,
+.log-card-actions .btn {
   min-height: 26px;
   height: 26px;
   display: inline-flex;
@@ -1278,6 +1139,11 @@ body.signed-out {
 }
 .log-toolbar-actions .btn-add-snap {
   line-height: 1;
+}
+.log-card-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 /* Ledger: no card title, the totals line stays as a quiet toggle */
 #csv-import-card .log-panel-head .card-title {
@@ -1309,6 +1175,7 @@ body.signed-out {
   gap: 2px;
 }
 .tx-ledger-chip {
+  display: inline-block;
   text-transform: lowercase;
 }
 .tx-ledger-chip::first-letter {
@@ -1326,9 +1193,6 @@ body.signed-out {
 }
 .segmented.filter-chips::-webkit-scrollbar {
   display: none;
-}
-.tx-ledger-chip {
-  display: inline-block;
 }
 
 /* A chip row keeps its own line but only as wide as its chips */
@@ -1349,49 +1213,7 @@ body.signed-out {
   }
 }
 
-/* Round 3: compact goals, projection card per mockup */
-.goal-block {
-  padding-block: var(--space-2);
-}
-.goal-head {
-  margin-bottom: 4px;
-}
-.goal-progress-bar {
-  height: 6px;
-  margin-bottom: 4px;
-}
-.goal-block .note {
-  margin: 0;
-  line-height: 1.4;
-}
-.goal-block .goal-eta {
-  margin-top: 0;
-}
-.goal-ms-list {
-  margin-top: var(--space-2);
-  gap: 0;
-}
-.goal-ms {
-  min-height: 26px;
-}
-.goal-ms-status {
-  font-size: var(--fs-7);
-  line-height: 1.3;
-}
-@media (max-width: 640px) {
-  .goal-block {
-    padding-block: var(--space-2);
-  }
-  .goal-ms {
-    grid-template-columns: 10px 1fr;
-    row-gap: 0;
-    padding-block: 3px;
-  }
-  .goal-ms-status {
-    grid-column: 2;
-    text-align: left;
-  }
-}
+/* Projection card */
 #nw-planning-card .proj-head {
   display: flex;
   align-items: center;
@@ -1425,75 +1247,16 @@ body.signed-out {
   margin-top: 0;
 }
 
-/* Portfolio summary: one type scale for every row (label 14px muted, value 14px, total in medium) */
-#port-summary .row,
-#port-summary .row-label,
-#port-summary .row-val,
-#port-summary .inline-details > summary {
-  font-size: var(--fs-5);
-  font-weight: 400;
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 2.5 3.5 3.5-3.5 3.5'/%3E%3C/svg%3E");
 }
-#port-summary .row-label,
-#port-summary .inline-details > summary {
-  color: var(--ink-2);
-}
-#port-summary .row-val {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-#port-summary .row-val.pos,
-#port-summary .inline-details-sub.pos {
-  color: var(--pos);
-}
-#port-summary .row-val.neg,
-#port-summary .inline-details-sub.neg {
-  color: var(--neg);
-}
-#port-summary .inline-details-sub {
-  font-size: var(--fs-5);
-  font-variant-numeric: tabular-nums;
-}
-#port-summary .inline-details .row {
-  padding-block: var(--space-1);
-  padding-left: var(--space-4);
-}
-#port-summary .inline-details .row-label,
-#port-summary .inline-details .row-val {
-  font-size: var(--fs-6);
-  color: var(--ink-2);
-}
-#port-summary .inline-details .row-val.neg {
-  color: var(--neg);
-}
-#port-summary [data-sum='total'] .row {
-  border-top: 1px solid var(--line-2);
-  margin-top: var(--space-2);
-}
-#port-summary [data-sum='total'] .row-label,
-#port-summary [data-sum='total'] .row-val {
-  font-weight: 600;
-  color: var(--ink);
-}
-#port-summary [data-sum='total'] .row-val.pos {
-  color: var(--pos);
-}
-#port-summary [data-sum='total'] .row-val.neg {
-  color: var(--neg);
-}
-#port-summary .sum-pct {
-  color: var(--ink-3);
-}
-#port-summary [data-sum='note'] {
-  font-size: var(--fs-7);
-}
-
-/* Rebalance: same disclosure style as the rest, plain-text states, nothing truncated */
+/* Rebalance: the same disclosure and type scale as the rest of the card, one small control row */
 .rebalance-collapsible {
   margin-top: var(--space-3);
   padding-top: var(--space-1);
 }
 .rebalance-summary {
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 400;
   color: var(--ink-2);
   padding-block: var(--space-2);
@@ -1502,10 +1265,16 @@ body.signed-out {
 .rebalance-summary::after {
   display: none;
 }
+/* Every disclosure uses the same chevron as the row icons */
+.inline-details > summary::before,
 .rebalance-summary::before {
-  content: '▸';
-  color: var(--ink-3);
-  font-size: var(--fs-9);
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ink-3);
+  -webkit-mask: var(--chevron) center / contain no-repeat;
+  mask: var(--chevron) center / contain no-repeat;
   transition: transform 0.15s;
 }
 .rebalance-collapsible[open] .rebalance-summary::before {
@@ -1513,65 +1282,79 @@ body.signed-out {
 }
 .rebalance-summary-note {
   margin-left: auto;
-  font-size: var(--fs-7);
+  font-size: var(--fs-8);
   font-weight: 400;
   text-align: right;
 }
-.rebalance-summary-note.is-suggested {
-  font-weight: 400;
+.rebalance-controls {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
 }
-.rebalance-state-overweight,
-.rebalance-state-underweight {
-  display: inline;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  font-size: inherit;
+.rebalance-controls .segmented > .btn,
+.rebalance-controls select.form-input {
+  height: 26px;
+  font-size: var(--fs-7);
+  line-height: 1;
+  white-space: nowrap;
+}
+.rebalance-controls .segmented > .btn {
+  min-width: 24px;
+  padding: 0 7px;
+}
+.rebalance-controls-label {
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.rebalance-controls select.form-input {
+  flex: none;
+  padding: 0 var(--space-6) 0 9px;
+  border-radius: 7px;
+}
+.rebalance-result {
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+}
+.rebalance-result strong {
+  color: var(--ink);
+}
+.rebalance-plan-row {
+  column-gap: var(--space-3);
+}
+.rebalance-name {
+  font-size: var(--fs-6);
 }
 .rebalance-meta {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
-  font-size: var(--fs-7);
+  font-size: var(--fs-8);
   line-height: 1.35;
 }
-.rebalance-amount-primary {
-  font-size: var(--fs-5);
+.rebalance-state-overweight,
+.rebalance-state-underweight {
+  color: inherit;
 }
-.rebalance-drift-cell {
+.rebalance-amount-primary {
   font-size: var(--fs-6);
 }
-.rebalance-plan-row {
-  column-gap: var(--space-3);
+.rebalance-amount-suffix {
+  font-size: var(--fs-8);
+}
+.rebalance-drift-cell {
+  font-size: var(--fs-7);
+}
+.rebalance-plan .th {
+  font-size: var(--fs-8);
 }
 @media (max-width: 640px) {
-  #port-summary .row,
-  #port-summary .row-label,
-  #port-summary .row-val,
-  #port-summary .inline-details > summary,
-  #port-summary .inline-details-sub {
-    font-size: var(--fs-6);
-  }
-  #port-summary .inline-details .row-label,
-  #port-summary .inline-details .row-val {
-    font-size: var(--fs-7);
-  }
-  .rebalance-summary {
-    font-size: var(--fs-6);
-    white-space: nowrap;
-  }
   .rebalance-summary-note:not(.is-suggested) {
     display: none;
-  }
-  .rebalance-amount-primary {
-    font-size: var(--fs-6);
   }
   .rebalance-plan-row {
     grid-template-columns: minmax(0, 1fr) auto 52px;
     column-gap: var(--space-2);
-  }
-  .rebalance-meta {
-    font-size: var(--fs-8);
   }
 }
 
@@ -1579,32 +1362,32 @@ body.signed-out {
 .hold-detail {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: var(--space-3) var(--space-4);
-  background: transparent;
+  gap: var(--space-2) var(--space-4);
+  background: var(--surface-2);
   border-radius: 0;
-  border-top: 1px dashed var(--line-2);
-  padding: var(--space-3) var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
   margin: 0;
 }
 .hold-detail > div {
   min-width: 0;
 }
 .hold-detail-label {
-  font-size: var(--fs-7);
+  font-size: var(--fs-8);
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
   color: var(--ink-3);
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 .hold-detail-value {
-  font-size: var(--fs-6);
+  font-size: var(--fs-7);
   font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .hold-detail-isin {
-  font-size: var(--fs-7);
+  font-size: var(--fs-8);
 }
 .hold-detail > .hold-detail-accounts,
 .hold-detail > .snap-detail-note,
@@ -1641,10 +1424,18 @@ body.signed-out {
 /* By year: total on top, four labelled parts underneath */
 .annual-row {
   display: block;
+  cursor: default;
+  background: transparent;
+  padding-block: var(--space-3);
+}
+.annual-row:not(.th):hover {
+  cursor: default;
+  background: transparent;
 }
 .annual-row.th {
   display: flex;
   justify-content: space-between;
+  padding-block: var(--space-2);
 }
 .annual-head {
   display: flex;
@@ -1684,24 +1475,14 @@ body.signed-out {
 #div-annual-table {
   display: block;
 }
-.annual-row,
-.annual-row:not(.th):hover {
-  cursor: default;
-  background: transparent;
-  padding-block: var(--space-3);
-}
-.annual-row.th {
-  padding-block: var(--space-2);
-}
-.analytics-balance-details .kpi-group {
-  margin-top: var(--space-3);
-}
 
-/* Analytics figure groups: label, figure and note share rows across a line, whatever wraps */
+/* Analytics figure groups: label, figure and note share rows across a line, whatever wraps.
+   Info tips sit in the corner of each figure, like the KPI strips. */
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group {
   row-gap: var(--space-1);
 }
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-row {
+  position: relative;
   display: grid;
   grid-row: span 3;
   grid-template-rows: subgrid;
@@ -1709,22 +1490,8 @@ body.signed-out {
   gap: 0;
 }
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label {
-  align-self: end;
-  line-height: 1.3;
-}
-:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label .info-tip {
-  vertical-align: middle;
-  margin-left: 4px;
-  white-space: nowrap;
-}
-:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-sub {
   align-self: start;
-}
-/* Info tips sit in the corner of each figure, like the KPI strips */
-:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-row {
-  position: relative;
-}
-:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label {
+  line-height: 1.3;
   padding-right: 24px;
 }
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label .info-tip {
@@ -1734,44 +1501,24 @@ body.signed-out {
   margin: 0;
 }
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-sub {
+  align-self: start;
   padding-bottom: var(--space-3);
 }
 
-/* Goals: milestones on one tight line each */
-.goal-ms-list {
-  margin-top: var(--space-1);
-}
-.goal-ms {
-  min-height: 22px;
-  font-size: var(--fs-7);
+/* A card title's info trigger sits in the card's top right corner, after any status chip */
+.card-title:has(> .info-tip) {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
 }
-.goal-ms-status {
-  font-size: var(--fs-7);
-  white-space: nowrap;
-}
-@media (max-width: 640px) {
-  .goal-ms {
-    grid-template-columns: 10px auto 1fr;
-    padding-block: 0;
-  }
-  .goal-ms-status {
-    grid-column: auto;
-    text-align: right;
-  }
-}
-.nw-acct-share {
-  display: none;
-}
-
-/* Allocation status: a quiet chip like the sync status */
-.drift-title-status {
-  display: none;
+.card-title > .info-tip {
+  margin-left: auto;
 }
 .drift-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
   padding: 2px 10px;
   border: 1px solid var(--line-2);
   border-radius: 99px;
@@ -1782,6 +1529,9 @@ body.signed-out {
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
+}
+.drift-chip + .info-tip {
+  margin-left: 0;
 }
 .drift-chip > i {
   width: 7px;
@@ -1808,8 +1558,8 @@ body.signed-out {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 28px;
-  font-size: var(--fs-6);
+  min-height: 24px;
+  font-size: var(--fs-7);
   font-weight: 400;
   color: var(--ink-2);
   cursor: pointer;
@@ -1837,13 +1587,13 @@ body.signed-out {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--fs-7);
+  font-size: var(--fs-8);
   color: var(--ink-3);
 }
 .snap-account-grid .hold-detail-value {
   display: block;
   text-align: left;
-  font-size: var(--fs-6);
+  font-size: var(--fs-7);
 }
 .snap-detail-share {
   margin-left: 6px;
@@ -1871,10 +1621,119 @@ body.signed-out {
     justify-content: space-between;
     align-items: baseline;
     gap: var(--space-3);
-    padding: 4px 0;
+    padding: 2px 0;
   }
   .snap-account-grid .hold-detail-value {
     text-align: right;
     white-space: nowrap;
   }
+  .snap-detail-positions > summary {
+    align-items: flex-start;
+    padding-block: 2px;
+    font-size: var(--fs-8);
+    line-height: 1.4;
+  }
+}
+
+/* Total return card: a figure strip like the analytics groups, a total, a quiet snapshot check */
+#port-summary {
+  margin-top: var(--space-2);
+}
+#port-summary .sum-pct {
+  margin-left: var(--space-1);
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+#port-summary .row-val.pos {
+  color: var(--pos);
+}
+#port-summary .row-val.neg {
+  color: var(--neg);
+}
+#port-summary .row {
+  align-items: center;
+  min-height: 24px;
+  border-bottom: 0;
+  padding-block: 2px;
+  font-size: var(--fs-7);
+  font-weight: 400;
+}
+#port-summary .row-label {
+  color: var(--ink-2);
+}
+#port-summary .row-val {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#port-summary .sum-total {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line-2);
+}
+#port-summary .sum-total .row {
+  padding-block: var(--space-2);
+  font-size: var(--fs-6);
+}
+#port-summary .sum-total .row-label,
+#port-summary .sum-total .row-val {
+  font-weight: 600;
+  color: var(--ink);
+}
+#port-summary .sum-total .row-val.pos {
+  color: var(--pos);
+}
+#port-summary .sum-total .row-val.neg {
+  color: var(--neg);
+}
+#port-summary .sum-recon .row-label {
+  color: var(--ink-3);
+}
+#port-summary .note {
+  margin-top: var(--space-2);
+  font-size: var(--fs-8);
+}
+#port-summary .phone-only {
+  display: none;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  #port-summary .phone-only {
+    display: flex;
+  }
+}
+
+/* One row system for holdings, transactions and snapshots: 13px medium primary, 11px muted
+   secondary, 13px value on the right, 44px rows on phone */
+#port-table .hold-row:not(.th) .hold-name,
+.tx-row:not(.th) [data-ledger-label='Name'],
+.snap-row-compact:not(.th) > :first-child {
+  font-size: var(--fs-6);
+  font-weight: 500;
+  color: var(--ink);
+}
+#port-table .hold-sub,
+.tx-row-sub,
+.snap-row-compact:not(.th) > :first-child > :not(:first-child) {
+  font-size: var(--fs-8);
+  font-weight: 400;
+}
+#port-table .th.hold-row [role='columnheader'] {
+  white-space: nowrap;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  #port-table .hold-row:not(.th),
+  .tx-row:not(.th),
+  .snap-row-compact:not(.th) {
+    min-height: 44px;
+  }
+  #port-table .hold-row:not(.th) > [role='cell']:not(:first-child),
+  .tx-row:not(.th) [data-ledger-label='Amount'],
+  .snap-row-compact:not(.th) > :not(:first-child) {
+    font-size: var(--fs-6);
+    font-weight: 400;
+  }
+}
+#port-table .hold-total {
+  font-size: var(--fs-7);
+}
+#port-table .hold-total > * {
+  font-size: inherit;
 }

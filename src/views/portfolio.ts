@@ -31,11 +31,17 @@ import { accountPositionValues, aggregatePositionValues } from '../model/snapsho
 import { splitHoldings, computeFeeDrag } from '../model/holdings';
 import { computeDrift, maxDrift, computeRebalancePlan, driftStatus } from '../model/drift';
 import type { DriftEntry } from '../model/drift';
-import { sourceLabel } from '../import/profiles/index';
 import type { PortfolioData, Snapshot, EtfPosition, Holding } from '../types';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { applyAttention } from '../ui/attention';
-import { bindChipGroup, bindSearchClear, chipGroupHtml, searchHtml } from '../ui/filterBar';
+import {
+  bindChipGroup,
+  bindSearchClear,
+  chipGroupHtml,
+  revealActiveChip,
+  searchHtml,
+} from '../ui/filterBar';
+import { attachScrollHint } from '../ui/scrollHint';
 import { attachEtfPopovers } from '../ui/etfPopover';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 import type { ColumnDef } from './tableColumns';
@@ -193,20 +199,6 @@ function portfolioDrift(pd: PortfolioData, valuation: DriftValuationPolicy): Dri
     });
   }
   return drift;
-}
-
-/** Render per-source sub-rows for a breakdown map (only when 2+ sources). */
-function renderSourceBreakdown(bySource: Record<string, number>, signed = false): string {
-  const keys = Object.keys(bySource);
-  if (keys.length < 2) return '';
-  return keys
-    .sort((a, b) => Math.abs(bySource[b]) - Math.abs(bySource[a]))
-    .map((src) => {
-      const val = bySource[src];
-      const display = signed ? fmtEurNeg(val, 2) : fmtEur2(val);
-      return `<div class="u-padding-left-1rem row"><div class="u-font-size-12px u-color-ink-3 row-label">${esc(sourceLabel(src))}</div><div class="u-font-size-12px row-val">${display}</div></div>`;
-    })
-    .join('');
 }
 
 // Module-level filter state (survives re-renders)
@@ -729,7 +721,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'hold-detail';
   panel.innerHTML = `
-    <div><span class="hold-detail-label">Name</span><span class="u-font-size-11px hold-detail-value">${esc(displayName)}</span></div>
+    <div><span class="hold-detail-label">Name</span><span class="hold-detail-value">${esc(displayName)}</span></div>
     <div><span class="hold-detail-label">ISIN</span><span class="hold-detail-value hold-detail-isin">${esc(e.isin)}</span></div>
     <div><span class="hold-detail-label">Position</span><span class="hold-detail-value"${e.kind === 'valuation' ? ' title="No transaction data; only saved valuations are available."' : ''}>${e.kind === 'valuation' ? 'Valuation only' : isExitedRow(e) ? 'Closed' : 'Held'}</span></div>
     <div><span class="hold-detail-label">Allocation</span><span class="hold-detail-value">${allocation}</span></div>
@@ -830,12 +822,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   const gainLabel = snapMarketValue !== null ? 'Unrealized gain (positions)' : 'Unrealized gain';
   const totalDivGross = pd.totalDivNet + pd.totalTax;
   const totalInterestGross = pd.totalIntGross || pd.totalInterest - pd.totalIntTax;
-  const interestGrossBySource = Object.fromEntries(
-    Object.entries(pd.interestBySource).map(([src, net]) => [
-      src,
-      net - (pd.taxBySource[src] || 0),
-    ]),
-  );
   // One unrealized figure for both cards. Per-position values win; the account balance is the fallback.
   const unrealized = hasKnownPositionValues ? gain : summaryGain;
   const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
@@ -971,13 +957,10 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
           cashUnallocated < 0 ? 'neg' : '',
         )
       : '';
-  const unrealizedRow =
-    unrealized !== null
-      ? `<div class="row"><div class="u-medium row-label">${gainLabel} ${infoTip(unrealizedTip)}</div><div class="u-medium row-val ${unrealized >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(unrealized, 2)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div></div>`
-      : '';
+  const toneOf = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
+      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
   // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
@@ -985,34 +968,22 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   // consolidation event. The logic should work; treat the first real occurrence
   // as unverified and double-check Realized gain manually. See README "Known
   // limitations".
-  const phoneRow = (label: string, value: string, key: string) =>
-    `<div class="row phone-only" data-sum="${key}"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
-  const tag = (key: string, html: string) =>
-    html ? `<div class="sum-item" data-sum="${key}">${html}</div>` : '';
-  const incomeNet = unrealized !== null ? totalReturn - unrealized - pd.realizedPnL : null;
-  const realizedRow = summaryRow(
-    `Realized gain ${infoTip(realizedTip)}`,
-    fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0),
-    pd.realizedPnL > 0 ? 'pos' : pd.realizedPnL < 0 ? 'neg' : '',
-  );
+  const phoneRow = (label: string, value: string) =>
+    `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
+  const costsNet = -pd.totalTax - pd.totalIntTax - pd.totalFees;
+  const unrealizedRow =
+    unrealized !== null
+      ? `<div class="row"><div class="row-label">${gainLabel} ${infoTip(unrealizedTip)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div><div class="row-val ${toneOf(unrealized)}">${fmtEurSigned(unrealized, 2) || fmtEur2(0)}</div></div>`
+      : '';
   document.getElementById('port-summary')!.innerHTML = `
-    <div class="sum-head" aria-hidden="true"><span>Part</span><span>Amount</span></div>
-    ${phoneRow('Purchase cost', fmtEur(pd.totalInv), 'cost')}
-    ${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost), 'fee') : ''}
-    ${tag('acct', acctRow)}${tag('cash', cashRow)}
-    ${tag('gain', unrealizedRow)}
-    ${tag('real', realizedRow)}
-    <details class="inline-details port-income-details" data-sum="income">
-    <summary>Income and costs${incomeNet !== null ? `<span class="inline-details-sub ${incomeNet > 0 ? 'pos' : incomeNet < 0 ? 'neg' : ''}">${fmtEurSigned(incomeNet, 2) || fmtEur2(0)}</span>` : ''}</summary>
+    ${unrealizedRow}
+    ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
     ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross))}
-    ${summaryRow(`Tax withheld on dividends`, fmtEur2(pd.totalTax), pd.totalTax > 0 ? 'neg' : '')}
     ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
-    ${renderSourceBreakdown(interestGrossBySource)}
-    ${summaryRow(`Tax on savings`, fmtEur2(pd.totalIntTax), pd.totalIntTax > 0 ? 'neg' : '')}
-    ${summaryRow(`Fees`, fmtEur2(pd.totalFees))}
-    </details>
-    ${tag('total', totalReturnRow)}
-    <p class="note" data-sum="note">${valueNote}</p>
+    ${summaryRow(`Fees and taxes ${infoTip('Tax withheld on dividends and on savings interest, plus fees. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
+    ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
+    <div class="sum-recon">${phoneRow('Purchase cost', fmtEur(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
+    <p class="note">${valueNote}</p>
   `;
   const portSummary = document.getElementById('port-summary');
   if (portSummary) attachInfoTips(portSummary);
@@ -1123,8 +1094,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     const shouldOpenRebalance = keepRebalanceOpen;
     const pickerBtns = REBALANCE_MONTH_OPTIONS.map((m) => {
       const active = m === selectedMonths;
-      const label = m === 12 ? '1 yr' : `${m} mo`;
-      return `<button type="button" class="btn btn-sm btn-ghost ${active ? 'active' : ''}" data-rebalance-months="${m}" aria-pressed="${active ? 'true' : 'false'}">${label}</button>`;
+      return `<button type="button" class="btn btn-sm btn-ghost ${active ? 'active' : ''}" data-rebalance-months="${m}" aria-pressed="${active ? 'true' : 'false'}" aria-label="${m === 12 ? '1 year' : `${m} ${m === 1 ? 'month' : 'months'}`}">${m}</button>`;
     }).join('');
 
     const cadenceOptions = (['weekly', 'biweekly', 'monthly', 'quarterly'] as const)
@@ -1180,9 +1150,11 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         </summary>
         <div class="rebalance-body">
           <div class="filter-bar rebalance-controls">
+            <span class="rebalance-controls-label">Over</span>
             <div class="range-toggle segmented filter-chips rebalance-range-toggle" role="group" aria-label="Rebalance timeline">
               ${pickerBtns}
             </div>
+            <span class="rebalance-controls-label">months</span>
             <select class="form-input form-input-sm" data-rebalance-interval aria-label="Contribution cadence">${cadenceOptions}</select>
           </div>
           <p class="rebalance-result">Max drift <strong>${fmtPctVal(activeCurrentMax)} → ${fmtPctVal(projectedActiveMax)}</strong> after ${periodLabel} <span class="rebalance-result-meta">· ${fmtEur(monthlyBudget)}/mo budget&nbsp;${infoTip(disclaimer)}</span></p>
@@ -1206,7 +1178,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   const keptWrap = document.getElementById('c-port-drift')?.parentElement ?? null;
   driftEl.innerHTML = `
     <div id="port-drift-card">
-      <div class="card-title drift-title">Allocation ${infoTip(driftTip)}<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span></div>
+      <div class="card-title drift-title">Allocation<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span>${infoTip(driftTip)}</div>
       ${costModeBanner}
       <p class="note drift-legend">Bar = share ${valuation.mode === 'market' ? 'of market value' : 'of purchase cost'}, tick = target</p>
       <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="Allocation drift per holding: ${esc(status.label)}, max ${esc(fmtPctVal(max))}"></div></div>
@@ -1221,6 +1193,13 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   _renderDriftChart(drift, status.threshold, (isin) => _revealHolding(pd, snaps, isin));
 
   // Attach picker click handlers.
+  // The month picker can outgrow a narrow phone: fade the cut edge and keep the pick in view.
+  driftEl.querySelectorAll<HTMLElement>('.rebalance-range-toggle').forEach((group) => {
+    attachScrollHint(group);
+    revealActiveChip(group);
+    // Hidden while the section is closed, so measure again once it opens.
+    group.closest('details')?.addEventListener('toggle', () => revealActiveChip(group));
+  });
   driftEl.querySelectorAll('[data-rebalance-months]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const details = (btn as HTMLElement).closest(

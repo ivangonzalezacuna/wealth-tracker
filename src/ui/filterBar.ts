@@ -55,19 +55,51 @@ const _boundChips = new WeakSet<HTMLElement>();
  * Also fades scrollable chip rows and keeps keyboard focus on the picked chip,
  * even when the handler re-renders the group itself.
  */
+/** Keep the picked chip fully in view, clear of the edge fades. */
+export function revealActiveChip(group: HTMLElement): void {
+  const active = group.querySelector<HTMLElement>('.active, [aria-pressed="true"]');
+  if (!active) return;
+  const g = group.getBoundingClientRect();
+  const a = active.getBoundingClientRect();
+  const pad = Math.max(0, Math.min(32, (g.width - a.width) / 2));
+  if (a.left < g.left + pad) group.scrollLeft -= g.left + pad - a.left;
+  else if (a.right > g.right - pad) group.scrollLeft += a.right - (g.right - pad);
+}
+
 export function bindChipGroup(
   container: HTMLElement | null,
   attr: string,
   onPick: (value: string) => void,
 ): void {
   if (!container) return;
-  for (const group of container.matches('.filter-chips')
-    ? [container]
-    : [...container.querySelectorAll<HTMLElement>('.filter-chips')]) {
-    attachScrollHint(group);
-  }
+  const groupsOf = (): HTMLElement[] =>
+    container.matches('.filter-chips')
+      ? [container]
+      : [...container.querySelectorAll<HTMLElement>('.filter-chips')];
+  // A re-render builds new chips at scroll 0: put each group back where it was and show the pick.
+  const scrollById = new Map<string, number>();
+  const settle = (): void => {
+    for (const group of groupsOf()) {
+      attachScrollHint(group);
+      const saved = group.id ? scrollById.get(group.id) : undefined;
+      if (saved !== undefined) group.scrollLeft = saved;
+      revealActiveChip(group);
+    }
+  };
+  settle();
   if (_boundChips.has(container)) return;
   _boundChips.add(container);
+  container.addEventListener(
+    'scroll',
+    (e) => {
+      const group = e.target;
+      if (group instanceof HTMLElement && group.id && group.classList.contains('filter-chips'))
+        scrollById.set(group.id, group.scrollLeft);
+    },
+    true,
+  );
+  if (typeof MutationObserver !== 'undefined')
+    new MutationObserver(settle).observe(container, { childList: true, subtree: true });
   // Native focus scrolling stops short of the edge fades; snap the end chips fully.
   container.addEventListener('focusin', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.filter-chip');

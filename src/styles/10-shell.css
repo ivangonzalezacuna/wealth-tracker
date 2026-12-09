@@ -171,8 +171,10 @@
   }
 }
 
-/* The narrow rail shows the sync state as its icon; the label stays for assistive tech. */
-@media (min-width: 641px) and (max-width: 999px) {
+/* The narrow rail shows the sync state as its icon; the label stays for assistive tech.
+   Only while the rail is in use: a landscape phone keeps the header bar and its full chip. */
+@media (min-width: 641px) and (max-width: 999px) and (min-height: 501px),
+  (min-width: 641px) and (max-width: 999px) and (pointer: fine) {
   header .sync-chip .sync-chip-label {
     position: absolute;
     width: 1px;

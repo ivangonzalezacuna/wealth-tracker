@@ -225,7 +225,7 @@ describe('renderChart', () => {
     expect(opt.dataZoom.map((z: AnyRec) => z.type)).toEqual(['inside', 'slider']);
     expect(opt.dataZoom[0]).toMatchObject({ start: 0, end: 100, moveOnMouseMove: true });
     expect(opt.dataZoom[0].disabled).toBeUndefined();
-    expect(opt.toolbox.feature.dataZoom).toBeUndefined();
+    expect(opt.toolbox.feature.dataZoom).toBeDefined();
     expect(opt.toolbox.feature.myDataTable).toBeDefined();
     expect(opt.graphic).toBeUndefined();
   });
