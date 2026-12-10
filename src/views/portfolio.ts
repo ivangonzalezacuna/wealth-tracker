@@ -399,15 +399,9 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
 
   // Build full ordered ETF list
   const allEtfs = holdingRows(pd, latSnap);
-  const hasGlobalCostBasis = allEtfs.every((row) => row.kind === 'ledger');
   const knownMarketValues = allEtfs
     .map((e) => snapEtfValues[e.isin])
     .filter((v): v is number => v !== undefined);
-  const totalKnownMarket = knownMarketValues.reduce((sum, v) => sum + v, 0);
-  const totalKnownUnrealized = allEtfs.reduce((sum, e) => {
-    const mv = snapEtfValues[e.isin];
-    return sum + (mv !== undefined && e.kind === 'ledger' ? mv - e.cost : 0);
-  }, 0);
 
   // Without any per-ETF value the two valuation columns would only show dashes.
   const noValues = knownMarketValues.length === 0;
@@ -567,15 +561,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
         ${renderTableHeader(shownColumns, _holdTableState.sort)}
       </div>${rows}${noMatch}
-      <div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row hold-total" role="row">
-        <div class="u-medium">Total (all accounts)</div>
-        <div class="u-medium u-right"><div class="hold-value-line"><span>${fmtEur2(pd.totalInv)}</span><span class="hold-inline-meta">100%</span></div></div>
-        <div></div><div></div>
-        <div style="text-align:right;color:${pd.realizedPnL >= 0 ? 'var(--pos)' : 'var(--neg)'};font-weight:500">${pd.realizedPnL === 0 ? '-' : fmtEurNeg(pd.realizedPnL, 2)}</div>
-        <div class="u-right u-pos u-medium">${fmtEur2(pd.totalDivNet)}</div>
-        <div style="text-align:right;color:${knownMarketValues.length > 0 ? 'var(--ink)' : 'var(--ink-3)'};font-weight:500">${knownMarketValues.length > 0 ? fmtEur2(totalKnownMarket) : '-'}</div>
-        <div style="text-align:right;color:${knownMarketValues.length > 0 && totalKnownUnrealized >= 0 ? 'var(--pos)' : knownMarketValues.length > 0 ? 'var(--neg)' : 'var(--ink-3)'};font-weight:500">${hasGlobalCostBasis && knownMarketValues.length > 0 ? fmtEurNeg(totalKnownUnrealized, 2) : '-'}</div>
-      </div>
     </div>`;
 
   // Attach info-tips in the freshly-rendered table header

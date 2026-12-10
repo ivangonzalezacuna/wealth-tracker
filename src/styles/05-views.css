@@ -379,19 +379,9 @@
       minmax(8ch, 1fr) /* Cost basis */
       minmax(7ch, 1fr); /* Unrealized gain */
   }
-  /* Column hiding for header/data rows handled by generic [data-mobile-hidden]
-     rule driven by ColumnDef.mobileHidden in holdingsColumns().
-     The totals row (not migrated to ColumnDef) still needs nth-child hide: */
-  #port-table .hold-total > *:nth-child(3),
-  #port-table .hold-total > *:nth-child(4),
-  #port-table .hold-total > *:nth-child(5),
-  #port-table .hold-total > *:nth-child(6),
-  #port-table .hold-total > *:nth-child(7) {
-    display: none;
-  }
+  /* Column hiding for header and data rows is driven by ColumnDef.mobileHidden in holdingsColumns(). */
   /* Holdings table mobile density */
-  #port-table .hold-row,
-  #port-table .hold-total {
+  #port-table .hold-row {
     gap: 5px;
     font-size: 11px;
     padding: var(--space-2) 2px;
@@ -400,7 +390,6 @@
     font-size: 10px;
   }
   #port-table .hold-row > *:not(:first-child),
-  #port-table .hold-total > *:not(:first-child),
   #port-table .th.hold-row > * {
     padding-top: 2px;
   }
@@ -529,8 +518,7 @@
       minmax(8ch, 1fr) /* Cost basis */
       minmax(7ch, 1fr); /* Div (net) */
   }
-  #port-table .hold-row,
-  #port-table .hold-total {
+  #port-table .hold-row {
     gap: var(--space-1);
     font-size: 10px;
   }
@@ -883,9 +871,6 @@
 @media (min-width: 600px) {
   .hold-grid.hold-grid--no-values {
     grid-template-columns: repeat(6, minmax(8ch, 1fr));
-  }
-  #port-table .hold-grid--no-values .hold-total > *:nth-child(n + 7) {
-    display: none;
   }
 }
 .settings-attn-note {

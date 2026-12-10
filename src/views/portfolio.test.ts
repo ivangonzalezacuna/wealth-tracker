@@ -261,7 +261,7 @@ describe('renderPortfolio', () => {
     expect(document.querySelector('.hold-row[data-etf-key] .hold-account-count')!.textContent).toBe(
       '2',
     );
-    expect(document.querySelector('.hold-total')!.textContent).toContain('all accounts');
+    expect(document.querySelector('.hold-total')).toBeNull();
   });
 
   it('keeps Unrealized gain visible on phones and moves Div (net) into the detail', () => {

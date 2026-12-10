@@ -164,9 +164,9 @@ describe('renderDividends', () => {
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['12', '24', '48']);
     select.value = '24';
     select.dispatchEvent(new Event('change'));
-    expect(
-      document.querySelectorAll('#div-history .pay-row[role="row"]:not(.th):not(:last-child)'),
-    ).toHaveLength(15);
+    expect(document.querySelectorAll('#div-history .pay-row[role="row"]:not(.th)')).toHaveLength(
+      15,
+    );
     expect(localStorage.getItem('wt:div:pageSize')).toBe('24');
     const reset = document.querySelector<HTMLSelectElement>('#div-pagination .js-page-size')!;
     reset.value = '12';
@@ -292,11 +292,9 @@ describe('renderDividends', () => {
     renderDividends(makePD({ divHist: entries }));
     const paginationEl = document.getElementById('div-pagination')!;
     expect(paginationEl.innerHTML).toContain('1 / 2');
-    // The page contains 12 income rows plus its total.
     const rows = document
       .getElementById('div-history')!
-      .querySelectorAll('.pay-row[role="row"]:not(.th):not(:last-child)');
-    // 12 data rows; the total row is excluded by the selector
+      .querySelectorAll('.pay-row[role="row"]:not(.th)');
     expect(rows.length).toBe(12);
   });
 });

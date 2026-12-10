@@ -114,19 +114,16 @@
     minmax(9ch, 1fr) /* Market value */
     minmax(9ch, 1fr); /* Unrealized P&L */
 }
-#port-table .hold-row,
-#port-table .hold-total {
+#port-table .hold-row {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
 }
 /* Holdings rows: align-items start so bar-wrap doesn't displace sibling cells */
-#port-table .hold-row,
-#port-table .hold-total {
+#port-table .hold-row {
   align-items: start;
 }
 /* Numeric cell top-padding to optically align with ticker text under start alignment */
 #port-table .hold-row > *:not(:first-child),
-#port-table .hold-total > *:not(:first-child),
 #port-table .th.hold-row > * {
   padding-top: 3px;
 }

@@ -787,16 +787,6 @@ body.signed-out {
   }
 }
 
-/* Phone holdings total follows the columns above it: value and gain. */
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  #port-table .hold-grid:not(.hold-grid--no-values) .hold-total > *:nth-child(2) {
-    display: none;
-  }
-  #port-table .hold-grid:not(.hold-grid--no-values) .hold-total > *:nth-child(7) {
-    display: block;
-  }
-}
-
 /* ── Contributions, dividends, list loading ────────────── */
 .div-disclaimer {
   margin: var(--space-3) 0 0;
@@ -936,8 +926,7 @@ body.signed-out {
       minmax(10ch, 0.9fr) 76px;
     min-width: 0;
   }
-  #port-table .hold-row,
-  #port-table .hold-total {
+  #port-table .hold-row {
     column-gap: var(--space-1);
     font-size: 11px;
   }
@@ -1722,12 +1711,6 @@ body.signed-out {
     font-size: var(--fs-6);
     font-weight: 400;
   }
-}
-#port-table .hold-total {
-  font-size: var(--fs-7);
-}
-#port-table .hold-total > * {
-  font-size: inherit;
 }
 
 /* Phone header: the sync state is a badge on the account button, a status word after the page

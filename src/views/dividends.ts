@@ -379,7 +379,6 @@ function renderPayments(pd: PortfolioData): void {
     };
   }
 
-  const sum = (pick: (p: Payment) => number) => list.reduce((s, p) => s + pick(p), 0);
   const { page, totalPages } = renderTableSection({
     container: document.getElementById('div-history'),
     items: list,
@@ -391,12 +390,6 @@ function renderPayments(pd: PortfolioData): void {
     headerId: 'div-table-header',
     emptyHtml:
       '<p class="note">No dividend or interest payments recorded yet. Import transactions with those rows to populate this table.</p>',
-    footerHtml: `<div class="u-border-top-1px-solid-line-2 u-margin-top-4px tbl-row pay-row" role="row">
-      <div class="u-medium">Total</div><div></div>
-      <div class="u-right u-medium">${fmtEur2(sum((p) => p.gross))}</div>
-      <div class="u-right">${fmtEur2(sum((p) => p.tax))}</div>
-      <div class="u-right u-pos u-medium">${fmtEur2(sum((p) => p.net))}</div>
-    </div>`,
   });
   setTablePage(_payTableState, page);
 
