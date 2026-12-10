@@ -1729,3 +1729,177 @@ body.signed-out {
 #port-table .hold-total > * {
   font-size: inherit;
 }
+
+/* Phone header: the sync state is a badge on the account button, a status word after the page
+   subtitle and an action card in the menu. The labelled chip stays for wide screens and the rail;
+   on phones it is hidden but still the one element the three phone controls press. */
+.sync-sub,
+.header-menu-badge,
+.header-menu-sync {
+  display: none;
+}
+.page-sub-row {
+  display: contents;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  header #auth-bar .sync-chip,
+  header #btn-signin-global {
+    display: none !important;
+  }
+  .page-sub-row {
+    display: flex;
+    grid-area: 2 / 1 / 3 / 5;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  header .page-sub-row .page-sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sync-sub {
+    display: inline-flex;
+    flex: none;
+    max-width: 60%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    color: var(--ink-3);
+  }
+  .sync-sub[hidden] {
+    display: none;
+  }
+  .sync-sub::before {
+    content: '\00b7';
+    margin-right: var(--space-1);
+    color: var(--ink-3);
+  }
+  .sync-sub[data-tone='warn'] {
+    color: var(--warn-fg);
+  }
+  .sync-sub[data-tone='err'] {
+    color: var(--err-fg);
+  }
+  .sync-sub:disabled {
+    cursor: default;
+  }
+  header .header-menu-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border-color: transparent;
+    background: var(--brand);
+    color: var(--on-solid);
+  }
+  header .header-menu-btn:is(:hover, :focus-visible, [aria-expanded='true']) {
+    background: var(--brand-hover);
+    color: var(--on-solid);
+  }
+  .header-menu-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .header-menu-avatar .header-menu-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .header-menu-badge {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    box-sizing: content-box;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--ink-3);
+    color: #fff;
+  }
+  .header-menu-btn[data-sync='warn'] .header-menu-badge {
+    background: var(--warn-fg);
+  }
+  .header-menu-btn[data-sync='err'] .header-menu-badge {
+    background: var(--err-fg);
+  }
+  .header-menu-badge .sync-chip-icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.2;
+  }
+  .header-menu-badge .spinner {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+  }
+  .header-menu-btn[data-sync]:not([data-sync='']) .header-menu-badge {
+    display: flex;
+  }
+  .header-menu-list {
+    width: min(290px, calc(100vw - 2 * var(--space-4)));
+  }
+  .header-menu-sync {
+    display: block;
+    margin: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .header-menu-sync[hidden] {
+    display: none;
+  }
+  .header-menu-sync[data-tone='warn'] {
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .header-menu-sync[data-tone='err'] {
+    background: var(--err-bg);
+    color: var(--err-fg);
+  }
+  .sync-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .sync-card-head .sync-chip-icon,
+  .sync-card-head .spinner {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+  .sync-card-title {
+    font-size: var(--fs-5, 14px);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .sync-card-detail {
+    margin-top: 2px;
+    font-size: var(--fs-7);
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .sync-card-btn {
+    width: 100%;
+    margin-top: var(--space-3);
+    min-height: 36px;
+  }
+}

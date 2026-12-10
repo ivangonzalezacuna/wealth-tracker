@@ -1,29 +1,10 @@
 import { trackOverlay, whenOverlayHistorySettled } from './overlayHistory';
 import type { UserThemePref } from '../theme';
+import { SIGN_OUT_ICON, THEME_ICON_BODIES, USER_ICON } from '../views/icons';
 
 /** Top-right header menu: theme choice (Light / Dark / System) and Sign out. */
 
-const svg = (body: string) =>
-  `<svg class="header-menu-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${body}</svg>`;
-
-const THEME_ICONS: Record<UserThemePref, string> = {
-  light: svg(
-    '<circle cx="8" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.4v2M8 12.6v2M1.4 8h2M12.6 8h2M3.34 3.34l1.42 1.42M11.24 11.24l1.42 1.42M12.66 3.34l-1.42 1.42M4.76 11.24l-1.42 1.42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
-  ),
-  dark: svg(
-    '<path d="M10.6 1.7a5.9 5.9 0 1 0 3.7 8.5A6.3 6.3 0 0 1 10.6 1.7Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
-  ),
-  system: svg(
-    '<rect x="2.2" y="2.4" width="11.6" height="8.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 13h4M8 10.8V13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
-  ),
-};
-
-const MORE_ICON = svg(
-  '<circle cx="3.2" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="12.8" cy="8" r="1.3" fill="currentColor"/>',
-);
-const SIGN_OUT_ICON = svg(
-  '<path d="M6.5 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M10.5 5l3 3-3 3M13.3 8H6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
-);
+const THEME_ICONS: Record<UserThemePref, string> = THEME_ICON_BODIES;
 
 const THEME_LABELS: Record<UserThemePref, string> = {
   light: 'Light',
@@ -39,8 +20,9 @@ export function headerMenuMarkup(): string {
     )
     .join('');
   return `<div class="header-menu">
-    <button type="button" id="btn-header-menu" class="header-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: theme and account" title="Theme and account">${MORE_ICON}</button>
+    <button type="button" id="btn-header-menu" class="header-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="header-menu" aria-label="Account menu: theme and sign out" title="Theme and account"><span class="header-menu-avatar">${USER_ICON}</span></button>
     <div id="header-menu" class="header-menu-list" role="menu" aria-label="Theme and account" hidden>
+      <div class="header-menu-sync" id="header-menu-sync" hidden></div>
       <div class="header-menu-label" id="header-menu-theme-label">Theme</div>
       <div role="group" aria-labelledby="header-menu-theme-label">${themes}</div>
       <div class="header-menu-account" hidden>
@@ -170,6 +152,12 @@ export function initHeaderMenu(opts: {
       setTheme(theme);
       return;
     }
+    if (item.id === 'btn-sync-card') {
+      // The hidden chip owns what each state's action does.
+      close(true);
+      document.getElementById('sync-status')?.click();
+      return;
+    }
     if (item.id === 'btn-signout') {
       close(true);
       void whenOverlayHistorySettled().then(opts.onSignOut);
@@ -218,6 +206,12 @@ export function initHeaderMenu(opts: {
     setAccount(email) {
       const note = account.querySelector<HTMLElement>('.header-menu-note');
       if (!note) return;
+      const avatar = btn!.querySelector<HTMLElement>('.header-menu-avatar');
+      const initial = email?.trim()[0]?.toUpperCase();
+      if (avatar) {
+        if (initial) avatar.textContent = initial;
+        else avatar.innerHTML = USER_ICON;
+      }
       note.textContent = email ? `Signed in as ${email}` : 'Signed in with Google';
       note.title = email ?? '';
       const sideNote = side?.querySelector<HTMLElement>('.side-signed-note');

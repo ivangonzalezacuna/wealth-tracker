@@ -809,6 +809,7 @@ function renderHeaderStatus(): void {
       pending: hasPendingChanges(),
       conflict: !!getPendingSyncConflict(),
       refreshRequired: _conflictRecovery.needsRefresh(),
+      signedIn: isSignedIn(),
     }),
   );
 }
@@ -848,6 +849,10 @@ function initAuth() {
     if (isSignedIn()) void syncInBackground({ userInitiated: true });
     else void connectAndSync();
   });
+
+  document
+    .getElementById('sync-sub')
+    ?.addEventListener('click', () => document.getElementById('sync-status')?.click());
 
   // Boot: render from cache instantly, never open Google UI (popups need a
   // click). A browser set up before stays editable on its local database.
