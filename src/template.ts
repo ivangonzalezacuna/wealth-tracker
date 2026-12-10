@@ -1,4 +1,5 @@
 import { CONFIG } from './config';
+import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
 import { ROW_DISCLOSURE_ICON } from './views/icons';
 
@@ -8,7 +9,7 @@ const navIcon = (body: string) =>
 export function appTemplate(): string {
   return `
 <header>
-  <h1>${CONFIG.app.title}</h1>
+  <h1>${brandMarkSvg({ className: 'brand-mark--header' })}<span>${CONFIG.app.title}</span></h1>
   <div class="sub" id="app-sub">${CONFIG.app.subtitle}</div>
   ${headerMenuMarkup()}
   <div id="auth-bar">

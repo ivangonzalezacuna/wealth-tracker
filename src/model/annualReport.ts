@@ -505,15 +505,15 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
 
     /* ── Light-theme palette (frozen, standalone document) ── */
     :root {
-      --bg:       #f5f4f0;
-      --surface:  #ffffff;
-      --surface-2:#faf9f6;
-      --ink:      #0b0b0b;
-      --ink-2:    #52514e;
-      --ink-3:    #6b6a65;
-      --line:     #e0ddd6;
-      --line-2:   #ccc9c0;
-      --brand:    #185fa5;
+      --bg:       #f7f4ec;
+      --surface:  #fdfcf8;
+      --surface-2:#f1ede1;
+      --ink:      #1f2937;
+      --ink-2:    #4b5563;
+      --ink-3:    #667085;
+      --line:     #e3ddce;
+      --line-2:   #cfc8b5;
+      --brand:    #0b2d4b;
       --pos:      #0f6e56;
       --neg:      #a32d2d;
     }
