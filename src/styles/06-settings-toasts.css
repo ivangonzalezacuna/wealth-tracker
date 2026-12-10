@@ -473,9 +473,21 @@ input[type='color'] {
 .btn-icon-svg {
   display: block;
   flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  fill: none;
+}
+.ui-icon {
+  display: inline-block;
+  flex-shrink: 0;
   width: 14px;
   height: 14px;
-  fill: currentColor;
+  vertical-align: -2px;
+}
+.toast-close .ui-icon,
+#storage-warn-dismiss .ui-icon {
+  width: 14px;
+  height: 14px;
 }
 .settings-item-fields {
   display: flex;
@@ -619,9 +631,9 @@ input[type='color'] {
   font-weight: 500;
 }
 .step-check {
-  font-size: 11px;
   width: 16px;
-  text-align: center;
+  display: inline-flex;
+  justify-content: center;
 }
 
 /* ── Info-tip component ──────────────────────────────── */

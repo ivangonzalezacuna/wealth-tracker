@@ -1,19 +1,42 @@
-/** Shared SVG icon constants for inline button icons. */
-
-export const ROW_DISCLOSURE_ICON = `<svg class="row-expand-chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg>`;
-export const EDIT_ICON = `<svg class="u-fill-none btn-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"><path d="M10.5 2.5l3 3L6 13H3v-3z"/><path d="M9 4l3 3"/></svg>`;
-export const DELETE_ICON = `<svg class="u-fill-none btn-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"><path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.75 7v4.5M9.25 7v4.5"/></svg>`;
-export const CLEAR_ICON = `<svg class="btn-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"><path d="M4 4l8 8M12 4l-8 8"/></svg>`;
-export const CALENDAR_ICON = `<svg class="btn-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3"><rect x="1.5" y="3.5" width="13" height="11" rx="1.2"/><path d="M5 1.5v4M11 1.5v4M1.5 7.5h13"/></svg>`;
-export const SCENARIOS_ICON = `<svg class="btn-icon-svg" viewBox="0 0 14 14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5 Q3.5 3 5 4.5 Q6.5 6 8 4.5 Q9.5 3 11 4.5"/><path d="M2 9.5 Q3.5 8 5 9.5 Q6.5 11 8 9.5 Q9.5 8 11 9.5"/></svg>`;
-export const SCENARIOS_OFF_ICON = `<svg class="btn-icon-svg" viewBox="0 0 14 14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4.5 Q3.5 3 5 4.5 Q6.5 6 8 4.5 Q9.5 3 11 4.5"/><path d="M2 9.5 Q3.5 8 5 9.5 Q6.5 11 8 9.5 Q9.5 8 11 9.5"/><line x1="11.5" y1="2" x2="2.5" y2="12"/></svg>`;
-export const UNDO_ICON = `<svg class="u-fill-none btn-icon-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M5.5 3 2.5 6l3 3"/><path d="M2.5 6h7a4 4 0 0 1 0 8H6"/></svg>`;
-
-/* Header icons: one 24px outline family (1.7 stroke, round caps) so the sync state and the
-   account button read as a pair. */
+/* One outline family for every icon: 24 grid, 1.7 stroke, round caps and joins. */
 const outline24 = (cls: string, body: string) =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
+export const ROW_DISCLOSURE_ICON = outline24('row-expand-chevron', '<path d="M9 6l6 6-6 6"/>');
+export const EDIT_ICON = outline24(
+  'btn-icon-svg',
+  '<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+);
+export const DELETE_ICON = outline24(
+  'btn-icon-svg',
+  '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
+);
+export const CLEAR_ICON = outline24('btn-icon-svg', '<path d="M18 6L6 18M6 6l12 12"/>');
+export const SCENARIOS_ICON = outline24(
+  'btn-icon-svg',
+  '<path d="M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 16c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
+);
+export const SCENARIOS_OFF_ICON = outline24(
+  'btn-icon-svg',
+  '<path d="M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 16c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M4 4l16 16"/>',
+);
+export const UNDO_ICON = outline24(
+  'btn-icon-svg',
+  '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+);
+
+/* Inline symbols that used to be font glyphs. Sized by the text around them. */
+const symbol = (body: string) => outline24('ui-icon', body);
+export const X_ICON = symbol('<path d="M18 6L6 18M6 6l12 12"/>');
+export const CHECK_ICON = symbol('<path d="M5 12l5 5L20 7"/>');
+export const ARROW_LEFT_ICON = symbol('<path d="M5 12h14M5 12l5-5M5 12l5 5"/>');
+export const ARROW_RIGHT_ICON = symbol('<path d="M5 12h14M19 12l-5-5M19 12l-5 5"/>');
+export const CIRCLE_ICON = symbol('<circle cx="12" cy="12" r="8"/>');
+export const ARROW_CIRCLE_ICON = symbol(
+  '<circle cx="12" cy="12" r="8"/><path d="M8.5 12h7M13 9l3 3-3 3"/>',
+);
+
+/* Header icons. */
 const CLOUD = '<path d="M7 18h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5 1.3A3.5 3.5 0 0 0 7 18Z"/>';
 
 export type SyncIconName = 'check' | 'upload' | 'failed' | 'cloud-off' | 'offline' | 'conflict';
@@ -38,21 +61,18 @@ export const USER_ICON = outline24(
   '<circle cx="12" cy="8" r="3.6"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
 );
 
-const menuIcon = (body: string) =>
-  `<svg class="header-menu-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${body}</svg>`;
+const menuIcon = (body: string) => outline24('header-menu-icon', body);
 
 export const THEME_ICON_BODIES = {
   light: menuIcon(
-    '<circle cx="8" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.4v2M8 12.6v2M1.4 8h2M12.6 8h2M3.34 3.34l1.42 1.42M11.24 11.24l1.42 1.42M12.66 3.34l-1.42 1.42M4.76 11.24l-1.42 1.42" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
+    '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
   ),
-  dark: menuIcon(
-    '<path d="M10.6 1.7a5.9 5.9 0 1 0 3.7 8.5A6.3 6.3 0 0 1 10.6 1.7Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
-  ),
+  dark: menuIcon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'),
   system: menuIcon(
-    '<rect x="2.2" y="2.4" width="11.6" height="8.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 13h4M8 10.8V13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+    '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 20h10M12 16v4"/>',
   ),
 } as const;
 
 export const SIGN_OUT_ICON = menuIcon(
-  '<path d="M6.5 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M10.5 5l3 3-3 3M13.3 8H6.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
+  '<path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2"/><path d="M9 12h12l-3-3M18 15l3-3"/>',
 );

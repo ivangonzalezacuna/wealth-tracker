@@ -1,3 +1,4 @@
+import { X_ICON } from '../icons';
 import { getSettings, setSettings, getAlertSettings } from '../../store/config';
 import { showMsg, esc } from '../../utils';
 import type { Settings } from '../../types';
@@ -98,7 +99,7 @@ function renderRuleRow(r: RuleDraft, i: number): string {
   const disabled = removed ? ' disabled' : '';
   const action = removed
     ? `<button class="btn btn-sm btn-outline js-del-rule" data-idx="${i}" aria-label="Undo remove rule ${i + 1}">Undo remove</button>`
-    : `<button class="btn btn-sm btn-danger js-del-rule" data-idx="${i}">✕ Remove</button>`;
+    : `<button class="btn btn-sm btn-danger js-del-rule" data-idx="${i}">${X_ICON} Remove</button>`;
   return `
     <div class="settings-item settings-rule-row${removed ? ' settings-item-removed' : ''}" data-idx="${i}"${removed ? ' data-removed="true"' : ''}>
       <div class="u-flex-direction-column settings-item-fields">

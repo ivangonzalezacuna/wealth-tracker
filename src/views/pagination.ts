@@ -1,3 +1,5 @@
+import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
+
 export interface PaginationExtras {
   /** Total number of items across all pages (enables the "x–y of n" range). */
   totalItems: number;
@@ -182,7 +184,7 @@ export function renderPagination(
   const navHtml =
     totalPages > 1
       ? `<span class="pagination-nav">
-    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="Previous page" ${page <= 1 ? 'disabled' : ''}>\u2190</button>
+    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="Previous page" ${page <= 1 ? 'disabled' : ''}>${ARROW_LEFT_ICON}</button>
     <span class="page-info sr-only" aria-live="polite">${page} / ${totalPages}</span>
     ${pageNumbers(page, totalPages)
       .map((n) =>
@@ -191,7 +193,7 @@ export function renderPagination(
           : '<span class="page-gap" aria-hidden="true">…</span>',
       )
       .join('')}
-    <button class="btn btn-sm btn-ghost js-page-next" aria-label="Next page" ${page >= totalPages ? 'disabled' : ''}>\u2192</button>
+    <button class="btn btn-sm btn-ghost js-page-next" aria-label="Next page" ${page >= totalPages ? 'disabled' : ''}>${ARROW_RIGHT_ICON}</button>
   </span>`
       : '';
 

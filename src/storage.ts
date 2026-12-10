@@ -1,3 +1,4 @@
+import { X_ICON } from './views/icons';
 /**
  * Storage quota monitoring.
  *
@@ -48,7 +49,7 @@ function _injectBanner(usage: number, quota: number, ratio: number): void {
   banner.setAttribute('role', 'alert');
   banner.innerHTML = `
     <span>Storage is ${pct}% full (${usedMB} MB of ${totalMB} MB). Export a backup to avoid data loss.</span>
-    <button id="storage-warn-dismiss" aria-label="Dismiss storage warning">&#x2715;</button>
+    <button id="storage-warn-dismiss" aria-label="Dismiss storage warning">${X_ICON}</button>
   `;
   document.body.prepend(banner);
 

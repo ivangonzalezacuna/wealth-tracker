@@ -1,3 +1,4 @@
+import { ARROW_CIRCLE_ICON, CHECK_ICON, CIRCLE_ICON, X_ICON } from '../views/icons';
 import { hasEverGranted, isSignedIn } from '../auth/google';
 import { getHoldings, getAccounts } from '../store/config';
 import { getSetupState } from '../model/setup';
@@ -69,7 +70,7 @@ export function renderSetupBanner(): void {
       .map(
         (s, i) => `
       <span class="setup-step ${i === 0 ? 'step-current' : ''}">
-        <span class="step-check">${i === 0 ? '→' : '○'}</span>
+        <span class="step-check">${i === 0 ? ARROW_CIRCLE_ICON : CIRCLE_ICON}</span>
         ${s.label} <span class="u-color-ink-3 u-font-size-10px">(${s.note})</span>
       </span>
     `,
@@ -84,7 +85,7 @@ export function renderSetupBanner(): void {
         <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
         <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
           <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
-          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
+          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
         </div>
       </div>
     `;
@@ -114,7 +115,7 @@ export function renderSetupBanner(): void {
     .map(
       (s) => `
     <span class="setup-step ${s.done ? 'step-done' : ''} ${s.id === step ? 'step-current' : ''}">
-      <span class="step-check">${s.done ? '✓' : s.id === step ? '→' : '○'}</span>
+      <span class="step-check">${s.done ? CHECK_ICON : s.id === step ? ARROW_CIRCLE_ICON : CIRCLE_ICON}</span>
       ${s.label}
     </span>
   `,
@@ -136,7 +137,7 @@ export function renderSetupBanner(): void {
       <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
       <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
         ${ctaHtml}
-        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss">✕</button>
+        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
       </div>
     </div>
   `;
