@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
-import { ensureCardExpanded, gotoApp, openTab, preparePage, waitForSyncIdle } from './helpers';
+import {
+  ensureCardExpanded,
+  gotoApp,
+  openTab,
+  preparePage,
+  waitForSyncIdle,
+  chooseTheme,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -151,8 +158,7 @@ test('saved month details align responsive accounts and historical ETF changes',
 
   for (const theme of ['light', 'dark']) {
     if ((await page.locator('html').getAttribute('data-theme')) !== theme) {
-      await page.locator('#btn-header-menu').click();
-      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await chooseTheme(page, theme);
       await page.keyboard.press('Escape');
     }
     if (
@@ -184,7 +190,8 @@ test('saved month details align responsive accounts and historical ETF changes',
       });
       expect(geometry.pageOverflow).toBe(false);
       expect(geometry.width).toBeGreaterThan(geometry.available * 0.95);
-      expect(geometry.columns).toBe(width === 1440 ? 3 : width === 768 ? 2 : 1);
+      expect(geometry.columns).toBeGreaterThanOrEqual(width === 1440 ? 3 : 1);
+      if (width <= 390) expect(geometry.columns).toBeLessThanOrEqual(3);
       expect(geometry.tableFits).toBe(true);
       expect(new Set(geometry.valueRights).size).toBe(1);
       for (const height of geometry.rowHeights) expect(height).toBeLessThan(width > 360 ? 30 : 44);

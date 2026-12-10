@@ -15,6 +15,7 @@ import {
   snapshotRow,
   txRow,
   waitForSyncIdle,
+  chooseTheme,
 } from './helpers';
 
 async function openOtherEtfs(page: Page) {
@@ -47,8 +48,7 @@ async function captureSnapshotList(
   beforeCapture?: () => Promise<void>,
 ) {
   for (const theme of ['light', 'dark'] as const) {
-    await page.locator('#btn-header-menu').click();
-    await page.locator(`[data-theme-choice="${theme}"]`).click();
+    await chooseTheme(page, theme);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.keyboard.press('Escape');
     for (const width of [1440, 390, 320]) {
@@ -195,7 +195,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   await page.click('.js-snapd-submit');
   const review = page.locator('.snapd-review');
   await expect(review).toBeVisible();
-  await expect(page.locator('.dialog-header')).toBeHidden();
+  await expect(page.locator('.snap-dialog-card > .dialog-header')).toBeHidden();
   for (const width of [390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const layout = await review.evaluate((element) => {
@@ -221,7 +221,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
     });
   }
   await page.getByRole('button', { name: 'Back to edit' }).click();
-  await expect(page.locator('.dialog-header')).toBeVisible();
+  await expect(page.locator('.snap-dialog-card > .dialog-header')).toBeVisible();
   await expect(page.getByLabel(/^Primary investment account with a long label \(/)).toHaveValue(
     '19845.48',
   );

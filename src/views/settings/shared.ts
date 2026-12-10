@@ -272,10 +272,31 @@ const SETTINGS_DEFAULT_COLLAPSED_CARDS: ReadonlySet<CardKey> = new Set([
   'config-history',
 ]);
 
-export const SETTINGS_TABS: ReadonlyArray<{ view: SettingsView; label: string; panel: string }> = [
-  { view: 'portfolio', label: 'Portfolio', panel: 'settings-group-portfolio' },
-  { view: 'planning', label: 'Planning', panel: 'settings-group-tracking' },
-  { view: 'advanced', label: 'Advanced', panel: 'settings-group-advanced' },
+export const SETTINGS_TABS: ReadonlyArray<{
+  view: SettingsView;
+  label: string;
+  /** Shown under the label where the tabs form a side rail. */
+  desc: string;
+  panel: string;
+}> = [
+  {
+    view: 'portfolio',
+    label: 'Portfolio',
+    desc: 'Accounts, holdings, properties',
+    panel: 'settings-group-portfolio',
+  },
+  {
+    view: 'planning',
+    label: 'Planning',
+    desc: 'Contributions, assumptions, goals',
+    panel: 'settings-group-tracking',
+  },
+  {
+    view: 'advanced',
+    label: 'Advanced',
+    desc: 'Behaviour, sync, backup, reports',
+    panel: 'settings-group-advanced',
+  },
 ];
 
 export function applySettingsDefaultCollapseState(): void {

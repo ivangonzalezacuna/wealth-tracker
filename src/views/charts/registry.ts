@@ -261,7 +261,7 @@ function compose(entry: Entry): ChartOption {
   const toolbox = useToolbox
     ? buildToolbox({
         id: entry.id,
-        compact: !ctx.expanded,
+        compact: ctx.compact && !ctx.expanded,
         zoom: Boolean(opts.zoom),
         valueFormatter,
         surface: t.surface,

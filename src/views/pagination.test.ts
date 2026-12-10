@@ -123,6 +123,16 @@ describe('renderPagination', () => {
     expect(rowsFor('test-pagination', 10, 40)).toBe(10);
   });
 
+  it('offers numbered pages with gaps and marks the current one', () => {
+    const cb = vi.fn();
+    renderPagination('test-pagination', 6, 16, cb);
+    const labels = [...container.querySelectorAll('.js-page-n')].map((b) => b.textContent);
+    expect(labels).toEqual(['1', '5', '6', '7', '16']);
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('6');
+    (container.querySelector('[data-page="16"]') as HTMLButtonElement).click();
+    expect(cb).toHaveBeenCalledWith(16);
+  });
+
   it('resetShowMore collapses grown lists', () => {
     renderPagination('test-pagination', 1, 4, vi.fn(), {
       totalItems: 40,
@@ -134,5 +144,46 @@ describe('renderPagination', () => {
     expect(resetShowMore()).toBe(true);
     expect(rowsFor('test-pagination', 10, 40)).toBe(10);
     expect(resetShowMore()).toBe(false);
+  });
+
+  it('auto-loads on phones when a scrolling panel around the list has scrolled', () => {
+    vi.useFakeTimers();
+    let trigger: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof trigger) {
+          trigger = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const panel = document.createElement('div');
+    panel.append(container);
+    document.body.append(panel);
+    const onPage = vi.fn();
+    renderPagination('test-pagination', 1, 4, onPage, {
+      totalItems: 40,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, 50],
+      onPageSizeChange: vi.fn(),
+    });
+    trigger([{ isIntersecting: true }]);
+    vi.advanceTimersByTime(1000);
+    expect(onPage).not.toHaveBeenCalled();
+    renderPagination('test-pagination', 1, 4, onPage, {
+      totalItems: 40,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, 50],
+      onPageSizeChange: vi.fn(),
+    });
+    panel.scrollTop = 120;
+    trigger([{ isIntersecting: true }]);
+    vi.advanceTimersByTime(1000);
+    expect(onPage).toHaveBeenCalledWith(1);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });

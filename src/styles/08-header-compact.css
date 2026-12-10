@@ -157,8 +157,8 @@
   -webkit-user-select: none;
 }
 .header-menu-icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   display: block;
   flex: none;
 }
@@ -234,9 +234,16 @@
   color: currentColor;
 }
 .header-menu-item[aria-checked='true']::after {
-  content: '\2713';
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E")
+    center / contain no-repeat;
   margin-left: auto;
-  font-size: 12px;
 }
 .header-menu-item:focus-visible {
   outline: 2px solid var(--brand-border);
@@ -495,20 +502,6 @@ html {
   .pagination-more > :not(.page-more) {
     display: none;
   }
-  #div-history {
-    grid-template-columns: 16px minmax(0, 1fr) repeat(3, auto);
-  }
-  #div-interest {
-    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
-  }
-  :is(.div-row, .int-row) > * {
-    min-width: 0;
-    white-space: nowrap;
-  }
-  .div-row > :nth-child(2) > * {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .pagination-more > .page-more {
     display: flex;
     flex-direction: column;
@@ -540,7 +533,7 @@ html {
     background: var(--line-2);
   }
   body.mobile-nav-hidden,
-  body:has(.dialog-overlay),
+  body:has(.dialog-overlay:not([hidden])),
   body.chart-expanded-open {
     --mobile-overlay-offset: 0px;
   }
@@ -642,6 +635,29 @@ html {
     display: inline;
   }
 }
+/* Landscape phone: the dock is one slim row and charts leave room for the page around them. */
+@media (min-width: 641px) and (max-height: 500px) and (pointer: coarse) {
+  body {
+    --mobile-dock-height: calc(46px + env(safe-area-inset-bottom, 0px));
+    --mobile-overlay-offset: 46px;
+  }
+  .nav button {
+    flex-direction: row;
+    gap: var(--space-2);
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .nav .attn-dot {
+    top: 6px;
+    right: 10px;
+  }
+  .chart-h-lg {
+    height: min(260px, 50vh);
+  }
+  .chart-h-md {
+    height: min(180px, 42vh);
+  }
+}
 @media (max-width: 359px) {
   .btn-add-snap {
     justify-content: center;
@@ -680,9 +696,9 @@ html {
   .info-tip::after {
     inset: -10px;
   }
+  /* A little taller for the thumb, without pulling the row into its neighbours. */
   .filter-chips {
-    padding-block: 8px;
-    margin-block: -5px;
+    padding-block: 5px;
   }
   .drop-zone {
     display: flex;

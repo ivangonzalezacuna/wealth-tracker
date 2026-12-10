@@ -87,9 +87,6 @@ const DOM_FIXTURE = `
     <div id="dca-kpis"></div>
     <div id="c-dca-bar"></div>
     <div id="dca-proj-card"></div>
-    <div id="dca-table-header"></div>
-    <div id="dca-table"></div>
-    <div id="dca-pagination"></div>
   </div>
 `;
 
@@ -142,7 +139,7 @@ describe('renderDCA', () => {
     expect(chartInstances.length).toBe(0);
   });
 
-  it('renders two KPI tiles with correct values', () => {
+  it('renders the KPI tiles with correct values', () => {
     renderDCA(makePD());
     const kpis = document.getElementById('dca-kpis')!.textContent!;
     expect(kpis).toContain('Purchase cost');
@@ -263,56 +260,10 @@ describe('renderDCA', () => {
     }
   });
 
-  it('DCA table renders rows for each month plus a total row', () => {
-    renderDCA(makePD());
-    const table = document.getElementById('dca-table')!;
-    // 3 data rows + 1 total row + 1 header row = 5 total .tbl-row elements
-    // .th for header, data rows and total row are not .th
-    const dataRows = table.querySelectorAll('.tbl-row:not(.th)');
-    // 3 months + 1 total = 4
-    expect(dataRows.length).toBe(4);
-  });
-
-  it('pages months with the standard Rows selector', () => {
-    const months = Array.from({ length: 14 }, (_, i) =>
-      i < 12 ? `2024-${String(i + 1).padStart(2, '0')}` : `2025-0${i - 11}`,
-    );
-    const monthly: Record<string, number> = {};
-    const monthlyBy: Record<string, Record<string, number>> = {};
-    months.forEach((mo) => {
-      monthly[mo] = 100;
-      monthlyBy[mo] = { IE00TEST1: 100 };
-    });
-    renderDCA(makePD({ months, monthly, monthlyBy, totalInv: 1400 }));
-
-    const rows = () => document.querySelectorAll('#dca-table .tbl-row:not(.th)');
-    // 12 months + total row
-    expect(rows().length).toBe(13);
-    const pag = document.getElementById('dca-pagination')!;
-    expect(pag.textContent).toContain('1\u201312 of 14');
-    const select = pag.querySelector<HTMLSelectElement>('.js-page-size')!;
-    select.value = '24';
-    select.dispatchEvent(new Event('change'));
-    expect(rows().length).toBe(15);
-    expect(localStorage.getItem('wt:dca:pageSize')).toBe('24');
-    const reset = document.querySelector<HTMLSelectElement>('#dca-pagination .js-page-size')!;
-    reset.value = '12';
-    reset.dispatchEvent(new Event('change'));
-  });
-
   it('re-render does not throw or duplicate KPI tiles', () => {
     renderDCA(makePD());
     renderDCA(makePD());
     const kpis = document.getElementById('dca-kpis')!;
-    expect(kpis.children.length).toBe(2);
-  });
-
-  it('re-render does not duplicate table rows', () => {
-    renderDCA(makePD());
-    const table = document.getElementById('dca-table')!;
-    const rowsAfterFirst = table.querySelectorAll('.tbl-row:not(.th)').length;
-    renderDCA(makePD());
-    const rowsAfterSecond = table.querySelectorAll('.tbl-row:not(.th)').length;
-    expect(rowsAfterSecond).toBe(rowsAfterFirst);
+    expect(kpis.children.length).toBe(3);
   });
 });

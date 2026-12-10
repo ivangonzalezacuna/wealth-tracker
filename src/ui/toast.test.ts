@@ -33,7 +33,7 @@ describe('toast notifications', () => {
     notify('Saved', { variant: 'success' });
     notify('Failed', { variant: 'error' });
     vi.advanceTimersByTime(5000);
-    expect(toasts().map((toast) => toast.textContent)).toEqual(['Failed✕']);
+    expect(toasts().map((toast) => toast.textContent)).toEqual(['Failed']);
     vi.advanceTimersByTime(3000);
     expect(toasts()).toHaveLength(0);
   });

@@ -34,27 +34,33 @@ export function initCSVDrop() {
   });
   // Dragging a file anywhere over the ledger card reveals the (collapsed) drop
   // zone, and a drop anywhere on the card is accepted.
-  const card = document.getElementById('csv-import-card') ?? zone;
   const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files');
-  card.addEventListener('dragenter', (e) => {
-    if (hasFiles(e)) setImportPanelOpen(true);
-  });
-  card.addEventListener('dragover', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.toggle('over', zone.contains(e.target as Node));
-  });
-  card.addEventListener('dragleave', (e) => {
-    if (!card.contains(e.relatedTarget as Node | null)) zone.classList.remove('over');
-  });
-  card.addEventListener('drop', (e) => {
-    if (!hasFiles(e)) return;
-    e.preventDefault();
-    zone.classList.remove('over');
-    const f = e.dataTransfer?.files[0];
-    if (f?.name.toLowerCase().endsWith('.csv')) handleCSVFile(f);
-    else showMsg('import-msg', 'Please drop a .csv file', false);
-  });
+  const targets = [
+    document.getElementById('csv-import-card'),
+    document.getElementById('csv-import-modal'),
+  ];
+  for (const card of targets) {
+    if (!card) continue;
+    card.addEventListener('dragenter', (e) => {
+      if (hasFiles(e)) setImportPanelOpen(true);
+    });
+    card.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      zone.classList.toggle('over', zone.contains(e.target as Node));
+    });
+    card.addEventListener('dragleave', (e) => {
+      if (!card.contains(e.relatedTarget as Node | null)) zone.classList.remove('over');
+    });
+    card.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      zone.classList.remove('over');
+      const f = e.dataTransfer?.files[0];
+      if (f?.name.toLowerCase().endsWith('.csv')) handleCSVFile(f);
+      else showMsg('import-msg', 'Please drop a .csv file', false);
+    });
+  }
 }
 
 async function handleCSVFile(file: File) {
@@ -96,9 +102,14 @@ async function handleCSVFile(file: File) {
           : '',
     confirm: confirmCsvImport,
     onOpenChange: (open) => {
-      const ledger = document.getElementById('tx-ledger-card');
-      if (ledger) ledger.hidden = open;
-      if (open) setImportPanelOpen(false);
+      // The review replaces the drop zone inside the same dialog; closing it closes the dialog.
+      const panel = document.getElementById('csv-import-panel');
+      if (open) {
+        setImportPanelOpen(true);
+        if (panel) panel.hidden = true;
+      } else {
+        setImportPanelOpen(false);
+      }
       const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
       if (input) input.value = '';
     },

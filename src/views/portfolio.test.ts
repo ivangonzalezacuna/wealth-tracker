@@ -261,7 +261,7 @@ describe('renderPortfolio', () => {
     expect(document.querySelector('.hold-row[data-etf-key] .hold-account-count')!.textContent).toBe(
       '2',
     );
-    expect(document.querySelector('.hold-total')!.textContent).toContain('all accounts');
+    expect(document.querySelector('.hold-total')).toBeNull();
   });
 
   it('keeps Unrealized gain visible on phones and moves Div (net) into the detail', () => {
@@ -464,13 +464,13 @@ describe('renderPortfolio', () => {
     expect(chartInstances.length).toBe(0);
   });
 
-  it('renders the four KPI tiles with correct labels', () => {
+  it('renders the KPI strip with correct labels', () => {
     renderPortfolio(makePD(), []);
     const kpis = document.getElementById('port-kpis')!.textContent!;
     expect(kpis).toContain('Purchase cost');
     expect(kpis).toContain('Market value');
     expect(kpis).toContain('Unrealized gain');
-    expect(kpis).toContain('Realized gain');
+    expect(kpis).toContain('Total return');
   });
 
   it('shows "-" for Market value when no snapshots are provided', () => {
@@ -587,7 +587,7 @@ describe('renderPortfolio', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Income & costs');
+    expect(summary).toContain('Fees and taxes');
     expect(summary).toContain('Total return');
     expect(summary.indexOf('Fees')).toBeLessThan(summary.indexOf('Total return'));
   });
@@ -803,7 +803,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, []);
     const drift = document.getElementById('port-drift')!;
     // With a single holding that has contribAmount, drift should render
-    expect(drift.innerHTML).toContain('Allocation drift');
+    expect(drift.textContent).toContain('Allocation');
     expect(driftOption().yAxis.data).toEqual(['IWDA']);
   });
 
@@ -866,7 +866,7 @@ describe('renderPortfolio', () => {
     expect(note).toContain('Actual from purchase cost (partial ETF snapshot coverage)');
   });
 
-  it('draws drift as diverging bars, largest gap first, with the alert band', () => {
+  it('draws each actual share as a bar with a tick at its target', () => {
     setRebalanceHoldings();
     const pd = makeRebalancePd({
       etfs: {
@@ -882,20 +882,16 @@ describe('renderPortfolio', () => {
     };
     renderPortfolio(pd, [snap]);
     const opt = driftOption();
-    const values = opt.series[0].data.map((d: AnyRec) => d.value as number);
-    const abs = values.map(Math.abs);
-    expect(abs).toEqual([...abs].sort((a: number, b: number) => b - a));
-    expect(opt.series[0].markArea.data).toEqual([[{ xAxis: -5 }, { xAxis: 5 }]]);
-    expect(opt.xAxis.min).toBe(-opt.xAxis.max);
-    for (const d of opt.series[0].data) {
-      expect(d.label.position).toMatch(d.value < 0 ? /^(inside)?left$/i : /^(inside)?right$/i);
-    }
+    const shares = opt.series[0].data.map((d: AnyRec) => d.value as number);
+    expect(shares).toEqual([...shares].sort((a: number, b: number) => b - a));
+    expect(opt.series[1].data.length).toBe(shares.length);
+    expect(opt.xAxis.min).toBe(0);
     const tip = opt.tooltip.formatter({ dataIndex: 0 });
     expect(tip).toContain('Target');
     expect(tip).toContain('Actual');
     expect(tip).toMatch(/(Above|Below) target/);
     expect(opt.yAxis.axisLabel.formatter('', 0)).toMatch(/^\{n\|.+\}\n\{s\|.+ of .+\}$/);
-    const header = document.querySelector('#port-drift .drift-title-status')!.textContent!;
+    const header = document.querySelector('#port-drift .drift-chip')!.textContent!;
     expect(header).toMatch(/^(On target|Moderate drift|High drift) · max /);
   });
 
@@ -1020,8 +1016,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), []);
     renderPortfolio(makePD(), []);
     const kpis = document.getElementById('port-kpis')!;
-    expect(kpis.children.length).toBe(2); // Market value lead tile + "Costs and gains" group
-    expect(kpis.querySelectorAll('.kpi-group .kpi-group-row').length).toBe(4);
+    expect(kpis.children.length).toBe(5);
     // Only one set of data rows (non-header, non-total, non-filter)
     const rows = document.getElementById('port-table')!.querySelectorAll('.hold-row:not(.th)');
     expect(rows.length).toBe(1);
@@ -1031,18 +1026,19 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), []);
     const opt = costOption();
     expect(opt.yAxis.data).toContain('IWDA');
-    expect(opt.series[0].data[0].value).toBe(1000);
+    expect(opt.series[0].data[0].value).toBe(100);
+    expect(opt.series[1].label.formatter({ dataIndex: 0 })).toContain('1.000');
   });
 
-  it('rounds only the trailing edge of allocation bars', () => {
+  it('rounds every corner of allocation bars like the drift chart', () => {
     renderPortfolio(makePD(), []);
-    expect(costOption().series[0].data[0].itemStyle.borderRadius).toEqual([0, 4, 4, 0]);
+    expect(costOption().series[0].data[0].itemStyle.borderRadius).toBe(4);
   });
 
   it('labels bars with their share and shows ISIN in the tooltip', () => {
     renderPortfolio(makePD(), []);
     const opt = costOption();
-    expect(opt.series[0].label.formatter({ dataIndex: 0 })).toBe('100%');
+    expect(opt.yAxis.axisLabel.formatter('IWDA', 0)).toContain('100%');
     const html = opt.tooltip.formatter({ dataIndex: 0 });
     expect(html).toContain('IWDA');
     expect(html).toContain('IE00B4L5Y983');
@@ -1051,7 +1047,7 @@ describe('renderPortfolio', () => {
   it('sizes the chart to its rows', () => {
     renderPortfolio(makePD(), []);
     const wrap = document.getElementById('c-port-donut')!.parentElement!;
-    expect(wrap.style.getPropertyValue('--chart-fit-h')).toBe('140px');
+    expect(wrap.style.getPropertyValue('--chart-fit-h')).toBe('120px');
   });
 
   it('integrates allocation percentage into the cost basis cell', () => {
@@ -1107,8 +1103,7 @@ describe('renderPortfolio', () => {
     expect((pickerBtns[0] as HTMLElement).className).toContain('btn');
     expect((pickerBtns[0] as HTMLElement).className).toContain('btn-ghost');
     const labels = Array.from(pickerBtns).map((b) => (b as HTMLElement).textContent?.trim());
-    expect(labels).toContain('1 mo');
-    expect(labels).toContain('1 yr');
+    expect(labels).toEqual(['1', '2', '3', '6', '12']);
   });
 
   it('rebalance section stays collapsed but flags a suggestion when drift is high', () => {

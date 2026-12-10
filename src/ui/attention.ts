@@ -65,7 +65,7 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       ...drift,
       tabId: 'tab-portfolio',
       chipId: 'tab-holdings',
-      cardId: 'port-drift-card',
+      cardId: 'port-alloc-card',
     });
   const backup = input.backup;
   if (backup?.hasData && isBackupStale(backup.lastBackupAt, input.now)) {

@@ -49,7 +49,6 @@ export interface RenderTableSectionOptions<T> {
   headerId: string;
   emptyHtml: string;
   headerAttrs?: string;
-  footerHtml?: string;
 }
 
 export interface RenderTableSectionResult<T> extends SortedPaginatedResult<T> {
@@ -74,7 +73,6 @@ export function renderTableSection<T>(
     headerId,
     emptyHtml,
     headerAttrs,
-    footerHtml,
   } = opts;
   if (!container) {
     return { pageItems: [], page, totalPages: 1, hasItems: false };
@@ -94,7 +92,6 @@ export function renderTableSection<T>(
     .join('');
   container.innerHTML = `
     <div class="${rowClassName} th" role="row" id="${headerId}"${headerAttrs ? ` ${headerAttrs}` : ''}>${renderTableHeader(columns, sortState)}</div>
-    ${rows}
-    ${footerHtml || ''}`;
+    ${rows}`;
   return { ...result, hasItems: true };
 }

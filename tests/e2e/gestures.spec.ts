@@ -84,6 +84,7 @@ test('Back closes a dialog without changing the selected route, then closes the 
   await page.goBack();
   await expect(page.locator('.tx-dialog-overlay')).toHaveCount(0);
   await expect(page).toHaveURL(url);
+  await page.setViewportSize({ width: 900, height: 800 }); // wide screens use the sidebar
   await page.locator('#btn-header-menu').click();
   await expect(page.locator('#header-menu')).toBeVisible();
   await page.goBack();
@@ -269,6 +270,7 @@ test('a closing editor cannot steal focus from the next dialog', async ({ page }
 
 test('sign-out waits for menu history before requesting a reload', async ({ page }) => {
   await waitForSyncIdle(page);
+  await page.setViewportSize({ width: 900, height: 800 });
   await page.locator('#btn-header-menu').click();
   await page.evaluate(() => {
     const back = history.back.bind(history);

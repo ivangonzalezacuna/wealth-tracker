@@ -11,7 +11,10 @@ async function saveProperties(page: Page) {
   await page.click('#btn-save-properties');
   await expectToast(page, 'properties-msg', 'Properties saved');
   await expect(page.locator('#btn-save-properties')).toBeHidden();
-  await expect(page.locator('#sync-status')).toHaveAccessibleName(/Synced with Google Drive/);
+  await expect(page.locator('#sync-status')).toHaveAttribute(
+    'aria-label',
+    /Synced with Google Drive/,
+  );
 }
 
 test('property register persists, backs up and restores without creating financial data', async ({

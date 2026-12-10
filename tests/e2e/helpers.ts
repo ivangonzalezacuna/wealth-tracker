@@ -417,3 +417,19 @@ export async function openTransactionDialog(page: Page): Promise<void> {
 export function txRow(page: Page, text: string) {
   return page.locator('#tx-ledger-list .tx-row').filter({ hasText: text }).first();
 }
+
+/** Theme controls sit in the sidebar on wide screens and in the header menu elsewhere. */
+export async function chooseTheme(page: Page, theme: string): Promise<void> {
+  const side = page.locator(`[data-side-theme="${theme}"]`);
+  if (await side.isVisible()) return side.click();
+  if (!(await page.locator('#header-menu').isVisible()))
+    await page.locator('#btn-header-menu').click();
+  await page.locator(`[data-theme-choice="${theme}"]`).click();
+}
+
+export async function signOut(page: Page): Promise<void> {
+  const side = page.locator('#btn-side-signout');
+  if (await side.isVisible()) return side.click();
+  await page.locator('#btn-header-menu').click();
+  await page.locator('#btn-signout').click();
+}

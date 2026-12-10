@@ -15,6 +15,7 @@ import { loadPageSize, renderPagination, rowsFor, savePageSize } from './paginat
 import { bindExpandableRows, restoreExpandableRows } from './expandableRows';
 import { bindSortedTableHeader, sortAndPaginate, tableEmptyStateHtml } from './tableView';
 import { LOG_VIEWS, type LogView } from '../nav';
+import { activateModalShell } from '../ui/modalShell';
 import {
   bindChipGroup,
   bindFilterStatus,
@@ -77,7 +78,7 @@ const _selectedSnapDates = new Set<string>();
 const _selectedTxRowIds = new Set<string>();
 const _txTableState = createTableState({
   sort: { key: null, dir: null },
-  filters: { search: '', type: '' },
+  filters: { search: '', type: '', source: '' },
 });
 let _txPageSize = loadPageSize(TX_PAGE_SIZE_KEY, TX_PAGE_SIZES, TX_PAGE_SIZES[0]);
 /** Filters were set by a chart drill-down (shown as a "From chart" note until changed). */
@@ -90,7 +91,6 @@ export function txTypeLabel(type: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 const _openTxDetails = new Set<string>();
-let _importPanelTouched = false;
 
 const LOG_VIEW_PANELS: Record<LogView, string> = {
   transactions: 'csv-import-card',
@@ -112,18 +112,40 @@ export function applyLogView(view: LogView): void {
   }
 }
 
-/** Open or close the collapsible CSV import panel. `userAction` remembers an explicit choice. */
-export function setImportPanelOpen(open: boolean, userAction = false): void {
-  if (userAction) _importPanelTouched = true;
+let _importModalCleanup: (() => void) | null = null;
+
+/** Open or close the CSV import dialog. `userAction` remembers an explicit choice. */
+export function setImportPanelOpen(open: boolean, _userAction = false): void {
+  const modal = document.getElementById('csv-import-modal');
   const panel = document.getElementById('csv-import-panel');
   const toggle = document.getElementById('btn-toggle-import');
-  if (panel) panel.hidden = !open;
   toggle?.setAttribute('aria-expanded', String(open));
+  if (!modal) return;
+  if (open === !modal.hidden) {
+    if (panel && open) panel.hidden = false;
+    return;
+  }
+  modal.hidden = !open;
+  if (panel) panel.hidden = !open;
+  if (open) {
+    _importModalCleanup = activateModalShell({
+      overlay: modal,
+      onDismiss: () => setImportPanelOpen(false, true),
+    });
+    const card = modal.querySelector<HTMLElement>('.dialog-card');
+    card?.setAttribute('aria-modal', 'true');
+    card?.focus({ preventScroll: true });
+  } else {
+    modal.querySelector('.dialog-card')?.removeAttribute('aria-modal');
+    _importModalCleanup?.();
+    _importModalCleanup = null;
+    toggle?.focus({ preventScroll: true });
+  }
 }
 
 export function isImportPanelOpen(): boolean {
-  const panel = document.getElementById('csv-import-panel');
-  return !!panel && !panel.hidden;
+  const modal = document.getElementById('csv-import-modal');
+  return !!modal && !modal.hidden;
 }
 
 /** Short tab-badge label: exact up to 9.999, then "12k" / "1,2M" so the chip stays narrow. */
@@ -158,15 +180,11 @@ function updateLogSummary(txs: Transaction[], snaps: Snapshot[]): void {
       ? `Latest ${fmtMon(latest.date)} \u00B7 ${fmtEur2(snapTotal(latest))}`
       : '';
   }
-  // First-time users land on an empty ledger: show the drop zone right away.
-  if (!_importPanelTouched) setImportPanelOpen(txs.length === 0);
 }
 
 /** Renders the snapshot log tab: the add/edit form and the snapshot history list. */
 export function renderLog(state: LogState): void {
-  const { txs, snaps, importMeta } = state;
-
-  renderLedgerSummary(txs, importMeta);
+  const { txs, snaps } = state;
 
   _lastOnEdit = state.onEditSnap;
   _lastOnDel = state.onDelSnap;
@@ -205,90 +223,6 @@ export function renderLog(state: LogState): void {
         readOnly: !!state.readOnly,
       },
     );
-}
-
-// ── Ledger header summary ────────────────────────────────────────
-
-let _ledgerSummaryOpen = false;
-
-interface SourceSummary {
-  source: string;
-  count: number;
-  first: string;
-  last: string;
-}
-
-/** Per-source counts and date ranges, largest source first. */
-export function summarizeSources(txs: Transaction[]): SourceSummary[] {
-  const bySource = new Map<string, SourceSummary>();
-  for (const tx of txs) {
-    const source = tx.source || 'unknown';
-    const s = bySource.get(source);
-    if (!s) bySource.set(source, { source, count: 1, first: tx.date, last: tx.date });
-    else {
-      s.count += 1;
-      if (tx.date < s.first) s.first = tx.date;
-      if (tx.date > s.last) s.last = tx.date;
-    }
-  }
-  return [...bySource.values()].sort(
-    (a, b) => b.count - a.count || a.source.localeCompare(b.source),
-  );
-}
-
-/**
- * Header line "702 transactions · 05 Jan 2023 – 28 May 2026 ▸" that toggles a small
- * per-source table (closed by default), so long source lists never crowd the header.
- */
-function renderLedgerSummary(txs: Transaction[], importMeta: Record<string, string> | null): void {
-  const btn = document.getElementById('btn-ledger-summary') as
-    | (HTMLButtonElement & { _bound?: boolean })
-    | null;
-  const panel = document.getElementById('tx-ledger-summary');
-  if (!btn || !panel) return;
-  if (!btn._bound) {
-    btn._bound = true;
-    btn.addEventListener('click', () => {
-      _ledgerSummaryOpen = !_ledgerSummaryOpen;
-      btn.setAttribute('aria-expanded', String(_ledgerSummaryOpen));
-      panel.hidden = !_ledgerSummaryOpen;
-    });
-  }
-  if (!txs.length) {
-    btn.hidden = true;
-    btn.innerHTML = '';
-    panel.hidden = true;
-    panel.innerHTML = '';
-    return;
-  }
-  const sources = summarizeSources(txs);
-  const first = sources.reduce((d, s) => (s.first < d ? s.first : d), sources[0].first);
-  const last = sources.reduce((d, s) => (s.last > d ? s.last : d), sources[0].last);
-  const n = txs.length;
-  btn.hidden = false;
-  btn.innerHTML = `<span>${esc(
-    `${n.toLocaleString('de-DE')} transaction${n === 1 ? '' : 's'} \u00B7 ${fmtDay(first)} \u2013 ${fmtDay(last)}`,
-  )}</span>${ROW_DISCLOSURE_ICON}`;
-  btn.setAttribute('aria-expanded', String(_ledgerSummaryOpen));
-  btn.title = _ledgerSummaryOpen ? 'Hide breakdown by source' : 'Show breakdown by source';
-  panel.hidden = !_ledgerSummaryOpen;
-  panel.innerHTML = `
-    <ul class="ledger-summary-list" aria-label="Transactions by source">
-      ${sources
-        .map(
-          (s) => `<li class="ledger-summary-item">
-        <span class="ledger-summary-source" title="${esc(sourceLabel(s.source))}">${esc(sourceLabel(s.source))}</span>
-        <span class="ledger-summary-count">${s.count.toLocaleString('de-DE')}</span>
-        <span class="ledger-summary-range">${fmtDay(s.first)} \u2013 ${fmtDay(s.last)}</span>
-      </li>`,
-        )
-        .join('')}
-    </ul>
-    ${
-      importMeta?.last_import
-        ? `<p class="note ledger-summary-note">Last CSV import: ${fmtDay(importMeta.last_import)}</p>`
-        : ''
-    }`;
 }
 
 function attachFilterListeners(): void {
@@ -331,12 +265,17 @@ function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
   return filtered;
 }
 
-function getFilteredTxs(txs: Transaction[], omitType = false): Transaction[] {
+const sourceOf = (t: Transaction): string => t.source || 'unknown';
+
+/** Filtered newest first. `skip` leaves one chip filter out, to count that chip group's options. */
+function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transaction[] {
   // Newest first by default, matching the snapshot history.
   let filtered = [...txs].reverse();
   const txType = getTableFilter(_txTableState, 'type');
   const txSearch = getTableFilter(_txTableState, 'search');
-  if (txType && !omitType) filtered = filtered.filter((t) => t.type === txType);
+  const txSource = getTableFilter(_txTableState, 'source');
+  if (txType && skip !== 'type') filtered = filtered.filter((t) => t.type === txType);
+  if (txSource && skip !== 'source') filtered = filtered.filter((t) => sourceOf(t) === txSource);
   if (txSearch) {
     filtered = filtered.filter((t) =>
       [t.date, t.name, t.isin, t.source, t.type].join(' ').toLowerCase().includes(txSearch),
@@ -549,7 +488,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
     },
     {
       key: 'segbar',
-      label: '',
+      label: 'Accounts',
       cellClass: () => 'snap-segbar',
       cellAttrs: (s) => {
         const shares = snapShares(s);
@@ -567,6 +506,26 @@ function snapColumns(): ColumnDef<Snapshot>[] {
           )
           .join('');
       },
+    },
+    {
+      key: 'change',
+      label: 'Change',
+      mobileHidden: true,
+      cellClass: (s) => {
+        const delta = change.get(s.date) ?? 0;
+        return `snap-change${delta > 0 ? ' pos' : delta < 0 ? ' neg' : ''}`;
+      },
+      cell: (s) => {
+        const delta = change.get(s.date);
+        return delta === undefined ? '-' : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
+      },
+    },
+    {
+      key: 'note',
+      label: 'Note',
+      mobileHidden: true,
+      cellClass: () => 'snap-note',
+      cell: (s) => esc(String(s.notes || '')),
     },
   );
   return columns;
@@ -776,7 +735,11 @@ function _createSnapDetail(
   const positionGroups = getACCTSList()
     .map((account) => ({
       account,
-      positions: Object.entries(accountPositionValues(snap, account.key)),
+      positions: Object.entries(accountPositionValues(snap, account.key)).sort(
+        ([isinA, a], [isinB, b]) =>
+          b - a ||
+          (holdingNames.get(isinA) || isinA).localeCompare(holdingNames.get(isinB) || isinB),
+      ),
       baseline: accountPositionValues(previous ?? null, account.key),
     }))
     .filter((group) => group.positions.length);
@@ -990,6 +953,7 @@ function attachTxListeners(): void {
     | (HTMLInputElement & { _bound?: boolean })
     | null;
   const typeEl = document.getElementById('tx-type-filter');
+  const sourceEl = document.getElementById('tx-source-filter');
   const addBtn = document.getElementById('btn-add-tx') as
     | (HTMLButtonElement & { _bound?: boolean })
     | null;
@@ -1013,10 +977,18 @@ function attachTxListeners(): void {
     setTablePage(_txTableState, 1);
     renderTxList(_txs);
   });
+  bindChipGroup(sourceEl, 'tx-source', (value) => {
+    if (value === getTableFilter(_txTableState, 'source')) return;
+    _txTableState.filters.source = value;
+    _txFromChart = false;
+    setTablePage(_txTableState, 1);
+    renderTxList(_txs);
+  });
   bindSearchClear(document.getElementById('tx-filter-bar'));
   const clearTxFilters = () => {
     _txTableState.filters.search = '';
     _txTableState.filters.type = '';
+    _txTableState.filters.source = '';
     _txFromChart = false;
     setTablePage(_txTableState, 1);
     const input = document.getElementById('tx-search') as HTMLInputElement | null;
@@ -1082,6 +1054,8 @@ function renderTxList(txs: Transaction[]): void {
   const listEl = document.getElementById('tx-ledger-list');
   const paginationEl = document.getElementById('tx-pagination');
   const typeEl = document.getElementById('tx-type-filter');
+  const sourceEl = document.getElementById('tx-source-filter');
+  const groupsEl = document.getElementById('tx-filter-groups');
   const statusEl = document.getElementById('tx-filter-status');
   const addBtn = document.getElementById('btn-add-tx') as HTMLButtonElement | null;
   if (!listEl) return;
@@ -1100,13 +1074,15 @@ function renderTxList(txs: Transaction[]): void {
 
   // Type chips: only types present in the ledger, each with its count; hidden for a single type.
   const typeCounts = new Map<string, number>();
-  const context = getFilteredTxs(txs, true);
+  const context = getFilteredTxs(txs, 'type');
   for (const t of context) if (t.type) typeCounts.set(t.type, (typeCounts.get(t.type) ?? 0) + 1);
   const types = [...new Set<string>(txs.map((t) => t.type).filter(Boolean))].sort();
   if (!types.includes(getTableFilter(_txTableState, 'type'))) _txTableState.filters.type = '';
   const currentType = getTableFilter(_txTableState, 'type');
   if (typeEl) {
     typeEl.hidden = types.length < 2;
+    const typeGroup = typeEl.closest<HTMLElement>('.filter-group');
+    if (typeGroup) typeGroup.hidden = types.length < 2;
     typeEl.innerHTML =
       types.length < 2
         ? ''
@@ -1124,6 +1100,43 @@ function renderTxList(txs: Transaction[]): void {
           });
   }
 
+  // Source chips: one per source in the ledger, counted within the other filters; hidden for one source.
+  const sourceCounts = new Map<string, number>();
+  const sourceContext = getFilteredTxs(txs, 'source');
+  for (const t of sourceContext)
+    sourceCounts.set(sourceOf(t), (sourceCounts.get(sourceOf(t)) ?? 0) + 1);
+  const allSources = new Map<string, number>();
+  for (const t of txs) allSources.set(sourceOf(t), (allSources.get(sourceOf(t)) ?? 0) + 1);
+  const sources = [...allSources.keys()].sort(
+    (a, b) => allSources.get(b)! - allSources.get(a)! || a.localeCompare(b),
+  );
+  if (!sources.includes(getTableFilter(_txTableState, 'source'))) {
+    _txTableState.filters.source = '';
+  }
+  const currentSource = getTableFilter(_txTableState, 'source');
+  const showSources = sources.length > 1;
+  const showTypes = types.length > 1;
+  if (sourceEl) {
+    sourceEl.hidden = !showSources;
+    const group = sourceEl.closest<HTMLElement>('.filter-group');
+    if (group) group.hidden = !showSources;
+    sourceEl.innerHTML = showSources
+      ? chipButtonsHtml({
+          attr: 'tx-source',
+          value: currentSource,
+          chips: [
+            { value: '', label: 'All', count: sourceContext.length },
+            ...sources.map((source) => ({
+              value: source,
+              label: sourceLabel(source),
+              count: sourceCounts.get(source) ?? 0,
+            })),
+          ],
+        })
+      : '';
+  }
+  if (groupsEl) groupsEl.hidden = !showSources && !showTypes;
+
   if (!txs.length) {
     _selectedTxRowIds.clear();
     listEl.innerHTML = tableEmptyStateHtml(
@@ -1140,7 +1153,7 @@ function renderTxList(txs: Transaction[]): void {
     shown: filtered.length,
     total: txs.length,
     noun: 'transactions',
-    active: !!(currentType || getTableFilter(_txTableState, 'search')),
+    active: !!(currentType || currentSource || getTableFilter(_txTableState, 'search')),
     note: _txFromChart ? 'From chart' : undefined,
   });
 
@@ -1167,7 +1180,7 @@ function renderTxList(txs: Transaction[]): void {
   const showSelection = !_readOnly && !!_lastOnBulkDelTxs && _txBulkMode;
   const pageStart = (page - 1) * txRows;
   const byDate = !_txTableState.sort.key || _txTableState.sort.key === 'date';
-  let prevMonth = '';
+  let prevDate = '';
   _txByKey = new Map();
 
   listEl.innerHTML = `
@@ -1215,13 +1228,13 @@ function renderTxList(txs: Transaction[]): void {
             ${actionBtns}
           </div>`;
         const bodyCells = renderTableRow(restCols, tx);
-        const month = (tx.date || '').slice(0, 7);
-        const monthHead =
-          byDate && month && month !== prevMonth
-            ? `<div class="tx-month-head" aria-hidden="true">${fmtMon(month)}</div>`
+        // Sorted by date, phones group rows under their day, so the row line omits it.
+        const dayHead =
+          byDate && tx.date && tx.date !== prevDate
+            ? `<div class="tx-month-head" aria-hidden="true">${fmtDay(tx.date)}</div>`
             : '';
-        prevMonth = month;
-        const day = byDate ? fmtDay(tx.date).replace(/ \d{4}$/, '') : fmtDay(tx.date);
+        prevDate = tx.date;
+        const day = byDate ? '' : fmtDay(tx.date);
         const sub = [
           day,
           tx.name ? txTypeLabel(tx.type || '-') : '',
@@ -1233,7 +1246,7 @@ function renderTxList(txs: Transaction[]): void {
         const title = tx.name
           ? ''
           : `<span class="tx-row-title" role="cell">${esc(txTypeLabel(tx.type || '-'))}</span>`;
-        return `${monthHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
+        return `${dayHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
           <div class="tx-card-header">${headerCells}${sourceChip}${mobileActionsCell}</div>
           ${bodyCells}${title}
           <div role="cell" class="tx-row-sub">${sub}</div>

@@ -6,9 +6,12 @@ import { isHelperSeries } from './options';
 
 type Fmt = (value: number) => string;
 
-const ICON_FULLSCREEN = 'path://M2,7V2H7M13,2H18V7M18,13V18H13M7,18H2V13';
-const ICON_FULLSCREEN_EXIT = 'path://M7,2V7H2M13,2V7H18M18,13H13V18M2,13H7V18';
-const ICON_TABLE = 'path://M2,3H18V17H2ZM2,8H18M2,12.5H18M7,8V17';
+const ICON_FULLSCREEN =
+  'path://M4,8V6A2,2 0 0 1 6,4H8M4,16V18A2,2 0 0 0 6,20H8M16,4H18A2,2 0 0 1 20,6V8M16,20H18A2,2 0 0 0 20,18V16';
+const ICON_FULLSCREEN_EXIT =
+  'path://M8,4V6A2,2 0 0 1 6,8H4M16,4V6A2,2 0 0 0 18,8H20M20,16H18A2,2 0 0 0 16,18V20M4,16H6A2,2 0 0 1 8,18V20';
+const ICON_TABLE =
+  'path://M5,4H19A2,2 0 0 1 21,6V18A2,2 0 0 1 19,20H5A2,2 0 0 1 3,18V6A2,2 0 0 1 5,4ZM3,10H21M3,15H21M9,10V20';
 
 /** Width (px) the toolbox occupies for a given icon count (itemSize 14 + itemGap 12, plus slack). */
 function toolboxWidth(count: number): number {

@@ -1,3 +1,5 @@
+import { X_ICON } from '../views/icons';
+
 export type ToastVariant = 'success' | 'error' | 'info';
 
 let host: HTMLElement | null = null;
@@ -30,7 +32,7 @@ export function notify(
   close.type = 'button';
   close.className = 'btn btn-ghost btn-sm toast-close';
   close.setAttribute('aria-label', 'Dismiss notification');
-  close.textContent = '\u2715';
+  close.innerHTML = X_ICON;
 
   let timer: ReturnType<typeof setTimeout>;
   const dismiss = () => {

@@ -3,6 +3,8 @@ import { gotoApp, preparePage } from './helpers';
 
 // ── Theme persistence ────────────────────────────────────────────────────────
 
+test.use({ viewport: { width: 900, height: 800 } });
+
 test.describe('Theme menu', () => {
   test.beforeEach(async ({ page }) => {
     await preparePage(page);
@@ -77,10 +79,8 @@ test.describe('Auth state', () => {
     // These are set deterministically by updateAuthUI(false), regardless of
     // whether cached data exists (the #auth-prompt card visibility depends on
     // state.cacheLoaded which varies across runs, but the header controls do not).
-    await expect(page.locator('#btn-signin-global')).toBeVisible();
-    await expect(page.locator('#sync-status')).not.toHaveAttribute('data-action', /.+/);
-    await page.click('#btn-header-menu');
-    await expect(page.locator('#btn-signout')).not.toBeVisible();
+    await expect(page.locator('#btn-signin-screen')).toBeVisible();
+    await expect(page.locator('.nav')).not.toBeVisible();
   });
 
   test('signed-in state shows correct shell controls', async ({ page }) => {

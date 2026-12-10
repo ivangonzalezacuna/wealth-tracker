@@ -31,26 +31,6 @@ These are candidates, not delivery commitments.
   an inheritance already received or construction in progress. Support a few
   properties without adding rent tracking, repayment ledgers or forecasting.
 
-## Delivered capabilities
-
-Current behavior and usage belong in the [README](README.md), not a phase log.
-The app already includes:
-
-- CSV preview/error recovery, monthly snapshots with notes and account-linked
-  ETF valuations, manual transactions and bulk deletion.
-- Account lifecycle, groups/countries, holding notes/TER/targets, contribution
-  planning, goals/milestones, forecast scenarios and annual HTML reports.
-- Optional property register and payoff estimate, separate from financial totals,
-  with normal Drive sync and JSON backup/restore.
-- Interactive ECharts charts and shared dialog keyboard/focus handling.
-- Local-first persistence, explicit sync-conflict recovery and JSON backup/restore.
-- Frankfurter FX caching, native account-currency entry, month-end normalization,
-  missing-rate validation and integration status/telemetry.
-- Local German Trade Republic statement PDF import through a shared parser and
-  account-mapping pipeline. See [supported limits](docs/pdf-snapshot-import.md).
-- Unit/DOM tests, cross-browser Playwright checks, production PDF/CSP/offline
-  checks and a pending-schema-migration dry-run command.
-
 ## Integration decisions
 
 **Frankfurter FX:** retained. Resolve the exact required currency pair/date from

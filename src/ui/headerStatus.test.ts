@@ -51,10 +51,17 @@ describe('syncChipView', () => {
     expect(v.title).toBe('Sync failed: Drive list error: 500 (Backend Error). Select to retry.');
     expect(v.action).toBe('sync');
   });
-  it('offline and read-only cannot be acted on', () => {
+  it('offline cannot be acted on, read-only offers to sign in', () => {
     expect(view({ status: 'offline' })).toMatchObject({ label: 'Offline', action: null });
     expect(view({ status: 'offline', busy: true })).toMatchObject({ label: 'Offline' });
-    expect(view({ status: 'cached' })).toMatchObject({ label: 'Read-only', action: null });
+    expect(view({ status: 'cached' })).toMatchObject({ label: 'Read-only', action: 'sync' });
+    expect(view({ status: 'cached' })!.card?.button).toBe('Sign in');
+  });
+  it('pending changes without a token say that Google sign-in comes first', () => {
+    const v = view({ status: 'pending', signedIn: false })!;
+    expect(v.card?.button).toBe('Sign in and sync');
+    expect(v.card?.detail).toContain('Sign in with Google');
+    expect(view({ status: 'pending', signedIn: true })!.card?.button).toBe('Sync now');
   });
   it('offline and failed states mention changes that are not in Drive yet', () => {
     expect(view({ status: 'offline', pending: true })).toMatchObject({
@@ -105,6 +112,27 @@ describe('syncChipView', () => {
 });
 
 describe('renderSyncChip', () => {
+  it('mirrors the state to the phone badge, status word and menu card', () => {
+    document.body.innerHTML =
+      '<button id="c"></button><button id="btn-header-menu"></button><button id="sync-sub" hidden></button><div id="header-menu-sync" hidden></div>';
+    const el = document.getElementById('c')!;
+    const word = document.getElementById('sync-sub')!;
+    const card = document.getElementById('header-menu-sync')!;
+    renderSyncChip(el, view({ status: 'pending' })!);
+    expect(word.hidden).toBe(false);
+    expect(word.textContent).toBe('Changes pending');
+    expect(document.querySelector('.header-menu-badge')).not.toBeNull();
+    expect(card.textContent).toContain('Changes not synced');
+    expect(card.querySelector('#btn-sync-card')?.textContent).toBe('Sync now');
+    renderSyncChip(el, view({ lastOkAt: NOW })!);
+    expect(word.hidden).toBe(true);
+    expect(document.querySelector('.header-menu-badge')).toBeNull();
+    renderSyncChip(el, view({ status: 'offline' })!);
+    expect(card.querySelector('#btn-sync-card')).toBeNull();
+    renderSyncChip(el, null);
+    expect(card.hidden).toBe(true);
+  });
+
   it('renders an icon, label and accessible name; disables when there is no action', () => {
     document.body.innerHTML = '<button id="c" hidden></button>';
     const el = document.getElementById('c')!;

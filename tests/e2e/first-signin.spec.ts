@@ -110,7 +110,7 @@ test.describe('first sign-in on a new browser', () => {
     await fakeGoogleSignIn(page);
     const uploads = await driveWith(page, cloudDb);
     await page.goto('/');
-    await page.click('#btn-signin-global');
+    await page.click('#btn-signin-screen');
 
     await openTab(page, 'tab-log');
     await expect(snapshotRow(page, MONTH)).toHaveCount(1, { timeout: 15_000 });

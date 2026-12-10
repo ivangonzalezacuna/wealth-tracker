@@ -286,6 +286,19 @@ interactions rather than reproduce implementation logic.
 - [PDF snapshot import maintenance](docs/pdf-snapshot-import.md)
 - [Roadmap](ROADMAP.md)
 
+### Theme and brand
+
+Every colour token is defined once in `src/styles/00-tokens.css` as
+`light-dark(light, dark)`. The theme follows the OS, and the header menu forces
+light or dark through `data-theme`. Charts and the `theme-color` meta read the
+live tokens; `index.html` and `manifest.json` carry literal copies that a unit
+test keeps in step. Change a colour in that one file and re-check contrast for the
+pairs it touches.
+
+The logo is the flat A1 "Soft Tonal" mark (`src/ui/brandMark.ts`, recoloured
+through `--logo-1`, `--logo-2` and `--logo-gold`). Gold appears only in the logo cap,
+never as text. The UI font is Inter; Montserrat belongs to logo artwork only.
+
 ### Adding a CSV provider
 
 Create an `ImportProfile` in `src/import/profiles/<bank>.ts`, then register it in

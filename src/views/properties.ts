@@ -43,7 +43,12 @@ export function renderPropertyOverview(): void {
     }
     const total = totalPropertyEquity(properties);
     host.innerHTML = `<details class="card card-collapsible property-overview" ${open ? 'open' : ''}>
-      <summary class="card-header"><span class="settings-card-label"><span class="card-title">Property overview (${properties.length})</span><span class="settings-card-summary ${total !== null && total < 0 ? 'neg' : ''}">${total === null ? 'Mortgage details missing' : `${fmtEur2(total)} equity`}</span></span><span class="card-chevron" aria-hidden="true"></span></summary>
+      <summary class="card-header"><span class="settings-card-label"><span class="card-title">Property overview (${properties.length})</span><span class="settings-card-summary ${total !== null && total < 0 ? 'neg' : ''}">${total === null ? 'Mortgage details missing' : `${fmtEur2(total)} equity`}</span></span><span class="card-chevron" aria-hidden="true"></span><span class="property-glance">${properties
+        .map((p) => {
+          const equity = propertyEquity(p);
+          return `<span class="property-glance-row"><span>${esc(p.label)}</span><span>${equity === null ? '-' : fmtEur2(equity)}</span></span>`;
+        })
+        .join('')}</span></summary>
       <div class="card-body">
       ${propertyRows(properties)}
       <p class="property-meta">Informational only. Equity is your share's value minus your mortgage, before selling costs and taxes. Financial totals are unchanged.</p>

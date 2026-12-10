@@ -1,0 +1,1888 @@
+/* Shared pieces used across the sections. Font sizes stay those of the base styles. */
+
+/* KPIs: one flat strip with hairlines instead of tinted boxes. */
+.kpi-row {
+  gap: 1px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.kpi {
+  background: var(--surface);
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* The info trigger sits in the tile's top right corner. */
+.kpi-label {
+  align-items: flex-start;
+}
+.kpi-label > .info-tip {
+  margin-left: auto;
+}
+
+/* Table headers stay on one line, so a trigger never changes their height. */
+.tbl [role='columnheader'] {
+  white-space: nowrap;
+}
+
+/* ── Net worth ─────────────────────────────────────────── */
+.nw-split {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: var(--space-4);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.nw-split > span {
+  flex-basis: 0;
+}
+.nw-acct-row {
+  flex-wrap: wrap;
+}
+.nw-acct-share {
+  flex-basis: 100%;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.nw-acct-share > span {
+  display: block;
+  height: 100%;
+}
+@media (min-width: 1200px) {
+  .nw-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    margin-bottom: 1rem;
+  }
+  .nw-grid > .card {
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+/* ── Portfolio ─────────────────────────────────────────── */
+.kpi-row-groups .kpi-group {
+  background: var(--surface);
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--line);
+  border-color: transparent;
+}
+#port-alloc-card {
+  display: flex;
+  flex-direction: column;
+}
+#port-drift,
+#port-drift-card {
+  display: contents;
+}
+#port-alloc-card .drift-title {
+  order: -2;
+}
+#port-alloc-basis {
+  order: -1;
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+}
+#port-alloc-card:has(#port-drift-card) .port-alloc-title {
+  display: none;
+}
+#port-alloc-card[data-view='target'] #port-alloc-cost,
+#port-alloc-card[data-view='cost'] #port-drift-card > :not(.drift-title) {
+  display: none;
+}
+.hold-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hold-id-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hold-sub {
+  color: var(--ink-3);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 1000px) {
+  .hold-grid {
+    grid-template-columns: minmax(16ch, 1.8fr) repeat(7, minmax(7ch, 1fr));
+  }
+  #port-content > .card {
+    position: relative;
+  }
+  #port-table .hold-filter-bar:not(:has(.filter-chips)) {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-4);
+    width: 260px;
+    margin: 0;
+  }
+}
+
+/* Phone order: summary, holdings, then allocation. */
+@media (max-width: 640px) {
+  #port-content[style*='block'] {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #port-content > .two-col {
+    display: contents;
+  }
+  #port-kpis {
+    order: -3;
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  #port-kpis > .kpi:not(:first-child) {
+    display: none;
+  }
+  #port-return-card {
+    order: -2;
+    border-top: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  #port-return-card > .card-title {
+    display: none;
+  }
+  #port-content > .card {
+    order: -1;
+  }
+}
+
+/* Payments: dividends and interest in one list. */
+#div-filter {
+  margin-bottom: var(--space-3);
+}
+#div-history {
+  display: block;
+}
+.pay-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px repeat(3, 84px);
+  gap: var(--space-3);
+  align-items: center;
+}
+.pay-row .leg-sq {
+  display: inline-block;
+  margin-right: var(--space-2);
+}
+.pay-phone {
+  display: none;
+}
+@media (min-width: 1200px) {
+  .div-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+}
+@media (max-width: 640px) {
+  /* The yearly summary sits above the paged list, so the list is last on the page. */
+  .div-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .div-grid > .card:last-child {
+    order: -1;
+  }
+  .pay-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pay-row > :nth-child(2),
+  .pay-row > :nth-child(3),
+  .pay-row > :nth-child(4) {
+    display: none;
+  }
+  .pay-phone {
+    display: inline;
+  }
+}
+.kpi-row-groups > .note {
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface);
+}
+
+/* ── Analytics ─────────────────────────────────────────── */
+.range-toggle.an-tabs {
+  display: none;
+  margin-bottom: var(--space-3);
+}
+#an-level2 > .card,
+.an-pair > .card,
+.analytics-allocation-grid > .card {
+  min-width: 0;
+}
+.analytics-allocation-grid > .alloc-panel + .alloc-panel {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+#an-kpis-risk .kpi-group,
+#an-kpis-income .kpi-group,
+#an-kpis-l2 .kpi-group {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#an-kpis-risk.kpi-row {
+  display: block;
+  border: 0;
+}
+/* Figures in a grid, so every ratio is visible at once. */
+#an-kpis-risk .kpi-group,
+#an-kpis-income .kpi-group,
+#an-kpis-l2 .kpi-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-4);
+}
+#an-kpis-risk .kpi-group-title,
+#an-kpis-income .kpi-group-title,
+#an-kpis-l2 .kpi-group-title {
+  display: none;
+}
+#an-kpis-risk .kpi-group + .kpi-group {
+  margin-top: var(--space-4);
+}
+#an-kpis-risk .kpi-group-row,
+#an-kpis-income .kpi-group-row,
+#an-kpis-l2 .kpi-group-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  border: 0;
+  padding: 0;
+}
+@media (min-width: 1200px) {
+  #an-level2[style=''],
+  #an-level2:not([style]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+  #an-level2 > .an-heatmap-card,
+  #an-level2 > .analytics-allocation-grid {
+    grid-column: 1 / -1;
+  }
+  .an-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+}
+@media (min-width: 900px) {
+  .analytics-allocation-grid {
+    gap: var(--space-4);
+  }
+  .analytics-allocation-grid > .alloc-panel + .alloc-panel {
+    border-top: 1px solid var(--line);
+    padding-top: var(--space-4);
+  }
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .range-toggle.an-tabs {
+    display: inline-flex;
+  }
+  #an-content[data-tab='returns'] [data-an-panel]:not([data-an-panel='returns']),
+  #an-content[data-tab='allocation'] [data-an-panel]:not([data-an-panel='allocation']),
+  #an-content[data-tab='risk'] [data-an-panel]:not([data-an-panel='risk']),
+  #an-content[data-tab='income'] [data-an-panel]:not([data-an-panel='income']) {
+    display: none !important;
+  }
+}
+#an-annual-table {
+  overflow-x: auto;
+}
+#an-kpis-l1.kpi-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+#an-kpis-l1 > .kpi {
+  grid-column: auto;
+}
+@media (min-width: 1000px), (min-width: 641px) and (max-height: 500px) {
+  #an-kpis-l1.kpi-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+#an-income > .note + div {
+  margin-bottom: var(--space-5);
+}
+
+/* ── Log data ──────────────────────────────────────────── */
+/* The page subtitle already carries the latest snapshot; the card does not repeat it. */
+#snap-latest-meta {
+  display: none;
+}
+#snaps-list .snap-row-compact > [data-mobile-hidden] {
+  display: none;
+}
+@media (min-width: 1000px) {
+  #snaps-list .snap-row-compact {
+    grid-template-columns: 120px 130px 140px minmax(0, 1fr) auto;
+    gap: var(--space-4);
+  }
+  #snaps-list .snap-row-compact.snap-row-selectable {
+    grid-template-columns: 24px 120px 130px 140px minmax(0, 1fr) auto;
+  }
+  #snaps-list .snap-row-compact > [data-mobile-hidden] {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #snaps-list .snap-sub {
+    display: none;
+  }
+  /* DOM order is month, net worth, mix, change, note. */
+  #snaps-list .snap-row-compact:not(.snap-row-selectable) > :nth-child(2),
+  #snaps-list .snap-row-selectable > :nth-child(3) {
+    order: 4;
+  }
+  #snaps-list .snap-row-compact:not(.snap-row-selectable) > :nth-child(3),
+  #snaps-list .snap-row-selectable > :nth-child(4) {
+    order: 2;
+  }
+  #snaps-list .snap-row-compact:not(.snap-row-selectable) > :nth-child(4),
+  #snaps-list .snap-row-selectable > :nth-child(5) {
+    order: 1;
+  }
+  #snaps-list .snap-row-compact:not(.snap-row-selectable) > :nth-child(5),
+  #snaps-list .snap-row-selectable > :nth-child(6) {
+    order: 3;
+  }
+}
+.snapd-live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.snapd-live-total {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.snapd-live progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.snapd-live-copied {
+  color: var(--warn);
+  font-size: 12px;
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .snap-dialog-overlay .snap-dialog-card:has(.snapd-live) {
+    max-width: 820px;
+  }
+  .snap-dialog-card .dialog-fields:has(.snapd-live):not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    align-content: start;
+    column-gap: var(--space-5);
+  }
+  .snap-dialog-card .dialog-fields:has(.snapd-live) > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .snap-dialog-card .dialog-fields > .snapd-live {
+    grid-column: 2;
+    grid-row: 1 / span 30;
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+}
+/* Account columns stay readable on wide screens. */
+.snap-detail > .snap-account-grid {
+  max-width: 1000px;
+}
+
+/* ── Long lists ────────────────────────────────────────── */
+.pagination-nav .js-page-n.active {
+  border-color: var(--ink-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.page-gap {
+  padding: 0 var(--space-1);
+}
+/* Wider screens: the page bar stays in reach (range left, pages centre, rows right)
+   and column headers stay visible while a long table scrolls. */
+@media (min-width: 769px) and (min-height: 501px) {
+  .pagination {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .pagination > .page-range {
+    order: 0;
+    flex: 1;
+  }
+  .pagination > .pagination-nav {
+    order: 1;
+    margin-left: 0;
+  }
+  .pagination > .page-size {
+    order: 2;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  :is(#tx-ledger-list, #snaps-list, #div-history) .th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+  }
+  /* The import dialog ends in its own action row, so its page bar sits in the flow above it. */
+  .csv-import-dialog .pagination {
+    position: static;
+  }
+}
+/* Sticky headers need no scroll container; from this width the columns fit. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .tbl:has(:is(#tx-ledger-list, #snaps-list, #div-history)),
+  #tx-ledger-wrap {
+    overflow: visible;
+  }
+}
+
+/* ── Settings ──────────────────────────────────────────── */
+/* Status chips sit at the end of a card's header row. */
+.settings-card-label .attn-badge {
+  margin-left: auto;
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  #settings-content:has(.settings-tabs) {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    column-gap: var(--space-5);
+    align-content: start;
+    align-items: start;
+  }
+  .settings-tabs.range-toggle {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    background: transparent;
+  }
+  .settings-tabs.range-toggle > .btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    white-space: normal;
+    height: auto;
+    padding: var(--space-3);
+  }
+  .settings-tabs.range-toggle > .btn::after {
+    content: attr(data-desc) / '';
+    color: var(--ink-3);
+    font-size: 11px;
+    font-weight: 400;
+  }
+  #settings-content > .settings-attn-note {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  #settings-content > .settings-group {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+  }
+}
+
+/* ── Sign in and empty states ──────────────────────────── */
+#signin-screen {
+  display: none;
+}
+body.signed-out #signin-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 80vh;
+  text-align: center;
+}
+body.signed-out :is(header, .nav, .section, #setup-banner) {
+  display: none !important;
+}
+.signin-tile {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 18px;
+  background: var(--signin-bg);
+}
+.signin-tile .brand-mark {
+  width: 52px;
+  height: auto;
+  --logo-1: var(--signin-logo-1);
+  --logo-2: var(--signin-logo-2);
+}
+#signin-screen h2 {
+  margin: 0;
+}
+#signin-screen p {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--ink-2);
+}
+#signin-screen-msg:empty {
+  display: none;
+}
+#signin-screen a {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+/* The checklist is a plain card, not a tinted banner. */
+.setup-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+body.signed-out::before {
+  display: none;
+}
+body.signed-out {
+  padding-left: 0 !important;
+}
+
+/* ── Shell: page subtitle and sidebar foot ─────────────── */
+.side-account {
+  display: none;
+}
+.page-sub {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.page-sub:empty {
+  display: none;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  header .page-sub {
+    grid-area: 2 / 1 / 3 / 5;
+  }
+}
+/* The data line moves to the sidebar foot; narrower screens keep only the page line. */
+@media (max-width: 999px), (max-height: 500px) {
+  header #app-sub {
+    display: none;
+  }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  header .header-menu {
+    display: none;
+  }
+  header .side-account {
+    position: fixed;
+    bottom: var(--space-4);
+    left: var(--space-4);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: calc(var(--sidebar-w) - 2 * var(--space-4));
+  }
+  .side-theme {
+    align-self: flex-start;
+  }
+  .side-signed {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .side-signed-note {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* One foot block: sync line, data line, theme, account; separated by one hairline */
+  header #app-sub {
+    position: fixed;
+    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3));
+    left: var(--space-4);
+    width: calc(var(--sidebar-w) - 2 * var(--space-4));
+    margin: 0;
+    font-size: var(--fs-7);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
+  header #auth-bar {
+    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3) + 16px + var(--space-1));
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-2);
+    min-height: 0;
+  }
+  header #auth-bar .sync-chip {
+    background: transparent;
+    padding: 0;
+    font-size: var(--fs-7);
+    color: var(--ink-2);
+  }
+  header #auth-bar .sync-chip.status-warn,
+  header #auth-bar .sync-chip.status-error {
+    color: var(--warn-fg);
+  }
+  header .side-account .range-toggle {
+    margin: 0;
+  }
+  body.signed-out header {
+    --foot-h: 28px;
+  }
+}
+
+/* ── Net worth: one hero, a bottom row of goals, projection and property ── */
+#nw-kpis.kpi-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5);
+}
+#nw-kpis > .kpi {
+  padding: 0;
+  box-shadow: none;
+  min-width: 140px;
+}
+#nw-kpis > .kpi-lead {
+  flex: 1 1 100%;
+}
+#nw-kpis > .kpi:not(.kpi-lead) {
+  flex: 1 1 140px;
+}
+#nw-kpis > .nw-split {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.nw-acct-row .row-val {
+  text-align: right;
+}
+.nw-acct-row .row-val > .nw-acct-meta {
+  display: block;
+  font-weight: 400;
+}
+.nw-add {
+  display: none;
+}
+@media (min-width: 900px) {
+  #nw-kpis > .kpi-lead {
+    flex: 2 1 0;
+  }
+  #nw-kpis > .kpi:not(.kpi-lead) {
+    flex: 1 1 0;
+  }
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  #networth {
+    position: relative;
+  }
+  .nw-add {
+    display: inline-flex;
+    position: absolute;
+    top: -52px;
+    right: 0;
+  }
+}
+.goal-block + .goal-block {
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--line-2);
+}
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: 4px;
+}
+.goal-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.goal-block .note {
+  margin: 0;
+  line-height: 1.4;
+}
+#nw-content[style*='none'] + .nw-bottom > :not(#nw-properties) {
+  display: none;
+}
+.property-overview {
+  border-style: dashed;
+}
+.property-overview > summary {
+  flex-wrap: wrap;
+}
+.property-glance {
+  flex-basis: 100%;
+}
+.property-glance-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: 13px;
+}
+.property-overview[open] .property-glance {
+  display: none;
+}
+.nw-acct-row .nw-acct-meta::first-letter {
+  text-transform: uppercase;
+}
+.nw-acct-text > .nw-acct-meta {
+  display: block;
+}
+@media (min-width: 1200px) {
+  .nw-bottom {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .nw-bottom > * {
+    grid-row: 1;
+    min-width: 0;
+  }
+  .nw-bottom > :has(.card) > .card {
+    margin: 0;
+  }
+  .nw-bottom > :empty {
+    display: none;
+  }
+}
+
+/* ── Contributions, dividends, list loading ────────────── */
+.div-disclaimer {
+  margin: var(--space-3) 0 0;
+}
+@media (max-width: 640px) {
+  #dca-kpis > .kpi:first-child,
+  #div-kpis > .kpi:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.page-more.is-loading .js-page-more {
+  display: none;
+}
+.page-more.is-loading > span::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--space-2);
+  vertical-align: -2px;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--brand);
+  border-radius: var(--radius-round);
+  animation: page-spin 0.8s linear infinite;
+}
+@keyframes page-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-more.is-loading > span::before {
+    animation: none;
+  }
+}
+
+/* The headline figure is bold like the others. */
+.kpi-lead .kpi-val {
+  font-weight: 600;
+}
+.alloc-panel-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.alloc-panel-head > .info-tip {
+  margin-left: auto;
+}
+/* Each ratio reads label, figure, explanation, so figures line up across a row. */
+#an-kpis-risk .kpi-group-row .row-label,
+#an-kpis-income .kpi-group-row .row-label,
+#an-kpis-l2 .kpi-group-row .row-label {
+  display: contents;
+}
+#an-kpis-risk .kpi-group-row .row-val,
+#an-kpis-income .kpi-group-row .row-val,
+#an-kpis-l2 .kpi-group-row .row-val {
+  order: 1;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+#an-kpis-risk .kpi-group-sub,
+#an-kpis-income .kpi-group-sub,
+#an-kpis-l2 .kpi-group-sub {
+  order: 2;
+  flex-basis: auto;
+}
+
+/* ── Settings: flat rows, plain rail, grouped advanced list ── */
+#settings-content .settings-list {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#settings-content .settings-list > .settings-item {
+  padding: 0;
+}
+#settings-content > .settings-attn-note:not([hidden]) {
+  max-width: none;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .settings-tabs.range-toggle {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .settings-tabs.range-toggle > .btn.active {
+    background: var(--surface-2);
+    border-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* ── Log data: actions sit beside the page title ───────── */
+@media (min-width: 1000px) and (min-height: 501px) {
+  #log-content {
+    position: relative;
+  }
+  #log-content .log-toolbar-actions {
+    position: absolute;
+    top: -52px;
+    right: 0;
+  }
+  #log-content :is(.log-filter-bar) .filter-search {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
+
+/* Mid widths: the rail takes room, so strips and tables give some back. */
+@media (min-width: 641px) and (max-width: 999px) {
+  /* Lead tile on its own row; the others share the next row, none left over. */
+  :is(#port-kpis, #div-kpis) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  :is(#port-kpis, #div-kpis) > .kpi {
+    flex: 1 1 140px;
+  }
+  :is(#port-kpis, #div-kpis) > .kpi:first-child {
+    flex-basis: 100%;
+  }
+  .hold-sub {
+    display: none;
+  }
+  #tx-ledger-list {
+    grid-template-columns:
+      minmax(10ch, 0.9fr) minmax(9ch, 0.8fr) minmax(0, 0.8fr) minmax(0, 1.8fr)
+      minmax(10ch, 0.9fr) 76px;
+    min-width: 0;
+  }
+  #port-table .hold-row {
+    column-gap: var(--space-1);
+    font-size: 11px;
+  }
+  #port-table .hold-inline-meta {
+    display: none;
+  }
+  #port-table .hold-grid:not(.hold-grid--no-values) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) repeat(6, minmax(0, 1fr));
+    min-width: 0;
+  }
+  #port-table .th-label {
+    white-space: normal;
+  }
+  #port-table .hold-row.th {
+    font-size: 9px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+/* Accounts card: tighter rows, share bar sits right under the text */
+#nw-detail-title {
+  margin-bottom: var(--space-2);
+}
+#nw-detail .nw-acct-row {
+  padding-block: var(--space-1);
+  row-gap: 0;
+  border-bottom: 0;
+}
+#nw-detail .nw-acct-share {
+  margin-top: 5px;
+  height: 3px;
+}
+
+/* Goals: one flat block per goal, milestones always visible, one tight line each */
+.goal-block {
+  padding-block: var(--space-2);
+}
+.goal-progress-bar {
+  position: relative;
+  height: 6px;
+  background: var(--surface-3);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.goal-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+}
+.goal-tick {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--surface);
+  transform: translateX(-50%);
+}
+.goal-block .goal-eta {
+  margin-top: 0;
+}
+.goal-ms-list {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: grid;
+}
+.goal-ms {
+  display: grid;
+  grid-template-columns: 10px auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 22px;
+  font-size: var(--fs-7);
+}
+.goal-ms-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--line-2);
+}
+.goal-ms.is-reached .goal-ms-dot {
+  background: var(--pos);
+  border-color: var(--pos);
+}
+.goal-ms-status {
+  text-align: right;
+  color: var(--ink-3);
+  font-size: var(--fs-7);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.goal-foot {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-2);
+}
+
+/* Table headers: one quiet style everywhere (sentence case, no tracking) */
+.tbl-row.th,
+.th,
+.sortable-th,
+.snap-row-compact.th,
+.hold-row.th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* Allocation charts: toolbar shares the legend line, rows never sit under it */
+#port-alloc-card .chart-wrap {
+  margin-top: -26px;
+}
+#port-alloc-card .drift-legend {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  /* Market value reads as the page figure */
+  #port-kpis > .kpi:first-child .kpi-val {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+  }
+}
+@media (min-width: 641px) {
+  .tbl-row.th > *,
+  .hold-row.th > *,
+  .sortable-th,
+  .sortable-th .th-label {
+    white-space: nowrap;
+  }
+}
+.port-two {
+  align-items: start;
+}
+/* By-year rows: split under the year, no second table */
+@media (min-width: 641px) {
+  .kpi-label {
+    font-size: 12px;
+  }
+}
+
+/* Analytics balance card: the KPI group inside is flat, not a second box */
+.analytics-balance-details .kpi-group {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  margin-top: var(--space-3);
+}
+
+/* CSV import dialog */
+.csv-import-dialog {
+  max-width: 980px;
+}
+.csv-import-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* Phones: the action bar stays pinned to the foot of the sheet, with the count beside Import. */
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .csv-import-dialog .import-preview-actions {
+    position: sticky;
+    bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    flex-wrap: nowrap;
+    margin: 0.75rem -1.25rem calc(-1rem - env(safe-area-inset-bottom, 0px));
+    padding: var(--space-3) 1.25rem calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+  }
+  .csv-import-dialog .import-bar-count {
+    display: block;
+  }
+  .csv-import-dialog .import-btn-count,
+  .csv-import-dialog #btn-cancel-import {
+    display: none;
+  }
+  .csv-import-dialog #btn-confirm-import {
+    flex: 0 0 auto;
+  }
+}
+.csv-import-overlay [hidden] {
+  display: none !important;
+}
+
+/* Log header actions: one height, no stray icons */
+.log-toolbar-actions .btn,
+.log-card-actions .btn {
+  min-height: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0;
+}
+.log-toolbar-actions .btn-add-snap {
+  line-height: 1;
+}
+.log-card-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* Snapshot rows: quiet, like the transaction ledger */
+#snaps-list .snap-change {
+  font-size: 13px;
+  font-weight: 400;
+}
+#snaps-list .snap-change.pos {
+  color: var(--pos);
+}
+#snaps-list .snap-change.neg {
+  color: var(--neg);
+}
+#snaps-list .snap-note {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+#balance-card .log-panel-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tx-ledger-chip {
+  /* inline-block keeps ::first-letter working; the line height centres the label in the pill. */
+  display: inline-block;
+  line-height: 18px;
+  vertical-align: middle;
+  text-transform: lowercase;
+}
+.tx-ledger-chip::first-letter {
+  text-transform: uppercase;
+}
+
+/* Chip groups: hug their content, scroll sideways only */
+.segmented.filter-chips,
+.filter-bar .segmented {
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.segmented.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* A chip row keeps its own line but only as wide as its chips */
+:is(.log-filter-bar, .filter-bar-stacked) > .filter-chips {
+  flex: 0 1 100%;
+  max-width: fit-content;
+}
+@media (min-width: 641px) {
+  #log-content :is(.log-filter-bar) .filter-search {
+    flex: 1 1 calc(100% - 90px);
+  }
+}
+@media (max-width: 359px) {
+  .log-toolbar-actions .btn-add-snap {
+    width: 26px;
+    min-width: 26px;
+    padding: 0;
+  }
+}
+
+/* Projection card */
+#nw-planning-card .proj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+#nw-planning-card .proj-head .card-title {
+  margin: 0;
+}
+#nw-planning-card .proj-answer-head {
+  align-items: center;
+  margin-bottom: var(--space-1);
+}
+#nw-planning-card .proj-answer-value {
+  font-size: var(--fs-2);
+}
+#nw-planning-card .proj-answer-delta {
+  font-size: var(--fs-6);
+}
+#nw-planning-card .proj-inflation {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-2);
+}
+
+/* Allocation: the cost view has no legend line to share, so the chart must not ride up over the switch */
+#port-alloc-card[data-view='cost'] .chart-wrap {
+  margin-top: 0;
+}
+
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 2.5 3.5 3.5-3.5 3.5'/%3E%3C/svg%3E");
+}
+/* Rebalance: the same disclosure and type scale as the rest of the card, one small control row */
+.rebalance-collapsible {
+  margin-top: var(--space-3);
+  padding-top: var(--space-1);
+}
+.rebalance-summary {
+  font-size: var(--fs-6);
+  font-weight: 400;
+  color: var(--ink-2);
+  padding-block: var(--space-2);
+  justify-content: flex-start;
+}
+.rebalance-summary::after {
+  display: none;
+}
+/* Every disclosure uses the same chevron as the row icons */
+.inline-details > summary::before,
+.rebalance-summary::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--ink-3);
+  -webkit-mask: var(--chevron) center / contain no-repeat;
+  mask: var(--chevron) center / contain no-repeat;
+  transition: transform 0.15s;
+}
+.rebalance-collapsible[open] .rebalance-summary::before {
+  transform: rotate(90deg);
+}
+.rebalance-summary-note {
+  margin-left: auto;
+  font-size: var(--fs-8);
+  font-weight: 400;
+  text-align: right;
+}
+.rebalance-controls {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rebalance-controls .segmented > .btn,
+.rebalance-controls select.form-input {
+  height: 26px;
+  font-size: var(--fs-7);
+  line-height: 1;
+  white-space: nowrap;
+}
+.rebalance-controls .segmented > .btn {
+  min-width: 24px;
+  padding: 0 7px;
+}
+.rebalance-controls-label {
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.rebalance-controls select.form-input {
+  flex: none;
+  padding: 0 var(--space-6) 0 9px;
+  border-radius: 7px;
+}
+.rebalance-result {
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+}
+.rebalance-result strong {
+  color: var(--ink);
+}
+.rebalance-plan-row {
+  column-gap: var(--space-3);
+}
+.rebalance-name {
+  font-size: var(--fs-6);
+}
+.rebalance-meta {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  font-size: var(--fs-8);
+  line-height: 1.35;
+}
+.rebalance-state-overweight,
+.rebalance-state-underweight {
+  color: inherit;
+}
+.rebalance-amount-primary {
+  font-size: var(--fs-6);
+}
+.rebalance-amount-suffix {
+  font-size: var(--fs-8);
+}
+.rebalance-drift-cell {
+  font-size: var(--fs-7);
+}
+.rebalance-plan .th {
+  font-size: var(--fs-8);
+}
+@media (max-width: 640px) {
+  .rebalance-summary-note:not(.is-suggested) {
+    display: none;
+  }
+  .rebalance-plan-row {
+    grid-template-columns: minmax(0, 1fr) auto 52px;
+    column-gap: var(--space-2);
+  }
+}
+
+/* Expandable detail panels (holdings, transactions, snapshots): one quiet key/value grid */
+.hold-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  background: var(--surface-2);
+  border-radius: 0;
+  border-top: 1px solid var(--line-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  margin: 0;
+}
+.hold-detail > div {
+  min-width: 0;
+}
+.hold-detail-label {
+  font-size: var(--fs-8);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink-3);
+  margin-bottom: 0;
+}
+.hold-detail-value {
+  font-size: var(--fs-7);
+  font-weight: 400;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.hold-detail-isin {
+  font-size: var(--fs-8);
+}
+.hold-detail > .hold-detail-accounts,
+.hold-detail > .snap-detail-note,
+.hold-detail > .snap-detail-actions,
+.hold-detail > .snap-detail-positions {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .hold-detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 0;
+  }
+}
+
+/* Snapshot month strip: slim cells, same weight as the other small controls */
+.month-cell {
+  height: 28px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-7);
+}
+.month-strip-grid {
+  gap: 4px;
+}
+
+/* KPI strips: figures read as the headline of each tile */
+@container (min-width: 200px) {
+  :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val {
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* By year: total on top, four labelled parts underneath */
+.annual-row {
+  display: block;
+  cursor: default;
+  background: transparent;
+  padding-block: var(--space-3);
+}
+.annual-row:not(.th):hover {
+  cursor: default;
+  background: transparent;
+}
+.annual-row.th {
+  display: flex;
+  justify-content: space-between;
+  padding-block: var(--space-2);
+}
+.annual-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.annual-year {
+  font-size: var(--fs-5);
+  font-weight: 500;
+}
+.annual-net {
+  font-size: var(--fs-5);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.annual-split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: 2px;
+}
+.annual-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.annual-cell-label {
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.annual-cell-val {
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#div-annual-table {
+  display: block;
+}
+
+/* Analytics figure groups: label, figure and note share rows across a line, whatever wraps.
+   Info tips sit in the corner of each figure, like the KPI strips. */
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group {
+  row-gap: var(--space-1);
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-row {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  gap: 0;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label {
+  align-self: start;
+  line-height: 1.3;
+  padding-right: 24px;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-label .info-tip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+:is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group-sub {
+  align-self: start;
+  padding-bottom: var(--space-3);
+}
+
+/* A card title's info trigger sits in the card's top right corner, after any status chip */
+.card-title:has(> .info-tip) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.card-title > .info-tip {
+  margin-left: auto;
+}
+.drift-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--fs-7);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.drift-chip + .info-tip {
+  margin-left: 0;
+}
+.drift-chip > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Advanced settings: the same cards as the other tabs, with a quiet label per group */
+.settings-adv-label {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--fs-7);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.settings-adv-group:first-child .settings-adv-label {
+  margin-top: 0;
+}
+
+/* Disclosures and the snapshot detail: one quiet style */
+.hold-detail-accounts > summary,
+.snap-detail-positions > summary,
+.rebalance-zero-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-size: var(--fs-7);
+  font-weight: 400;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.hold-detail-accounts > summary::-webkit-details-marker {
+  display: none;
+}
+.hold-detail-accounts[open] > summary .row-expand-chevron {
+  transform: rotate(90deg);
+}
+.snap-account-grid {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.snap-account-grid .snap-detail-account {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.snap-account-grid .hold-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.snap-account-grid .hold-detail-value {
+  display: block;
+  text-align: left;
+  font-size: var(--fs-7);
+}
+.snap-detail-share {
+  margin-left: 6px;
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+@media (min-width: 1000px) and (min-height: 501px) {
+  .settings-tabs.range-toggle > .btn {
+    position: relative;
+  }
+  .settings-tabs.range-toggle > .btn > .attn-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+  }
+}
+@media (max-width: 640px) {
+  .snap-account-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .snap-account-grid .snap-detail-account {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 2px 0;
+  }
+  .snap-account-grid .hold-detail-value {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .snap-detail-positions > summary {
+    align-items: flex-start;
+    padding-block: 2px;
+    font-size: var(--fs-8);
+    line-height: 1.4;
+  }
+}
+
+/* Total return card: a figure strip like the analytics groups, a total, a quiet snapshot check */
+#port-summary {
+  margin-top: var(--space-2);
+}
+#port-summary .sum-pct {
+  margin-left: var(--space-1);
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+#port-summary .row-val.pos {
+  color: var(--pos);
+}
+#port-summary .row-val.neg {
+  color: var(--neg);
+}
+#port-summary .row {
+  align-items: center;
+  min-height: 24px;
+  border-bottom: 0;
+  padding-block: 2px;
+  font-size: var(--fs-7);
+  font-weight: 400;
+}
+#port-summary .row-label {
+  color: var(--ink-2);
+}
+#port-summary .row-val {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#port-summary .sum-total {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line-2);
+}
+#port-summary .sum-total .row {
+  padding-block: var(--space-2);
+  font-size: var(--fs-6);
+}
+#port-summary .sum-total .row-label,
+#port-summary .sum-total .row-val {
+  font-weight: 600;
+  color: var(--ink);
+}
+#port-summary .sum-total .row-val.pos {
+  color: var(--pos);
+}
+#port-summary .sum-total .row-val.neg {
+  color: var(--neg);
+}
+#port-summary .sum-recon .row-label {
+  color: var(--ink-3);
+}
+#port-summary .note {
+  margin-top: var(--space-2);
+  font-size: var(--fs-8);
+}
+#port-summary .phone-only {
+  display: none;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  #port-summary .phone-only {
+    display: flex;
+  }
+}
+
+/* One row system for holdings, transactions and snapshots: 13px medium primary, 11px muted
+   secondary, 13px value on the right, 44px rows on phone */
+#port-table .hold-row:not(.th) .hold-name,
+.tx-row:not(.th) [data-ledger-label='Name'],
+.snap-row-compact:not(.th) > :first-child {
+  font-size: var(--fs-6);
+  font-weight: 500;
+  color: var(--ink);
+}
+#port-table .hold-sub,
+.tx-row-sub,
+.snap-row-compact:not(.th) > :first-child > :not(:first-child) {
+  font-size: var(--fs-8);
+  font-weight: 400;
+}
+#port-table .th.hold-row [role='columnheader'] {
+  white-space: nowrap;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  #port-table .hold-row:not(.th),
+  .tx-row:not(.th),
+  .snap-row-compact:not(.th) {
+    min-height: 44px;
+  }
+  #port-table .hold-row:not(.th) > [role='cell']:not(:first-child),
+  .tx-row:not(.th) [data-ledger-label='Amount'],
+  .snap-row-compact:not(.th) > :not(:first-child) {
+    font-size: var(--fs-6);
+    font-weight: 400;
+  }
+}
+
+/* Phone header: the sync state is a badge on the account button, a status word after the page
+   subtitle and an action card in the menu. The labelled chip stays for wide screens and the rail;
+   on phones it is hidden but still the one element the three phone controls press. */
+.sync-sub,
+.header-menu-badge,
+.header-menu-sync {
+  display: none;
+}
+.page-sub-row {
+  display: contents;
+}
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  header #auth-bar .sync-chip,
+  header #btn-signin-global {
+    display: none !important;
+  }
+  .page-sub-row {
+    display: flex;
+    grid-area: 2 / 1 / 3 / 5;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  header .page-sub-row .page-sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sync-sub {
+    display: inline-flex;
+    flex: none;
+    max-width: 60%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    color: var(--ink-3);
+  }
+  .sync-sub[hidden] {
+    display: none;
+  }
+  .sync-sub::before {
+    content: '\00b7';
+    margin-right: var(--space-1);
+    color: var(--ink-3);
+  }
+  .sync-sub[data-tone='warn'] {
+    color: var(--warn-fg);
+  }
+  .sync-sub[data-tone='err'] {
+    color: var(--err-fg);
+  }
+  .sync-sub:disabled {
+    cursor: default;
+  }
+  header .header-menu-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border-color: transparent;
+    background: var(--brand);
+    color: var(--on-solid);
+  }
+  header .header-menu-btn:is(:hover, :focus-visible, [aria-expanded='true']) {
+    background: var(--brand-hover);
+    color: var(--on-solid);
+  }
+  .header-menu-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .header-menu-avatar .header-menu-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .header-menu-badge {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    box-sizing: content-box;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--ink-3);
+    color: #fff;
+  }
+  .header-menu-btn[data-sync='warn'] .header-menu-badge {
+    background: var(--warn-fg);
+  }
+  .header-menu-btn[data-sync='err'] .header-menu-badge {
+    background: var(--err-fg);
+  }
+  .header-menu-badge .sync-chip-icon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.2;
+  }
+  .header-menu-badge .spinner {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+  }
+  .header-menu-btn[data-sync]:not([data-sync='']) .header-menu-badge {
+    display: flex;
+  }
+  .header-menu-list {
+    width: min(290px, calc(100vw - 2 * var(--space-4)));
+  }
+  .header-menu-sync {
+    display: block;
+    margin: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .header-menu-sync[hidden] {
+    display: none;
+  }
+  .header-menu-sync[data-tone='warn'] {
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+  }
+  .header-menu-sync[data-tone='err'] {
+    background: var(--err-bg);
+    color: var(--err-fg);
+  }
+  .sync-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .sync-card-head .sync-chip-icon,
+  .sync-card-head .spinner {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+  .sync-card-title {
+    font-size: var(--fs-5, 14px);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .sync-card-detail {
+    margin-top: 2px;
+    font-size: var(--fs-7);
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .sync-card-btn {
+    width: 100%;
+    margin-top: var(--space-3);
+    min-height: 36px;
+  }
+}

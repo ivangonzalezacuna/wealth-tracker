@@ -272,12 +272,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const [ey, em] = endMonth.split('-').map(Number);
       const [ry, rm] = dd.retirementDate.split('-').map(Number);
       const totalMonths = (ey - ry) * 12 + (em - rm);
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
           <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
     } else {
-      answerHtml = `<div class="proj-answer-label">Your money</div>
-        <div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
           <span class="proj-answer-delta">after retiring in ${fmtMon(dd.retirementDate)}${lastsTip}</span></div>`;
     }
   }
@@ -378,24 +376,23 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel}</label>
+          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel} <span class="proj-unit">${withdrawalUnit}</span></label>
           <div class="proj-input-row">
             <input id="dd-withdrawal" class="planning-input" type="number" inputmode="decimal"
                    min="${withdrawalMin}"${withdrawalMax ? ` max="${withdrawalMax}"` : ''} step="${withdrawalStep}" value="${withdrawal}"
                    aria-label="${withdrawalLabel} (${withdrawalUnit})">
-            <span class="proj-unit">${withdrawalUnit}</span>
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', 'Reset to suggested (4% of balance)') : ''}
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-return">Return in retirement</label>
+          <label class="planning-label" for="dd-return">Return in retirement <span class="proj-unit">%/yr</span></label>
           <div class="proj-input-row">
             <input id="dd-return" class="planning-input" type="number" inputmode="decimal"
                    min="0" max="20" step="0.1" value="${dd.returnPct}"
                    aria-label="Expected annual return in retirement (%/yr)">
-            <span class="proj-unit">%/yr</span>
-            ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : '<span class="proj-hint">from accounts</span>'}
+            ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
           </div>
+          ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}
         </div>
       </div>
       ${

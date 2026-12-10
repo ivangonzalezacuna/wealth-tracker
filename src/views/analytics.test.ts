@@ -199,10 +199,12 @@ describe('renderAnalytics', () => {
 
     renderAnalytics(makePd(), snaps, txs);
 
-    expect(document.querySelector('#an-advanced summary')?.textContent).toContain(
+    expect(document.querySelector('#an-advanced .card-title')?.textContent).toContain(
       'How risky was it',
     );
-    expect(document.querySelector('#an-advanced summary')?.textContent).not.toContain('/24 months');
+    expect(document.querySelector('#an-advanced .card-title')?.textContent).not.toContain(
+      '/24 months',
+    );
     expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
       'Risk figures need 24 months in a row',
     );
@@ -417,13 +419,8 @@ describe('renderAnalytics', () => {
     expect(contrib.toolbox.feature.myDataTable).toBeDefined();
 
     const alloc = chartFor('c-an-alloc-acct')!.option as Record<string, any>;
-    expect(alloc.series[0].type).toBe('pie');
+    expect(alloc.series[0]).toMatchObject({ type: 'bar', stack: 'share' });
     expect(alloc.legend.orient).toBe('vertical');
-    // Total is a fixed graphic at the ring centre, not a slice label that moves on hover.
-    const centre = alloc.graphic[0];
-    expect(centre.style.text).toContain('total');
-    expect([centre.x, centre.y]).toEqual(alloc.series[0].center);
-    expect(alloc.series[0].data[0].label).toBeUndefined();
     expect(alloc.toolbox.feature.myDataTable).toBeDefined();
   });
 
@@ -457,7 +454,7 @@ describe('renderAnalytics', () => {
     try {
       renderAnalytics(pd, snaps, []);
       const names = () =>
-        (chartFor('c-an-alloc-hold')!.option as Record<string, any>).series[0].data.map(
+        (chartFor('c-an-alloc-hold')!.option as Record<string, any>).series.map(
           (d: { name: string }) => d.name,
         );
       // Asset class is a single slice (all equity), so the panel opens on Region.
@@ -507,7 +504,7 @@ describe('renderAnalytics', () => {
 
     // Clicking it should switch the legend to show country names
     countryBtn?.click();
-    const legend = (chartFor('c-an-alloc-acct')!.option as Record<string, any>).series[0].data
+    const legend = (chartFor('c-an-alloc-acct')!.option as Record<string, any>).series
       .map((d: { name: string }) => d.name)
       .join(' ');
     expect(legend).toContain('Germany');
@@ -524,7 +521,7 @@ describe('renderAnalytics', () => {
     expect(groupBtn).not.toBeNull();
 
     groupBtn?.click();
-    const legend = (chartFor('c-an-alloc-acct')!.option as Record<string, any>).series[0].data
+    const legend = (chartFor('c-an-alloc-acct')!.option as Record<string, any>).series
       .map((d: { name: string }) => d.name)
       .join(' ');
     expect(legend).toContain('Retirement');
@@ -590,10 +587,10 @@ describe('renderAnalytics', () => {
 
     renderAnalytics(makePd(), snaps, txs);
 
-    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi-group-row'));
+    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi'));
     const twrTile = perfTiles.find((el) => el.textContent?.includes('Investment return (TWR)'));
 
-    expect(twrTile?.querySelector('.row-val')?.textContent).toBe('21%');
+    expect(twrTile?.querySelector('.kpi-val')?.textContent).toBe('21%');
   });
 
   it('uses normalized external cash flows for IRR', () => {
@@ -618,11 +615,11 @@ describe('renderAnalytics', () => {
 
     renderAnalytics(makePd(), snaps, txs);
 
-    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi-group-row'));
+    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi'));
     const irrTile = perfTiles.find((el) => el.textContent?.includes('Your yearly return (IRR)'));
 
-    expect(irrTile?.querySelector('.row-val')?.textContent).not.toBe('-');
-    expect(irrTile?.querySelector('.kpi-group-sub')?.textContent).toContain('XIRR, annualized');
+    expect(irrTile?.querySelector('.kpi-val')?.textContent).not.toBe('-');
+    expect(irrTile?.querySelector('.kpi-sub')?.textContent).toContain('XIRR, annualized');
   });
 
   it('keeps heatmap locked before 24 months and shows long-horizon guidance', () => {

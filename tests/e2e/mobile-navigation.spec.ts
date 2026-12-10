@@ -64,7 +64,13 @@ test('dock hides on long pages without reflow and returns upward, on focus and a
   }
 
   await openPhone(page, 'analytics');
-  await page.evaluate(() => scrollTo(0, 0));
+  // Analytics is split into tabs on phones, so pad it to guarantee a long page.
+  await page.evaluate(() => {
+    document
+      .getElementById('analytics')!
+      .insertAdjacentHTML('beforeend', '<div style="height: 1400px"></div>');
+    scrollTo(0, 0);
+  });
   await wheel(page, 120);
   await expect(body(page)).toHaveClass(HIDDEN);
   const heights = await page.evaluate(() => {
@@ -140,6 +146,8 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
       expect(Math.max(...heights)).toBeLessThanOrEqual(24);
       expect((await page.locator(selector).boundingBox())!.height).toBeLessThanOrEqual(30);
     }
+    // Transactions puts its actions on their own row; Snapshots shares the tab line.
+    await page.locator('#log-tab-snapshots').click();
     const action = page.getByRole('button', { name: 'Add monthly snapshot' });
     const [tabs, box] = await Promise.all([
       page.locator('#log-subnav').boundingBox(),
@@ -148,6 +156,7 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
     expect(Math.abs(tabs!.y + tabs!.height / 2 - (box!.y + box!.height / 2))).toBeLessThan(2);
     if (width < 360) expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
     else await expect(action).toHaveText('Snapshot', { useInnerText: true });
+    await page.locator('#log-tab-transactions').click();
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -175,8 +184,10 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
   const viewportMeta = () =>
     page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.locator('.nav')).toHaveCSS('position', 'relative');
-  await expect(page.locator('.nav-icon').first()).toBeHidden();
+  // Wide screens: the same tablist is a fixed sidebar with icons and labels.
+  await expect(page.locator('.nav')).toHaveCSS('flex-direction', 'column');
+  await expect(page.locator('.nav-icon').first()).toBeVisible();
+  await expect(page.locator('.nav')).toHaveAttribute('aria-orientation', 'vertical');
   await expect(page.locator('#btn-add-snap')).toHaveText('Add monthly snapshot', {
     useInnerText: true,
   });
@@ -197,9 +208,9 @@ test('warning dots never steal navigation and the affected card carries the warn
   await expect(page.locator('.info-tip-pop')).toHaveCSS('z-index', '101');
   await portfolioDot.click();
   await expect(page).toHaveURL(/#portfolio$/);
-  const driftCard = page.locator('#port-drift-card');
+  const driftCard = page.locator('#port-alloc-card');
   await expect(driftCard).toHaveClass(/attn-card--(warn|alert)/);
-  await expect(driftCard.locator('.drift-title-status')).toContainText('drift');
+  await expect(driftCard.locator('.drift-chip')).toContainText('drift');
   await page.locator('#tab-contributions').click();
   await page.locator('#tab-holdings .attn-dot').click();
   await expect(page.locator('#tab-holdings')).toHaveAttribute('aria-selected', 'true');

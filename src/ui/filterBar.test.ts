@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import {
+  revealActiveChip,
   bindChipGroup,
   bindFilterStatus,
   bindSearchClear,
@@ -93,5 +94,19 @@ describe('filterBar', () => {
     renderFilterStatus(el, { shown: 9, total: 9, noun: 'rows', active: false });
     expect(el.hidden).toBe(true);
     expect(el.innerHTML).toBe('');
+  });
+});
+
+describe('revealActiveChip', () => {
+  it('scrolls the picked chip clear of the fade at either edge', () => {
+    const group = document.createElement('div');
+    group.innerHTML = '<button>1</button><button class="active">12</button>';
+    const rect = (l: number, r: number) =>
+      ({ left: l, right: r, top: 0, bottom: 0, width: r - l, height: 0 }) as DOMRect;
+    group.getBoundingClientRect = () => rect(0, 200);
+    (group.querySelector('.active') as HTMLElement).getBoundingClientRect = () => rect(190, 230);
+    group.scrollLeft = 0;
+    revealActiveChip(group);
+    expect(group.scrollLeft).toBe(62);
   });
 });

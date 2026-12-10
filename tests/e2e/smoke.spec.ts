@@ -40,7 +40,7 @@ test('csv import flow supports preview exclusion before confirm', async ({ page 
   await gotoApp(page);
   await openCsvImportPreview(page, CSV_FIXTURE);
   await expect(page.locator('#import-preview-meta')).toContainText('1 new');
-  await expect(page.locator('#tx-ledger-card')).toBeHidden();
+  await expect(page.locator('#csv-import-modal')).toBeVisible();
   const include = page.locator('#import-preview-list .js-import-include').first();
   await include.uncheck();
   await expect(page.locator('#btn-confirm-import')).toBeDisabled();

@@ -1,3 +1,4 @@
+import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from '../views/icons';
 import type { Account, Snapshot } from '../types';
 import { isAccountOpenNow, validateAccountLifecycle } from '../model/accounts';
 import { esc, fmtEur2 } from '../utils';
@@ -73,7 +74,7 @@ export function accountLifecycleDialog(
             : `
           <label class="dialog-label" for="lifecycle-month">${closing ? 'Closed from month' : 'Reopened from month'}</label>
           <div data-month-host><input class="form-input" id="lifecycle-month" type="month" data-month-input value="${closing ? savedMonths.at(-1) || '' : now}" ${closing && savedMonths.length ? `min="${savedMonths[0]}"` : ''} max="${closing ? lastCompleted : now}"></div>
-          ${closing ? '<div class="pagination"><span class="pagination-nav"><button type="button" class="btn btn-sm btn-ghost js-saved-prev" aria-label="Previous saved month">&larr;</button><span class="note">Saved months</span><button type="button" class="btn btn-sm btn-ghost js-saved-next" aria-label="Next saved month">&rarr;</button></span></div>' : ''}`
+          ${closing ? '<div class="pagination"><span class="pagination-nav"><button type="button" class="btn btn-sm btn-ghost js-saved-prev" aria-label="Previous saved month">' + ARROW_LEFT_ICON + '</button><span class="note">Saved months</span><button type="button" class="btn btn-sm btn-ghost js-saved-next" aria-label="Next saved month">' + ARROW_RIGHT_ICON + '</button></span></div>' : ''}`
         }
         ${
           closing && account.isPrimaryInvestment

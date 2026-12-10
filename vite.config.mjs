@@ -37,5 +37,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     exclude: ['tests/e2e/**'],
+    // The token tests read the real stylesheets as text; Vitest would otherwise blank them.
+    css: { include: [/\.css(\?raw)?$/] },
   },
 });

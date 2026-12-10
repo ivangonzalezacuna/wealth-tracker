@@ -6,6 +6,7 @@ import {
   openTab,
   preparePage,
   snapshotRow,
+  signOut,
 } from './helpers';
 
 // Changes that never reach Google Drive must stay on the device and be visible
@@ -38,6 +39,24 @@ test.describe('unsynced changes', () => {
     await expect(chip(page)).toContainText('Changes pending');
     await openTab(page, 'tab-log');
     await expect(snapshotRow(page, month)).toHaveCount(1);
+  });
+
+  test('on a phone the pending state shows as a badge, a status word and a menu action', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepareNotConnected(page);
+    await gotoApp(page);
+    await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Phone pending' });
+
+    await expect(chip(page)).toBeHidden();
+    await expect(page.locator('#sync-sub')).toHaveText('Changes pending');
+    await expect(page.locator('#btn-header-menu .header-menu-badge')).toBeVisible();
+
+    await page.locator('#btn-header-menu').click();
+    const card = page.locator('#header-menu-sync');
+    await expect(card).toContainText('Changes not synced');
+    await expect(card.getByRole('menuitem', { name: 'Sign in and sync' })).toBeVisible();
   });
 
   test('a failing Drive upload while signed in shows "Sync failed", not "Synced"', async ({
@@ -81,8 +100,7 @@ test.describe('unsynced changes', () => {
     await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Before sign-out' });
     await expect(chip(page)).toContainText('Changes pending');
 
-    await page.click('#btn-header-menu');
-    await page.click('#btn-signout');
+    await signOut(page);
     const dialog = page.getByRole('alertdialog', { name: 'Sign out with unsynced changes?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel' }).click();

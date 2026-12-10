@@ -10,6 +10,7 @@ import {
   preparePage,
   saveSettings,
   waitForSyncIdle,
+  chooseTheme,
 } from './helpers';
 
 const ISIN = 'IE00B4L5Y983';
@@ -33,7 +34,7 @@ async function capture(page: Page, info: TestInfo, name: string, selector?: stri
     const sheet = (page.viewportSize()?.width ?? 1280) <= 640;
     await expect(card).toHaveCSS(
       'max-width',
-      sheet ? 'none' : selector.includes('snap-dialog') ? '720px' : '640px',
+      sheet ? 'none' : selector.includes('snap-dialog') ? '820px' : '640px',
     );
     await expect(target.locator('.dialog-fields')).toHaveCSS('overflow-y', 'auto');
     await expect(actions).toBeInViewport();
@@ -143,8 +144,7 @@ for (const theme of ['light', 'dark'] as const) {
       );
       await page.reload();
       await gotoApp(page);
-      await page.locator('#btn-header-menu').click();
-      await page.locator(`[data-theme-choice="${theme}"]`).click();
+      await chooseTheme(page, theme);
       await page.keyboard.press('Escape');
       await openTab(page, 'tab-settings');
       await ensureCardExpanded(page, 'settings-card-accounts');
@@ -274,7 +274,7 @@ for (const theme of ['light', 'dark'] as const) {
       if ((await row.getAttribute('aria-expanded')) === 'true') await row.click();
       expect(
         await row.evaluate((element) => element.getBoundingClientRect().height),
-      ).toBeLessThanOrEqual(40);
+      ).toBeLessThanOrEqual(48); // two lines: ticker, then fund name
       await capture(page, info, 'holdings-compact', '#port-table');
       await row.click();
       await expect(page.locator('#port-table .hold-detail-accounts')).not.toHaveAttribute(
