@@ -9,3 +9,5 @@ dist-e2e/
 *.log
 playwright-report/
 test-results/
+
+coverage/
