@@ -272,11 +272,7 @@ export function holdingsSignature(holdings: Holding[]): string {
 /** Record of section/key → true (collapsed) or absent (expanded). */
 export type CollapseState = Record<string, boolean>;
 
-/**
- * Get persisted UI collapse state.
- * NOTE: intentionally does NOT gate on isCacheValid() - UI preferences
- * should survive a CACHE_VERSION bump that invalidates financial data.
- */
+/** Persisted UI collapse state. Not gated on isCacheValid(), so preferences survive a CACHE_VERSION bump. */
 export async function getCollapseState(): Promise<CollapseState | null> {
   try {
     const val = await get<CollapseState>(KEYS.UI_COLLAPSE_STATE, cacheStore);

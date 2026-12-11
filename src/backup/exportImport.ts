@@ -28,11 +28,10 @@ export interface BackupFile {
 
 type Migration = (data: BackupFile['data']) => BackupFile['data'];
 
-/** One entry per breaking change to a canonical type, keyed by the version
- *  migrating FROM. Add an entry (and bump BACKUP_SCHEMA_VERSION) only for a
- *  rename/removal/meaning-change, never for a purely additive field,
- *  which old backups already restore correctly via each parser's existing
- *  default-handling. */
+/**
+ * One entry per breaking change to a canonical type, keyed by the version migrated from. Bump
+ * BACKUP_SCHEMA_VERSION only for renames, removals or meaning changes, not additive fields.
+ */
 export const MIGRATIONS: Record<number, Migration> = {
   1: (data) => {
     // v1->v2: holdings had `ticker` field, now replaced by `shortName`.

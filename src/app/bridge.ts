@@ -1,7 +1,6 @@
 /**
- * Calls from the settings views into main.ts and app/restore.ts. Those modules own the sync
- * lock and the backup flow but import the views, so the views reach them through this
- * registry instead of importing them back.
+ * Lets the settings views call main.ts and app/restore.ts, which import the views, without an
+ * import cycle. Those modules register handlers at load.
  */
 export interface AppBridge {
   allowSyncWrite(): boolean;

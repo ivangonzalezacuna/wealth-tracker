@@ -90,11 +90,7 @@ function _loadGis(): Promise<void> {
   return _gisReady;
 }
 
-/**
- * Load GIS ahead of time so a later click can open the popup immediately.
- * Browsers only allow popups during a short window after a user gesture;
- * waiting for the script download inside that window can get it blocked.
- */
+/** Loads GIS early so a click can open the popup inside the browser's short gesture window. */
 export function preloadGis(): void {
   _loadGis().catch(() => {});
 }
@@ -159,11 +155,7 @@ export function isSignedIn(): boolean {
   return _token !== null && Date.now() < _token.expires_at - 60_000;
 }
 
-/**
- * Returns true if the user has ever completed a successful OAuth grant in this
- * browser. Used to distinguish "authenticated but temporarily offline/token-
- * expired" from "never signed in at all".
- */
+/** True once an OAuth grant has succeeded in this browser: tells "offline or expired" from "never signed in". */
 export function hasEverGranted(): boolean {
   try {
     return localStorage.getItem(GRANTED_KEY) === '1';
