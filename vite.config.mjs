@@ -3,8 +3,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   build: {
-    outDir: 'dist',
-    sourcemap: false,
+    // echarts (about 730 kB) is the deliberate large chunk; the app chunk stays below this.
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -17,9 +17,6 @@ export default defineConfig({
         },
       },
     },
-  },
-  resolve: {
-    extensions: ['.mjs', '.js', '.mts', '.ts', '.jsx', '.tsx', '.json'],
   },
   plugins: [
     VitePWA({
