@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  closeCsvImportPreview,
-  isCsvImportPreviewOpen,
-  nothingNewNotice,
-  openCsvImportPreview,
-  type CsvImportHost,
-} from './csvImportPanel';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { nothingNewNotice, openCsvImportPreview, type CsvImportHost } from './csvImportPanel';
 import { builtInProfiles } from '../import/profiles/index';
 import type { ImportProfile, Transaction } from '../types';
 
@@ -59,18 +53,19 @@ const dataRows = () => [
   ...document.querySelectorAll<HTMLElement>('#import-preview-list .tx-row:not(.th)'),
 ];
 
+const previewOpen = () => !document.getElementById('import-preview')!.hidden;
+
 describe('csvImportPanel', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="import-preview" hidden></div>';
     localStorage.clear();
   });
-  afterEach(() => closeCsvImportPreview());
 
   it('renders parsed rows in the ledger grid with pagination-ready markup', () => {
     const host = makeHost();
     const el = open(csv(BUY_1, DIV_1), host);
     expect(el.hidden).toBe(false);
-    expect(isCsvImportPreviewOpen()).toBe(true);
+    expect(previewOpen()).toBe(true);
     expect(host.onOpenChange).toHaveBeenCalledWith(true);
     expect(dataRows()).toHaveLength(2);
     expect(document.getElementById('import-preview-meta')!.textContent).toContain('export.csv');
@@ -242,7 +237,7 @@ describe('csvImportPanel', () => {
     const host = makeHost();
     const el = open(csv(BUY_1, DIV_1, ODD_1), host);
     confirmBtn().click();
-    await vi.waitFor(() => expect(isCsvImportPreviewOpen()).toBe(false));
+    await vi.waitFor(() => expect(previewOpen()).toBe(false));
     expect(host.confirm).toHaveBeenCalledTimes(1);
     const arg = vi.mocked(host.confirm).mock.calls[0][0];
     expect(arg.rows.map((t) => t.id)).toEqual(['b1', 'd1']);
@@ -257,7 +252,7 @@ describe('csvImportPanel', () => {
     confirmBtn().click();
     await vi.waitFor(() => expect(host.confirm).toHaveBeenCalled());
     await vi.waitFor(() => expect(confirmBtn().disabled).toBe(false));
-    expect(isCsvImportPreviewOpen()).toBe(true);
+    expect(previewOpen()).toBe(true);
   });
 
   it('reports a file whose rows are all stored, so the preview can be skipped', () => {
@@ -282,7 +277,7 @@ describe('csvImportPanel', () => {
     const host = makeHost();
     open(csv(BUY_1), host);
     (document.getElementById('btn-cancel-import') as HTMLButtonElement).click();
-    expect(isCsvImportPreviewOpen()).toBe(false);
+    expect(previewOpen()).toBe(false);
     expect(host.onCancel).toHaveBeenCalled();
     expect(host.confirm).not.toHaveBeenCalled();
   });

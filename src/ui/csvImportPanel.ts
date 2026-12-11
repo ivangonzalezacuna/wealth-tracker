@@ -53,14 +53,6 @@ const pageSizePref = createPageSizePref(PAGE_SIZE_KEY, TX_PAGE_SIZES);
 
 let active: { refresh(): void; close(): void } | null = null;
 
-export function isCsvImportPreviewOpen(): boolean {
-  return active !== null;
-}
-
-export function closeCsvImportPreview(): void {
-  active?.close();
-}
-
 /** Re-evaluate Confirm (e.g. after sync busy / read-only changes). */
 export function refreshCsvImportPreview(): void {
   active?.refresh();

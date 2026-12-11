@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  monthlyGrowthSplit,
   cagr,
   findYoYSnapshot,
   normalizeExternalCashFlows,
@@ -23,28 +22,6 @@ import * as utils from '../utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe('monthlyGrowthSplit', () => {
-  it('splits delta into contributed and market', () => {
-    const result = monthlyGrowthSplit(11000, 10000, 400);
-    expect(result).toEqual({ contributed: 400, market: 600 });
-  });
-
-  it('handles negative market movement', () => {
-    const result = monthlyGrowthSplit(10200, 10000, 400);
-    expect(result).toEqual({ contributed: 400, market: -200 });
-  });
-
-  it('handles zero contributions', () => {
-    const result = monthlyGrowthSplit(10500, 10000, 0);
-    expect(result).toEqual({ contributed: 0, market: 500 });
-  });
-
-  it('handles overall loss with contributions', () => {
-    const result = monthlyGrowthSplit(9800, 10000, 400);
-    expect(result).toEqual({ contributed: 400, market: -600 });
-  });
 });
 
 describe('cagr', () => {

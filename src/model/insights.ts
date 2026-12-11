@@ -9,19 +9,6 @@ interface XirrCashFlow {
   amount: number;
 }
 
-/** Split monthly delta into contributed vs market movement. */
-export function monthlyGrowthSplit(
-  primaryNow: number,
-  primaryPrev: number,
-  contrib: number,
-): { contributed: number; market: number } {
-  const totalChange = primaryNow - primaryPrev;
-  return {
-    contributed: contrib,
-    market: totalChange - contrib,
-  };
-}
-
 /** Compound annual growth rate. Null under 12 months or for a non-positive start or negative end. */
 export function cagr(first: number, last: number, months: number): number | null {
   if (months < 12 || first <= 0 || last < 0) return null;
