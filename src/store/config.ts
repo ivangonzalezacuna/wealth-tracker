@@ -12,7 +12,6 @@ import {
   saveAccountConfiguration,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
-import { CONFIG } from '../config';
 import type {
   Account,
   Holding,
@@ -23,7 +22,6 @@ import type {
 } from '../types';
 import { INTERVAL_PER_YEAR } from '../model/contributions';
 import type { CachedConfig } from '../cache/db';
-import { validateAccountIds } from '../model/accounts';
 import { configureFxService } from '../services/fxRateService';
 import { UI_ONLY_SETTINGS } from '../renderSignature';
 import {
@@ -42,9 +40,6 @@ export async function saveSnapshotMapping(type: string, mapping: SnapshotMapping
     ),
   });
 }
-
-// Valid contribution intervals, derived from the canonical INTERVAL_PER_YEAR map
-const VALID_INTERVALS = new Set(Object.keys(INTERVAL_PER_YEAR));
 
 interface HoldingMeta {
   color: string;
@@ -95,17 +90,6 @@ function applyFxServiceConfig(): void {
 export function getNumberSetting(key: string, defaultVal: number): number {
   const n = parseFloat((_settings[key] ?? '').toString().trim());
   return Number.isFinite(n) ? n : defaultVal;
-}
-
-/**
- * Read a settings key as a boolean.
- * Accepts 'true'/'1'/'yes' → true; 'false'/'0'/'no' → false; absent → defaultVal.
- */
-export function getBoolSetting(key: string, defaultVal: boolean): boolean {
-  const v = (_settings[key] ?? '').toString().toLowerCase().trim();
-  if (v === 'true' || v === '1' || v === 'yes') return true;
-  if (v === 'false' || v === '0' || v === 'no') return false;
-  return defaultVal;
 }
 
 export function isConfigLoaded(): boolean {
@@ -175,19 +159,6 @@ export function getCalibrationInterval(): ContribInterval {
     return raw as ContribInterval;
   }
   return 'monthly';
-}
-
-/** Goal: target net worth (number or null if unset). */
-export function getTargetNetWorth(): number | null {
-  const raw = (_settings.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-  const n = parseFloat(raw);
-  return isNaN(n) || n <= 0 ? null : n;
-}
-
-/** Goal: target date as YYYY-MM string (or null if unset). */
-export function getTargetDate(): string | null {
-  const v = (_settings.targetDate || '').trim();
-  return /^\d{4}-\d{2}$/.test(v) ? v : null;
 }
 
 /** Computed: cost basis method from settings. */
@@ -268,23 +239,6 @@ export async function loadConfig(): Promise<void> {
     console.warn(
       '[wealth-tracker] One or more account IDs start with "etf_" which is now reserved. Rename those IDs in Settings > Accounts.',
     );
-  }
-
-  // First-run seed: seed each table independently when empty.
-  const needSeedAccounts = _accounts.length === 0 && CONFIG.accounts.length > 0;
-  const needSeedHoldings = _holdings.length === 0 && CONFIG.holdings.length > 0;
-  if (needSeedAccounts || needSeedHoldings) {
-    await seedFromConfig(needSeedAccounts, needSeedHoldings);
-  }
-
-  // Seed per-account annualReturnPct from the global setting if not already set.
-  const legacyRate = parseFloat(_settings.annualReturnPct || '');
-  if (!isNaN(legacyRate) && legacyRate > 0) {
-    const primary = _accounts.filter((a) => a.isPrimaryInvestment && !a.annualReturnPct);
-    if (primary.length > 0) {
-      primary.forEach((a) => (a.annualReturnPct = legacyRate));
-      await setAccounts(_accounts);
-    }
   }
 
   _loaded = true;
@@ -378,22 +332,6 @@ export async function setSettings(
   }
 }
 
-/** Full replace of the Settings table - used only by backup restore. */
-export async function replaceSettings(settings: Settings): Promise<void> {
-  const previous = _settings;
-  _settings = { ...settings };
-  try {
-    await persistSettings();
-    await logConfigChange('Settings', 'restored from backup');
-    applyFxServiceConfig();
-    scheduleUpload();
-    if (_onChange) _onChange('settings');
-  } catch (err) {
-    _settings = previous;
-    throw err;
-  }
-}
-
 async function persistSettings(): Promise<void> {
   await dbReplaceAllSettings(_settings);
 }
@@ -478,122 +416,4 @@ export async function flushPendingRetiredIds(): Promise<void> {
     // Still failing - leave queued, getRetiredAccountIds() still protects
     // against reuse in the meantime.
   }
-}
-
-// ── Parsing helpers (retained for backup import compatibility) ────
-
-/** Normalize a value that may arrive as boolean or string to a boolean. */
-const toBool = (v: unknown) =>
-  v === true ||
-  String(v ?? '')
-    .trim()
-    .toLowerCase() === 'true';
-
-/** Normalize a value that may arrive as number or string to a number. */
-const toNum = (v: unknown) => (typeof v === 'number' ? v : parseFloat(String(v ?? '')) || 0);
-
-export function parseAccounts(rows: (string | number | boolean)[][]): Account[] {
-  if (!rows.length) return [];
-  const hdr = rows[0].map((c) => (c || '').toString().trim().toLowerCase());
-  const parsed = rows
-    .slice(1)
-    .filter((r) => r[hdr.indexOf('id')])
-    .map((r) => ({
-      id: String(r[hdr.indexOf('id')] ?? ''),
-      moneyType: String(r[hdr.indexOf('moneytype')] ?? ''),
-      institution: String(r[hdr.indexOf('institution')] ?? ''),
-      country: String(r[hdr.indexOf('country')] ?? ''),
-      group: String(r[hdr.indexOf('group')] ?? ''),
-      label: String(r[hdr.indexOf('label')] ?? ''),
-      color: String(r[hdr.indexOf('color')] ?? ''),
-      isPrimaryInvestment: toBool(r[hdr.indexOf('isprimaryinvestment')]),
-      order: toNum(r[hdr.indexOf('order')]),
-      annualReturnPct: toNum(r[hdr.indexOf('annualreturnpct')]),
-      contribAmount: toNum(r[hdr.indexOf('contribamount')]),
-      contribInterval: (VALID_INTERVALS.has(
-        String(r[hdr.indexOf('contribinterval')] ?? '')
-          .trim()
-          .toLowerCase(),
-      )
-        ? String(r[hdr.indexOf('contribinterval')]).trim().toLowerCase()
-        : 'monthly') as ContribInterval,
-      locked: toBool(r[hdr.indexOf('locked')]),
-      lockedUntil: String(r[hdr.indexOf('lockeduntil')] ?? ''),
-      extraContrib: toNum(r[hdr.indexOf('extracontrib')]),
-    }))
-    .sort((a, b) => (a.order || 0) - (b.order || 0));
-  const idErr = validateAccountIds(parsed);
-  if (idErr) throw new Error(`Invalid account IDs in backup data: ${idErr}`);
-  return parsed;
-}
-
-// ── First-run seed ───────────────────────────────────────
-
-async function seedFromConfig(seedAccounts: boolean, seedHoldings: boolean): Promise<void> {
-  const staticAccounts = CONFIG.accounts;
-  const staticHoldings = CONFIG.holdings;
-  const slices = CONFIG.targetAllocation?.slices || [];
-  const rules = CONFIG.reinvestmentRules?.rows || [];
-
-  // Seed Accounts from CONFIG.accounts when requested and source is non-empty
-  if (seedAccounts && staticAccounts.length > 0) {
-    const accounts: Account[] = staticAccounts.map((a, i) => ({
-      id: a.key,
-      moneyType: 'cash',
-      institution: '',
-      label: a.label,
-      color: a.color,
-      isPrimaryInvestment: false,
-      order: i + 1,
-    }));
-    _accounts = accounts;
-    await setAccounts(accounts);
-  }
-
-  // Seed Holdings from CONFIG.holdings when requested and source is non-empty
-  if (seedHoldings && staticHoldings.length > 0) {
-    const holdings: Holding[] = staticHoldings.map((h, i) => {
-      const slice = slices.find((s) => s.isin === h.isin || s.shortName === h.shortName);
-      const targetPct =
-        h.targetPct ??
-        (slice && Number.isFinite(slice.pct) && slice.pct > 0 ? Number(slice.pct) : undefined);
-      const assetClass = h.assetClass || 'equity';
-      const region = h.region || 'developed';
-      const foldInto = h.foldInto || '';
-
-      return {
-        isin: h.isin,
-        name: '',
-        shortName: h.shortName,
-        color: h.color,
-        acc: h.acc,
-        active: h.active,
-        ...(targetPct !== undefined ? { targetPct } : {}),
-        assetClass,
-        region,
-        foldInto,
-        order: i + 1,
-      };
-    });
-    _holdings = holdings;
-    await setHoldings(holdings);
-  }
-
-  // Seed Settings (only on first-run when both were empty)
-  if (seedAccounts && seedHoldings) {
-    const settings: Settings = {
-      annualReturnPct: String(CONFIG.projection?.annualReturnPct || 7),
-    };
-    rules.forEach((r, i) => {
-      settings[`rule_${i + 1}_label`] = r.label;
-      settings[`rule_${i + 1}_value`] = r.value;
-    });
-    _settings = settings;
-    await persistSettings();
-  }
-
-  await logConfigChange(
-    'Migration',
-    `Seeded config from config.js defaults (accounts=${seedAccounts}, holdings=${seedHoldings})`,
-  );
 }

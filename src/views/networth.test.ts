@@ -48,8 +48,6 @@ const mockSettings: Record<string, string> = {};
 
 vi.mock('../store/config', () => ({
   getAccounts: () => MOCK_ACCOUNTS,
-  getTargetNetWorth: () => 100000,
-  getTargetDate: () => '2030-01',
   getHoldings: () => [],
   getMonthlyContribBudget: () => 500,
   getContributionBudgetAmount: () => 500,

@@ -28,7 +28,6 @@ vi.mock('../config', () => ({
 }));
 
 import {
-  parseAccounts,
   setAccounts,
   setHoldings,
   setSetting,
@@ -39,7 +38,6 @@ import {
   getHoldings,
   getSettings,
   isConfigLoaded,
-  replaceSettings,
   getRetiredAccountIds,
   retireAccountIds,
   retireAccountIdsSafely,
@@ -146,111 +144,6 @@ describe('setSetting UI-only keys', () => {
   });
 });
 
-describe('parseAccounts', () => {
-  it('legacy sheet (no new columns) defaults to annualReturnPct:0, contribAmount:0, contribInterval:monthly', () => {
-    const rows: (string | number | boolean)[][] = [
-      ['id', 'moneyType', 'institution', 'label', 'color', 'isPrimaryInvestment', 'order'],
-      ['acct1', 'investment', 'TR', 'Main', '#111', true, 1],
-      ['acct2', 'cash', 'N26', 'Cash', '#222', false, 2],
-    ];
-    const accounts = parseAccounts(rows);
-    expect(accounts).toHaveLength(2);
-    for (const a of accounts) {
-      expect(a.annualReturnPct).toBe(0);
-      expect(a.contribAmount).toBe(0);
-      expect(a.contribInterval).toBe('monthly');
-    }
-  });
-
-  it('new-format sheet parses annualReturnPct, contribAmount, contribInterval correctly', () => {
-    const rows: (string | number | boolean)[][] = [
-      [
-        'id',
-        'moneyType',
-        'institution',
-        'label',
-        'color',
-        'isPrimaryInvestment',
-        'order',
-        'annualReturnPct',
-        'contribAmount',
-        'contribInterval',
-      ],
-      ['acct1', 'investment', 'TR', 'Main', '#111', true, 1, 5, 200, 'quarterly'],
-    ];
-    const accounts = parseAccounts(rows);
-    expect(accounts).toHaveLength(1);
-    expect(accounts[0].annualReturnPct).toBe(5);
-    expect(accounts[0].contribAmount).toBe(200);
-    expect(accounts[0].contribInterval).toBe('quarterly');
-  });
-
-  it('parses optional country when present', () => {
-    const rows: (string | number | boolean)[][] = [
-      [
-        'id',
-        'moneyType',
-        'institution',
-        'country',
-        'label',
-        'color',
-        'isPrimaryInvestment',
-        'order',
-      ],
-      ['acct1', 'investment', 'TR', 'Germany', 'Main', '#111', true, 1],
-    ];
-    const accounts = parseAccounts(rows);
-    expect(accounts[0].country).toBe('Germany');
-  });
-
-  it('parses optional group when present', () => {
-    const rows: (string | number | boolean)[][] = [
-      [
-        'id',
-        'moneyType',
-        'institution',
-        'country',
-        'group',
-        'label',
-        'color',
-        'isPrimaryInvestment',
-        'order',
-      ],
-      ['acct1', 'investment', 'TR', 'Germany', 'Retirement', 'Main', '#111', true, 1],
-    ];
-    const accounts = parseAccounts(rows);
-    expect(accounts[0].group).toBe('Retirement');
-  });
-
-  it('coerces an invalid contribInterval string to monthly', () => {
-    const rows: (string | number | boolean)[][] = [
-      [
-        'id',
-        'moneyType',
-        'institution',
-        'label',
-        'color',
-        'isPrimaryInvestment',
-        'order',
-        'annualReturnPct',
-        'contribAmount',
-        'contribInterval',
-      ],
-      ['acct1', 'investment', 'TR', 'Main', '#111', true, 1, 7, 100, 'daily'],
-    ];
-    const accounts = parseAccounts(rows);
-    expect(accounts[0].contribInterval).toBe('monthly');
-  });
-
-  it('rejects invalid account ids from backup rows', () => {
-    const rows: (string | number | boolean)[][] = [
-      ['id', 'moneyType', 'institution', 'label', 'color', 'isPrimaryInvestment', 'order'],
-      ['etf_bad', 'investment', 'TR', 'Main', '#111', true, 1],
-    ];
-    expect(() => parseAccounts(rows)).toThrow('Invalid account IDs in backup data');
-  });
-});
-
 describe('setAccounts', () => {
   beforeEach(() => {
     vi.mocked(dbSaveAccounts).mockReset().mockResolvedValue(undefined);
@@ -323,35 +216,6 @@ describe('hydrateConfigFromCache', () => {
     expect(getHoldings()).toEqual([]);
     expect(getSettings()).toEqual({});
     expect(isConfigLoaded()).toBe(true);
-  });
-});
-
-describe('replaceSettings', () => {
-  beforeEach(() => {
-    vi.mocked(dbReplaceAllSettings).mockReset().mockResolvedValue(undefined);
-  });
-
-  it('fully replaces settings - pre-existing keys not in new object are gone', async () => {
-    hydrateConfigFromCache({
-      accounts: [],
-      holdings: [],
-      settings: { oldKey: 'oldValue', costBasisMethod: 'fifo' as const },
-    });
-    expect(getSettings().oldKey).toBe('oldValue');
-
-    await replaceSettings({ costBasisMethod: 'avgco', newKey: 'newValue' });
-
-    const result = getSettings();
-    expect(result.costBasisMethod).toBe('avgco');
-    expect(result.newKey).toBe('newValue');
-    expect(result.oldKey).toBeUndefined();
-  });
-
-  it('getSettings() returns exactly the new object after replace', async () => {
-    const newSettings = { costBasisMethod: 'fifo' as const, targetNetWorth: '100000' };
-    await replaceSettings(newSettings);
-
-    expect(getSettings()).toEqual(newSettings);
   });
 });
 
@@ -562,19 +426,6 @@ describe('rollback on failure', () => {
     expect(threwError).toBe(true);
     expect(getSettings().costBasisMethod).toBe('fifo');
     expect(getSettings().annualReturnPct).toBe('7');
-  });
-
-  it('replaceSettings rolls back _settings on dbReplaceAllSettings failure', async () => {
-    hydrateConfigFromCache({
-      accounts: [],
-      holdings: [],
-      settings: ORIGINAL_SETTINGS,
-    });
-    vi.mocked(dbReplaceAllSettings).mockRejectedValueOnce(new Error('db error'));
-
-    await expect(replaceSettings({ newKey: 'newValue' })).rejects.toThrow('db error');
-
-    expect(getSettings()).toEqual(ORIGINAL_SETTINGS);
   });
 
   it('successful write does NOT roll back', async () => {
