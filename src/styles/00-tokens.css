@@ -39,8 +39,6 @@
   --warn-fg: light-dark(#8a5a0b, #e0b35a);
   --err-bg: light-dark(#f6e4e1, #3d2224);
   --err-fg: light-dark(#a32d2d, #f0938b);
-  --dist-bg: light-dark(#e5eaec, #163851);
-  --dist-fg: light-dark(#0b2d4b, #9dbad1);
 
   /* Logo and gold (gold is the logo cap only, never text) */
   --logo-1: light-dark(#0b2d4b, #f2f1ed);
@@ -50,7 +48,6 @@
   --signin-bg: #0b2d4a;
   --signin-logo-1: #f4f1ea;
   --signin-logo-2: #cfd8e2;
-  --gold: light-dark(#a87a14, #d7ae61);
 
   /* radius & elevation */
   --radius-none: 0;
