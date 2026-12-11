@@ -169,7 +169,7 @@ export function getCostBasisMethod(): 'fifo' | 'avgco' | 'lifo' | 'hifo' {
 
 const GOALS_KEY = 'goals';
 
-/** Get the list of named goals. Migrates legacy single-goal settings on first call. */
+/** Get the list of named goals. */
 export function getGoals(): NamedGoal[] {
   const raw = (_settings[GOALS_KEY] || '').trim();
   if (raw) {
@@ -179,12 +179,6 @@ export function getGoals(): NamedGoal[] {
     } catch {
       // fall through
     }
-  }
-  // Migrate legacy single goal if present
-  const legacyNW = (_settings.targetNetWorth || '').trim();
-  const legacyDate = (_settings.targetDate || '').trim();
-  if (legacyNW) {
-    return [{ label: 'Goal', targetNetWorth: legacyNW, targetDate: legacyDate }];
   }
   return [];
 }

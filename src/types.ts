@@ -103,18 +103,12 @@ export interface Settings {
   snapshot_import_mappings?: string;
   /** Cost-basis calculation method. */
   costBasisMethod?: 'avgco' | 'fifo' | 'lifo' | 'hifo';
-  /** Legacy global annual return % (numeric string); migrated to per-account annualReturnPct on load. */
-  annualReturnPct?: string;
   /** Global contribution cadence (snake_case key used in the DB). */
   contribution_interval?: ContribInterval;
   /** Rebalance-plan display cadence (snake_case key used in the DB). */
   calibration_interval?: ContribInterval;
   /** Global contribution budget in EUR per interval (snake_case key used in the DB). */
   monthly_contrib_budget?: string;
-  /** Legacy single-goal target net worth (numeric string). */
-  targetNetWorth?: string;
-  /** Legacy single-goal target date (YYYY-MM string). */
-  targetDate?: string;
   /** JSON-serialised NamedGoal[]. */
   goals?: string;
   /** JSON-serialised AlertSettings. */

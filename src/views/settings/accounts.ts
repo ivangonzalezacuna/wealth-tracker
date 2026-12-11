@@ -6,7 +6,7 @@ import {
   retireAccountIdsSafely,
   getContributionBudgetAmount,
 } from '../../store/config';
-import { loadSnapshots, saveSnapshots } from '../../db';
+import { loadSnapshots } from '../../db';
 import {
   validatePrimaryInvestment,
   validateAccountRanges,
@@ -17,7 +17,7 @@ import {
 import { parsePositionKey } from '../../model/snapshotPositions';
 import { accountLifecycleDialog } from '../../ui/accountLifecycleDialog';
 import { showMsg, esc, fmtPctNeg } from '../../utils';
-import type { Account, Holding, Snapshot } from '../../types';
+import type { Account, Holding } from '../../types';
 import { accountSuggestions } from '../../model/accountSuggestions';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { notify } from '../../ui/toast';
@@ -312,41 +312,6 @@ async function toggleAccountRemoval(
   controller.toggleRemoval(idx);
 }
 
-async function migrateLegacySnapshotKeys(accounts: Account[]): Promise<void> {
-  const keyMap = new Map<string, string>();
-  for (const account of accounts) {
-    const from = String(account.key || '')
-      .trim()
-      .toLowerCase();
-    const to = String(account.id || '')
-      .trim()
-      .toLowerCase();
-    if (!from || !to || from === to) continue;
-    keyMap.set(from, to);
-  }
-  if (keyMap.size === 0) return;
-
-  const snapshots = await loadSnapshots();
-  let changed = false;
-  const migrated = snapshots.map((snap) => {
-    const next: Record<string, unknown> = { ...snap };
-    for (const [legacyKey, currentKey] of keyMap.entries()) {
-      const match = Object.keys(next).find((k) => k.toLowerCase() === legacyKey);
-      if (!match || match === currentKey) continue;
-      const legacyValue = next[match];
-      const currentValue = next[currentKey];
-      if (typeof legacyValue === 'number' && typeof currentValue !== 'number') {
-        next[currentKey] = legacyValue;
-        changed = true;
-      }
-      delete next[match];
-      changed = true;
-    }
-    return next as Snapshot;
-  });
-  if (changed) await saveSnapshots(migrated);
-}
-
 export function attachAccountListeners(root: HTMLElement): void {
   const controller = createEditableListController<Account>({
     getItems: () => ss._accounts ?? [],
@@ -487,7 +452,6 @@ export function attachAccountListeners(root: HTMLElement): void {
         async () => {
           if (ss._lifecycleDirty) await saveAccountLifecycle(accounts, ss._accountSettingsPatch);
           else {
-            await migrateLegacySnapshotKeys(accounts);
             await setAccounts(accounts);
           }
           if (removedIds.length > 0 && !(await retireAccountIdsSafely(removedIds))) {
