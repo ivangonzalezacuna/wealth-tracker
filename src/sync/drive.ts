@@ -1,12 +1,4 @@
-/**
- * Google Drive AppData file operations.
- *
- * Uses the Drive REST API v3 to store/retrieve the SQLite database file in
- * the hidden per-app "appDataFolder". Each OAuth application has its own
- * isolated AppData space, so dev and prod environments are fully separate.
- *
- * The database is stored as a single file named "wealth-tracker.db".
- */
+/** Drive REST v3 file operations on `wealth-tracker.db` in the per-app appDataFolder. */
 
 import { getToken } from '../auth/google';
 

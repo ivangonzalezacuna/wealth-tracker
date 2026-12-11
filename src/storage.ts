@@ -1,11 +1,5 @@
 import { X_ICON } from './views/icons';
-/**
- * Storage quota monitoring.
- *
- * Checks available browser storage on startup and shows a persistent
- * dismissible warning banner when usage is critically high, so the user
- * can export a backup before data is at risk.
- */
+/** Warns on startup when browser storage is nearly full, so the user can back up first. */
 
 /** Usage fraction above which we show the high-risk warning. */
 const STORAGE_WARN_RATIO = 0.85;

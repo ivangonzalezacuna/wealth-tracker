@@ -73,15 +73,7 @@ export function findYoYSnapshot(snaps: Snapshot[]): { snap: Snapshot; total: num
   return { snap: bestSnap, total: snapTotal(bestSnap) };
 }
 
-/**
- * Build a month-by-month contributed-vs-market history across the full
- * snapshot array. One point per consecutive snapshot pair where both
- * snapshots have a resolvable primary-investment balance.
- *
- * Pairs with no primary-investment value on either side (e.g. before any
- * account was flagged isPrimaryInvestment) are silently skipped - they
- * contribute no data point rather than a zeroed/misleading one.
- */
+/** Contributed-versus-market split per snapshot pair; pairs without a primary balance are skipped. */
 export interface MonthlyGrowthPoint {
   month: string; // YYYY-MM, the later snapshot's date
   contributed: number;

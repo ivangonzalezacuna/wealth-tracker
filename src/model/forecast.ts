@@ -19,21 +19,8 @@ interface DecumulationPoint {
 }
 
 /**
- * Simulate monthly portfolio drawdown.
- *
- * Each month:
- *   1. Apply monthly compounding to the current balance.
- *   2. Subtract the month's withdrawal (capped at remaining balance; balance floors at 0).
- *
- * @param startBalance  Starting portfolio value.
- * @param strategy      'fixed': flat monthly amount; 'four-pct': inflation-linked amount;
- *                      'pct', % of current balance.
- * @param withdrawalParam  For 'fixed'/'four-pct': initial monthly withdrawal in €.
- *                          For 'pct': annual withdrawal % (e.g. 4 means 4 %/yr = 0.333 %/mo).
- * @param annualReturnPct  Annual portfolio return % during retirement (may be 0).
- * @param months           Number of months to simulate.
- * @param startDate        ISO month string of the retirement start, e.g. "2060-01".
- * @param annualInflationPct  Annual inflation % used to index 'four-pct' withdrawals (default 0).
+ * Monthly drawdown: compound the balance, then withdraw (floored at 0). Strategies are 'fixed',
+ * 'four-pct' (inflation-indexed) and 'pct' (annual percentage of the balance).
  */
 export function decumulationSeries(
   startBalance: number,
@@ -210,13 +197,7 @@ function advanceAccountValues(
   };
 }
 
-/**
- * Sum of independent per-account compounding projections.
- * Each account compounds at its own rate and receives its own monthly
- * contribution share; the totals are summed per month. This is the
- * correct generalization of forecastSeries for a portfolio of accounts
- * with different growth assumptions (e.g. ETF vs cash vs pension).
- */
+/** Sum of per-account projections, each compounding at its own rate with its own contribution. */
 export function forecastMultiAccountSeries(
   accounts: AccountForecastInput[],
   months: number,

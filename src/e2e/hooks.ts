@@ -1,12 +1,6 @@
 /**
- * Test-only access to source modules for the end-to-end suite.
- *
- * Loaded only by the e2e build (`vite build --mode e2e`). main.ts imports it behind a
- * build-mode check, so production bundles never contain it.
- *
- * Tests need app modules (database, charts, sync lock, ...) inside the page. The production
- * bundle has no `/src/...` URLs, so `load('/src/db/index.ts')` resolves the path against the
- * bundled source modules instead. Module instances are shared with the running app.
+ * Lets e2e tests load bundled source modules by `/src/...` path, sharing the running app's
+ * instances. Included only by `vite build --mode e2e`, never in production.
  */
 
 // Every source module except tests and the entry point. main.ts boots the app when loaded,

@@ -44,13 +44,7 @@ interface FeeDragResult {
   coveredCount: number;
 }
 
-/**
- * Compute annual fee drag from ETF positions and their configured TER values.
- *
- * For each held position, uses the market value when available, falling back
- * to cost basis. Positions without a TER on their Holding config are skipped.
- * Returns null when no holdings have a TER configured.
- */
+/** Annual fee drag from TER, on market value where known and cost otherwise. `null` without a TER. */
 export function computeFeeDrag(
   etfs: EtfPosition[],
   holdings: Holding[],
@@ -99,13 +93,7 @@ interface HoldingValidationError {
   message: string;
 }
 
-/**
- * Validate a full holdings list before save. Checks, per row:
- *  - ISIN matches ISO 6166 shape (2 letters + 9 alphanumeric + 1 digit checksum position)
- *  - ISIN is unique across the list
- *  - shortName is short and identifier-shaped, not a free-text fund name
- * Returns a list of errors (empty = valid). Does not mutate input.
- */
+/** Validates a holdings list (ISIN shape, unique ISINs, short names). Returns errors, empty when valid. */
 export function validateHoldings(holdings: Holding[]): HoldingValidationError[] {
   const errors: HoldingValidationError[] = [];
   const seenIsin = new Map<string, number>(); // isin -> first index

@@ -1,11 +1,4 @@
-/**
- * FX rates repository, CRUD for the `fx_rates` cache table.
- *
- * The table stores historical FX rates fetched from Frankfurter. Records are
- * keyed by (base, target, date) so the same pair/date is never fetched twice.
- * `effectiveDate` captures the provider's actual date (may differ from the
- * requested date when it falls on a non-trading day).
- */
+/** CRUD for the `fx_rates` cache, keyed by (base, target, date). */
 
 import { getDb, persistDb } from '../connection';
 import type { FxRateRecord } from '../../types';

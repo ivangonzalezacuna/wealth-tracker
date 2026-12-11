@@ -1,12 +1,4 @@
-/**
- * Sync engine - orchestrates bidirectional sync between local SQLite and
- * Google Drive AppData.
- *
- * Strategy:
- *  - On boot: compare local and cloud versions; pull only when safe.
- *  - After local writes: debounced upload (coalesces rapid writes into one push).
- *  - Conflicting changes pause sync until the user explicitly chooses a copy.
- */
+/** Two-way sync of the local database with Drive AppData. A conflict pauses sync until the user picks. */
 
 import { exportDb, importDb } from '../db/connection';
 import { NeedsAuthError } from '../auth/errors';

@@ -59,16 +59,7 @@ export function fmtPctSigned(n: number, d = 1): string {
   return sign + abs + '%';
 }
 
-/**
- * Unsigned percentage with a smart decimal. By default shows 1 decimal only
- * when the value is not a whole number (e.g. 45 => "45%", 45.1 => "45.1%").
- * Pass decimals=2 to always show 2 decimal places (e.g. 0.33 => "0.33%").
- * Pass decimals='auto' to use the minimum precision needed to faithfully represent
- * the value: 0 decimals for whole numbers, 1 for x.y values, 2 for x.yz values
- * (e.g. 5 => "5%", 5.1 => "5.1%", 5.05 => "5.05%").
- * Uses English-style period decimal (consistent with the inline cost-basis
- * and drift target/actual columns).
- */
+/** Unsigned percentage. One decimal only when needed; `decimals` is 2 for fixed or 'auto' for minimal. */
 export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   if (decimals === 'auto') {
     const r2 = Math.round(n * 100) / 100;

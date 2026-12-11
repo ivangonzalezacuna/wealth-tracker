@@ -1,10 +1,6 @@
 /**
- * Google OAuth via Google Identity Services (GIS) token client.
- * Token kept in memory + localStorage (instant boot); ~1h lifetime.
- *
- * GIS has no hidden-iframe refresh: every token request opens a popup, which
- * browsers only allow from a user gesture. So a new token is only ever
- * requested from a click (signIn); background callers get NeedsAuthError.
+ * Google Identity Services token client. A new token needs a popup, which browsers only allow from
+ * a click, so only signIn requests one and background callers get NeedsAuthError.
  */
 
 import { NeedsAuthError } from './errors';

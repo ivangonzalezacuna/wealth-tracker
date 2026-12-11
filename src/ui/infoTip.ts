@@ -1,16 +1,4 @@
-/**
- * Reusable inline info-tooltip component.
- *
- * Renders a small "?" icon. On hover (desktop) or tap (mobile), shows a
- * short explanation. Tapping anywhere else dismisses the tooltip.
- *
- * Usage in HTML template strings:
- *   `${infoTip('Explanation text here')}`
- *   `${infoTip('Warning text', 'warn')}`
- *
- * Attach listeners after DOM update:
- *   `attachInfoTips(rootElement)`
- */
+/** Inline "?" tooltip: `infoTip(text, variant?)` in templates, `attachInfoTips(root)` after render. */
 
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 

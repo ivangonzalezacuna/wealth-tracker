@@ -259,13 +259,7 @@ export function computeInputsHash(
   return `${txCount}|${lastTxDate}|${costBasisMethod}|${holdingsSignature}`;
 }
 
-/**
- * Build a stable signature string from holdings that affects computePD output.
- * Includes every field computePD()'s output reflects (shortName/color come from
- * getMETAMap()/getISIN(), both derived from holdings). Omitting any field here
- * means editing it in Settings won't refresh Portfolio/Net Worth until an
- * unrelated change invalidates the hash.
- */
+/** Signature of every holding field that computePD output reflects, so edits invalidate the cache. */
 export function holdingsSignature(holdings: Holding[]): string {
   return holdings
     .map((h) => `${h.isin}:${h.active}:${h.acc}:${h.foldInto}:${h.shortName}:${h.color}:${h.name}`)

@@ -73,14 +73,7 @@ interface AnnualReport {
 
 // ── Build ──────────────────────────────────────────────────────────────────────
 
-/**
- * Build an annual portfolio report for the given calendar year.
- *
- * Expects all transactions (not pre-filtered) and all snapshots so that the
- * cost-basis engine can work from the full trade history.
- *
- * @param method - Cost-basis method to use (defaults to 'avgco').
- */
+/** Annual report for a calendar year. Needs every transaction and snapshot for the cost-basis engine. */
 export function buildAnnualReport(
   year: number,
   transactions: Transaction[],
@@ -272,13 +265,7 @@ ${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(titl
 </section>`;
 }
 
-/**
- * Render a self-contained, print-ready HTML page for the given annual report.
- * No external CSS or JS dependencies, designed to be saved as a file and
- * opened in any browser for printing to PDF.
- *
- * The document is frozen to the app's light-theme palette and targets A4 portrait.
- */
+/** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year } = report;
   const generatedDate = new Date(report.generatedAt).toLocaleDateString('en-GB', {

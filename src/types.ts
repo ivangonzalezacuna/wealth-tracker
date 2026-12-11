@@ -136,14 +136,7 @@ export interface NamedGoal {
 
 // ─── FX Rate Cache ────────────────────────────────────────────────
 
-/**
- * A cached FX rate record returned by the Frankfurter service.
- *
- * `date` is the requested lookup date (YYYY-MM-DD).
- * `effectiveDate` is the provider's actual date, which may differ from
- * `date` when the requested date falls on a weekend or public holiday
- * (Frankfurter returns the prior business day's rate in that case).
- */
+/** A cached rate. `effectiveDate` is the provider's actual date when `date` fell on a non-trading day. */
 export interface FxRateRecord {
   base: string;
   target: string;

@@ -1,12 +1,4 @@
-/**
- * SQLite database connection - singleton, persisted to IndexedDB.
- *
- * Uses sql.js (WASM) for in-browser SQLite. The database binary is saved
- * to IndexedDB after every write operation so it survives page reloads.
- *
- * Creates the current schema on first load, or opens the persisted database
- * and applies pending migrations.
- */
+/** sql.js SQLite singleton, saved to IndexedDB after every write. Migrates on open. */
 
 import initSqlJs, { type Database } from 'sql.js';
 import sqlWasmBrowserUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
@@ -157,16 +149,7 @@ function applyMigrations(db: Database, currentVersion: number): void {
   }
 }
 
-/**
- * Persist a database state to IndexedDB.
- * Defaults to the live singleton and is also used to stage imported DBs
- * before swapping them into _db.
- *
- * All calls are serialized through _persistChain so that concurrent async
- * writers (settings, accounts, snapshots) never race on the IndexedDB store.
- * The DB export is taken at the moment the slot becomes available, capturing
- * the latest in-memory state including all preceding synchronous writes.
- */
+/** Persists a database state to IndexedDB. Calls are serialized so writers never race. */
 export function persistDb(db: Database | null = _db): Promise<void> {
   if (!db) return Promise.resolve();
   // Capture the db reference now; the export happens when the slot opens.
@@ -210,21 +193,8 @@ export async function atomicFinancialWrite(action: (db: Database) => void): Prom
 }
 
 /**
- * Replace the local database with a downloaded copy (from Drive AppData).
- * Re-initializes the singleton and persists to IndexedDB.
- *
- * By default, to guard against stale cloud content (CDN caching, replication
- * lag), locally edited rows are merged back after import:
- * - transactions: local-only rows are reinserted
- * - accounts/holdings/settings: local rows upsert over cloud rows by key
- * - snapshots: local-only rows are inserted when date is absent in cloud
- * `preserveLocalConfig: false` skips the accounts/holdings/settings merge;
- * `preserveLocalTransactions: false` skips every merge (true full replacement).
- *
- * The previous database is kept open until every step succeeds so that a
- * failure in mergeLocalTransactions or persistDb never leaves _db pointing
- * at a partially-initialised database while IndexedDB still holds the old
- * content.
+ * Replaces the local database with a downloaded copy, merging local-only rows back unless
+ * disabled. The old database stays open until every step succeeds.
  */
 export async function importDb(
   data: Uint8Array,

@@ -1,14 +1,6 @@
 /**
- * Lightweight ETF info popover - shows ISIN + long name on click.
- *
- * Usage:
- *   Add `data-etf-isin="..."` and `data-etf-name="..."` to any clickable element.
- *   Then call `attachEtfPopovers(container)` after DOM rendering.
- *
- * Clicking the element shows a small popover. Clicking elsewhere dismisses it.
- *
- * Where `data-etf-isin` already means something else (the snapshot dialog's value inputs),
- * use `data-pop-isin` / `data-pop-name` and pass `'data-pop-isin'` as `attr`.
+ * ISIN and name popover for any element with `data-etf-isin` and `data-etf-name`. Call
+ * `attachEtfPopovers(root)` after render; pass `data-pop-*` as `attr` where the first pair is taken.
  */
 
 import { esc } from '../utils';

@@ -1,20 +1,4 @@
-/**
- * Frankfurter provider, pure HTTP fetcher for historical and latest FX rates.
- *
- * It returns typed records without changing local state. Caching and persistence are handled by
- * fxRateService.ts, not here.
- *
- * Frankfurter v2 (https://frankfurter.dev) is a multi-provider blended API and
- * requires no API key. On non-trading days the API returns the most recent
- * available rate; `effectiveDate` in the returned record reflects the actual date.
- *
- * Single-pair endpoint: GET /v2/rate/{base}/{quote}[?date=YYYY-MM-DD]
- * Response: a single Rate object, { date, base, quote, rate }.
- * Without a date param the latest rate is returned.
- *
- * Rate limits: no documented hard limit; the project treats this as an
- * on-demand helper (never background-polled) so usage is inherently bounded.
- */
+/** Frankfurter HTTP fetcher: typed records, no caching or state. See docs/fx.md. */
 
 import type { FxRateRecord } from '../types';
 
@@ -56,18 +40,8 @@ interface FrankfurterRateResponse {
 // ── Public API ─────────────────────────────────────────────────────
 
 /**
- * Fetch the FX rate for a currency pair on a specific date using the
- * Frankfurter v2 single-pair endpoint (`GET /v2/rate/{base}/{quote}`).
- *
- * - Pass `"latest"` as `date` to retrieve the most recent available rate
- *   (no `date=` parameter is sent).
- * - For historical dates, pass a `YYYY-MM-DD` string. Frankfurter will return
- *   the rate for the nearest prior trading day when the requested date is a
- *   weekend or holiday; `effectiveDate` in the returned record will reflect
- *   that actual date.
- *
- * Throws `FrankfurterOfflineError` on network failure and `FrankfurterError`
- * on HTTP errors or unexpected response shapes.
+ * Fetches one pair's rate for a `YYYY-MM-DD` date, or `"latest"`. The provider falls back to the prior
+ * trading day. Throws FrankfurterOfflineError or FrankfurterError.
  */
 export async function fetchRate(
   base: string,
