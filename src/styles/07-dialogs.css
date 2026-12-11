@@ -569,7 +569,7 @@ textarea.dialog-input {
   width: 5px;
   height: 5px;
   margin-left: var(--space-2);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ink-3);
   vertical-align: middle;
 }

@@ -11,7 +11,7 @@
 .kpi {
   background: var(--surface);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-none);
   box-shadow: 0 0 0 1px var(--line);
 }
 /* The info trigger sits in the tile's top right corner. */
@@ -33,7 +33,7 @@
   gap: 2px;
   height: 6px;
   margin-top: var(--space-4);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .nw-split > span {
@@ -46,7 +46,7 @@
   flex-basis: 100%;
   height: 4px;
   margin-top: var(--space-1);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--surface-3);
   overflow: hidden;
 }
@@ -70,7 +70,7 @@
 /* Portfolio */
 .kpi-row-groups .kpi-group {
   background: var(--surface);
-  border-radius: 0;
+  border-radius: var(--radius-none);
   box-shadow: 0 0 0 1px var(--line);
   border-color: transparent;
 }
@@ -537,7 +537,7 @@ body.signed-out :is(header, .nav, .section, #setup-banner) {
   place-items: center;
   width: 80px;
   height: 80px;
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   background: var(--signin-bg);
 }
 .signin-tile .brand-mark {
@@ -861,7 +861,7 @@ body.signed-out {
 /* ── Settings: flat rows, plain rail, grouped advanced list ── */
 #settings-content .settings-list {
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-none);
   background: transparent;
 }
 #settings-content .settings-list > .settings-item {
@@ -969,13 +969,13 @@ body.signed-out {
   position: relative;
   height: 6px;
   background: var(--surface-3);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   margin-bottom: 4px;
 }
 .goal-progress-fill {
   height: 100%;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
 }
 .goal-tick {
   position: absolute;
@@ -1005,7 +1005,7 @@ body.signed-out {
 .goal-ms-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 2px solid var(--line-2);
 }
 .goal-ms.is-reached .goal-ms-dot {
@@ -1294,7 +1294,7 @@ body.signed-out {
 .rebalance-controls select.form-input {
   flex: none;
   padding: 0 var(--space-6) 0 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 .rebalance-result {
   font-size: var(--fs-7);
@@ -1348,7 +1348,7 @@ body.signed-out {
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: var(--space-2) var(--space-4);
   background: var(--surface-2);
-  border-radius: 0;
+  border-radius: var(--radius-none);
   border-top: 1px solid var(--line-2);
   padding: var(--space-2) var(--space-2) var(--space-3);
   margin: 0;
@@ -1505,7 +1505,7 @@ body.signed-out {
   margin-left: auto;
   padding: 2px 10px;
   border: 1px solid var(--line-2);
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: var(--fs-7);
@@ -1520,7 +1520,7 @@ body.signed-out {
 .drift-chip > i {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   flex: none;
 }
 
@@ -1778,7 +1778,7 @@ body.signed-out {
   header .header-menu-btn {
     width: 36px;
     height: 36px;
-    border-radius: 50%;
+    border-radius: var(--radius-round);
     border-color: transparent;
     background: var(--brand);
     color: var(--on-solid);
@@ -1810,7 +1810,7 @@ body.signed-out {
     height: 20px;
     box-sizing: content-box;
     border: 2px solid var(--bg);
-    border-radius: 50%;
+    border-radius: var(--radius-round);
     background: var(--ink-3);
     color: var(--on-solid);
   }

@@ -190,7 +190,7 @@ summary.section-label {
 .nw-acct-swatch {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   flex-shrink: 0;
   margin-top: 5px;
 }
@@ -813,7 +813,7 @@ summary.section-label {
 .proj-swatch {
   width: 10px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-2xs);
   flex-shrink: 0;
 }
 .proj-swatch.is-optimistic {

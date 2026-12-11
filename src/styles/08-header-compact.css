@@ -454,19 +454,19 @@ html {
   gap: 0;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
 }
 .range-toggle:is(.subnav, .segmented) > .btn {
   padding: 3px 9px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: transparent;
 }
 .range-toggle:is(.subnav, .segmented) > .btn.active,
 .range-toggle:is(.subnav, .segmented).tab-indicator::before {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--surface);
   color: var(--brand);
   box-shadow: var(--shadow-sm);
@@ -516,7 +516,7 @@ html {
     margin: 0;
     padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     border-bottom: 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation: sheet-up var(--dur-base) ease-out;
   }
   .dialog-overlay:not(.confirm-overlay, .conflict-overlay) > .dialog-card::before {
@@ -526,7 +526,7 @@ html {
     width: 36px;
     height: 4px;
     margin: -8px auto var(--space-4);
-    border-radius: 2px;
+    border-radius: var(--radius-2xs);
     background: var(--line-2);
   }
   body.mobile-nav-hidden,
@@ -742,7 +742,7 @@ html {
     content: '';
     width: 36px;
     height: 4px;
-    border-radius: 2px;
+    border-radius: var(--radius-2xs);
     background: var(--line-2);
   }
   .dialog-header,

@@ -436,7 +436,7 @@ input[type='color'] {
 #settings-content .settings-list > .settings-item {
   background: transparent;
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius-none);
   padding: 0 0.625rem;
 }
 #settings-content .settings-list > .settings-item + .settings-item {
@@ -572,7 +572,7 @@ input[type='color'] {
 .settings-item-compact {
   background: none;
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius-none);
   padding: 0;
   border-bottom: 1px solid var(--line);
 }

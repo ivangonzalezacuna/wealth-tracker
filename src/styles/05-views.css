@@ -742,7 +742,7 @@
     min-height: 44px;
     border: 0;
     border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: var(--radius-none);
     background: none;
   }
   :is(#tx-ledger-list, #import-preview-list) .tx-card-header {
@@ -834,7 +834,7 @@
     margin: 0;
     border: 0;
     border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: var(--radius-none);
     background: var(--surface-2);
   }
   /* Snapshot rows match the ledger: month over change, total over the account mix. */
@@ -867,7 +867,7 @@
     margin: 0;
     border: 0;
     border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: var(--radius-none);
     background: var(--surface-2);
   }
   #snaps-list .snap-detail-actions {

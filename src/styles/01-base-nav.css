@@ -226,7 +226,7 @@ code,
   width: 7px;
   height: 7px;
   margin-left: var(--space-2);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--warn);
   vertical-align: middle;
 }
