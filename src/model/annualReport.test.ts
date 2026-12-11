@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildAnnualReport, renderAnnualReportHtml } from './annualReport';
+import { buildAnnualReport, renderAnnualReportHtml, REPORT_PALETTE } from './annualReport';
+import tokensCss from '../styles/00-tokens.css?raw';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -721,5 +722,14 @@ describe('renderAnnualReportHtml, non-EUR account currency display', () => {
     const html = renderAnnualReportHtml(report, 'EUR');
     // EUR accounts should have no extra span for currency code in the accounts table
     expect(html).not.toMatch(/<span[^>]*>EUR<\/span>/);
+  });
+});
+
+describe('report palette', () => {
+  it('matches the light values of the app tokens', () => {
+    for (const [name, value] of Object.entries(REPORT_PALETTE)) {
+      const m = new RegExp(`^ {2}--${name}:\\s*light-dark\\((#\\w+),`, 'm').exec(tokensCss);
+      expect(m?.[1], name).toBe(value);
+    }
   });
 });

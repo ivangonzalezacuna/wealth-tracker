@@ -260,6 +260,21 @@ ${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(titl
 </section>`;
 }
 
+/** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in 00-tokens.css. */
+export const REPORT_PALETTE = {
+  bg: '#f7f4ec',
+  surface: '#fdfcf8',
+  'surface-2': '#f1ede1',
+  ink: '#1f2937',
+  'ink-2': '#4b5563',
+  'ink-3': '#646d7d',
+  line: '#e3ddce',
+  'line-2': '#cfc8b5',
+  brand: '#0b2d4b',
+  pos: '#0f6e56',
+  neg: '#a32d2d',
+} as const;
+
 /** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year } = report;
@@ -285,7 +300,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const accountsRows = report.accounts
     .map((a) => {
       const labelCell = a.currency
-        ? `${esc(a.label)} <span style="font-size:10px;color:#888">${esc(a.currency)}</span>`
+        ? `${esc(a.label)} <span style="font-size:10px;color:var(--ink-3)">${esc(a.currency)}</span>`
         : esc(a.label);
       return _tableRow([labelCell, _fmt(a.value, currency)]);
     })
@@ -480,17 +495,9 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
 
     /* ── Light-theme palette (frozen, standalone document) ── */
     :root {
-      --bg:       #f7f4ec;
-      --surface:  #fdfcf8;
-      --surface-2:#f1ede1;
-      --ink:      #1f2937;
-      --ink-2:    #4b5563;
-      --ink-3:    #667085;
-      --line:     #e3ddce;
-      --line-2:   #cfc8b5;
-      --brand:    #0b2d4b;
-      --pos:      #0f6e56;
-      --neg:      #a32d2d;
+${Object.entries(REPORT_PALETTE)
+  .map(([k, v]) => `      --${k}: ${v};`)
+  .join('\n')}
     }
 
     /* ── A4 page model ── */
@@ -604,7 +611,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     /* ── Screen-only helpers ── */
     .report-table-hint { display: none; }
     @media screen {
-      body { padding: 24px 32px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+      body { padding: 24px 32px; box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 8%, transparent); }
       .report-table-scroll { max-width: 100%; overflow-x: auto; margin-bottom: .5rem; }
       .report-table-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
       .report-table-scroll table:has(th:nth-child(4)) { min-width: 620px; }
