@@ -38,16 +38,6 @@ export function chipButtonsHtml(o: Pick<ChipGroupOptions, 'attr' | 'chips' | 'va
     .join('');
 }
 
-/** Sync pressed state after a chip group was rendered (static containers). */
-export function setChipValue(group: HTMLElement | null, attr: string, value: string): void {
-  if (!group) return;
-  for (const btn of group.querySelectorAll<HTMLElement>(`[data-${attr}]`)) {
-    const on = btn.getAttribute(`data-${attr}`) === value;
-    btn.classList.toggle('active', on);
-    btn.setAttribute('aria-pressed', String(on));
-  }
-}
-
 const _boundChips = new WeakSet<HTMLElement>();
 
 /**

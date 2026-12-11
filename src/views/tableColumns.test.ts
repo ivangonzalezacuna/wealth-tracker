@@ -2,51 +2,9 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect } from 'vitest';
-import {
-  visibleColumnCount,
-  renderTableHeader,
-  renderTableRow,
-  getSortGetters,
-} from './tableColumns';
+import { renderTableHeader, renderTableRow, getSortGetters } from './tableColumns';
 import type { ColumnDef } from './tableColumns';
 import type { SortState } from './tableSort';
-
-describe('visibleColumnCount', () => {
-  const columns: ColumnDef<unknown>[] = [
-    { key: 'a', label: 'A' },
-    { key: 'b', label: 'B', mobileHidden: true },
-    { key: 'c', label: 'C' },
-    { key: 'd', label: 'D', mobileHidden: true },
-  ];
-
-  it('returns full length when mobile is false', () => {
-    expect(visibleColumnCount(columns, false)).toBe(4);
-  });
-
-  it('returns count excluding mobileHidden columns when mobile is true', () => {
-    expect(visibleColumnCount(columns, true)).toBe(2);
-  });
-
-  it('returns full length when no columns are mobileHidden', () => {
-    const cols: ColumnDef<unknown>[] = [
-      { key: 'x', label: 'X' },
-      { key: 'y', label: 'Y' },
-    ];
-    expect(visibleColumnCount(cols, true)).toBe(2);
-  });
-
-  it('excludes detailOnly columns from the count at every breakpoint', () => {
-    const cols: ColumnDef<unknown>[] = [
-      { key: 'a', label: 'A' },
-      { key: 'b', label: 'B', detailOnly: true },
-      { key: 'c', label: 'C', mobileHidden: true },
-      { key: 'd', label: 'D', detailOnly: true, mobileHidden: true },
-    ];
-    // detailOnly columns never count toward table columns
-    expect(visibleColumnCount(cols, false)).toBe(2); // a + c
-    expect(visibleColumnCount(cols, true)).toBe(1); // a only (c is mobileHidden)
-  });
-});
 
 describe('renderTableHeader', () => {
   const state: SortState = { key: null, dir: null };

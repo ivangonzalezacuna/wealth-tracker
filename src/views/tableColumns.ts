@@ -42,12 +42,6 @@ export interface ColumnDef<T> {
   raw?: boolean;
 }
 
-/** Count of visible columns at the given breakpoint (for verifying CSS grid-template-columns). */
-export function visibleColumnCount<T>(columns: ColumnDef<T>[], mobile: boolean): number {
-  const tableCols = columns.filter((c) => !c.detailOnly);
-  return mobile ? tableCols.filter((c) => !c.mobileHidden).length : tableCols.length;
-}
-
 /** Render all columnheader cells for a table. Caller wraps in the .tbl-row.th container. */
 export function renderTableHeader<T>(columns: ColumnDef<T>[], state: SortState): string {
   return columns
