@@ -17,7 +17,8 @@
     "lint:fix": "oxlint --fix && yarn format",
     "format:check": "oxfmt --check",
     "format": "oxfmt",
-    "db:migrate-dry": "node --experimental-strip-types scripts/db-migrate-dry.ts"
+    "db:migrate-dry": "node --experimental-strip-types scripts/db-migrate-dry.ts",
+    "test:visual": "playwright test -c playwright.visual.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
