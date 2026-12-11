@@ -10,7 +10,7 @@ application backend or shared user database.
 
 ## Quick start
 
-Requires **Node.js 24+**, **Yarn via Corepack**, and a Google Cloud project with
+Requires **Node.js 24+** (see `.nvmrc`), **Yarn via Corepack**, and a Google Cloud project with
 OAuth credentials and the Drive API enabled.
 
 ```sh

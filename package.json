@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^24",
     "@types/sql.js": "^1.16.1",
     "jsdom": "^31.0.1",
     "oxfmt": "^0.81.0",
@@ -40,5 +40,8 @@
     "idb-keyval": "^6.3.0",
     "pdfjs-dist": "6.5.438",
     "sql.js": "1.17.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
