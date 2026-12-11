@@ -55,9 +55,6 @@
 .settings-dialog-overlay .dialog-actions {
   flex-wrap: wrap;
 }
-.settings-dialog-overlay .js-backup {
-  align-self: flex-start;
-}
 .settings-dialog-overlay .js-snapshots {
   font-size: var(--fs-7);
 }
@@ -811,19 +808,6 @@ html {
     transition: none;
   }
 }
-
-.metric-list {
-  margin-top: var(--space-3);
-  font-size: var(--fs-7);
-  color: var(--ink-2);
-  line-height: 1.5;
-}
-.metric-list dt {
-  font-weight: 600;
-}
-.metric-list dd {
-  margin: 0 0 var(--space-3);
-}
 .mb-2 {
   margin-bottom: 0.5rem;
 }
@@ -855,7 +839,4 @@ html {
 }
 .u-pos {
   color: var(--pos) !important;
-}
-.u-neg {
-  color: var(--neg) !important;
 }

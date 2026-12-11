@@ -10,41 +10,7 @@
 .annual-row.th {
   cursor: default;
 }
-.annual-detail {
-  background: var(--surface-2);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-1);
-  grid-column: 1 / -1;
-  font-size: var(--fs-8);
-}
 /* Groups always stack (like .hold-detail rows) so dividers stay aligned on wide screens. */
-.annual-detail-group {
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line-2);
-}
-.annual-detail-group .row {
-  padding: var(--space-1) 0;
-  font-size: var(--fs-7);
-}
-.annual-detail-group:first-child {
-  padding-top: 0;
-  border-top: none;
-}
-.annual-detail-group:last-child {
-  padding-bottom: 0;
-}
-.annual-detail-group-title {
-  flex: 1 1 100%;
-  color: var(--ink-2);
-  font-size: var(--fs-9);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding-bottom: var(--space-1);
-}
-.annual-detail-empty {
-  color: var(--ink-3);
-}
 .th {
   color: var(--ink-3);
   font-size: var(--fs-8);

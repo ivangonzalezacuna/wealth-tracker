@@ -120,11 +120,9 @@ th,
 .kpi-sub {
   font-variant-numeric: tabular-nums lining-nums;
 }
-
 /* Monospace for code-like identifiers */
 code,
-.isin,
-.acct-key {
+.isin {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
@@ -686,14 +684,6 @@ details[open] > summary .card-chevron {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.ms-val {
-  font-size: var(--fs-7);
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.ms-status {
-  font-weight: 400;
 }
 
 /* Tables */

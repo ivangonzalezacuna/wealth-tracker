@@ -173,12 +173,6 @@ summary.section-label {
   outline-offset: 2px;
   border-radius: var(--radius-xs);
 }
-.inline-details-sub {
-  margin-left: auto;
-  font-weight: 400;
-  color: var(--ink-3);
-  font-size: var(--fs-8);
-}
 
 /* Net worth accounts card */
 .nw-acct-row .row-label {
@@ -225,16 +219,6 @@ summary.section-label {
   flex-direction: column;
   min-width: 0;
 }
-.goal-stat-label {
-  font-size: var(--fs-8);
-  color: var(--ink-3);
-}
-.goal-stat-val {
-  font-size: var(--fs-5);
-  font-weight: 500;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
 .goal-progress {
   display: flex;
   align-items: center;
@@ -245,19 +229,11 @@ summary.section-label {
   flex: 1;
   min-width: 0;
 }
-.goal-progress-label {
-  font-size: var(--fs-7);
-  color: var(--ink-2);
-  white-space: nowrap;
-}
 .goal-eta {
   margin: 0 0 0.25rem;
   font-size: var(--fs-7);
   color: var(--ink);
   overflow-wrap: break-word;
-}
-.goal-eta .goal-stat-label {
-  margin-right: var(--space-1);
 }
 .goal-eta .note {
   display: block;
@@ -437,11 +413,6 @@ summary.section-label {
   font-size: var(--fs-5);
   color: var(--ink);
   margin-bottom: 0.4rem;
-}
-.divider {
-  border: none;
-  border-top: 1px solid var(--line);
-  margin: 1.5rem 0;
 }
 .status-bar {
   font-size: var(--fs-7);
@@ -724,12 +695,6 @@ summary.section-label {
 }
 .proj-answer-head .proj-answer {
   margin-bottom: 0;
-}
-.proj-answer-label {
-  font-size: var(--fs-8);
-  color: var(--ink-3);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .proj-answer-row {
   display: flex;

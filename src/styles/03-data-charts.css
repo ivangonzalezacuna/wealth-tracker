@@ -240,20 +240,6 @@
   }
 }
 
-/* Bar */
-.bar-wrap {
-  background: var(--surface-3);
-  border-radius: var(--radius-xs);
-  height: 4px;
-  overflow: hidden;
-  margin-top: 2px;
-  width: 100%;
-}
-.bar-fill {
-  height: 100%;
-  border-radius: var(--radius-none) var(--radius-xs) var(--radius-xs) var(--radius-none);
-}
-
 /* Charts */
 .chart-wrap {
   position: relative;
