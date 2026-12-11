@@ -148,7 +148,7 @@ input[type='color'] {
   left: var(--space-3);
   right: var(--space-3);
   bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  z-index: 100000;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -165,7 +165,7 @@ input[type='color'] {
   color: var(--ink);
   border: 1px solid var(--line-2);
   border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
   font-size: var(--fs-6);
   line-height: 1.4;
   animation: toast-in 0.16s ease-out;
@@ -551,8 +551,8 @@ input[type='color'] {
 .item-collapsible .settings-item-fields {
   overflow: hidden;
   transition:
-    max-height 0.2s ease,
-    opacity 0.15s ease;
+    max-height var(--dur-base) ease,
+    opacity var(--dur-fast) ease;
   max-height: 800px;
   opacity: 1;
 }

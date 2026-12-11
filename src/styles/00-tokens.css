@@ -54,6 +54,12 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* radius & elevation */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.14);
+  --shadow-scroll-edge: inset -24px 0 16px -12px rgba(0, 0, 0, 0.08);
+  --scrim: rgba(0, 0, 0, 0.45);
   --radius-none: 0;
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -71,6 +77,19 @@
   --fs-7: 12px;
   --fs-8: 11px;
   --fs-9: 10px;
+  /* stacking layers, low to high */
+  --z-menu: 30;
+  --z-popover: 90;
+  --z-header-menu: 95;
+  --z-nav: 100;
+  --z-overlay: 1000;
+  --z-overlay-popover: 1100;
+  --z-banner: 9999;
+  --z-env-banner: 99999;
+  --z-toast: 100000;
+  /* motion */
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
   /* spacing */
   --space-1: 4px;
   --space-2: 6px;

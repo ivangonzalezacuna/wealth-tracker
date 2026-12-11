@@ -33,8 +33,8 @@ export function bindSheetGesture(overlay: HTMLElement, dismiss: () => void): () 
       card.style.animation = 'none';
       card.style.transition = 'none';
       card.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
-      overlay.style.backgroundColor =
-        'rgba(0, 0, 0, ' + 0.45 * (1 - Math.min(1, dy / card.offsetHeight)) + ')';
+      const visible = 100 * (1 - Math.min(1, dy / card.offsetHeight));
+      overlay.style.backgroundColor = `color-mix(in srgb, var(--scrim) ${visible}%, transparent)`;
     },
     end(_dx, dy, velocity) {
       if (dy > card.offsetHeight * 0.25 || (dy > 40 && velocity > 0.6)) dismiss();

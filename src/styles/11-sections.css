@@ -1259,7 +1259,7 @@ body.signed-out {
   background: var(--ink-3);
   -webkit-mask: var(--chevron) center / contain no-repeat;
   mask: var(--chevron) center / contain no-repeat;
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .rebalance-collapsible[open] .rebalance-summary::before {
   transform: rotate(90deg);

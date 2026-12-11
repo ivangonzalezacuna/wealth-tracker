@@ -204,8 +204,8 @@ code,
   color: var(--ink-3);
   cursor: pointer;
   transition:
-    color 0.15s,
-    border-color 0.15s;
+    color var(--dur-fast),
+    border-color var(--dur-fast);
   white-space: nowrap;
   min-height: 44px;
   display: inline-flex;
@@ -593,8 +593,8 @@ code,
   margin-top: 0.75rem;
   overflow: hidden;
   transition:
-    max-height 0.25s ease,
-    opacity 0.2s ease;
+    max-height var(--dur-base) ease,
+    opacity var(--dur-base) ease;
   max-height: 200000px;
   opacity: 1;
 }
@@ -619,7 +619,7 @@ code,
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease;
+  transition: transform var(--dur-base) ease;
   flex-shrink: 0;
 }
 .card-chevron::before {

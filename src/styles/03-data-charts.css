@@ -327,7 +327,7 @@
 .chart-wrap.chart-expanded {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-overlay);
   box-sizing: border-box;
   height: 100% !important;
   padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4)
@@ -763,8 +763,8 @@ body.chart-expanded-open {
   color: var(--ink);
   outline: none;
   transition:
-    border 0.15s,
-    box-shadow 0.15s;
+    border var(--dur-fast),
+    box-shadow var(--dur-fast);
 }
 .form-input:focus-visible {
   border-color: var(--brand-border);

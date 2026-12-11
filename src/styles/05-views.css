@@ -412,7 +412,7 @@
     padding-top: 2px;
   }
   #tx-ledger-wrap {
-    box-shadow: inset -24px 0 16px -12px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-scroll-edge);
   }
 }
 

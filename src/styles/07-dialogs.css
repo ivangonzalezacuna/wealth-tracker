@@ -20,8 +20,10 @@
   font-size: 11px;
   line-height: 1.4;
   white-space: normal;
-  z-index: 90; /* below the phone dock (.nav); stackAboveLayer lifts popovers inside fixed layers */
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: var(
+    --z-popover
+  ); /* below the phone dock (.nav); stackAboveLayer lifts popovers inside fixed layers */
+  box-shadow: var(--shadow-md);
   pointer-events: none;
   color: var(--ink);
   padding: var(--space-2) 10px;
@@ -60,8 +62,8 @@
   white-space: normal;
   width: max-content;
   max-width: 260px;
-  z-index: 90;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: var(--z-popover);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
 }
 .etf-pop-name {
@@ -80,8 +82,8 @@
 .conflict-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
+  z-index: var(--z-overlay);
+  background: var(--scrim);
   display: flex;
   justify-content: center;
   padding: 1rem;
@@ -100,7 +102,7 @@
   border-radius: var(--radius-md);
   padding: 1.25rem;
   width: 100%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
 }
 .confirm-card {
   max-width: 360px;
@@ -177,7 +179,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 99999;
+  z-index: var(--z-env-banner);
   background: var(--warn-bg);
   color: var(--warn-fg);
   text-align: center;
@@ -197,7 +199,7 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 9999;
+  z-index: var(--z-banner);
   background: var(--warn-bg);
   color: var(--warn-fg);
   display: flex;
@@ -229,8 +231,8 @@
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: var(--z-overlay);
+  background: var(--scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -255,7 +257,7 @@
   border-radius: var(--radius-md);
   padding: 1.25rem;
   width: 100%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
   margin: auto;
   max-height: calc(100dvh - 3rem);
   overflow-y: auto;
@@ -372,7 +374,7 @@ input:is([type='date'], [type='month']) {
   display: none;
 }
 .combo-toggle svg {
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .combo.is-open .combo-toggle svg {
   transform: rotate(180deg);
@@ -380,7 +382,7 @@ input:is([type='date'], [type='month']) {
 /* Placed with `position: fixed` by combobox.ts so dialog bodies never clip it. */
 .combo-list {
   position: fixed;
-  z-index: 1100;
+  z-index: var(--z-overlay-popover);
   box-sizing: border-box;
   margin: 0;
   padding: var(--space-1) 0;
@@ -390,7 +392,7 @@ input:is([type='date'], [type='month']) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-lg);
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
@@ -398,7 +400,7 @@ input:is([type='date'], [type='month']) {
   display: none;
 }
 .combo-list-up {
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-sheet);
 }
 .combo-list [role='option'] {
   display: flex;
