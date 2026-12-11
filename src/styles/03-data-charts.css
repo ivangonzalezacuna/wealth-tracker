@@ -615,7 +615,7 @@ body.chart-expanded-open {
 }
 .b-closed {
   background: var(--surface-3);
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 /* Settings: config history */
