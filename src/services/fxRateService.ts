@@ -44,6 +44,7 @@ export async function lookupRate(
   try {
     const cached = await getRate(base, target, date);
     if (cached !== null) {
+      // Telemetry and cache writes are best effort and never fail a rate lookup.
       recordFxCacheHit().catch(() => {});
       return cached;
     }

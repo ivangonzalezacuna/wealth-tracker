@@ -628,8 +628,10 @@ function initPwaUpdate(): void {
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
+      // Update checks are opportunistic; a failed check retries on the next tick.
       setInterval(() => registration.update().catch(() => {}), PWA_UPDATE_CHECK_INTERVAL_MS);
       document.addEventListener('visibilitychange', () => {
+        // Same as above, on returning to the tab.
         if (document.visibilityState === 'visible') registration.update().catch(() => {});
       });
     },
@@ -697,6 +699,7 @@ function initOnlineListeners() {
 function initThemeListener() {
   // Warm the code-split ECharts chunk while idle so the first chart paints without a load delay.
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+  // A failed preload is retried when a chart first renders.
   idle(() => void loadCharts().catch(() => {}));
   onThemeChange(() => {
     refreshChartsTheme();

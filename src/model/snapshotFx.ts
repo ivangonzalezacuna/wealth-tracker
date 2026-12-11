@@ -55,6 +55,7 @@ export async function normalizeSnapshotReview(
   } catch {
     return { error: 'FX rate fetch failed. Retry Review or choose explicit EUR entry.' };
   } finally {
+    // Telemetry is best effort and must not fail the snapshot.
     if (attempted) void recordFxNormalize(attempted, resolved, failed).catch(() => {});
   }
 }

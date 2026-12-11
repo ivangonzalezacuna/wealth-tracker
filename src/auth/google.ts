@@ -91,6 +91,7 @@ function _loadGis(): Promise<void> {
 
 /** Loads GIS early so a click can open the popup inside the browser's short gesture window. */
 export function preloadGis(): void {
+  // Preload only; sign-in loads the script again and reports the error.
   _loadGis().catch(() => {});
 }
 
