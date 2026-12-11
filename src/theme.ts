@@ -84,15 +84,7 @@ function _ensureMediaQueryListener(): void {
     syncThemeColor();
     for (const fn of _themeListeners) fn();
   };
-  // addEventListener is the modern API; Safari <14 only has the deprecated
-  // addListener, so fall back for older engines still in the wild.
-  if (typeof _mq.addEventListener === 'function') {
-    _mq.addEventListener('change', notify);
-  } else if (
-    typeof (_mq as unknown as { addListener?: (fn: () => void) => void }).addListener === 'function'
-  ) {
-    (_mq as unknown as { addListener: (fn: () => void) => void }).addListener(notify);
-  }
+  _mq.addEventListener('change', notify);
 }
 
 /** Subscribe to OS/browser dark-mode changes. Returns an unsubscribe function. */
@@ -103,7 +95,7 @@ export function onThemeChange(fn: ThemeChangeListener): () => void {
 }
 
 /** Exported only for tests - clears listener state between test cases. */
-export function _resetThemeListenersForTests(): void {
+export function resetThemeListenersForTests(): void {
   _themeListeners.clear();
   _mq = null;
 }

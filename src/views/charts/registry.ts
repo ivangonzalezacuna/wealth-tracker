@@ -880,6 +880,6 @@ function ensureGlobalListeners(): void {
 ensureGlobalListeners();
 
 /** Test helper. */
-export function _resetChartsForTests(): void {
+export function resetChartsForTests(): void {
   for (const id of [...registry.keys()]) disposeChart(id);
 }

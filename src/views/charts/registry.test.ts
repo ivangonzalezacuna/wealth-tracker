@@ -3,11 +3,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('echarts/core', () => import('./echartsMock'));
+vi.mock('echarts/core', () => import('../../test-support/echartsMock'));
 
-import { chartFor, resetMockCharts } from './echartsMock';
+import { chartFor, resetMockCharts } from '../../test-support/echartsMock';
 import {
-  _resetChartsForTests,
+  resetChartsForTests,
   loadCharts,
   disposeChart,
   getChart,
@@ -53,7 +53,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  _resetChartsForTests();
+  resetChartsForTests();
   resetMockCharts();
   vi.unstubAllGlobals();
 });

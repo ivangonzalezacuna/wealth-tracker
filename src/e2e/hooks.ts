@@ -16,6 +16,7 @@ const sourceModules = import.meta.glob([
   '!../**/*.test.ts',
   '!../main.ts',
   '!../e2e/**',
+  '!../test-support/**',
 ]);
 
 /** Loads a source module by its `/src/...` path, as tests write it. */

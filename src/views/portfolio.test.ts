@@ -3,8 +3,12 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-vi.mock('echarts/core', () => import('./charts/echartsMock'));
-import { chartFor, instances as chartInstances, resetMockCharts } from './charts/echartsMock';
+vi.mock('echarts/core', () => import('../test-support/echartsMock'));
+import {
+  chartFor,
+  instances as chartInstances,
+  resetMockCharts,
+} from '../test-support/echartsMock';
 import { loadCharts } from './charts';
 
 type AnyRec = any;

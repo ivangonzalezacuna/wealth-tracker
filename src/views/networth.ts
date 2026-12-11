@@ -485,7 +485,7 @@ function _renderGoalCards(): void {
  * YoY/CAGR tiles, the history chart, growth-breakdown chart, and goal progress.
  */
 /** Resets module-level tab state. Exposed only for unit test teardown. */
-export function _resetPlanningTabForTest(): void {
+export function resetPlanningTabForTests(): void {
   nw._planningTab = 'forecast';
   nw._scenarios = [
     {

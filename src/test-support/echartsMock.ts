@@ -1,7 +1,7 @@
 /**
  * Minimal `echarts/core` stand-in for jsdom unit tests (no canvas). Records options per host so
  * tests can assert on the generated chart option. Use with:
- *   vi.mock('echarts/core', () => import('./charts/echartsMock'));
+ *   vi.mock('echarts/core', () => import('../test-support/echartsMock'));
  */
 type Handler = (params: unknown) => void;
 
