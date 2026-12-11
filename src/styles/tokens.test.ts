@@ -9,6 +9,12 @@ const sheets = import.meta.glob<string>('./*.css', {
   eager: true,
 });
 
+const sources = import.meta.glob<string>(['../**/*.ts', '!../**/*.test.ts', './*.css'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 /** Aliases: `--name: var(--other)`. They reuse a token instead of repeating its colours. */
 const aliases = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*var\((--[\w-]+)\);/gm)].map(
   ([, name, target]) => ({ name, target }),
@@ -20,6 +26,18 @@ const colourTokens = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)]
   .filter(({ value }) => /^(light-dark\(|#)/.test(value));
 
 describe('design tokens', () => {
+  it('are all read somewhere (numbered scales by their prefix)', () => {
+    const text = Object.entries(sources)
+      .map(([file, content]) => (file.endsWith('00-tokens.css') ? '' : content))
+      .join('\n');
+    const declared = [...tokensCss.matchAll(/^ {2}(--[\w-]+):/gm)].map((m) => m[1]);
+    const aliased = new Set(aliases.map((a) => a.target));
+    const unused = declared.filter(
+      (name) => !aliased.has(name) && !text.includes(name.replace(/\d+$/, '')),
+    );
+    expect(unused).toEqual([]);
+  });
+
   it('define every colour once, as light-dark(light, dark) or one shared value', () => {
     expect(colourTokens.length).toBeGreaterThan(30);
     const names = colourTokens.map((t) => t.name);
