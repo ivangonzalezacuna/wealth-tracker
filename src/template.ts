@@ -189,7 +189,7 @@ export function appTemplate(): string {
       <div class="card an-heatmap-card" data-an-panel="returns">
         <div class="card-title">Monthly investment return heatmap</div>
         <div id="an-heatmap-note" class="note" style="display:none"></div>
-        <div id="an-heatmap-pager" style="display:none;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ink-2)">
+        <div id="an-heatmap-pager" class="heatmap-pager" style="display:none">
           <button class="btn btn-sm btn-ghost" id="an-heatmap-prev" aria-label="Older heatmap years">&#8249;</button>
           <span class="heatmap-page-label" id="an-heatmap-page-label"></span>
           <button class="btn btn-sm btn-ghost" id="an-heatmap-next" aria-label="Newer heatmap years">&#8250;</button>

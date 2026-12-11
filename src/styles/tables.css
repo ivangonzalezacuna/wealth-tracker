@@ -38,7 +38,7 @@
   color: var(--brand);
   vertical-align: middle;
 }
-.sortable-th[style*='text-align:right'] .sort-arrow {
+.sortable-th[data-align='right'] .sort-arrow {
   margin-left: -9px;
 }
 .sort-active {
@@ -787,4 +787,10 @@
   .month-cell {
     height: 36px;
   }
+}
+.sort-arrow.is-inactive {
+  visibility: hidden;
+}
+.hold-row.is-exited {
+  opacity: 0.6;
 }

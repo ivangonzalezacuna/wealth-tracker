@@ -46,12 +46,11 @@ export function renderPortfolioBehaviorCard(settings: Settings): string {
           <input
             type="number"
             id="alert-drift-threshold"
-            class="form-input form-input-sm"
+            class="form-input form-input-sm input-narrow"
             value="${threshold}"
             min="1"
             max="20"
             step="0.01"
-            style="width:100px"
             placeholder="5"
           />
         </div>

@@ -825,3 +825,22 @@ summary.section-label {
   line-height: 1;
   cursor: pointer;
 }
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.input-narrow {
+  width: 100px;
+}
+.report-year-select {
+  width: auto;
+  min-width: 90px;
+  max-width: 100%;
+  text-align: left;
+}
+.js-sync-conflict-note {
+  margin-bottom: var(--space-4);
+  color: var(--warn-fg);
+}

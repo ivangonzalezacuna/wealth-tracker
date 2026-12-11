@@ -240,7 +240,7 @@ function holdingsColumns(
       align: 'right',
       sortValue: (e) => e.cost || 0,
       tip: 'What you paid for the shares you still own, from your imported transactions.',
-      cellAttrs: () => 'style="text-align:right;font-weight:500"',
+      cellAttrs: () => 'data-weight="medium"',
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
         return `<div class="hold-value-line"><span>${fmtEur2(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;
@@ -253,7 +253,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.shares || 0,
-      cellAttrs: () => 'style="text-align:right;color:var(--ink-2)"',
+      cellAttrs: () => 'data-tone="ink-2"',
       cell: (e) => fmtShares(e.shares),
     },
     {
@@ -263,7 +263,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => (e.shares > 0 ? e.cost / e.shares : 0),
-      cellAttrs: () => 'style="text-align:right;color:var(--ink-2)"',
+      cellAttrs: () => 'data-tone="ink-2"',
       cell: (e) => {
         const avg = e.shares > 0 ? e.cost / e.shares : 0;
         return avg > 0 ? fmtEur2(avg) : '-';
@@ -279,7 +279,7 @@ function holdingsColumns(
       tip: 'Profit or loss from shares you already sold, after fees.',
       cellAttrs: (e) => {
         const rpnl = e.realizedPnL || 0;
-        return `style="text-align:right;color:${rpnl >= 0 ? 'var(--pos)' : 'var(--neg)'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
+        return `data-tone="${rpnl >= 0 ? 'pos' : 'neg'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
       },
       cell: (e) => {
         const rpnl = e.realizedPnL || 0;
@@ -294,8 +294,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.divNet || 0,
-      cellAttrs: (e) =>
-        `style="text-align:right;color:${e.divNet > 0 ? 'var(--ink)' : 'var(--ink-3)'}"`,
+      cellAttrs: (e) => `data-tone="${e.divNet > 0 ? 'ink' : 'ink-3'}"`,
       cell: (e) => (e.divNet > 0 ? fmtEur2(e.divNet) : '-'),
     },
     {
@@ -307,7 +306,7 @@ function holdingsColumns(
       sortValue: (e) => snapEtfValues[e.isin] ?? -Infinity,
       tip: 'Current market value from the latest snapshot ETF breakdown.',
       cellAttrs: (e) =>
-        `style="text-align:right;color:${snapEtfValues[e.isin] !== undefined ? 'var(--ink)' : 'var(--ink-3)'}" title="${
+        `data-tone="${snapEtfValues[e.isin] !== undefined ? 'ink' : 'ink-3'}" title="${
           snapEtfValues[e.isin] !== undefined
             ? ''
             : 'Add this ETF value to its account in your next snapshot to populate this field.'
@@ -329,12 +328,12 @@ function holdingsColumns(
       cellAttrs: (e) => {
         const mv = snapEtfValues[e.isin];
         const pnl = mv !== undefined ? mv - e.cost : null;
-        const color = pnl === null ? 'var(--ink-3)' : pnl >= 0 ? 'var(--pos)' : 'var(--neg)';
+        const tone = pnl === null ? 'ink-3' : pnl >= 0 ? 'pos' : 'neg';
         const title =
           pnl === null
             ? 'title="Add this ETF value to its account in your next snapshot to populate this field."'
             : '';
-        return `style="text-align:right;color:${color}" ${title}`;
+        return `data-tone="${tone}" ${title}`;
       },
       cell: (e) => {
         const mv = snapEtfValues[e.isin];
@@ -373,8 +372,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     cellClass: () => (column.key === 'shortName' ? 'hold-etf-cell' : ''),
     cellAttrs: (row) => {
       if (column.key === 'marketValue')
-        return `style="text-align:right" title="${snapEtfValues[row.isin] === undefined ? 'No saved position valuation in the latest snapshot.' : ''}"`;
-      return row.kind === 'ledger' ? (column.cellAttrs?.(row) ?? '') : 'style="text-align:right"';
+        return `title="${snapEtfValues[row.isin] === undefined ? 'No saved position valuation in the latest snapshot.' : ''}"`;
+      return row.kind === 'ledger' ? (column.cellAttrs?.(row) ?? '') : '';
     },
     detailValueClass: (row) =>
       row.kind === 'ledger' ? (column.detailValueClass?.(row) ?? '') : '',
@@ -549,7 +548,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   const rows = pageItems
     .map((e) => {
       const isExited = isExitedRow(e);
-      return `<div class="tbl-row hold-row" role="row" tabindex="0" aria-expanded="${String(isCollapsed('hold:' + e.isin))}"${isExited ? ' style="opacity:0.6"' : ''} data-etf-key="${esc(e.isin)}">
+      return `<div class="tbl-row hold-row${isExited ? ' is-exited' : ''}" role="row" tabindex="0" aria-expanded="${String(isCollapsed('hold:' + e.isin))}" data-etf-key="${esc(e.isin)}">
     ${renderTableRow(shownColumns, e)}
   </div>`;
     })

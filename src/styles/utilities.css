@@ -83,3 +83,25 @@
 .u-pos {
   color: var(--pos);
 }
+/* Cell hooks set by the table renderers */
+[data-align='right'] {
+  text-align: right;
+}
+[data-weight='medium'] {
+  font-weight: 500;
+}
+[data-tone='pos'] {
+  color: var(--pos);
+}
+[data-tone='neg'] {
+  color: var(--neg);
+}
+[data-tone='ink'] {
+  color: var(--ink);
+}
+[data-tone='ink-2'] {
+  color: var(--ink-2);
+}
+[data-tone='ink-3'] {
+  color: var(--ink-3);
+}

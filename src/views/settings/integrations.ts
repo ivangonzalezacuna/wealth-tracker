@@ -44,7 +44,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
           <label class="settings-field-label" for="fx-integration-enabled">
             Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
           </label>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="inline-actions">
             <input type="checkbox" id="fx-integration-enabled" ${enabled ? 'checked' : ''}>
             <button class="btn btn-primary btn-sm" id="btn-save-fx-integration">Save FX preference</button>
             <span id="fx-int-msg" class="form-msg"></span>
@@ -355,8 +355,8 @@ export function renderCacheCard(): string {
       ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
       <div class="card-body">
         <p class="note u-mb-4">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
-        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'} style="margin-bottom:.75rem;color:var(--warn-fg)">Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
-        <div style="display:flex;gap:10px;margin-top:.5rem;align-items:center;flex-wrap:wrap">
+        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
+        <div class="inline-actions u-mt-3">
           <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
           <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
           <span id="resync-msg" class="form-msg"></span>

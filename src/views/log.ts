@@ -919,7 +919,7 @@ function txColumns(): ColumnDef<Transaction>[] {
       label: 'Amount',
       align: 'right',
       sortValue: (t) => t.amount || 0,
-      cellAttrs: () => 'style="text-align:right" data-ledger-label="Amount"',
+      cellAttrs: () => 'data-ledger-label="Amount"',
       cell: (t) => {
         const amountHtml = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
         const sharesHtml = t.shares

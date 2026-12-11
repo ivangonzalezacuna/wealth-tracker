@@ -22,7 +22,7 @@ export function renderBackupCard(): string {
       <div class="card-body">
         <p class="u-mb-4 note">Export your data as one file you can keep somewhere safe and restore later.</p>
         <div id="settings-backup-nudge">${backupNudgeHtml(getSettings())}</div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <div class="inline-actions">
           <button class="btn btn-outline btn-sm" id="btn-export-backup">Export backup</button>
           <button class="btn btn-ghost btn-sm" id="btn-restore-backup">Restore from file\u2026</button>
           <input type="file" id="backup-file-input" accept="application/json" style="display:none">

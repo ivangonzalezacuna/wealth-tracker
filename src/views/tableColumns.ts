@@ -53,7 +53,7 @@ export function renderTableHeader<T>(columns: ColumnDef<T>[], state: SortState):
         const html = sortableHeader(col.label, col.key, state, col.align, col.tip);
         return mobileAttr ? html.replace('<div ', `<div${mobileAttr} `) : html;
       }
-      const alignStyle = col.align === 'right' ? ' style="text-align:right"' : '';
+      const alignStyle = col.align === 'right' ? ' data-align="right"' : '';
       return `<div role="columnheader"${alignStyle}${mobileAttr}>${col.label}</div>`;
     })
     .join('');
@@ -65,9 +65,7 @@ export function renderTableRow<T>(columns: ColumnDef<T>[], row: T): string {
     .filter((col) => !col.detailOnly)
     .map((col) => {
       if (col.raw) return col.cell ? col.cell(row) : '';
-      // When cellAttrs is defined, it is responsible for including text-align
-      // in the style attribute if needed (avoids duplicate style attrs).
-      const alignStyle = col.align === 'right' && !col.cellAttrs ? ' style="text-align:right"' : '';
+      const alignStyle = col.align === 'right' ? ' data-align="right"' : '';
       const mobileAttr = col.mobileHidden ? ' data-mobile-hidden="1"' : '';
       const cls = col.cellClass ? ` class="${col.cellClass(row)}"` : '';
       const attrs = col.cellAttrs ? ` ${col.cellAttrs(row)}` : '';

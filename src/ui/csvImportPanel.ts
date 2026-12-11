@@ -304,7 +304,7 @@ export function openCsvImportPreview(
         label: 'Amount',
         align: 'right',
         sortValue: (r) => r.tx.amount || 0,
-        cellAttrs: () => 'style="text-align:right" data-ledger-label="Amount"',
+        cellAttrs: () => 'data-ledger-label="Amount"',
         cell: (r) => {
           const t = r.tx;
           const amount = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;

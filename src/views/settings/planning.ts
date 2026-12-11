@@ -154,12 +154,11 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
           <input
             type="number"
             id="analytics-risk-free-rate"
-            class="form-input form-input-sm"
+            class="form-input form-input-sm input-narrow"
             value="${riskFreeRate}"
             min="0"
             max="20"
             step="0.01"
-            style="width:100px"
             placeholder="2"
           />
         </div>

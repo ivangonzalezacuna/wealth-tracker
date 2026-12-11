@@ -71,7 +71,7 @@ describe('renderTableHeader', () => {
   it('right-aligned non-sortable column renders text-align style', () => {
     const columns: ColumnDef<unknown>[] = [{ key: 'amt', label: 'Amount', align: 'right' }];
     const html = renderTableHeader(columns, state);
-    expect(html).toContain('style="text-align:right"');
+    expect(html).toContain('data-align="right"');
   });
 });
 
@@ -84,7 +84,7 @@ describe('renderTableRow', () => {
     ];
     const html = renderTableRow(columns, { a: 1, b: 2 });
     const cells = html.split('</div>').filter((s) => s.includes('role="cell"'));
-    expect(cells[0]).toContain('style="text-align:right"');
+    expect(cells[0]).toContain('data-align="right"');
     expect(cells[1]).not.toContain('style=');
   });
 
@@ -222,7 +222,7 @@ describe('round-trip proof', () => {
 
     // Second column: sortable, active, right-aligned
     expect(headers[1].getAttribute('data-sort-key')).toBe('amount');
-    expect(headers[1].getAttribute('style')).toContain('text-align:right');
+    expect(headers[1].getAttribute('data-align')).toBe('right');
 
     // Third column: sortable, mobileHidden
     expect(headers[2].getAttribute('data-sort-key')).toBe('pct');
@@ -243,7 +243,7 @@ describe('round-trip proof', () => {
 
     // Second cell: right-aligned amount
     expect(cells[1].textContent).toBe('150\u00A0€');
-    expect(cells[1].getAttribute('style')).toContain('text-align:right');
+    expect(cells[1].getAttribute('data-align')).toBe('right');
 
     // Third cell: right-aligned, mobile-hidden
     expect(cells[2].textContent).toBe('50.0%');
