@@ -32,18 +32,10 @@
 .u-mb-7 {
   margin-bottom: var(--space-7);
 }
-.u-ml-auto {
-  margin-left: auto;
-}
-.u-mr-auto {
-  margin-right: auto;
-}
 .u-mx-auto {
   margin-inline: auto;
 }
-.u-fs-4 {
-  font-size: var(--fs-4);
-}
+
 .u-fs-6 {
   font-size: var(--fs-6);
 }
