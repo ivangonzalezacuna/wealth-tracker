@@ -32,13 +32,13 @@
   --warn: light-dark(#ba7517, #e0a93b);
   --neg-border: light-dark(#e8c4c0, #6a3a3c);
   --ok-bg: light-dark(#e4f0ea, #173a31);
-  --ok-fg: light-dark(#0f6e56, #64c6a0);
-  --info-bg: light-dark(#e5eaec, #163851);
-  --info-fg: light-dark(#0b2d4b, #9dbad1);
+  --ok-fg: var(--pos);
+  --info-bg: var(--brand-weak);
+  --info-fg: var(--brand);
   --warn-bg: light-dark(#fdf3e3, #3a2f14);
   --warn-fg: light-dark(#8a5a0b, #e0b35a);
   --err-bg: light-dark(#f6e4e1, #3d2224);
-  --err-fg: light-dark(#a32d2d, #f0938b);
+  --err-fg: var(--neg);
 
   /* Logo and gold (gold is the logo cap only, never text) */
   --logo-1: light-dark(#0b2d4b, #f2f1ed);

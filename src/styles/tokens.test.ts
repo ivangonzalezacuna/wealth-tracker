@@ -9,6 +9,11 @@ const sheets = import.meta.glob<string>('./*.css', {
   eager: true,
 });
 
+/** Aliases: `--name: var(--other)`. They reuse a token instead of repeating its colours. */
+const aliases = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*var\((--[\w-]+)\);/gm)].map(
+  ([, name, target]) => ({ name, target }),
+);
+
 /** Colour tokens: every `--name: light-dark(a, b)` (or one shared hex) declared in the tokens file. */
 const colourTokens = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)]
   .map(([, name, value]) => ({ name, value }))
@@ -52,5 +57,20 @@ describe('design tokens', () => {
       .filter(([, css]) => /prefers-color-scheme|data-theme|light-dark\(/.test(css))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
+  });
+
+  it('never give two names the same pair of colours', () => {
+    const byValue = new Map<string, string[]>();
+    for (const { name, value } of colourTokens) {
+      byValue.set(value, [...(byValue.get(value) ?? []), name]);
+    }
+    const duplicates = [...byValue.values()].filter((names) => names.length > 1);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('point every alias at a token that exists', () => {
+    const declared = new Set([...tokensCss.matchAll(/^ {2}(--[\w-]+):/gm)].map((m) => m[1]));
+    expect(aliases.length).toBeGreaterThan(0);
+    for (const { target } of aliases) expect(declared.has(target)).toBe(true);
   });
 });
