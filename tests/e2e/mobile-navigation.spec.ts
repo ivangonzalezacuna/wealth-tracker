@@ -222,7 +222,7 @@ test('chart tooltips stay below the dock and close on scroll', async ({ page }) 
   await host.scrollIntoViewIfNeeded();
   await page.evaluate(() => scrollBy(0, -200));
   await expect(host.locator('canvas').first()).toBeVisible();
-  const tip = host.locator('div[style*="z-index: 90"]');
+  const tip = host.locator('div[style*="z-index: var(--z-popover)"]');
   await expect(async () => {
     await page.mouse.move(5, 5);
     await host.hover({ position: { x: 150, y: 120 } });
