@@ -23,11 +23,7 @@ export async function getRate(
   return rowToFxRateRecord(result[0].values[0]);
 }
 
-/**
- * Bulk cache lookup for multiple (base, target, date) triples. Only returns
- * rows that are actually present in the cache, missing pairs are simply
- * absent from the result array, so callers can diff against their request list.
- */
+/** Bulk lookup of (base, target, date) triples. Missing pairs are absent, so callers can diff. */
 export async function getRatesForPairs(
   pairs: Array<{ base: string; target: string; date: string }>,
 ): Promise<FxRateRecord[]> {
@@ -46,11 +42,7 @@ export async function getRatesForPairs(
 
 // ── Writes ─────────────────────────────────────────────────────────
 
-/**
- * Insert or replace a single FX rate record in the cache.
- * If a record for the same (base, target, date) already exists it is
- * overwritten, this allows refreshing stale entries.
- */
+/** Inserts or overwrites one rate by (base, target, date), which also refreshes stale entries. */
 export async function upsertRate(record: FxRateRecord): Promise<void> {
   const db = await getDb();
   db.run(
@@ -62,11 +54,7 @@ export async function upsertRate(record: FxRateRecord): Promise<void> {
 
 // ── Bulk restore (backup import) ───────────────────────────────────
 
-/**
- * Replace the entire `fx_rates` table from a backup payload.
- * Called from the backup restore path, runs inside the caller's transaction
- * if the caller manages one, otherwise opens its own.
- */
+/** Replaces the whole `fx_rates` table from a backup, inside the caller's transaction if there is one. */
 export async function restoreAllFxRates(records: FxRateRecord[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(

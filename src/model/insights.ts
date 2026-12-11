@@ -22,11 +22,7 @@ export function monthlyGrowthSplit(
   };
 }
 
-/**
- * Compound annual growth rate.
- * Returns null when months < 12, first <= 0, or last < 0 (avoids NaN from
- * fractional exponentiation of a negative base).
- */
+/** Compound annual growth rate. Null under 12 months or for a non-positive start or negative end. */
 export function cagr(first: number, last: number, months: number): number | null {
   if (months < 12 || first <= 0 || last < 0) return null;
   return Math.pow(last / first, 12 / months) - 1;
@@ -226,11 +222,7 @@ interface VolatilityResult {
   monthlyReturns: MonthlyReturnPoint[];
 }
 
-/**
- * Annualized volatility: sample std-dev of monthly net-worth % returns, scaled by sqrt(12).
- * Returns { annualized: null, monthlyReturns: [] } when fewer than 3 snapshots exist.
- * The monthlyReturns array is reused by the heatmap and downside-deviation functions.
- */
+/** Annualized sample volatility of monthly returns. The returns feed the heatmap and downside deviation. */
 export function annualizedVolatility(snaps: Snapshot[]): VolatilityResult {
   const empty: VolatilityResult = { annualized: null, monthlyReturns: [] };
   if (snaps.length < 3) return empty;
@@ -276,11 +268,7 @@ interface DrawdownResult {
   series: DrawdownPoint[];
 }
 
-/**
- * Maximum drawdown: largest peak-to-trough decline as a fraction (e.g. -0.15).
- * Returns { max: null, series: [] } when fewer than 2 snapshots.
- * The series is reused by avgDrawdown, drawdownDuration, and the drawdown chart.
- */
+/** Largest peak-to-trough decline as a fraction (-0.15). The series feeds the other drawdown helpers and chart. */
 export function maxDrawdown(snaps: Snapshot[]): DrawdownResult {
   if (snaps.length < 2) return { max: null, series: [] };
   let peak = snapTotal(snaps[0]);
@@ -410,11 +398,7 @@ export function absoluteGain(current: number, totalContributed: number): number 
   return current - totalContributed;
 }
 
-/**
- * Average drawdown: mean drawdown fraction across months where the portfolio
- * was below its prior peak (i.e. drawdown < 0). Returns null when the series
- * is empty or the portfolio never drew down.
- */
+/** Mean drawdown over months below the prior peak. Null when the series is empty or never drew down. */
 export function avgDrawdown(series: DrawdownPoint[]): number | null {
   if (series.length === 0) return null;
   const underwater = series.filter((pt) => pt.drawdown < 0);
@@ -440,11 +424,7 @@ export function drawdownDuration(series: DrawdownPoint[]): number {
   return maxDur;
 }
 
-/**
- * Downside deviation: semi-standard deviation using a threshold of 0.
- * Scaled to annual: sqrt(mean(min(r, 0)^2)) * sqrt(12).
- * Returns null when fewer than 2 return points exist.
- */
+/** Annualized downside deviation against a threshold of 0. Null under 2 return points. */
 export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number | null {
   if (monthlyReturns.length < 2) return null;
   const meanSqNeg =
@@ -452,11 +432,7 @@ export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number 
   return Math.sqrt(meanSqNeg) * Math.sqrt(12);
 }
 
-/**
- * Sharpe ratio: (CAGR - riskFreeRate) / annualizedVolatility.
- * riskFreeRate is a fraction (e.g. 0.02 for 2%).
- * Returns null when volatility is 0 or negative.
- */
+/** Sharpe ratio, (CAGR - riskFreeRate) / volatility, risk-free as a fraction. Null when volatility <= 0. */
 export function sharpeRatio(
   cagrVal: number,
   volatility: number,
@@ -466,11 +442,7 @@ export function sharpeRatio(
   return (cagrVal - riskFreeRate) / volatility;
 }
 
-/**
- * Sortino ratio: (CAGR - riskFreeRate) / downsideDeviation.
- * riskFreeRate is a fraction (e.g. 0.02 for 2%).
- * Returns null when downside deviation is 0 or negative.
- */
+/** Sortino ratio, (CAGR - riskFreeRate) / downsideDeviation, risk-free as a fraction. Null when deviation <= 0. */
 export function sortinoRatio(
   cagrVal: number,
   downDev: number,
@@ -535,11 +507,7 @@ interface DividendMetrics {
   asOfMonth: string | null;
 }
 
-/**
- * Compute dividend and income analytics from a transaction list.
- * Includes DIVIDEND and INTEREST transaction types only.
- * currentPortfolioValue and totalCostBasis are used for yield calculations.
- */
+/** Dividend and interest analytics. The portfolio value and cost basis feed the yields. */
 export function dividendMetrics(
   transactions: Array<{ type: string; date: string; amount: number }>,
   currentPortfolioValue: number,

@@ -91,11 +91,8 @@
   }
 }
 
-/* Detail panel: fields that duplicate a mobileHidden table column
-   (Shares, Avg price, Realized P&L, Div (net)) only need to show in the panel when
-   their table column is actually hidden. Mirrors the breakpoint above --
-   table column hides at <=599px, so the panel's duplicate row hides at
-   >=600px. ISIN/Status/Type have no table column and are unaffected. */
+/* Detail-panel fields that duplicate a mobileHidden column show only when that column is hidden
+   (<=599px), so the duplicate row hides from 600px. ISIN, Status and Type have no column. */
 @media (min-width: 600px) {
   .hold-detail-mobile-only {
     display: none;

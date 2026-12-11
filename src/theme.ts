@@ -36,11 +36,7 @@ function syncThemeColor(): void {
     meta.content = toHex(bg);
 }
 
-/**
- * Resolve colour tokens (see src/styles/00-tokens.css) to concrete colours. Custom properties hold
- * the unresolved light-dark() text, so a probe element computes them under the live theme.
- * Without a stylesheet (unit tests) the raw property value is used instead.
- */
+/** Resolves colour tokens to concrete colours with a probe element; raw values when there is no stylesheet. */
 export function readColorTokens<K extends string>(names: Record<K, string>): Record<K, string> {
   const out = {} as Record<K, string>;
   if (typeof document === 'undefined') {

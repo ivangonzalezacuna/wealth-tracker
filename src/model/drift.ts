@@ -142,11 +142,7 @@ const DRIFT_COLOR: Record<DriftLevel, string> = {
   high: 'var(--neg)',
 };
 
-/**
- * Classify a drift (absolute percentage points) against the alert threshold: above the
- * threshold is moderate, above twice the threshold is high. Shared by the Portfolio tab
- * badge, the drift card header and its per-holding bars.
- */
+/** Drift level: above the threshold is moderate, above twice it is high. Shared by badge, header and bars. */
 export function driftStatus(drift: number, thresholdPct: number | undefined): DriftStatus {
   const threshold = thresholdPct && thresholdPct > 0 ? thresholdPct : 5;
   const highThreshold = threshold * 2;

@@ -1,7 +1,6 @@
 /**
- * Built-in country list with each country's usual currency. Countries are keyed by ISO 3166
- * region code; names are resolved through Intl.DisplayNames, so a country can be typed in
- * English, the browser's languages or a few common European ones ("Suiza", "Schweiz").
+ * Countries with their usual currency, keyed by ISO 3166 code. Names resolve through Intl.DisplayNames,
+ * so English, browser-language and a few common European names all match.
  */
 
 const EURO = 'AD AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MC ME MT NL PT SI SK SM VA XK';

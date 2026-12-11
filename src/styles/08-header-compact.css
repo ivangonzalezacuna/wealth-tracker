@@ -310,11 +310,8 @@ button.sync-chip:focus-visible {
   border: 0;
 }
 
-/* Compact controls: search boxes and selects in filter bars, pagination and the import format
-   picker take the .btn-sm height
-   (11px text, 1.4 line height, 3px / 5px vertical padding + 1px borders) so they line up with the
-   chips and buttons next to them. Buttons keep their own size. Last in the file so it wins over the
-   generic phone-size input rules. */
+/* Compact controls (filter-bar search and selects, pagination, import format picker) take the
+   .btn-sm height to line up with chips and buttons. Last so it wins over phone-size input rules. */
 :root {
   --control-sm-h: calc(11px * 1.4 + 8px);
   --chip-h: var(--control-sm-h);

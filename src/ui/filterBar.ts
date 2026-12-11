@@ -40,11 +40,7 @@ export function chipButtonsHtml(o: Pick<ChipGroupOptions, 'attr' | 'chips' | 'va
 
 const _boundChips = new WeakSet<HTMLElement>();
 
-/**
- * Delegated chip clicks on a container that outlives re-renders (bound once).
- * Also fades scrollable chip rows and keeps keyboard focus on the picked chip,
- * even when the handler re-renders the group itself.
- */
+/** Binds chip clicks once on a container that survives re-renders; keeps scroll fades and keyboard focus. */
 /** Keep the picked chip fully in view, clear of the edge fades. */
 export function revealActiveChip(group: HTMLElement): void {
   const active = group.querySelector<HTMLElement>('.active, [aria-pressed="true"]');

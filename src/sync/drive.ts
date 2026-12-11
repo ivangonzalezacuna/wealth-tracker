@@ -124,11 +124,7 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
 
 // ── Upload ────────────────────────────────────────────────────────
 
-/**
- * Upload the DB file to AppData.
- * Creates the file on first upload, updates it on subsequent uploads.
- * Uses multipart upload for simplicity (metadata + binary in one request).
- */
+/** Uploads the DB to AppData with one multipart request, creating the file on first upload. */
 export async function uploadDbFile(data: Uint8Array): Promise<string> {
   const existing = await findDbFile();
 
@@ -205,11 +201,7 @@ export async function getCloudModifiedTime(): Promise<string | null> {
 
 // ── Account ───────────────────────────────────────────────────────
 
-/**
- * Email of the account the current token belongs to. The Drive "about"
- * endpoint works with the drive.appdata scope, so no extra scope is needed.
- * Returns null when it can't be determined.
- */
+/** Email of the signed-in account, or null. The Drive about endpoint needs no extra scope. */
 export async function fetchAccountEmail(): Promise<string | null> {
   try {
     const token = await getToken();

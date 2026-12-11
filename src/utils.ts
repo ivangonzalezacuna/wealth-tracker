@@ -76,11 +76,7 @@ export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
 }
 
-/**
- * Share-count display, de-DE locale (comma decimal), up to 4 fraction digits, no trailing zeros.
- * Display only: stored values and edit fields keep full precision.
- * Non-finite input shows an en dash; a nonzero amount below the cap shows `<0,0001`.
- */
+/** Share count, de-DE, up to 4 decimals. Non-finite shows an en dash; tiny amounts show `<0,0001`. Display only. */
 export function fmtShares(n: number): string {
   const v = Number(n);
   if (!Number.isFinite(v)) return '\u2013';
@@ -185,11 +181,7 @@ export function safeColor(c: string | null | undefined): string {
   return '#888';
 }
 
-/**
- * Renders one KPI tile (`.kpi` block used across Portfolio, Dividends,
- * Contributions, and Net Worth). `value` and `sub` must already be
- * pre-formatted/escaped by the caller, this only assembles the markup.
- */
+/** One `.kpi` tile. `value` and `sub` must arrive formatted and escaped; this only builds markup. */
 export function kpiTile(opts: {
   label: string;
   value: string;
@@ -209,11 +201,7 @@ export function kpiTile(opts: {
   return `<div class="kpi${opts.lead ? ' kpi-lead' : ''}"><div class="kpi-label">${labelHtml}</div><div class="kpi-val${cls}">${opts.value}</div>${sub}</div>`;
 }
 
-/**
- * Renders related KPI figures as one compact receipt-style group (e.g. gross,
- * tax, net). By default the last item is emphasised as the group's result; pass
- * `result: false` for a list of peer figures.
- */
+/** Compact receipt-style KPI group. The last item is the result unless `result: false`. */
 export function kpiGroup(
   title: string,
   items: Array<{ label: string; value: string; valueClass?: string; sub?: string }>,

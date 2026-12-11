@@ -34,11 +34,7 @@ export function isCollapsed(key: string): boolean {
   return !!_state[key];
 }
 
-/**
- * Set collapse state for a key and persist (debounced).
- * @param key Unique identifier for the collapsible element
- * @param collapsed true = collapsed, false = expanded (removes from store)
- */
+/** Sets the collapse state for `key` and persists it (debounced). Expanded removes the key. */
 export function setCollapsed(key: string, collapsed: boolean): void {
   if (collapsed) {
     _state[key] = true;

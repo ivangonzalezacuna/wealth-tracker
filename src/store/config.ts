@@ -74,11 +74,7 @@ export function getSettings(): Settings {
   return _settings;
 }
 
-/**
- * Sync the FX integration enabled/disabled state from settings to the service.
- * Called after any settings change and on initial load.
- * The fx_integration_enabled setting defaults to enabled when absent.
- */
+/** Pushes the FX integration setting to the service; on by default when absent. */
 function applyFxServiceConfig(): void {
   configureFxService({ enabled: _settings.fx_integration_enabled !== '0' });
 }

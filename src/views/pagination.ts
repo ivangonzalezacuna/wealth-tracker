@@ -141,11 +141,7 @@ function watchListEnd(containerId: string, el: HTMLElement): void {
   autoLoad.set(containerId, observer);
 }
 
-/**
- * Render prev/next pagination controls. Hidden when totalPages <= 1, unless
- * a page-size selector is requested and there are more items than the
- * smallest page size (so users can always switch back to a smaller size).
- */
+/** Prev/next controls. Hidden at one page, unless a page-size selector is asked for and items exceed the smallest size. */
 export function renderPagination(
   containerId: string,
   page: number,

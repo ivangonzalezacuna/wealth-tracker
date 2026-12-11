@@ -1,8 +1,6 @@
-/* Design tokens: the one place the theme is defined.
-   Every colour is written once as light-dark(light, dark). The theme follows the OS by default;
-   data-theme="light" or "dark" (set from the header menu) forces one side. Chart colours, the
-   theme-color meta and the checkbox glyph read these values, so nothing else restates them.
-   Change a value here only; a test keeps manifest.json and the HTML theme-color metas in step. */
+/* Design tokens, the one place the theme is defined. Each colour is written once as
+   light-dark(light, dark); data-theme forces a side. Charts, the theme-color meta and the checkbox
+   glyph read these values. A test keeps manifest.json and the HTML metas in step. */
 :root {
   color-scheme: light dark;
 

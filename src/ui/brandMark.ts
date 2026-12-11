@@ -1,8 +1,4 @@
-/**
- * Wealth Tracker symbol, direction A1 "Soft Tonal".
- * Geometry is the approved A1 artwork. Fills come from the --logo-1, --logo-2 and --logo-gold
- * tokens so the same markup works on light and dark surfaces; the tonal pair is intentionally close.
- */
+/** Brand symbol. Fills read the --logo-* tokens, so one markup serves both themes. */
 const PATHS: readonly [string, string][] = [
   ['a', 'M79 123L86 123L96.1 108.5L30.2 16.1L2 15Z'],
   ['b', 'M109 90L89 60L83 59L54 17L30.2 16.1L96.1 108.5Z'],

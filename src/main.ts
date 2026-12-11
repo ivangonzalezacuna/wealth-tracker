@@ -230,11 +230,7 @@ export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
-/**
- * Gate for every write. Edits always land locally; when not connected, the
- * triggering click is reused to reconnect (popups need a gesture). If that
- * fails, the edit stays pending until the next sync.
- */
+/** Gate for every write: edits land locally, and a click reconnects when offline. Otherwise they stay pending. */
 export async function ensureWriteAccess(msgId: string): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, 'Please sign in first.', false);
@@ -322,11 +318,7 @@ export function refreshConflictAccess(): void {
   refreshSyncRecoveryControls();
 }
 
-/**
- * Handle a SyncConflictError uniformly: update the status pill, refresh
- * ARIA attributes and open the resolver. Returns true when the error was a
- * conflict (caller should stop further processing), false otherwise.
- */
+/** Handles a SyncConflictError: updates the pill and ARIA and opens the resolver. True when it was one. */
 export function handleSyncConflict(err: unknown): boolean {
   if (!(err instanceof SyncConflictError)) return false;
   setSyncStatus('conflict');
@@ -895,11 +887,7 @@ async function openLocalData(): Promise<void> {
 const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
 
-/**
- * Get a Google token from a click, check the account, then sync. With
- * `auto` (a save triggered it) a dismissed popup keeps later saves local for
- * the rest of the page session instead of reopening it.
- */
+/** Gets a token from a click, checks the account, then syncs. With `auto`, a dismissed popup keeps later saves local. */
 export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
   if (app._connecting) return false;
   app._connecting = true;

@@ -299,11 +299,7 @@ function getLocalSettingRows(db: Database): unknown[][] {
   return result[0].values;
 }
 
-/**
- * INSERT OR IGNORE local-only transactions into the (newly imported) cloud DB.
- * Uses INSERT OR IGNORE so rows already present in the cloud DB are skipped,
- * while rows that only existed locally are preserved.
- */
+/** Re-inserts local-only transactions into the freshly imported cloud DB, skipping rows already there. */
 function mergeLocalTransactions(db: Database, rows: unknown[][]): void {
   const stmt = db.prepare(
     'INSERT OR IGNORE INTO transactions (id, date, source, type, name, isin, shares, price, amount, fee, tax, currency, fx_rate, note, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

@@ -10,11 +10,7 @@ interface HoldingLike {
   [key: string]: unknown;
 }
 
-/**
- * Split an etf list into held and exited positions.
- * - `exited`: shares ~= 0 (fully sold).
- * - `held`: everything else, including inactive positions that still hold shares.
- */
+/** Splits positions into held and exited (shares ~ 0); inactive positions still holding shares count as held. */
 export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[]; exited: T[] } {
   const held: T[] = [];
   const exited: T[] = [];

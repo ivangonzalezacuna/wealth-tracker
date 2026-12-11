@@ -743,11 +743,7 @@ function observe(entry: Entry): void {
   entry.ro.observe(entry.host);
 }
 
-/**
- * Create (or update) the ECharts instance hosted by element `id`.
- * `build` returns the chart-specific option; the registry adds theme, layout header
- * (legend / toolbox), dataZoom, aria and animation defaults.
- */
+/** Creates or updates the chart on element `id`. `build` gives the option; the registry adds theme, layout and defaults. */
 export function renderChart(
   id: string,
   build: (ctx: ChartCtx) => ChartOption,

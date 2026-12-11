@@ -1,8 +1,4 @@
-/**
- * Chart drill-down: jump from a chart point to the matching rows elsewhere in the app.
- * Navigation presses the real tab buttons so hash routing, lazy renders and tab state
- * stay owned by main.ts.
- */
+/** Chart drill-down: jumps to matching rows by pressing the real tab buttons, so main.ts keeps owning routing. */
 import { revealSnapshot, showTransactions } from './log';
 
 function press(selector: string): void {

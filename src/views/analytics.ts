@@ -783,11 +783,7 @@ function _attachHeatmapPager(monthlyReturns: InvestmentReturnPoint[]): void {
 
 // ── Annual returns table ───────────────────────────────────
 
-/**
- * Annual summary for the years on the current heatmap page: compounded return with a
- * zero-centred bar, market gain (value change not explained by external flows), net
- * contributions and how many months the year covers. Hidden while the heatmap is locked.
- */
+/** Annual summary for the heatmap page's years: return, market gain, net contributions, months covered. */
 function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: number[] | null): void {
   const el = document.getElementById('an-annual-table');
   const card = document.getElementById('an-annual-table-card');

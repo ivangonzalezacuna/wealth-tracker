@@ -124,11 +124,7 @@ export function isValidIsoDate(s: string): boolean {
 
 // ── Type mapping ───────────────────────────────────────────────
 
-/**
- * Map a source type (+ optional category) to canonical TxType via profile.typeMap.
- * Tries compound key `TYPE|CATEGORY` first, then plain `TYPE`.
- * Returns the mapped value or `null` if unmapped.
- */
+/** Maps a source type (and category) to a TxType, trying `TYPE|CATEGORY` then `TYPE`. Null if unmapped. */
 function mapType(
   rawType: string,
   rawCategory: string,

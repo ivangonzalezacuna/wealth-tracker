@@ -24,11 +24,7 @@ let _paymentFilter: 'all' | 'dividend' | 'interest' = 'all';
 let _lastPd: PortfolioData | null = null;
 let _lastTxs: Transaction[] = [];
 
-/**
- * Renders the Dividends tab: gross/tax/net/interest KPI tiles plus the
- * combined payments list and the yearly summary. Shows the empty state if no
- * portfolio data or no income history exists yet.
- */
+/** Dividends tab: income KPI tiles, the payments list and the yearly summary, or the empty state. */
 export function renderDividends(pd: PortfolioData | null, txs: Transaction[] = []): void {
   const hasPD = !!pd;
   const hasIncomeData =

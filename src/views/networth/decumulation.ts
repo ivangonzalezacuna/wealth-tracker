@@ -140,11 +140,7 @@ export function _ensureRetirementDate(latestSnap: Snapshot): string {
   return dd.retirementDate;
 }
 
-/**
- * Builds the projected balance at the given retirement month by running the
- * accumulation forecast forward from the latest snapshot date to retirementDate.
- * Splits accounts into liquid (accessible at retirement) and still-locked ones.
- */
+/** Projected balance at the retirement month, split into liquid and still-locked accounts. */
 function _buildCorpusAtRetirement(
   snaps: Snapshot[],
   accounts: Account[],
