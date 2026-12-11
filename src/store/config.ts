@@ -334,12 +334,8 @@ async function persistSettings(): Promise<void> {
 
 const RETIRED_IDS_KEY = 'retired_account_ids';
 
-// localStorage-only queue for ids whose retireAccountIds() DB write
-// failed after the account was already removed locally (setAccounts
-// succeeded). Kept outside the DB-backed Settings store on purpose:
-// the whole point is to survive a moment where that store's write path
-// is failing. Merged into getRetiredAccountIds() so a pending id is
-// treated as taken immediately, even before it reaches the DB.
+// Retired ids whose DB write failed live in localStorage, outside the Settings store whose write
+// path may be what failed. getRetiredAccountIds() merges them so they count as taken at once.
 const PENDING_RETIRED_IDS_KEY = 'wt_pending_retired_ids';
 
 function getPendingRetiredIds(): string[] {
@@ -379,12 +375,10 @@ export async function retireAccountIds(ids: string[]): Promise<void> {
   await setSetting(RETIRED_IDS_KEY, JSON.stringify([...existing]));
 }
 
-/** Retire ids without ever losing them to a failed write. If the DB
- *  write fails (e.g. error mid-write), the
- *  ids are queued in localStorage instead of being dropped - they still
- *  count as "taken" via getRetiredAccountIds() immediately, and the queue
- *  is flushed opportunistically by flushPendingRetiredIds(). Returns false
- *  (never throws) when the id had to be queued instead of persisted. */
+/**
+ * Retires ids without losing them to a failed write: on failure they queue in localStorage and
+ * still count as taken. Returns false, never throws, when queued.
+ */
 export async function retireAccountIdsSafely(ids: string[]): Promise<boolean> {
   if (!ids.length) return true;
   try {

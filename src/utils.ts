@@ -138,12 +138,10 @@ export function reinjectPendingMsg(): void {
   }
 }
 
-/** Disable a button for the duration of an async action and swap its label
- *  to a progress text (e.g. "Saving..."), so the button itself is the primary
- *  "something is happening" signal. Always restores the original label and
- *  re-enables, even on throw, unless keepDisabledOnSuccess is set (used by
- *  deletes, whose success path removes the row/button entirely via a table
- *  rebuild, so there is nothing left to restore). */
+/**
+ * Disables a button and swaps its label for progress text while `action` runs, then restores it,
+ * even on throw. `keepDisabledOnSuccess` is for deletes, whose success removes the button.
+ */
 export async function withButtonGuard<T>(
   btn: HTMLButtonElement,
   action: () => Promise<T>,

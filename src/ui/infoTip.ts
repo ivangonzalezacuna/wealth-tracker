@@ -11,12 +11,7 @@ const _VARIANT_ICON: Record<InfoTipVariant, string> = {
   alert: '\u203c', // ‼ double exclamation
 };
 
-/**
- * Return an info-tip HTML snippet. Must call `attachInfoTips()` on the
- * container after inserting into DOM.
- * Pass an optional `variant` to render a warn (●) or alert (‼) style instead
- * of the default neutral "?" icon.
- */
+/** Info-tip HTML; call `attachInfoTips()` on the container afterwards. `variant` swaps the "?" icon. */
 export function infoTip(text: string, variant?: InfoTipVariant): string {
   // Escape for safe HTML attribute embedding
   const escaped = text

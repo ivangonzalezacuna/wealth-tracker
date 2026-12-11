@@ -614,12 +614,8 @@ export function showLogView(view: LogView): void {
   if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
 }
 
-// ── PWA update detection ──────────────────────────────────
-// Explicit prompt, not a silent auto-reload: this app already guards every
-// write behind visible status and an in-flight lock (isSyncBusy), so a
-// service worker silently swapping the running bundle mid-edit would be the
-// same category of risk in a different layer. The user always sees the
-// prompt and decides when to reload.
+// Updates are prompted, not applied silently: swapping the bundle mid-edit would bypass the status
+// and lock guarding every write. The user decides when to reload.
 const PWA_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000; // hourly
 
 function initPwaUpdate(): void {

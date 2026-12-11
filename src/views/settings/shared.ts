@@ -196,11 +196,10 @@ export function errorText(err: unknown): string {
   return (err as Error)?.message || 'unknown error';
 }
 
-/** One busy flag per card. Every Save/Delete/action handler in a card must
- *  go through withCardGuard (never withButtonGuard directly), so two actions
- *  in the same card can never race each other's persistence. Deliberately
- *  per-card, not global; an in-flight Holdings save must not block an
- *  unrelated Accounts delete. */
+/**
+ * One busy flag per card. Every action in a card goes through withCardGuard so two of them never
+ * race, while an unrelated card stays usable.
+ */
 const _cardBusy = new Set<CardKey>();
 
 export function isCardBusy(key: CardKey): boolean {
@@ -219,11 +218,8 @@ export async function withCardGuard<T>(
   if (!opts.allowDuringConflict && !allowSyncWrite()) {
     throw new Error('Resolve sync recovery first, then retry saving. Nothing was saved.');
   }
-  // isBusy() is the single lock also held by main.ts during background
-  // sync/import/backup writes (see sync/lock.ts). Checking it here stops
-  // a Settings save from starting while an auto-resync is loadConfig()-ing
-  // the same in-memory store; setting it for the duration of this card's
-  // write stops the reverse race.
+  // isBusy() is the lock main.ts holds during background writes. Checking it stops a save racing an
+  // auto-resync, and holding it for this card's write stops the reverse.
   if (isCardBusy(cardKey) || isBusy() || isSyncing()) return undefined;
   _cardBusy.add(cardKey);
   setBusy(true);

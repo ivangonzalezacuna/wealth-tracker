@@ -18,12 +18,7 @@ const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_RETRIES = 3;
 const RETRY_BASE_MS = 500;
 
-/**
- * Execute a fetch-returning thunk with exponential backoff for transient
- * network and server errors (5xx, 429). Non-retryable errors (4xx except 429)
- * are thrown immediately so callers can react to auth/not-found failures
- * without delay.
- */
+/** Runs a fetch thunk with exponential backoff on 5xx and 429. Other 4xx errors throw at once. */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {

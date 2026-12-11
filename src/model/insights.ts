@@ -377,12 +377,7 @@ export function totalReturn(first: number, current: number): number | null {
   return (current - first) / first;
 }
 
-/**
- * YTD return: total return from the snapshot nearest to Jan 1 of the current
- * year to the latest snapshot. Falls back to return from inception when the
- * portfolio started in the current year.
- * Returns null when fewer than 2 snapshots exist.
- */
+/** Return from the snapshot nearest 1 Jan to the latest, or since inception. `null` under 2 snapshots. */
 export function ytdReturn(snaps: Snapshot[]): number | null {
   if (snaps.length < 2) return null;
   const latest = snaps[snaps.length - 1];
@@ -505,10 +500,8 @@ interface WeightedMonthReturn {
 }
 
 /**
- * Compute value-weighted monthly returns for the return heatmap.
- * Each cell shows the raw return (%) but its color intensity is scaled by
- * startValue / maxStartValue so months with more capital appear more saturated.
- * This means a 1% loss with 1 000 EUR looks less intense than a 1% loss with 10 000 EUR.
+ * Value-weighted monthly returns for the heatmap: the cell shows the raw return, its intensity
+ * scales with start value, so the same percentage looks stronger on more capital.
  */
 export function weightedMonthlyReturns(
   monthlyReturns: MonthlyReturnPoint[],

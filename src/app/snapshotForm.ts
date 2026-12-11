@@ -92,12 +92,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   });
 }
 
-/**
- * saveMonthlyUpdate - single orchestrator for the "Monthly update" flow.
- * Saves balances (snapshot) via the existing upsert path.
- * CSV import remains a separate confirm action within the same card.
- * Both paths run under the unified sync lock.
- */
+/** Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate. */
 async function saveMonthlyUpdate(editDate?: string, month?: string) {
   if (!(await ensureWriteAccess('snap-msg'))) return;
 

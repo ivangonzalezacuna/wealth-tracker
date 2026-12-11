@@ -949,11 +949,8 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
-  // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
-  // CECBE+EGB7Y→GABE) is implemented per spec but has never run against a real
-  // consolidation event. The logic should work; treat the first real occurrence
-  // as unverified and double-check Realized gain manually. See README "Known
-  // limitations".
+  // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
+  // See README "Known limitations".
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
   const costsNet = -pd.totalTax - pd.totalIntTax - pd.totalFees;
@@ -1213,11 +1210,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   applyAttention();
 }
 
-/**
- * Returns the maximum allocation drift (in percentage points) across all held
- * positions, or null when there is not enough data to compute drift.
- * Used by the nav badge to alert the user when drift exceeds the threshold.
- */
+/** Largest allocation drift in percentage points across held positions, or null. Feeds the nav badge. */
 export function getMaxDrift(pd: PortfolioData | null, snaps: Snapshot[]): number | null {
   if (!pd || Object.keys(pd.etfs).length === 0) return null;
   const valuation = getDriftValuationPolicy(pd, snaps);

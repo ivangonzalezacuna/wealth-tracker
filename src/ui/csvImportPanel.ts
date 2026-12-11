@@ -1,8 +1,6 @@
 /**
- * CSV import preview for the transaction ledger. Replaces the ledger list while open and reuses
- * its row layout, filter bar, sortable headers and pagination. Rows already stored are shown
- * but never imported; unknown types start excluded; SELLs that exceed holdings block Confirm.
- * Filter categories are fixed per row, so toggling a checkbox never hides the row.
+ * CSV import preview that replaces the ledger list while open. Stored rows show but never import,
+ * unknown types start excluded, and SELLs beyond holdings block Confirm.
  */
 import type { ImportProfile, ParseResult, Transaction } from '../types';
 import { parseWithProfile, previewSummary } from '../import/parse';

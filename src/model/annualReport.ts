@@ -1,9 +1,4 @@
-/**
- * Annual portfolio report: pure functions for building and rendering a
- * year-end summary of net worth, holdings, income, and taxable events.
- *
- * All functions are side-effect free and depend only on their parameters.
- */
+/** Pure functions that build and render the year-end report. */
 import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 import { computeCostBasis } from './costbasis';

@@ -36,11 +36,7 @@ export function applySort<T>(
   });
 }
 
-/** Returns a sortable columnheader cell. `key` must match a getter key
- *  passed to applySort for this table. `align` mirrors the existing
- *  `style="text-align:right"` convention used on numeric columns.
- *  For right-aligned columns the arrow appears before the label to avoid
- *  text jumping. Optional `tip` renders an InfoTip next to the label. */
+/** Sortable header cell. `key` must match an applySort getter; `tip` adds an InfoTip. Right-aligned puts the arrow first. */
 export function sortableHeader(
   label: string,
   key: string,

@@ -1,9 +1,4 @@
-/**
- * Database repository layer - re-exports all repository modules.
- *
- * Import from here for a clean single-import entry point:
- *   import { loadTransactions, upsertSnapshot, ... } from './db';
- */
+/** Re-exports every repository module so callers import from one place. */
 
 export {
   loadTransactions,

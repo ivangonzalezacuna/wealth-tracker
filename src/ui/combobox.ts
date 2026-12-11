@@ -1,8 +1,6 @@
 /**
- * Editable dropdown for free-text inputs that have known values (WAI-ARIA combobox pattern).
- * The arrow button lists every option, typing filters them, and any other text stays valid.
- * An option can carry a secondary hint and values for linked fields (`fills`), which only
- * replace fields the user hasn't typed into.
+ * Editable dropdown (WAI-ARIA combobox) for free text with known values. Options can carry a hint
+ * and `fills` for linked fields, which only replace fields the user has not typed into.
  */
 
 export interface ComboOption {

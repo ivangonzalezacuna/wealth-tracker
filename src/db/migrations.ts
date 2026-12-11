@@ -1,9 +1,4 @@
-/**
- * Schema migrations - MIGRATIONS[v] upgrades schema version v-1 to v.
- *
- * Index 0 is unused (version 0 means "no DB yet", handled by SCHEMA_DDL).
- * Each migration is an array of SQL statements run in a transaction.
- */
+/** MIGRATIONS[v] upgrades schema v-1 to v as SQL run in a transaction. Version 0 is SCHEMA_DDL. */
 
 export const MIGRATIONS: string[][] = [
   // [0] placeholder - version 0 → 1 is handled by SCHEMA_DDL in schema.ts

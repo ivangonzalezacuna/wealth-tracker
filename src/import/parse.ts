@@ -1,9 +1,4 @@
-/**
- * Generic profile-driven CSV parser.
- *
- * Consumes an ImportProfile (plain data) and produces canonical Transaction[].
- * The same parser works for any bank - behaviour is controlled entirely by the profile.
- */
+/** Profile-driven CSV parser: an ImportProfile (plain data) turns any bank's export into Transactions. */
 
 import { builtInProfiles } from './profiles/index';
 import type {

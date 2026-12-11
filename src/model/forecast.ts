@@ -230,12 +230,7 @@ export function forecastMultiAccountSeries(
   return result;
 }
 
-/**
- * Multi-account equivalent of forecastMonthsToTarget: each account compounds
- * independently at its own rate; returns months until the SUM crosses target.
- * Returns null if target already met, inputs invalid, or unreachable within
- * the 1200-month (100yr) cap.
- */
+/** Months until the sum of independently compounding accounts crosses target. `null` if unreachable in 100 years. */
 export function forecastMonthsToTargetMulti(
   accounts: AccountForecastInput[],
   target: number,

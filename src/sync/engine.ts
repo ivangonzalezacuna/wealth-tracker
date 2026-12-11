@@ -168,12 +168,7 @@ export function isSyncing(): boolean {
   return _syncing;
 }
 
-/**
- * Pull: check if cloud has a newer version and download if so.
- * Call on app boot after auth is confirmed.
- *
- * Returns true if a download occurred (caller should reload state from DB).
- */
+/** Downloads the cloud copy if it is newer. Call after auth on boot. True when it downloaded. */
 export async function pullFromCloud(): Promise<boolean> {
   if (_syncing) return false;
   if (_pendingConflict) throw new SyncConflictError(_pendingConflict);

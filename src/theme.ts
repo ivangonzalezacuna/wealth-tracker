@@ -67,12 +67,8 @@ function toHex(color: string): string {
   return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
 }
 
-// ── Live OS/browser theme-change notification ────────────────────
-// Colours are only read at render time, so CSS (media-query driven)
-// re-themes instantly on an OS dark/light switch while chart canvases
-// - which bake colors into the canvas at creation time - would otherwise
-// stay stale until the next unrelated re-render. This lets callers (main.ts)
-// subscribe once and trigger a re-render whenever the OS scheme flips.
+// Colours resolve at render time, so CSS follows an OS theme switch by itself. Chart canvases bake
+// colours in at creation, so callers subscribe here to redraw them.
 type ThemeChangeListener = () => void;
 const _themeListeners = new Set<ThemeChangeListener>();
 let _mq: MediaQueryList | null = null;
