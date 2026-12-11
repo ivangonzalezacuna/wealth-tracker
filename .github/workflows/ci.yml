@@ -16,6 +16,7 @@ jobs:
   build-test-typecheck:
     name: Build, typecheck, and test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -35,19 +36,13 @@ jobs:
       - name: Build
         run: yarn build
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
   # The e2e jobs run in Playwright's official image, which has the browsers and system
   # packages built in (no apt install, no browser cache). The image tag must match the
   # installed Playwright version, so it is read from the lockfile.
   playwright-version:
     name: Resolve Playwright version
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.lock.outputs.version }}
     steps:
@@ -146,6 +141,7 @@ jobs:
     needs: e2e-playwright
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
