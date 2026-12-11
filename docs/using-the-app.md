@@ -78,7 +78,7 @@ backups and Drive sync, even if the snapshot is cancelled. Edit or reset them in
 **Settings > Integrations > Statement imports**.
 
 English layouts, other brokers, scans/OCR and password-protected PDFs are not
-supported. See the [PDF import guide](docs/pdf-snapshot-import.md) for limits,
+supported. See the [PDF import guide](pdf-snapshot-import.md) for limits,
 parser contracts and maintenance.
 
 ## Transactions and CSV import
