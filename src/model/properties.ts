@@ -1,3 +1,5 @@
+import { isRecord } from './guards';
+
 export const PROPERTIES_KEY = 'property_register';
 export const PROPERTY_USES = [
   'Home',
@@ -27,10 +29,6 @@ export interface Property {
   debt: number | null;
   debtDate: string | null;
   mortgageTerms?: MortgageTerms;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isAmount(value: unknown): value is number {

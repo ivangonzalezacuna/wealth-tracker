@@ -1,4 +1,5 @@
 import type { Account, FxRateRecord, Holding, Settings, Snapshot, Transaction } from '../types';
+import { isRecord } from '../model/guards';
 import { formatEnglishDate } from '../dateFormat';
 import { validateClosedPeriods, validateAccountLifecycle } from '../model/accounts';
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
@@ -219,10 +220,6 @@ export function isBackupStale(lastBackupAt: string | undefined, now: Date = new 
   const last = new Date(lastBackupAt).getTime();
   if (isNaN(last)) return true;
   return (now.getTime() - last) / 86_400_000 >= BACKUP_REMINDER_DAYS;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {

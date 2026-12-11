@@ -8,6 +8,7 @@ import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 import { computeCostBasis } from './costbasis';
 import { toBase } from '../fx';
+import { esc } from '../utils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -228,14 +229,6 @@ export function buildAnnualReport(
 
 // ── HTML render ────────────────────────────────────────────────────────────────
 
-function _esc(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 function _fmt(value: number, currency: string): string {
   const formatted = value.toLocaleString('de-DE', {
     minimumFractionDigits: 2,
@@ -270,7 +263,7 @@ function _tableSection(
   const sectionClass = options?.sectionClass ? ` ${options.sectionClass}` : '';
   return `<section class="doc-section${sectionClass}">
 <h2>${title}</h2>
-${noteHtml}<div class="report-table-scroll" role="region" aria-label="${_esc(title)} table" tabindex="0">
+${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(title)} table" tabindex="0">
 <p class="report-table-hint">Scroll horizontally to see all columns.</p><table>
   <thead>${_th(headers)}</thead>
   <tbody>${bodyRows}</tbody>
@@ -310,8 +303,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const accountsRows = report.accounts
     .map((a) => {
       const labelCell = a.currency
-        ? `${_esc(a.label)} <span style="font-size:10px;color:#888">${_esc(a.currency)}</span>`
-        : _esc(a.label);
+        ? `${esc(a.label)} <span style="font-size:10px;color:#888">${esc(a.currency)}</span>`
+        : esc(a.label);
       return _tableRow([labelCell, _fmt(a.value, currency)]);
     })
     .join('');
@@ -320,8 +313,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const holdingsRows = report.holdings
     .map((h) =>
       _tableRow([
-        _esc(h.isin),
-        _esc(h.name),
+        esc(h.isin),
+        esc(h.name),
         h.shares.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 8 }),
         _fmt(h.costBasis, currency),
         _fmt(h.yearRealisedGain, currency),
@@ -333,8 +326,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const dividendsRows = report.dividends
     .map((d) =>
       _tableRow([
-        _esc(d.isin),
-        _esc(d.name),
+        esc(d.isin),
+        esc(d.name),
         _fmt(d.gross, currency),
         _fmt(d.tax, currency),
         _fmt(d.net, currency),
@@ -367,7 +360,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const interestRows = report.interest
     .map((i) =>
       _tableRow([
-        _esc(i.source),
+        esc(i.source),
         _fmt(i.gross, currency),
         _fmt(i.tax, currency),
         _fmt(i.net, currency),
@@ -397,7 +390,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   // ── Realised gains table ──
   const gainsRows = report.holdings
     .filter((h) => h.yearRealisedGain !== 0)
-    .map((h) => _tableRow([_esc(h.isin), _esc(h.name), _fmt(h.yearRealisedGain, currency)]))
+    .map((h) => _tableRow([esc(h.isin), esc(h.name), _fmt(h.yearRealisedGain, currency)]))
     .join('');
 
   const gainsSection = gainsRows
