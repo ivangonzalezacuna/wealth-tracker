@@ -17,7 +17,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: var(--fs-8);
   line-height: 1.4;
   white-space: normal;
   z-index: var(
@@ -57,7 +57,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: var(--space-2) 10px;
-  font-size: 11px;
+  font-size: var(--fs-8);
   line-height: 1.4;
   white-space: normal;
   width: max-content;
@@ -73,7 +73,7 @@
 .etf-pop-isin {
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-9);
   letter-spacing: 0.3px;
 }
 
@@ -109,12 +109,12 @@
 }
 .confirm-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
   margin-bottom: var(--space-2);
 }
 .confirm-body {
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink-2);
   margin-bottom: 14px;
   line-height: 1.4;
@@ -145,13 +145,13 @@
 }
 .conflict-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
   margin-bottom: var(--space-2);
 }
 .conflict-body,
 .conflict-note {
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink-2);
   line-height: 1.4;
 }
@@ -183,7 +183,7 @@
   background: var(--warn-bg);
   color: var(--warn-fg);
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 3px 0;
@@ -206,7 +206,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 600;
   padding: 5px var(--space-4);
 }
@@ -218,7 +218,7 @@
   border: none;
   cursor: pointer;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--fs-5);
   line-height: 1;
   padding: 0 2px;
   opacity: 0.7;
@@ -277,7 +277,7 @@
 }
 .dialog-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
 }
 .dialog-row {
@@ -301,12 +301,12 @@
   flex-basis: 240px;
 }
 .dialog-label {
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 500;
   color: var(--ink-2);
 }
 .dialog-input {
-  font-size: 13px;
+  font-size: var(--fs-6);
 }
 input:is([type='date'], [type='month']) {
   min-width: 0;
@@ -407,7 +407,7 @@ input:is([type='date'], [type='month']) {
   align-items: baseline;
   gap: var(--space-3);
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink);
   cursor: pointer;
 }
@@ -438,7 +438,7 @@ input:is([type='date'], [type='month']) {
   min-width: 0;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -464,7 +464,7 @@ input:is([type='date'], [type='month']) {
   }
 }
 .dialog-error {
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--neg);
   min-height: 14px;
   line-height: 1.2;
@@ -595,7 +595,7 @@ textarea.dialog-input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-7);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -606,7 +606,7 @@ textarea.dialog-input {
 }
 .snapd-review-context {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--ink-3);
   line-height: 1.5;
 }
@@ -620,7 +620,7 @@ textarea.dialog-input {
   margin: 0;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .snapd-review-section .section-label {
   padding: 0 0 var(--space-1);
@@ -645,12 +645,12 @@ textarea.dialog-input {
 }
 .snapd-review-isin {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-9);
   color: var(--ink-3);
 }
 .snapd-review-values dd {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -668,7 +668,7 @@ textarea.dialog-input {
 }
 .snapd-fx-status--warn {
   color: var(--warn-fg);
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 
 /* Goal dialog & milestone rows */
@@ -691,7 +691,7 @@ textarea.dialog-input {
   margin-bottom: 7px;
 }
 .ms-title {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 600;
   color: var(--ink-2);
   text-transform: uppercase;
@@ -716,7 +716,7 @@ textarea.dialog-input {
   flex: 1 1 150px;
 }
 .ms-field-label {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-2);
   display: flex;

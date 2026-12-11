@@ -1,6 +1,6 @@
 /* Page title: the section name next to the brand. */
 .page-title {
-  font-size: 18px;
+  font-size: var(--fs-3);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -63,7 +63,7 @@
     position: fixed;
     top: var(--space-5);
     left: var(--space-5);
-    font-size: 14px;
+    font-size: var(--fs-5);
     gap: var(--space-3);
   }
   header h1 > span {
@@ -117,7 +117,7 @@
     padding: var(--space-2);
     border: 0;
     border-radius: var(--radius-md);
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   .nav button.active {
     background: var(--brand-weak);
@@ -167,7 +167,7 @@
     justify-content: flex-start;
     gap: 10px;
     padding: var(--space-3) var(--space-4);
-    font-size: 13px;
+    font-size: var(--fs-6);
   }
 }
 

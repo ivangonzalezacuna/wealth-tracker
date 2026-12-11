@@ -109,7 +109,7 @@
 }
 .hold-sub {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -377,7 +377,7 @@
   background: var(--surface-2);
 }
 .snapd-live-total {
-  font-size: 24px;
+  font-size: var(--fs-13);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -388,7 +388,7 @@
 }
 .snapd-live-copied {
   color: var(--warn-fg);
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 @media (min-width: 900px) and (min-height: 501px) {
   .snap-dialog-overlay .snap-dialog-card:has(.snapd-live) {
@@ -502,7 +502,7 @@
   .settings-tabs.range-toggle > .btn::after {
     content: attr(data-desc) / '';
     color: var(--ink-3);
-    font-size: 11px;
+    font-size: var(--fs-8);
     font-weight: 400;
   }
   #settings-content > .settings-attn-note {
@@ -559,7 +559,7 @@ body.signed-out :is(header, .nav, .section, #setup-banner) {
 }
 #signin-screen a {
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 .empty-actions {
   display: flex;
@@ -586,7 +586,7 @@ body.signed-out {
 .page-sub {
   margin: 0;
   color: var(--ink-3);
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 .page-sub:empty {
   display: none;
@@ -624,7 +624,7 @@ body.signed-out {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
-    font-size: 11px;
+    font-size: var(--fs-8);
     color: var(--ink-3);
   }
   .side-signed-note {
@@ -733,7 +733,7 @@ body.signed-out {
 }
 .goal-head h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-6);
   font-weight: 600;
 }
 .goal-block .note {
@@ -757,7 +757,7 @@ body.signed-out {
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-2);
-  font-size: 13px;
+  font-size: var(--fs-6);
 }
 .property-overview[open] .property-glance {
   display: none;
@@ -828,7 +828,7 @@ body.signed-out {
   font-weight: 600;
 }
 .alloc-panel-title {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-2);
   text-transform: uppercase;
@@ -847,7 +847,7 @@ body.signed-out {
 #an-kpis-income .kpi-group-row .row-val,
 #an-kpis-l2 .kpi-group-row .row-val {
   order: 1;
-  font-size: 20px;
+  font-size: var(--fs-2);
   font-weight: 600;
   text-align: left;
 }
@@ -928,7 +928,7 @@ body.signed-out {
   }
   #port-table .hold-row {
     column-gap: var(--space-1);
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
   #port-table .hold-inline-meta {
     display: none;
@@ -941,7 +941,7 @@ body.signed-out {
     white-space: normal;
   }
   #port-table .hold-row.th {
-    font-size: 9px;
+    font-size: var(--fs-10);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -1033,7 +1033,7 @@ body.signed-out {
 .hold-row.th {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -1049,7 +1049,7 @@ body.signed-out {
 @media (max-width: 640px) {
   /* Market value reads as the page figure */
   #port-kpis > .kpi:first-child .kpi-val {
-    font-size: 28px;
+    font-size: var(--fs-15);
     font-weight: 300;
     letter-spacing: -0.02em;
   }
@@ -1068,7 +1068,7 @@ body.signed-out {
 /* By-year rows: split under the year, no second table */
 @media (min-width: 641px) {
   .kpi-label {
-    font-size: 12px;
+    font-size: var(--fs-7);
   }
 }
 
@@ -1137,7 +1137,7 @@ body.signed-out {
 
 /* Snapshot rows: quiet, like the transaction ledger */
 #snaps-list .snap-change {
-  font-size: 13px;
+  font-size: var(--fs-6);
   font-weight: 400;
 }
 #snaps-list .snap-change.pos {
@@ -1147,7 +1147,7 @@ body.signed-out {
   color: var(--neg);
 }
 #snaps-list .snap-note {
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-3);
 }
 #balance-card .log-panel-head {
@@ -1399,7 +1399,7 @@ body.signed-out {
 /* KPI strips: figures read as the headline of each tile */
 @container (min-width: 200px) {
   :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val {
-    font-size: 26px;
+    font-size: var(--fs-14);
     font-weight: 400;
     letter-spacing: -0.01em;
   }
@@ -1750,7 +1750,7 @@ body.signed-out {
     border: 0;
     background: none;
     font: inherit;
-    font-size: 12px;
+    font-size: var(--fs-7);
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -1791,7 +1791,7 @@ body.signed-out {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: var(--fs-6);
     font-weight: 600;
     line-height: 1;
   }

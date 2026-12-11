@@ -7,7 +7,7 @@
   color: var(--ink-2);
 }
 .proj-table thead th {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -23,7 +23,7 @@
 .proj-limits {
   margin: var(--space-1) 0 0;
   padding-left: 1.1rem;
-  font-size: 12px;
+  font-size: var(--fs-7);
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -41,22 +41,22 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--ink-3);
 }
 .proj-stat-value {
-  font-size: 15px;
+  font-size: var(--fs-11);
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .proj-stat-sub {
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--ink-3);
 }
 .proj-warn {
   margin: 0 0 0.5rem;
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--warn, var(--neg));
 }
 .proj-warn::before {
@@ -123,7 +123,7 @@
   align-items: center;
   gap: 2px var(--space-4);
   margin-bottom: 0.25rem;
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-3);
 }
 .proj-balance strong {
@@ -140,7 +140,7 @@
     flex-wrap: wrap;
   }
   .proj-answer-value {
-    font-size: 19px;
+    font-size: var(--fs-12);
   }
   .forecast-scenario-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 4.5rem) minmax(0, 4.5rem);
@@ -171,7 +171,7 @@
   gap: var(--space-3);
   cursor: pointer;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--fs-5);
   font-weight: 600;
   user-select: none;
   -webkit-user-select: none;
@@ -198,7 +198,7 @@
 }
 .rebalance-summary-note {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
 }
 .rebalance-summary-note.is-suggested {
@@ -214,7 +214,7 @@
 .rebalance-result {
   margin: 0 0 0.5rem;
   line-height: 1.6;
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-2);
 }
 .rebalance-result strong {
@@ -258,7 +258,7 @@
 .rebalance-meta {
   padding-left: 14px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -272,7 +272,7 @@
 }
 .rebalance-amount-suffix {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .rebalance-plan-row.is-zero .rebalance-amount-primary {
   color: var(--ink-3);
@@ -280,7 +280,7 @@
 .rebalance-drift-cell {
   text-align: right;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-variant-numeric: tabular-nums;
 }
 .rebalance-state-overweight {
@@ -297,7 +297,7 @@
   cursor: pointer;
   padding: var(--space-2) 0;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .rebalance-note {
   margin-top: 0.5rem;
@@ -305,7 +305,7 @@
 .rebalance-sell-note {
   margin: 0.35rem 0 0;
   color: var(--warn-fg);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 /* Mobile responsive */
 @media (max-width: 768px) {
@@ -313,14 +313,14 @@
     padding: 1rem 0.75rem;
   }
   h1 {
-    font-size: 18px;
+    font-size: var(--fs-3);
   }
   .nav {
     gap: 0;
     margin-bottom: 1rem;
   }
   .nav button {
-    font-size: 12px;
+    font-size: var(--fs-7);
     padding: var(--space-2) var(--space-4);
   }
   .kpi-row {
@@ -332,7 +332,7 @@
     padding: 0.7rem 0.8rem;
   }
   .kpi-val {
-    font-size: 18px;
+    font-size: var(--fs-3);
   }
   .card {
     padding: 0.85rem 1rem;
@@ -355,11 +355,11 @@
     gap: var(--space-3);
   }
   .range-toggle .btn {
-    font-size: 10px;
+    font-size: var(--fs-9);
     padding: 2px 7px;
   }
   .scenario-toggle-btn {
-    font-size: 11px;
+    font-size: var(--fs-8);
     padding: 2px var(--space-3);
   }
 }
@@ -401,11 +401,11 @@
   /* Holdings table mobile density */
   #port-table .hold-row {
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--fs-8);
     padding: var(--space-2) 2px;
   }
   #port-table .th.hold-row {
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   #port-table .hold-row > *:not(:first-child),
   #port-table .th.hold-row > * {
@@ -421,17 +421,17 @@
     padding: 0.75rem 0.5rem;
   }
   h1 {
-    font-size: 16px;
+    font-size: var(--fs-4);
   }
   .sub {
-    font-size: 12px;
+    font-size: var(--fs-7);
   }
   .nav {
     gap: 0;
     margin-bottom: 0.75rem;
   }
   .nav button {
-    font-size: 11px;
+    font-size: var(--fs-8);
     padding: var(--space-3) 10px;
     min-height: 44px;
   }
@@ -444,17 +444,17 @@
     padding: 0.6rem 0.7rem;
   }
   .kpi-label {
-    font-size: 10px;
+    font-size: var(--fs-9);
     line-height: 1.2;
   }
   .kpi-label-text {
     white-space: normal;
   }
   .kpi-val {
-    font-size: 16px;
+    font-size: var(--fs-4);
   }
   .kpi-sub {
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
   .card {
     padding: 0.75rem 0.75rem;
@@ -462,7 +462,7 @@
     border-radius: var(--radius-md);
   }
   .card-title {
-    font-size: 10px;
+    font-size: var(--fs-9);
     letter-spacing: 0.04em;
   }
   .chart-wrap {
@@ -480,47 +480,47 @@
   }
   .btn {
     padding: 10px 14px;
-    font-size: 13px;
+    font-size: var(--fs-6);
   }
   .btn-sm {
-    font-size: 11px;
+    font-size: var(--fs-8);
     padding: 5px 10px;
   }
   .drop-zone {
     padding: 1.25rem 0.75rem;
   }
   .row {
-    font-size: 12px;
+    font-size: var(--fs-7);
     padding: var(--space-2) 0;
     gap: var(--space-3);
   }
   .tbl-row {
-    font-size: 11px;
+    font-size: var(--fs-8);
     gap: var(--space-1);
     padding: var(--space-2) 2px;
   }
   .th {
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   .legend {
-    font-size: 11px;
+    font-size: var(--fs-8);
     gap: var(--space-2);
   }
   .planning-label {
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
   .hold-inline-meta {
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   .note {
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   .status-bar {
-    font-size: 11px;
+    font-size: var(--fs-8);
     padding: var(--space-2) 10px;
   }
   .badge {
-    font-size: 9px;
+    font-size: var(--fs-10);
     padding: 1px 5px;
   }
   /* Settings tables: make scrollable on small screens */
@@ -538,10 +538,10 @@
   }
   #port-table .hold-row {
     gap: var(--space-1);
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
   #port-table .th.hold-row {
-    font-size: 10px;
+    font-size: var(--fs-9);
   }
 }
 
@@ -632,7 +632,7 @@
   :is(#tx-ledger-list, #import-preview-list) .tx-row > [role='cell']::before {
     content: attr(data-ledger-label);
     color: var(--ink-3);
-    font-size: 10px;
+    font-size: var(--fs-9);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     flex-shrink: 0;
@@ -806,7 +806,7 @@
     padding: 0;
     overflow: hidden;
     color: var(--ink-3);
-    font-size: 11px;
+    font-size: var(--fs-8);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -825,7 +825,7 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink-3);
-    font-size: 11px;
+    font-size: var(--fs-8);
     font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -846,7 +846,7 @@
     row-gap: var(--space-1);
     padding: var(--space-3) 2px;
     border-bottom: 1px solid var(--line);
-    font-size: 12px;
+    font-size: var(--fs-7);
   }
   #snaps-list .snap-row-compact.snap-row-selectable {
     grid-template-columns: 18px minmax(0, 1fr) auto;

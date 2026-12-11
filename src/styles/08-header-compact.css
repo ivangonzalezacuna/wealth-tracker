@@ -45,7 +45,7 @@
 }
 .settings-dialog-overlay .dialog-check {
   align-items: flex-start;
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-2);
   line-height: 1.5;
 }
@@ -59,7 +59,7 @@
   align-self: flex-start;
 }
 .settings-dialog-overlay .js-snapshots {
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 .settings-draft-actions {
   display: inline-flex;
@@ -194,7 +194,7 @@
 }
 .header-menu-label,
 .header-menu-note {
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--ink-3);
   padding: var(--space-2) var(--space-3) var(--space-1);
 }
@@ -219,7 +219,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-6);
   text-align: left;
   cursor: pointer;
 }
@@ -322,7 +322,7 @@ button.sync-chip:focus-visible {
   padding-top: 0;
   padding-bottom: 0;
   padding-left: 10px;
-  font-size: 12px;
+  font-size: var(--fs-7);
   line-height: 1;
   border-radius: var(--radius-sm);
   background: var(--bg);
@@ -349,7 +349,7 @@ button.sync-chip:focus-visible {
   }
   :is(.filter-bar, .pagination, .import-profile) select.form-input {
     padding-left: 7px;
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
 }
 
@@ -368,7 +368,7 @@ button.sync-chip:focus-visible {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   margin-top: 0.75rem;
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-3);
 }
 .pagination:empty {
@@ -396,7 +396,7 @@ button.sync-chip:focus-visible {
 }
 @media (max-width: 768px) {
   .pagination {
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
 }
 
@@ -494,7 +494,7 @@ html {
   .kpi-group-sub,
   .hold-inline-meta,
   .an-annual-months {
-    font-size: 11px;
+    font-size: var(--fs-8);
   }
   .pagination-more > :not(.page-more) {
     display: none;
@@ -535,11 +535,11 @@ html {
     --mobile-overlay-offset: 0px;
   }
   header h1 {
-    font-size: 18px;
+    font-size: var(--fs-3);
     font-weight: 600;
   }
   header #app-sub {
-    font-size: 12px;
+    font-size: var(--fs-7);
   }
   .nav {
     position: fixed;
@@ -574,7 +574,7 @@ html {
     border: 0;
     border-radius: var(--radius-md);
     font-family: inherit;
-    font-size: 10px;
+    font-size: var(--fs-9);
     line-height: 1.2;
   }
   .nav button.active {
@@ -642,7 +642,7 @@ html {
     flex-direction: row;
     gap: var(--space-2);
     min-height: 36px;
-    font-size: 12px;
+    font-size: var(--fs-7);
   }
   .nav .attn-dot {
     top: 6px;
@@ -789,7 +789,7 @@ html {
     background: var(--brand);
     color: var(--surface);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--fs-8);
     font-weight: 500;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

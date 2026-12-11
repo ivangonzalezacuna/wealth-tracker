@@ -90,6 +90,12 @@
   --fs-7: 12px;
   --fs-8: 11px;
   --fs-9: 10px;
+  --fs-10: 9px;
+  --fs-11: 15px;
+  --fs-12: 19px;
+  --fs-13: 24px;
+  --fs-14: 26px;
+  --fs-15: 28px;
   /* stacking layers, low to high */
   --z-menu: 30;
   --z-popover: 90;
