@@ -665,7 +665,7 @@ textarea.dialog-input {
   padding-top: 5px;
 }
 .snapd-fx-status--warn {
-  color: var(--warn);
+  color: var(--warn-fg);
   font-size: 12px;
 }
 

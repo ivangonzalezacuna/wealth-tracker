@@ -387,7 +387,7 @@
   accent-color: var(--accent);
 }
 .snapd-live-copied {
-  color: var(--warn);
+  color: var(--warn-fg);
   font-size: 12px;
 }
 @media (min-width: 900px) and (min-height: 501px) {

@@ -202,7 +202,7 @@
   font-weight: 500;
 }
 .rebalance-summary-note.is-suggested {
-  color: var(--warn);
+  color: var(--warn-fg);
   font-weight: 600;
 }
 .rebalance-body {
@@ -284,7 +284,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rebalance-state-overweight {
-  color: var(--warn);
+  color: var(--warn-fg);
 }
 .rebalance-state-underweight {
   color: var(--pos);
@@ -304,7 +304,7 @@
 }
 .rebalance-sell-note {
   margin: 0.35rem 0 0;
-  color: var(--warn);
+  color: var(--warn-fg);
   font-size: 11px;
 }
 /* ── Mobile responsive ──────────────────────────────────── */

@@ -280,7 +280,7 @@ summary.section-label {
   color: var(--pos);
 }
 .warn {
-  color: var(--warn);
+  color: var(--warn-fg);
 }
 .muted {
   color: var(--ink-2);
@@ -411,7 +411,7 @@ summary.section-label {
   color: var(--ink-3);
 }
 .snap-etf-recon-remain.snap-etf-recon-warn {
-  color: var(--warn);
+  color: var(--warn-fg);
 }
 .snap-etf-recon-remain.snap-etf-recon-ok {
   color: var(--pos);

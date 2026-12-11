@@ -666,7 +666,7 @@ input[type='color'] {
 }
 .info-tip--warn {
   background: var(--warn-bg);
-  color: var(--warn);
+  color: var(--warn-fg);
   border-color: var(--warn);
 }
 .info-tip--warn:hover,
