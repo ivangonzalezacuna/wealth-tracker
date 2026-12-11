@@ -20,17 +20,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Lint
         run: yarn lint
@@ -92,24 +83,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
-      # Yarn cache (which needs `yarn` on the path).
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Restore Yarn cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
         env:
@@ -150,24 +125,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The image's Node has no Corepack: install Node first, enable Corepack, then restore the
-      # Yarn cache (which needs `yarn` on the path).
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Restore Yarn cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Verify production PDF worker, CSP, and offline import
         env:
@@ -191,17 +150,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'yarn'
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Set up workspace
+        uses: ./.github/actions/setup
 
       - name: Download blob reports
         uses: actions/download-artifact@v7
