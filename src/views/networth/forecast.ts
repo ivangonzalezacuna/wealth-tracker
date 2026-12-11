@@ -315,7 +315,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             markArea: {
               silent: true,
               itemStyle: { color: toRgba(t.brand, 0.03) },
-              label: { show: true, position: 'insideTopLeft', color: t.ink4, fontSize: 10 },
+              label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
               data: [[{ name: 'Forecast', xAxis: today }, { xAxis: horizonEnd }]],
             },
             markLine:
@@ -404,8 +404,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                   data: realPoints,
                   showSymbol: false,
                   smooth: 0.3,
-                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink4 },
-                  itemStyle: { color: t.ink4 },
+                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink3 },
+                  itemStyle: { color: t.ink3 },
                 },
               ]
             : []),

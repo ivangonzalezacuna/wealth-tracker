@@ -282,7 +282,7 @@
   display: grid;
   place-items: center;
   height: 100%;
-  color: var(--ink-4);
+  color: var(--ink-3);
   font-size: 12px;
 }
 /* Chart drill-down target: a short colour fade (no movement), so it stays under reduced motion. */
@@ -402,7 +402,7 @@ body.chart-expanded-open {
   outline-offset: 0;
 }
 .chart-legend-item[aria-pressed='false'] {
-  color: var(--ink-4);
+  color: var(--ink-3);
 }
 .chart-legend-swatch {
   flex: none;

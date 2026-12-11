@@ -105,7 +105,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const statusBadge = h.active
     ? '<span class="badge b-active">Active</span>'
     : '<span class="badge b-closed">Closed</span>';
-  const color = h.color || 'var(--ink-4)';
+  const color = h.color || 'var(--ink-3)';
   const name = esc(h.shortName) || esc(h.isin) || 'New holding';
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)

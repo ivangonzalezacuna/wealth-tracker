@@ -88,7 +88,7 @@ function _renderDecumulationChart(
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { type: [4, 4], color: t.ink4, width: 1 },
+            lineStyle: { type: [4, 4], color: t.ink3, width: 1 },
             label: {
               formatter: `Starting balance ${fmtEurCompact(startingCorpus)}`,
               color: t.ink3,
@@ -106,8 +106,8 @@ function _renderDecumulationChart(
                 data: ddSeries.map((p, i) => [times[i], p.value] as Pt),
                 showSymbol: false,
                 smooth: 0.3,
-                lineStyle: { width: 1.25, type: [5, 3], color: t.ink4 },
-                itemStyle: { color: t.ink4 },
+                lineStyle: { width: 1.25, type: [5, 3], color: t.ink3 },
+                itemStyle: { color: t.ink3 },
               },
             ]
           : []),

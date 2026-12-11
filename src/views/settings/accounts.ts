@@ -231,7 +231,7 @@ function renderAccountRow(a: Account, i: number): string {
   const typeLabel = esc(
     ACCOUNT_TYPES.find((t) => t.value === a.moneyType)?.label || a.moneyType || '',
   );
-  const color = a.color || 'var(--ink-4)';
+  const color = a.color || 'var(--ink-3)';
   const sub = [
     a.institution ? esc(a.institution) : '',
     typeLabel,

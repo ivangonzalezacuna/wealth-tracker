@@ -1149,7 +1149,7 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
           textStyle: {
             rich: {
               n: { width: nameW, fontSize: 12, lineHeight: 12, color: t.ink2 },
-              s: { width: shareW, align: 'right', color: t.ink4, fontSize: 11, lineHeight: 12 },
+              s: { width: shareW, align: 'right', color: t.ink3, fontSize: 11, lineHeight: 12 },
             },
           },
         },

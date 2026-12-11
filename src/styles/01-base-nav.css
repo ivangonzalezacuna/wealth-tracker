@@ -449,7 +449,7 @@ code,
 }
 .alloc-panel-sub {
   font-size: 12px;
-  color: var(--ink4);
+  color: var(--ink-3);
 }
 .alloc-controls {
   display: flex;
@@ -607,7 +607,7 @@ code,
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--ink-4);
+  color: var(--ink-3);
   text-transform: uppercase;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--line-2);

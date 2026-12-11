@@ -14,8 +14,7 @@
   --line-muted: light-dark(#d9d3c2, #3e4c58);
   --ink: light-dark(#1f2937, #f2f1ed);
   --ink-2: light-dark(#4b5563, #b6c0c8);
-  --ink-3: light-dark(#667085, #8f9da8);
-  --ink-4: light-dark(#646d7d, #8794a0);
+  --ink-3: light-dark(#646d7d, #8f9da8);
   --on-solid: light-dark(#fff, #171d23);
 
   /* Brand and chart series */

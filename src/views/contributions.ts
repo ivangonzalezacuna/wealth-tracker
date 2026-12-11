@@ -173,7 +173,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
       <div class="u-line-height-1p6 note">
         <div class="u-margin-bottom-4px">Projected monthly contributions (Settings \u2192 Accounts):</div>
         ${acctSummaryLines}
-        <div class="u-margin-top-6px u-color-ink-4">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
+        <div class="u-margin-top-6px u-color-ink-3">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
       </div>
     </div>`),
   );
@@ -217,7 +217,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
           markArea: {
             silent: true,
             itemStyle: { color: toRgba(t.brand, 0.03) },
-            label: { show: true, position: 'insideTopLeft', color: t.ink4, fontSize: 10 },
+            label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
             data: [[{ name: 'Projected', xAxis: lastTime }, { xAxis: horizonEnd }]],
           },
         },
@@ -274,7 +274,7 @@ function renderDCAChart(
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.map((sym, i) => {
-        const fallback = [...SERIES_PALETTE.slice(0, 5), t.ink4];
+        const fallback = [...SERIES_PALETTE.slice(0, 5), t.ink3];
         const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
         return {
           name: ISIN[sym] || sym,
