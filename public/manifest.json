@@ -1,7 +1,9 @@
 {
   "name": "Wealth Tracker",
   "short_name": "Wealth Tracker",
-  "description": "Personal ETF portfolio and net worth tracker",
+  "description": "ETF portfolio and net worth tracker",
+  "lang": "en",
+  "categories": ["finance", "productivity"],
   "start_url": "/",
   "id": "/",
   "display": "standalone",
