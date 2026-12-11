@@ -32,30 +32,6 @@ export function cagr(first: number, last: number, months: number): number | null
   return Math.pow(last / first, 12 / months) - 1;
 }
 
-/**
- * Time-weighted return using linked sub-period returns between consecutive
- * snapshots. Returns null when fewer than 2 periods exist or any period starts
- * at a non-positive value.
- */
-export function twr(
-  snaps: Snapshot[],
-  contributionsByMonth: Record<string, number>,
-): number | null {
-  if (snaps.length < 2) return null;
-  let growth = 1;
-  let periods = 0;
-  for (let i = 1; i < snaps.length; i++) {
-    const prevTotal = snapTotal(snaps[i - 1]);
-    const curTotal = snapTotal(snaps[i]);
-    if (prevTotal <= 0) return null;
-    const contribution = contributionsByMonth[snaps[i].date] || 0;
-    const periodReturn = (curTotal - contribution) / prevTotal - 1;
-    growth *= 1 + periodReturn;
-    periods++;
-  }
-  return periods > 0 ? growth - 1 : null;
-}
-
 export function twrFromMonthlyReturns(monthlyReturns: MonthlyReturnPoint[]): number | null {
   if (monthlyReturns.length === 0) return null;
   return monthlyReturns.reduce((growth, point) => growth * (1 + point.return), 1) - 1;
@@ -111,34 +87,6 @@ export interface MonthlyGrowthPoint {
   contributed: number;
   market: number;
   total: number; // contributed + market, i.e. the raw snapshot-to-snapshot delta
-}
-
-export function monthlyGrowthHistory(
-  snaps: { date: string; [k: string]: number | string | undefined }[],
-  accounts: Account[],
-  monthlyContrib: Record<string, number>,
-  primaryValueFn: (
-    snap: { date: string; [k: string]: number | string | undefined },
-    accounts: Account[],
-  ) => number | null,
-): MonthlyGrowthPoint[] {
-  const points: MonthlyGrowthPoint[] = [];
-  for (let i = 1; i < snaps.length; i++) {
-    const prev = snaps[i - 1];
-    const cur = snaps[i];
-    const primaryPrev = primaryValueFn(prev, accounts);
-    const primaryNow = primaryValueFn(cur, accounts);
-    if (primaryPrev === null || primaryNow === null) continue;
-    const contrib = monthlyContrib[cur.date] || 0;
-    const split = monthlyGrowthSplit(primaryNow, primaryPrev, contrib);
-    points.push({
-      month: cur.date,
-      contributed: split.contributed,
-      market: split.market,
-      total: primaryNow - primaryPrev,
-    });
-  }
-  return points;
 }
 
 /** One month of return data, including portfolio value at the start of that month. */
@@ -552,69 +500,6 @@ export function sortinoRatio(
 export function calmarRatio(cagrVal: number, maxDD: number): number | null {
   if (maxDD >= 0) return null;
   return cagrVal / Math.abs(maxDD);
-}
-
-/**
- * Rolling CAGR: for each snapshot at index i >= windowMonths, computes
- * cagr(snaps[i - windowMonths], snaps[i], windowMonths).
- * Returns an empty array when not enough history exists.
- */
-export function rollingCagr(
-  snaps: Snapshot[],
-  windowMonths: number,
-): { month: string; cagr: number }[] {
-  if (snaps.length <= windowMonths) return [];
-  const result: { month: string; cagr: number }[] = [];
-  for (let i = windowMonths; i < snaps.length; i++) {
-    const startVal = snapTotal(snaps[i - windowMonths]);
-    const endVal = snapTotal(snaps[i]);
-    // Use actual elapsed calendar months so skipped months are properly accounted for.
-    const actualMonths = monthsBetween(snaps[i - windowMonths].date, snaps[i].date);
-    const c = cagr(startVal, endVal, actualMonths > 0 ? actualMonths : windowMonths);
-    if (c !== null) result.push({ month: snaps[i].date, cagr: c });
-  }
-  return result;
-}
-
-/**
- * Annual returns: one return per calendar year derived from snapshots.
- * Start value: nearest snapshot to Dec 31 of the previous year.
- * End value: latest snapshot of the current year.
- * Returns an empty array when fewer than 2 snapshots exist.
- */
-export function annualReturns(snaps: Snapshot[]): { year: number; return: number }[] {
-  if (snaps.length < 2) return [];
-  const byYear = new Map<number, Snapshot[]>();
-  for (const sn of snaps) {
-    const d = parseYearMonth(sn.date);
-    if (!d) continue;
-    if (!byYear.has(d.year)) byYear.set(d.year, []);
-    byYear.get(d.year)!.push(sn);
-  }
-  const years = Array.from(byYear.keys()).sort((a, b) => a - b);
-  const result: { year: number; return: number }[] = [];
-  for (let i = 0; i < years.length; i++) {
-    const year = years[i];
-    const yearSnaps = byYear.get(year)!.sort((a, b) => a.date.localeCompare(b.date));
-    let startVal: number | null;
-    if (i > 0 && years[i - 1] === year - 1) {
-      // Consecutive prior year available: use nearest snapshot to Dec of that year
-      const prevYearSnaps = byYear.get(years[i - 1])!;
-      const decSnaps = prevYearSnaps.filter((s) => parseYearMonth(s.date)?.month === 12);
-      const startSnap =
-        decSnaps.length > 0
-          ? decSnaps[decSnaps.length - 1]
-          : prevYearSnaps[prevYearSnaps.length - 1];
-      startVal = snapTotal(startSnap);
-    } else {
-      // First year, or gap in data: use first snapshot of this year as baseline
-      startVal = snapTotal(yearSnaps[0]);
-    }
-    if (startVal === null || startVal <= 0) continue;
-    const endVal = snapTotal(yearSnaps[yearSnaps.length - 1]);
-    result.push({ year, return: (endVal - startVal) / startVal });
-  }
-  return result;
 }
 
 /** Value-weighted monthly return for the heatmap. */

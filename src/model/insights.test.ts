@@ -3,11 +3,9 @@ import {
   monthlyGrowthSplit,
   cagr,
   findYoYSnapshot,
-  monthlyGrowthHistory,
   normalizeExternalCashFlows,
   buildInvestmentPerformanceData,
   lacksExternalFlows,
-  twr,
   xirr,
   annualizedVolatility,
   annualizedVolatilityFromMonthlyReturns,
@@ -16,7 +14,6 @@ import {
   cagrPerAccount,
   dividendMetrics,
   monthsBetween,
-  rollingCagr,
   annualizedReturnFromMonthlyReturns,
   annualReturnsFromMonthlyReturns,
   rollingAnnualizedReturnFromMonthlyReturns,
@@ -55,34 +52,6 @@ describe('cagr', () => {
     // 10000 -> 12100 over 24 months = (12100/10000)^(12/24) - 1 = 0.1 = 10%
     const result = cagr(10000, 12100, 24);
     expect(result).toBeCloseTo(0.1, 5);
-  });
-
-  describe('twr', () => {
-    it('returns null with fewer than two snapshots', () => {
-      expect(twr([], {})).toBeNull();
-      expect(twr([{ date: '2026-01', acct: 1000 }], {})).toBeNull();
-    });
-
-    it('chains monthly returns net of contributions', () => {
-      vi.spyOn(utils, 'snapTotal')
-        .mockReturnValueOnce(1000)
-        .mockReturnValueOnce(1200)
-        .mockReturnValueOnce(1200)
-        .mockReturnValueOnce(1430);
-      const snaps: Snapshot[] = [
-        { date: '2026-01-01' },
-        { date: '2026-02-01' },
-        { date: '2026-03-01' },
-      ];
-      const result = twr(snaps, { '2026-02-01': 100, '2026-03-01': 100 });
-      expect(result).toBeCloseTo(0.2191666667, 5);
-    });
-
-    it('returns null when a period starts from zero or below', () => {
-      vi.spyOn(utils, 'snapTotal').mockReturnValueOnce(0);
-      const snaps: Snapshot[] = [{ date: '2026-01-01' }, { date: '2026-02-01' }];
-      expect(twr(snaps, { '2026-02-01': 100 })).toBeNull();
-    });
   });
 
   it('returns null for months < 12', () => {
@@ -194,23 +163,7 @@ describe('dividendMetrics', () => {
   });
 });
 
-describe('monthlyGrowthHistory', () => {
-  const accounts = [{ id: 'tr', label: 'TR', moneyType: 'investment', isPrimaryInvestment: true }];
-  const primaryValueFn = (snap: any) => snap.tr ?? null;
-
-  it('produces one point per consecutive snapshot pair', () => {
-    const snaps = [
-      { date: '2026-01', tr: 10000 },
-      { date: '2026-02', tr: 10500 },
-      { date: '2026-03', tr: 11200 },
-    ];
-    const monthly = { '2026-02': 400, '2026-03': 500 };
-    const points = monthlyGrowthHistory(snaps, accounts, monthly, primaryValueFn);
-    expect(points).toHaveLength(2);
-    expect(points[0]).toEqual({ month: '2026-02', contributed: 400, market: 100, total: 500 });
-    expect(points[1]).toEqual({ month: '2026-03', contributed: 500, market: 200, total: 700 });
-  });
-
+describe('investment performance', () => {
   describe('investment performance foundation', () => {
     it('normalizes deposit and withdrawal signs into canonical external flows', () => {
       const txs: Transaction[] = [
@@ -425,35 +378,6 @@ describe('monthlyGrowthHistory', () => {
       expect(result).not.toBeNull();
       expect(result).toBeCloseTo(-0.9417, 3);
     });
-  });
-
-  it('skips pairs where either snapshot has no resolvable primary value', () => {
-    const fn = (snap: any) => (snap.date === '2026-01' ? null : (snap.tr ?? null));
-    const snaps = [
-      { date: '2026-01', tr: 10000 },
-      { date: '2026-02', tr: 10500 },
-    ];
-    const points = monthlyGrowthHistory(snaps, accounts, {}, fn);
-    expect(points).toHaveLength(0);
-  });
-
-  it('returns empty array for a single snapshot', () => {
-    const points = monthlyGrowthHistory(
-      [{ date: '2026-01', tr: 10000 }],
-      accounts,
-      {},
-      primaryValueFn,
-    );
-    expect(points).toHaveLength(0);
-  });
-
-  it('handles a negative (down) month correctly', () => {
-    const snaps = [
-      { date: '2026-01', tr: 10000 },
-      { date: '2026-02', tr: 9800 },
-    ];
-    const points = monthlyGrowthHistory(snaps, accounts, { '2026-02': 400 }, primaryValueFn);
-    expect(points[0]).toEqual({ month: '2026-02', contributed: 400, market: -600, total: -200 });
   });
 });
 
@@ -712,27 +636,6 @@ describe('annualizedVolatility, skipped month handling', () => {
     const result = annualizedVolatility(snaps);
     expect(result.annualized).toBeNull();
     expect(result.monthlyReturns.length).toBe(1);
-  });
-});
-
-describe('rollingCagr, actual elapsed months', () => {
-  it('uses actual elapsed months when snapshots have gaps', () => {
-    // windowMonths = 1 (index step), but the two snapshots are 15 calendar months apart.
-    // Old code: cagr(start, end, 1) → null (< 12 months minimum)
-    // New code: cagr(start, end, 15) → a real CAGR value
-    vi.spyOn(utils, 'snapTotal')
-      .mockReturnValueOnce(10000) // startVal (snaps[0])
-      .mockReturnValueOnce(12000); // endVal (snaps[1])
-
-    const snaps: Snapshot[] = [
-      { date: '2024-01' },
-      { date: '2025-04' }, // 15 calendar months later
-    ];
-    const result = rollingCagr(snaps, 1);
-    // actualMonths = 15, enough for cagr() to return a result
-    expect(result.length).toBe(1);
-    // CAGR(10000, 12000, 15) = (12000/10000)^(12/15) - 1 = 1.2^0.8 - 1
-    expect(result[0].cagr).toBeCloseTo(Math.pow(1.2, 12 / 15) - 1, 4);
   });
 });
 
