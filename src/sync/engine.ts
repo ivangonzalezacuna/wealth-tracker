@@ -389,7 +389,7 @@ export async function forceSync(): Promise<void> {
   }
 }
 
-export async function overwriteCloudWithLocal(): Promise<boolean> {
+export function overwriteCloudWithLocal(): Promise<boolean> {
   cancelPendingUpload();
   return pushToCloud({ skipConflictCheck: true });
 }

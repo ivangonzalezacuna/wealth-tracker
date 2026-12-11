@@ -14,13 +14,13 @@ import {
   isCardBusy,
   withCardGuard,
 } from './shared';
+import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 import { settingsItemFacts } from './accounts';

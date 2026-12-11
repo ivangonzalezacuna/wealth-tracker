@@ -69,7 +69,7 @@ export async function saveSnapshots(snaps: Snapshot[]): Promise<void> {
 function rowToSnapshot(row: unknown[]): Snapshot {
   const date = String(row[0] ?? '');
   const notes = String(row[2] ?? '');
-  let values: Record<string, number | string | undefined> = {};
+  let values: Record<string, number | string | undefined>;
   try {
     values = JSON.parse(String(row[1] ?? '{}'));
   } catch {

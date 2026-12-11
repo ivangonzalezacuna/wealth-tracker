@@ -55,6 +55,7 @@ export function initSnapForm() {
   document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
 }
 
+// oxlint-disable-next-line require-await -- callers await a Promise<boolean>
 async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   const date = snap.date;
   if (!date) {
@@ -127,7 +128,7 @@ async function saveMonthlyUpdate(editDate?: string, month?: string) {
   });
 }
 
-async function prefetchSnapshotFxMonth(
+function prefetchSnapshotFxMonth(
   accounts: ReturnType<typeof getAccounts>,
   yearMonth: string,
 ): Promise<FxPrefetchResult> {

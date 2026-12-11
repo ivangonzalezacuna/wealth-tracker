@@ -596,7 +596,7 @@ export function annualReturns(snaps: Snapshot[]): { year: number; return: number
   for (let i = 0; i < years.length; i++) {
     const year = years[i];
     const yearSnaps = byYear.get(year)!.sort((a, b) => a.date.localeCompare(b.date));
-    let startVal: number | null = null;
+    let startVal: number | null;
     if (i > 0 && years[i - 1] === year - 1) {
       // Consecutive prior year available: use nearest snapshot to Dec of that year
       const prevYearSnaps = byYear.get(years[i - 1])!;

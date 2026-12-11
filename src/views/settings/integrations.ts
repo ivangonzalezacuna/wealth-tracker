@@ -381,7 +381,7 @@ export function attachCacheListeners(root: HTMLElement): void {
   root.querySelector('#btn-resolve-sync-conflict')?.addEventListener('click', async () => {
     try {
       await window.__openSyncConflictResolver?.();
-    } catch (err: any) {
+    } catch (err) {
       toastResult('resync-msg', 'Could not open the conflict resolver: ' + errorText(err), 'error');
     }
   });
@@ -396,7 +396,7 @@ export function attachCacheListeners(root: HTMLElement): void {
         busyText: 'Resyncing...',
       });
       toastResult('resync-msg', 'Full resync complete', 'success');
-    } catch (err: any) {
+    } catch (err) {
       toastResult('resync-msg', 'Resync failed: ' + errorText(err), 'error');
     }
   });

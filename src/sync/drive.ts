@@ -93,7 +93,7 @@ function pickCanonicalDbFile(files: DriveFile[]): DriveFile | null {
 }
 
 /** Find the DB file in appDataFolder. Returns file metadata or null. */
-export async function findDbFile(): Promise<DriveFile | null> {
+export function findDbFile(): Promise<DriveFile | null> {
   return withRetry(async () => {
     const token = await getToken();
     const query = encodeURIComponent(`name='${DB_FILENAME}' and trashed=false`);

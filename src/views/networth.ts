@@ -416,7 +416,7 @@ function _renderGoalCards(): void {
     const targetDate = (goal.targetDate || '').trim();
     const validTargetDate = /^\d{4}-\d{2}$/.test(targetDate) ? targetDate : null;
 
-    let etaText = '';
+    let etaText: string;
     let isOnTrack: boolean | null = null;
     if (etaMonths !== null) {
       const etaFormatted = formatMonthsEta(etaMonths);

@@ -137,6 +137,7 @@ function _requestToken(): Promise<string> {
 }
 
 /** Returns a valid token, or throws NeedsAuthError (never opens UI). */
+// oxlint-disable-next-line require-await -- a throw must surface as a rejection
 export async function getToken(): Promise<string> {
   if (_token && Date.now() < _token.expires_at - 60_000) return _token.access_token;
   throw new NeedsAuthError();

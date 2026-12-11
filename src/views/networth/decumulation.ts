@@ -17,8 +17,8 @@ import {
   renderChart,
   toRgba,
 } from '../charts';
+import type { Pt } from '../networth';
 import {
-  Pt,
   dd,
   DD_WITHDRAWAL_KEYS,
   _persistDrawdownSetting,

@@ -427,7 +427,7 @@ function setPendingRetiredIds(ids: string[]): void {
 }
 
 export function getRetiredAccountIds(): string[] {
-  let persisted: string[] = [];
+  let persisted: string[];
   try {
     persisted = JSON.parse(_settings[RETIRED_IDS_KEY] || '[]');
   } catch {

@@ -42,7 +42,7 @@ export function attachBackupListeners(root: HTMLElement): void {
       });
       refreshBackupData();
       toastResult('backup-msg', 'Backup downloaded.', 'success');
-    } catch (err: any) {
+    } catch (err) {
       toastResult('backup-msg', 'Export failed: ' + errorText(err), 'error');
     }
   });
@@ -62,7 +62,7 @@ export function attachBackupListeners(root: HTMLElement): void {
       } else if (result === 'done') {
         toastResult('backup-msg', 'Restore complete.', 'success');
       }
-    } catch (err: any) {
+    } catch (err) {
       toastResult('backup-msg', 'Restore failed: ' + errorText(err), 'error');
     }
   });

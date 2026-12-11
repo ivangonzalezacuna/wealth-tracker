@@ -116,6 +116,7 @@ export async function lookupRate(
  * rate. This keeps the resolution rule completely hidden from users, they
  * enter balances and the app resolves the correct rate automatically.
  */
+// oxlint-disable-next-line require-await -- callers await a Promise
 export async function lookupMonthEndRate(
   base: string,
   target: string,

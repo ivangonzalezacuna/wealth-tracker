@@ -138,7 +138,7 @@ export function attachReportListeners(root: HTMLElement): void {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toastResult('report-msg', `Report for ${year} downloaded.`, 'success');
-    } catch (err: any) {
+    } catch (err) {
       toastResult('report-msg', 'Report generation failed: ' + errorText(err), 'error');
     } finally {
       btn.disabled = isBusy() || btn.dataset.reportReady !== 'true';

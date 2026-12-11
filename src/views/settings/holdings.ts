@@ -19,13 +19,13 @@ import {
   withCardGuard,
 } from './shared';
 import { _newDrafts } from './editableList';
+import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 import { holdingFilterHidden, settingsItemFacts } from './accounts';

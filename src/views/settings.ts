@@ -513,6 +513,7 @@ function attachProperties(root: HTMLElement): void {
                 controller.toggleRemoval(idx);
                 root.querySelector<HTMLButtonElement>('#btn-add-property')?.focus();
               },
+        // oxlint-disable-next-line require-await -- a throw must surface as a rejection
         onSave: async (property) => {
           if (getSettings()[PROPERTIES_KEY] !== baseline) {
             throw new Error(

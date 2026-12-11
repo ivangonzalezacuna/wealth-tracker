@@ -51,7 +51,7 @@ export async function loadImportMeta(): Promise<Record<string, string>> {
 // ── Drive sync state helpers ──────────────────────────────────────
 
 /** Get the last successful Drive sync timestamp. */
-export async function getLastSyncTimestamp(): Promise<string | null> {
+export function getLastSyncTimestamp(): Promise<string | null> {
   return getMeta('sync:last_upload_at');
 }
 
@@ -61,7 +61,7 @@ export async function setLastSyncTimestamp(iso: string): Promise<void> {
 }
 
 /** Get the Drive file version (for conflict detection). */
-export async function getDriveVersion(): Promise<string | null> {
+export function getDriveVersion(): Promise<string | null> {
   return getMeta('sync:drive_version');
 }
 
@@ -71,7 +71,7 @@ export async function setDriveVersion(version: string): Promise<void> {
 }
 
 /** Get the timestamp of the most recent local change pending upload. */
-export async function getLastLocalChangeTimestamp(): Promise<string | null> {
+export function getLastLocalChangeTimestamp(): Promise<string | null> {
   return getMeta('sync:last_local_change_at');
 }
 

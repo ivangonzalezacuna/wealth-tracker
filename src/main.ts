@@ -677,7 +677,7 @@ function initOnlineListeners() {
     setSyncStatus('checking');
     // Push local DB immediately before any pull/resync path, so reconnect
     // never downloads cloud state on top of local offline writes.
-    let pushed = false;
+    let pushed: boolean;
     try {
       pushed = await pushToCloud();
     } catch (err) {

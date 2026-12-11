@@ -34,6 +34,7 @@ import {
   withCardGuard,
 } from './shared';
 import { generateId } from './helpers';
+import type { EditableListController } from './editableList';
 import {
   isRemovedDraft,
   keptItems,
@@ -41,7 +42,6 @@ import {
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 

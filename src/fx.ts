@@ -63,7 +63,7 @@ export function toBase(amount: number, currency: string, fxRate: number): number
 export async function resolveRate(currency: string, date: string): Promise<FxRateRecord | null> {
   const cur = currency || APP_CURRENCY;
   if (cur === APP_CURRENCY) return null;
-  return lookupRate(cur, APP_CURRENCY, date);
+  return await lookupRate(cur, APP_CURRENCY, date);
 }
 
 /**
@@ -79,5 +79,5 @@ export async function resolveMonthEndRate(
 ): Promise<FxRateRecord | null> {
   const cur = currency || APP_CURRENCY;
   if (cur === APP_CURRENCY) return null;
-  return lookupMonthEndRate(cur, APP_CURRENCY, yearMonth);
+  return await lookupMonthEndRate(cur, APP_CURRENCY, yearMonth);
 }

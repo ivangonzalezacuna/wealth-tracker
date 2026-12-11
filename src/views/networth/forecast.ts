@@ -21,9 +21,8 @@ import {
 } from '../charts';
 import { _ensureRetirementDate } from './decumulation';
 import { nw } from './state';
+import type { Pt, ForecastScenario } from '../networth';
 import {
-  Pt,
-  ForecastScenario,
   _saveScenarioToStorage,
   _deflateByInflation,
   _isPrimaryInvestmentAccount,
