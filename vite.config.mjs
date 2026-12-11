@@ -27,7 +27,7 @@ export default defineConfig({
       injectRegister: false,
       manifest: false, // public/manifest.json already exists
       workbox: {
-        globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

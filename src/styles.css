@@ -1,4 +1,5 @@
 /* Order matters: later files override earlier ones. */
+@import './styles/fonts.css';
 @import './styles/00-tokens.css';
 @import './styles/01-base-nav.css';
 @import './styles/02-tables.css';

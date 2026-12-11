@@ -1147,6 +1147,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/inter@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource-variable/inter@npm:5.3.1"
+  checksum: 10c0/2a60ab350b2f0c7dad7efd85eafb8bfa9040dc090cb4c9bf09b5f2f3eea8298a5bf846fb8b7d9eb49ce8981eb42f543bfb629d6fd11ab0057b702bde5041e18a
+  languageName: node
+  linkType: hard
+
+"@fontsource/jetbrains-mono@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/jetbrains-mono@npm:5.3.1"
+  checksum: 10c0/ba9178e35ab37bcae19d3b1ca97a062dadb5799ff249d6f3021eaa98c9b0bb35ca3f8733218cfca5902ca2f506a566c93f0f3fa9e2ee440319d465bc29626e21
+  languageName: node
+  linkType: hard
+
 "@isaacs/cliui@npm:^9.0.0":
   version: 9.0.0
   resolution: "@isaacs/cliui@npm:9.0.0"
@@ -5453,6 +5467,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "wealth-tracker@workspace:."
   dependencies:
+    "@fontsource-variable/inter": "npm:^5.3.1"
+    "@fontsource/jetbrains-mono": "npm:^5.3.1"
     "@playwright/test": "npm:^1.65.2"
     "@types/node": "npm:^26.6.11"
     "@types/sql.js": "npm:^1.16.1"
