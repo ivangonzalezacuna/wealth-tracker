@@ -389,7 +389,7 @@ describe('statement mapping settings', () => {
     expect(
       headings
         .find((heading) => heading.textContent === 'FRANKFURTER')!
-        .classList.contains('u-margin-top-1p25rem'),
+        .classList.contains('u-mt-7'),
     ).toBe(true);
     selector.value = TRADE_REPUBLIC_VALUATION;
     selector.dispatchEvent(new Event('change'));

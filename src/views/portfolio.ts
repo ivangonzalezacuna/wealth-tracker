@@ -1026,7 +1026,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const costModeBanner = hasCostMode
-    ? `<div class="u-margin-bottom-p6rem status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
+    ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
 
   // Contribution rebalance plan
@@ -1155,7 +1155,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         </div>
       </details>`;
   } else if (plan.length >= 2 && monthlyBudget <= 0) {
-    rebalanceSection = `<p class="note mt-2">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
+    rebalanceSection = `<p class="note u-mt-3">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
   }
   const driftTip = `${noteSource} Drift = actual minus target share, in percentage points. Your alert threshold is ±${fmtPctVal(status.threshold, 'auto')}, set in Settings. Hover or tap a bar for target, actual and the euro gap; click it to open the holding.`;
   const keptWrap = document.getElementById('c-port-drift')?.parentElement ?? null;
@@ -1261,9 +1261,7 @@ function _renderDriftChart(
               color ? ` style="color:${color}"` : ''
             }>${esc(val)}</span></div>`;
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(d.shortName)}</div>${
-            d.name
-              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(d.name)}</div>`
-              : ''
+            d.name ? `<div class="ec-tt-note is-plain">${esc(d.name)}</div>` : ''
           }${row('Target', isLegacy(d) ? 'Legacy (0%)' : fmtPctVal(d.targetPct))}${row(
             'Actual',
             fmtPctVal(d.actualPct) + (d.valuationMode === 'cost' ? ' (cost)' : ''),
@@ -1410,9 +1408,7 @@ function _renderCostBasisChart(
           if (!e) return '';
           const name = fullName(e);
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(e.shortName)}</div>${
-            name
-              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(name)}</div>`
-              : ''
+            name ? `<div class="ec-tt-note is-plain">${esc(name)}</div>` : ''
           }<div class="ec-tt-row"><span class="ec-tt-name">${label}</span><span class="ec-tt-val">${esc(
             fmtEur2(valueOf(e)),
           )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(

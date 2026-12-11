@@ -59,8 +59,8 @@ export function renderPortfolioBehaviorCard(settings: Settings): string {
           <button class="btn btn-primary btn-sm" id="btn-save-alerts">Save alerts</button>
           <span id="alerts-msg" class="form-msg"></span>
         </div>
-        <div class="u-margin-top-1p25rem card-section-head">REINVESTMENT RULES</div>
-        <p class="note mb-3">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
+        <div class="u-mt-7 card-section-head">REINVESTMENT RULES</div>
+        <p class="note u-mb-4">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
         <div id="settings-rules-tbl" class="settings-items">
           ${rows}
         </div>
@@ -100,7 +100,7 @@ function renderRuleRow(r: RuleDraft, i: number): string {
     : `<button class="btn btn-sm btn-danger js-del-rule" data-idx="${i}">${X_ICON} Remove</button>`;
   return `
     <div class="settings-item settings-rule-row${removed ? ' settings-item-removed' : ''}" data-idx="${i}"${removed ? ' data-removed="true"' : ''}>
-      <div class="u-flex-direction-column settings-item-fields">
+      <div class="settings-item-fields settings-item-fields-col">
         <div class="settings-field">
           <label class="settings-field-label">Description</label>
           <input class="form-input form-input-sm" data-field="label" value="${esc(r.label)}" placeholder="e.g. Dividends reinvested"${disabled}>
@@ -110,7 +110,7 @@ function renderRuleRow(r: RuleDraft, i: number): string {
           <input class="form-input form-input-sm" data-field="value" value="${esc(r.value)}" placeholder="e.g. into IWDA weekly"${disabled}>
         </div>
       </div>
-      <div class="u-text-align-right u-margin-top-4px">${removed ? '<span class="badge b-draft-removed">Removed</span> ' : ''}${action}</div>
+      <div class="u-right u-mt-1">${removed ? '<span class="badge b-draft-removed">Removed</span> ' : ''}${action}</div>
     </div>
   `;
 }

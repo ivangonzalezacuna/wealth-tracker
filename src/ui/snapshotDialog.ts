@@ -129,7 +129,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
                 value="${esc(draft?.notes || '')}" placeholder="e.g. catch-up done, got raise...">
             </div>
           </div>
-          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="u-cursor-pointer dialog-label"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
+          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="dialog-label dialog-label-click"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
           <div class="snap-pdf-import"></div>
           ${_renderAccountFields(opts.accounts, opts.holdings, opts.configHoldings || [], draft)}
           <div class="dialog-error" id="snapd-review-err" role="alert"></div>
@@ -597,7 +597,7 @@ function _renderAccountFields(
 ): string {
   const dialogAccounts = _getDialogAccounts(accounts);
   if (dialogAccounts.length === 0) {
-    return '<div class="u-font-size-12px note">No accounts configured yet. You can still save the month and note.</div>';
+    return '<div class="u-fs-7 note">No accounts configured yet. You can still save the month and note.</div>';
   }
   return dialogAccounts
     .map((acct) => {

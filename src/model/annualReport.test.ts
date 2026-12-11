@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildAnnualReport, renderAnnualReportHtml, REPORT_PALETTE } from './annualReport';
-import tokensCss from '../styles/00-tokens.css?raw';
+import tokensCss from '../styles/tokens.css?raw';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────

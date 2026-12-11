@@ -310,7 +310,7 @@ function paymentColumns(pd: PortfolioData): ColumnDef<Payment>[] {
         const swatch = p.color
           ? `<span class="leg-sq" style="background:${safeColor(p.color)}"></span>`
           : '';
-        return `<div class="u-font-weight-500 u-font-size-12px">${swatch}${name}<span class="pay-phone"> · ${KIND_LABEL[p.kind]}</span></div><div class="u-font-size-11px u-color-ink-3">${when(p)}<span class="pay-phone"> · gross ${fmtEur2(p.gross)} · tax ${fmtEur2(p.tax)}</span></div>`;
+        return `<div class="u-medium u-fs-7">${swatch}${name}<span class="pay-phone"> · ${KIND_LABEL[p.kind]}</span></div><div class="u-fs-8 u-ink-3">${when(p)}<span class="pay-phone"> · gross ${fmtEur2(p.gross)} · tax ${fmtEur2(p.tax)}</span></div>`;
       },
     },
     {

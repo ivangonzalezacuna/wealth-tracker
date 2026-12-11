@@ -803,3 +803,25 @@ summary.section-label {
   border-collapse: collapse;
   font-size: var(--fs-7);
 }
+.signin-spinner {
+  margin: 0 auto 10px;
+}
+.cache-warn-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.cache-warn-dismiss {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: var(--fs-4);
+  line-height: 1;
+  cursor: pointer;
+}

@@ -122,6 +122,7 @@
   --space-4: 12px;
   --space-5: 16px;
   --space-6: 24px;
+  --space-7: 20px; /* between 16 and 24, used for section gaps */
 }
 :root[data-theme='light'] {
   color-scheme: light;

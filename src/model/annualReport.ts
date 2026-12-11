@@ -260,7 +260,7 @@ ${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(titl
 </section>`;
 }
 
-/** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in 00-tokens.css. */
+/** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in tokens.css. */
 export const REPORT_PALETTE = {
   bg: '#f7f4ec',
   surface: '#fdfcf8',

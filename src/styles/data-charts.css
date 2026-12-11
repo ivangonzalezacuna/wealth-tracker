@@ -819,3 +819,7 @@ input[type='checkbox']:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.ec-tt-note.is-plain {
+  margin: 0 0 var(--space-1);
+  font-style: normal;
+}

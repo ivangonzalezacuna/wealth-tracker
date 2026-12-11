@@ -1,14 +1,17 @@
-/* Order matters: later files override earlier ones. */
+/* Cascade order is set by layers, so a later layer wins regardless of selector weight. Utilities
+   come last, which keeps them from needing !important. */
+@layer tokens, base, components, views, utilities;
+
 @import './styles/fonts.css';
-@import './styles/00-tokens.css';
-@import './styles/01-base-nav.css';
-@import './styles/02-tables.css';
-@import './styles/03-data-charts.css';
-@import './styles/04-controls.css';
-@import './styles/05-views.css';
-@import './styles/06-settings-toasts.css';
-@import './styles/07-dialogs.css';
-@import './styles/08-header-compact.css';
-@import './styles/09-utilities.css';
-@import './styles/10-shell.css';
-@import './styles/11-sections.css';
+@import './styles/tokens.css' layer(tokens);
+@import './styles/base-nav.css' layer(base);
+@import './styles/tables.css' layer(components);
+@import './styles/data-charts.css' layer(components);
+@import './styles/controls.css' layer(components);
+@import './styles/views.css' layer(views);
+@import './styles/settings-toasts.css' layer(views);
+@import './styles/dialogs.css' layer(views);
+@import './styles/header-compact.css' layer(views);
+@import './styles/shell.css' layer(views);
+@import './styles/sections.css' layer(views);
+@import './styles/utilities.css' layer(utilities);

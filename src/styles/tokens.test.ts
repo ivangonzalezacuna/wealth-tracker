@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import manifestJson from '../../public/manifest.json?raw';
-import tokensCss from './00-tokens.css?raw';
+import tokensCss from './tokens.css?raw';
 
 const sheets = import.meta.glob<string>('./*.css', {
   query: '?raw',
@@ -28,7 +28,7 @@ const colourTokens = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)]
 describe('design tokens', () => {
   it('are all read somewhere (numbered scales by their prefix)', () => {
     const text = Object.entries(sources)
-      .map(([file, content]) => (file.endsWith('00-tokens.css') ? '' : content))
+      .map(([file, content]) => (file.endsWith('tokens.css') ? '' : content))
       .join('\n');
     const declared = [...tokensCss.matchAll(/^ {2}(--[\w-]+):/gm)].map((m) => m[1]);
     const aliased = new Set(aliases.map((a) => a.target));
@@ -48,7 +48,7 @@ describe('design tokens', () => {
     const names = new Set(colourTokens.map((t) => t.name));
     const offenders: string[] = [];
     for (const [file, css] of Object.entries(sheets)) {
-      if (file.endsWith('00-tokens.css')) continue;
+      if (file.endsWith('tokens.css')) continue;
       for (const [, selector, body] of css.matchAll(/([^{}]*:root[^{}]*)\{([^{}]*)\}/g)) {
         for (const [, name] of body.matchAll(/(--[\w-]+)\s*:/g)) {
           if (names.has(name)) offenders.push(`${file}: ${selector.trim()} sets ${name}`);
@@ -71,7 +71,7 @@ describe('design tokens', () => {
 
   it('are the only place that decides light or dark: no other stylesheet switches on the theme', () => {
     const offenders = Object.entries(sheets)
-      .filter(([path]) => !path.endsWith('00-tokens.css'))
+      .filter(([path]) => !path.endsWith('tokens.css'))
       .filter(([, css]) => /prefers-color-scheme|data-theme|light-dark\(/.test(css))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
@@ -124,7 +124,7 @@ describe('design tokens', () => {
     const allowed = new Set([360, 480, 640, 1000, 1200]);
     const used = new Set<number>();
     for (const [file, css] of Object.entries(sheets)) {
-      if (file.endsWith('00-tokens.css')) continue;
+      if (file.endsWith('tokens.css')) continue;
       for (const m of css.matchAll(/@media[^{]*/g)) {
         for (const w of m[0].matchAll(/width\s*(?:<|>=)\s*(\d+)px/g)) used.add(Number(w[1]));
         expect(m[0], file).not.toMatch(/(?:min|max)-width/);

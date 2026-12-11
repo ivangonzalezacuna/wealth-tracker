@@ -808,35 +808,3 @@ html {
     transition: none;
   }
 }
-.mb-2 {
-  margin-bottom: 0.5rem;
-}
-.mb-3 {
-  margin-bottom: 0.75rem;
-}
-.mt-2 {
-  margin-top: 0.5rem;
-}
-.mt-3 {
-  margin-top: 0.75rem;
-}
-
-/* Text utilities; !important keeps the precedence the former inline styles had. */
-.u-right {
-  text-align: right !important;
-}
-.u-medium {
-  font-weight: 500 !important;
-}
-.u-semibold {
-  font-weight: 600 !important;
-}
-.u-ink-2 {
-  color: var(--ink-2) !important;
-}
-.u-ink-3 {
-  color: var(--ink-3) !important;
-}
-.u-pos {
-  color: var(--pos) !important;
-}

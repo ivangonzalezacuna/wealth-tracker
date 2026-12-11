@@ -203,7 +203,7 @@ export function renderAccountsCard(accounts: Account[]): string {
     <div class="card card-collapsible" id="settings-card-accounts" data-card-key="accounts">
       ${settingsCardHeader('accounts', 'Accounts', `${accounts.length} account${accounts.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note mb-2">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
+        <p class="note u-mb-3">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
         <div class="filter-bar filter-bar-stacked settings-acct-filter-bar"${accountFilterHidden(accounts) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-acct-search',

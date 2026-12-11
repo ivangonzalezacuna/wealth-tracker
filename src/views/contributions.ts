@@ -170,10 +170,10 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     <div class="card">
       <div class="card-title">Cumulative contributions: <span id="dca-proj-range">${horizonLabel(_dcaFcMonths)}</span></div>
       <div class="chart-wrap chart-h-md"><div id="c-dca-proj" class="chart-host" role="img" aria-label="Cumulative contributions forecast chart"></div></div>
-      <div class="u-line-height-1p6 note">
-        <div class="u-margin-bottom-4px">Projected monthly contributions (Settings \u2192 Accounts):</div>
+      <div class="note contrib-note">
+        <div class="u-mb-1">Projected monthly contributions (Settings \u2192 Accounts):</div>
         ${acctSummaryLines}
-        <div class="u-margin-top-6px u-color-ink-3">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
+        <div class="u-mt-2 u-ink-3">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
       </div>
     </div>`),
   );

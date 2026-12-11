@@ -642,7 +642,7 @@ export function renderNW(snaps: Snapshot[]): void {
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
-  if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;
+  if (s.notes) det += `<p class="note u-mt-3">${esc(s.notes)}</p>`;
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)

@@ -159,7 +159,7 @@ function renderConfigHistoryRow(entry: ConfigHistoryEntry): string {
 export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
   let body: string;
   if (entries.length === 0) {
-    body = '<p class="note mt-2">No changes recorded yet.</p>';
+    body = '<p class="note u-mt-3">No changes recorded yet.</p>';
   } else {
     const rows = groupConfigHistoryEntries(entries)
       .map((e, idx) => {
@@ -188,7 +188,7 @@ export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
     <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
       ${settingsCardHeader('config-history', 'Config history', 'Recent configuration changes')}
       <div class="card-body">
-        <p class="note mb-2">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
+        <p class="note u-mb-3">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
         ${body}
       </div>
     </div>`;

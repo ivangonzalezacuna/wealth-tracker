@@ -148,7 +148,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               </label>
               <span class="dialog-error dialog-error-compact" id="goald-ms-err" role="alert"></span>
               <div id="goald-ms-list"></div>
-              <button type="button" class="u-margin-top-4px btn btn-sm btn-outline js-ms-add">+ Add milestone</button>
+              <button type="button" class="u-mt-1 btn btn-sm btn-outline js-ms-add">+ Add milestone</button>
             </div>
           </div>
         </div>

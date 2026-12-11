@@ -43,7 +43,7 @@ export function appTemplate(): string {
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">Log your first month</div>
-    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
     <div class="empty-actions"><button class="btn btn-primary" data-goto="log">Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
   </div></div></div>
   <div id="nw-content" style="display:none">
@@ -77,7 +77,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title">No transaction data imported</div>
-      <p class="u-font-size-13px u-margin-bottom-1rem">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
+      <p class="u-fs-6 u-mb-5">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="port-content" style="display:none">
@@ -121,7 +121,7 @@ export function appTemplate(): string {
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
       <div class="empty-title" id="div-empty-title">No transaction data imported</div>
-      <p class="u-font-size-13px u-margin-bottom-1rem u-max-width-360px u-margin-left-auto u-margin-right-auto" id="div-empty-body">Import your broker CSV to unlock dividend and interest tracking.</p>
+      <p class="u-fs-6 u-mb-5 u-measure u-mx-auto" id="div-empty-body">Import your broker CSV to unlock dividend and interest tracking.</p>
       <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="div-content" style="display:none">
@@ -153,7 +153,7 @@ export function appTemplate(): string {
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
-    <p class="u-font-size-13px u-margin-bottom-1p25rem u-max-width-340px u-margin-left-auto u-margin-right-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
@@ -191,7 +191,7 @@ export function appTemplate(): string {
         <div id="an-heatmap-note" class="note" style="display:none"></div>
         <div id="an-heatmap-pager" style="display:none;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ink-2)">
           <button class="btn btn-sm btn-ghost" id="an-heatmap-prev" aria-label="Older heatmap years">&#8249;</button>
-          <span class="u-min-width-80px u-text-align-center" id="an-heatmap-page-label"></span>
+          <span class="heatmap-page-label" id="an-heatmap-page-label"></span>
           <button class="btn btn-sm btn-ghost" id="an-heatmap-next" aria-label="Newer heatmap years">&#8250;</button>
         </div>
         <div id="an-heatmap"></div>
@@ -266,7 +266,7 @@ export function appTemplate(): string {
   <div id="auth-prompt" class="card" style="display:none">
     <div class="empty-state">
       <div class="empty-title">Sign in to sync data</div>
-      <p class="u-font-size-13px u-margin-bottom-1p25rem u-color-ink-2">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
+      <p class="u-fs-6 u-mb-7 u-ink-2">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
       <button id="btn-signin" class="btn btn-primary">Sign in with Google</button>
     </div>
   </div>

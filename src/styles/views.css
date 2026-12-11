@@ -929,3 +929,10 @@
 .card.card-locked .note {
   margin-bottom: 0;
 }
+.heatmap-page-label {
+  min-width: 80px;
+  text-align: center;
+}
+.contrib-note {
+  line-height: 1.6;
+}

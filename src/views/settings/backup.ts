@@ -12,7 +12,7 @@ export function backupNudgeHtml(settings: Settings): string {
   const nudgeText = !lastBackupAt
     ? 'No backup yet. Takes just a few seconds, worth doing now.'
     : "It's been over 30 days since your last backup. A quick export keeps your data safe.";
-  return `<p class="u-margin-bottom-p75rem u-color-ink-2 note">${nudgeText}</p>`;
+  return `<p class="u-mb-4 u-ink-2 note">${nudgeText}</p>`;
 }
 
 export function renderBackupCard(): string {
@@ -20,7 +20,7 @@ export function renderBackupCard(): string {
     <div class="card card-collapsible" id="settings-card-backup" data-card-key="backup">
       ${settingsCardHeader('backup', 'Backup &amp; restore', 'Export a copy or restore your data')}
       <div class="card-body">
-        <p class="u-margin-bottom-p85rem note">Export your data as one file you can keep somewhere safe and restore later.</p>
+        <p class="u-mb-4 note">Export your data as one file you can keep somewhere safe and restore later.</p>
         <div id="settings-backup-nudge">${backupNudgeHtml(getSettings())}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn btn-outline btn-sm" id="btn-export-backup">Export backup</button>

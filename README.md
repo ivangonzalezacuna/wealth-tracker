@@ -288,7 +288,7 @@ interactions rather than reproduce implementation logic.
 
 ### Theme and brand
 
-Every colour token is defined once in `src/styles/00-tokens.css` as
+Every colour token is defined once in `src/styles/tokens.css` as
 `light-dark(light, dark)`. The theme follows the OS, and the header menu forces
 light or dark through `data-theme`. Charts and the `theme-color` meta read the
 live tokens; `index.html` and `manifest.json` carry literal copies that a unit
