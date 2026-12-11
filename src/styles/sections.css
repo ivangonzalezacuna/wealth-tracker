@@ -303,7 +303,7 @@
   #an-content[data-tab='allocation'] [data-an-panel]:not([data-an-panel='allocation']),
   #an-content[data-tab='risk'] [data-an-panel]:not([data-an-panel='risk']),
   #an-content[data-tab='income'] [data-an-panel]:not([data-an-panel='income']) {
-    display: none !important;
+    display: none;
   }
 }
 #an-annual-table {
@@ -576,7 +576,7 @@ body.signed-out::before {
   display: none;
 }
 body.signed-out {
-  padding-left: 0 !important;
+  padding-left: 0;
 }
 
 /* Shell: page subtitle and sidebar foot */
@@ -1111,9 +1111,6 @@ body.signed-out {
   .csv-import-dialog #btn-confirm-import {
     flex: 0 0 auto;
   }
-}
-.csv-import-overlay [hidden] {
-  display: none !important;
 }
 
 /* Log header actions: one height, no stray icons */
@@ -1727,7 +1724,7 @@ body.signed-out {
 @media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   header #auth-bar .sync-chip,
   header #btn-signin-global {
-    display: none !important;
+    display: none;
   }
   .page-sub-row {
     display: flex;

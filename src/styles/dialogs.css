@@ -504,10 +504,6 @@ input:is([type='date'], [type='month']) {
 .snap-dialog-card {
   max-width: 720px;
 }
-.property-dialog-overlay [hidden],
-.snap-dialog-card [hidden] {
-  display: none !important;
-}
 .snapd-field-note {
   margin-top: 0;
 }

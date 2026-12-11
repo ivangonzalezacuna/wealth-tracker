@@ -257,7 +257,7 @@ input[type='color'] {
   grid-column: 1 / -1;
 }
 #settings-card-contributions .card-body > .form-group {
-  margin: 0 !important;
+  margin: 0;
 }
 #settings-content .card-collapsible {
   padding: 0;
@@ -316,7 +316,7 @@ input[type='color'] {
     display: block;
   }
   #settings-card-contributions .card-body > .form-group + .form-group {
-    margin-top: var(--space-4) !important;
+    margin-top: var(--space-4);
   }
   #settings-content .settings-item {
     padding: 0 0.5rem;
