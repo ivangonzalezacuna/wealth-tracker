@@ -1,17 +1,17 @@
-/* Cascade order is set by layers, so a later layer wins regardless of selector weight. Utilities
-   come last, which keeps them from needing !important. */
-@layer tokens, base, components, views, utilities;
+/* Layers fix only what must hold regardless of selector weight: tokens first, utilities last (so
+   they need no !important). Everything else keeps plain source order and specificity. */
+@layer tokens, app, utilities;
 
 @import './styles/fonts.css';
 @import './styles/tokens.css' layer(tokens);
-@import './styles/base-nav.css' layer(base);
-@import './styles/tables.css' layer(components);
-@import './styles/data-charts.css' layer(components);
-@import './styles/controls.css' layer(components);
-@import './styles/views.css' layer(views);
-@import './styles/settings-toasts.css' layer(views);
-@import './styles/dialogs.css' layer(views);
-@import './styles/header-compact.css' layer(views);
-@import './styles/shell.css' layer(views);
-@import './styles/sections.css' layer(views);
+@import './styles/base-nav.css' layer(app);
+@import './styles/tables.css' layer(app);
+@import './styles/data-charts.css' layer(app);
+@import './styles/controls.css' layer(app);
+@import './styles/views.css' layer(app);
+@import './styles/settings-toasts.css' layer(app);
+@import './styles/dialogs.css' layer(app);
+@import './styles/header-compact.css' layer(app);
+@import './styles/shell.css' layer(app);
+@import './styles/sections.css' layer(app);
 @import './styles/utilities.css' layer(utilities);
