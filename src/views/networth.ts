@@ -53,7 +53,6 @@ export type ForecastScenario = {
   label: string;
   returnDeltaPct: number;
   contribDeltaAmt: number; // €/month at portfolio level
-  color: string;
 };
 const _SCN_STORAGE_KEY: Record<'optimistic' | 'pessimistic', string> = {
   optimistic: 'wt_scn_optimistic',
@@ -107,14 +106,12 @@ function _defaultForecastScenarios(): ForecastScenario[] {
       label: 'Optimistic',
       returnDeltaPct: opt.returnDeltaPct,
       contribDeltaAmt: opt.contribDeltaAmt,
-      color: 'rgba(45,170,90,0.95)',
     },
     {
       id: 'pessimistic',
       label: 'Pessimistic',
       returnDeltaPct: pes.returnDeltaPct,
       contribDeltaAmt: pes.contribDeltaAmt,
-      color: 'rgba(220,95,95,0.95)',
     },
   ];
 }
@@ -493,14 +490,12 @@ export function resetPlanningTabForTests(): void {
       label: 'Optimistic',
       returnDeltaPct: 2,
       contribDeltaAmt: 200,
-      color: 'rgba(45,170,90,0.95)',
     },
     {
       id: 'pessimistic',
       label: 'Pessimistic',
       returnDeltaPct: -2,
       contribDeltaAmt: -200,
-      color: 'rgba(220,95,95,0.95)',
     },
   ];
   nw._showScenarioComparison = false;

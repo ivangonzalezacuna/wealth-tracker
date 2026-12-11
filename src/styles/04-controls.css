@@ -816,6 +816,12 @@ summary.section-label {
   border-radius: 2px;
   flex-shrink: 0;
 }
+.proj-swatch.is-optimistic {
+  background: var(--pos);
+}
+.proj-swatch.is-pessimistic {
+  background: var(--neg);
+}
 .proj-details {
   display: grid;
   gap: var(--space-2);
