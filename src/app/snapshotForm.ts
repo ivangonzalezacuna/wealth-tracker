@@ -35,7 +35,7 @@ import { confirmDialog } from '../ui/confirmDialog';
 import { transactionDialog } from '../ui/transactionDialog';
 import { snapshotDialog } from '../ui/snapshotDialog';
 import type { Snapshot, Transaction, PortfolioData } from '../types';
-import { buildAppSecuritySuggestions } from '../securitySuggestions';
+import { buildAppSecuritySuggestions } from './securityData';
 import { getNonBaseCurrencies } from '../model/snapshotFx';
 import { APP_CURRENCY } from '../fx';
 import { prefetchMonthEndRates, type FxPrefetchResult } from '../services/fxRateService';

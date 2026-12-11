@@ -1,10 +1,10 @@
-import { loadTransactions } from './db';
+import { loadTransactions } from '../db';
 import {
   buildSecuritySuggestions,
   filterSecuritySuggestions,
   type SecuritySuggestions,
-} from './model/securitySuggestions';
-import type { Transaction } from './types';
+} from '../model/securitySuggestions';
+import type { Transaction } from '../types';
 
 export function buildAppSecuritySuggestions(
   transactions: Transaction[] | undefined,

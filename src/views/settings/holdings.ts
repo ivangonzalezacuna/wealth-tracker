@@ -7,7 +7,7 @@ import { holdingDialog } from '../../ui/holdingDialog';
 import {
   buildHoldingSecuritySuggestions,
   loadAppSecuritySuggestions,
-} from '../../securitySuggestions';
+} from '../../app/securityData';
 import { ss } from './state';
 import {
   settingsCardHeader,
