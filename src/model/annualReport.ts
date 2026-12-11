@@ -11,14 +11,14 @@ import { toBase } from '../fx';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface AnnualReportAccount {
+interface AnnualReportAccount {
   label: string;
   value: number;
   /** ISO 4217 currency of the account denomination; undefined or 'EUR' = reporting currency. */
   currency?: string;
 }
 
-export interface AnnualReportHolding {
+interface AnnualReportHolding {
   isin: string;
   name: string;
   shares: number;
@@ -26,7 +26,7 @@ export interface AnnualReportHolding {
   yearRealisedGain: number;
 }
 
-export interface AnnualReportDividend {
+interface AnnualReportDividend {
   isin: string;
   name: string;
   gross: number;
@@ -34,14 +34,14 @@ export interface AnnualReportDividend {
   net: number;
 }
 
-export interface AnnualReportInterest {
+interface AnnualReportInterest {
   source: string;
   gross: number;
   tax: number;
   net: number;
 }
 
-export interface AnnualReport {
+interface AnnualReport {
   year: number;
   generatedAt: string;
   reportStartDate: string;

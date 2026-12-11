@@ -20,7 +20,7 @@ import {
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 
-export interface HoldingDialogOptions {
+interface HoldingDialogOptions {
   existing?: Holding;
   suggestions?: SecuritySuggestions;
   /** Order index to assign to a new holding. */

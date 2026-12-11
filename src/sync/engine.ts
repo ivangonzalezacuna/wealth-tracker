@@ -46,7 +46,7 @@ export type SyncStatus =
   | 'error'
   | 'done';
 
-export interface SyncConflict {
+interface SyncConflict {
   source: 'pull' | 'push';
   cloudModifiedTime: string;
   lastSyncedAt: string | null;

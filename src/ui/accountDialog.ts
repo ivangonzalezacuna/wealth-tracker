@@ -29,7 +29,7 @@ import {
 import { countryOptions, currencyForCountry } from '../model/accountSuggestions';
 import { normalizeCountry } from '../model/countryCurrency';
 
-export interface AccountDialogOptions {
+interface AccountDialogOptions {
   existing?: Account;
   /** Suggestions for the institution autocomplete. */
   institutionSuggestions?: string[];

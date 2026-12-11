@@ -16,7 +16,7 @@ const MONTH_NAMES = [
   'December',
 ];
 
-export interface MonthStripOptions {
+interface MonthStripOptions {
   /** Open the snapshot dialog on this 'YYYY-MM'. */
   onAdd: (month: string) => void;
   /** Show the existing snapshot row for this 'YYYY-MM'. */

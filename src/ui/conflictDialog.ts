@@ -1,4 +1,4 @@
-export type ConflictResolutionChoice = 'backup' | 'keep-local' | 'keep-cloud' | 'cancel';
+type ConflictResolutionChoice = 'backup' | 'keep-local' | 'keep-cloud' | 'cancel';
 
 import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
 

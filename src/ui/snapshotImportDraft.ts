@@ -6,13 +6,13 @@ import { isValidISIN, normalizeISIN } from '../model/isin';
 import { esc } from '../utils';
 import { positionKey } from '../model/snapshotPositions';
 
-export interface ImportedField {
+interface ImportedField {
   name: string;
   before: string;
   beforeCurrency: string;
   value: number;
 }
-export interface ImportReview {
+interface ImportReview {
   label: string;
   date: string;
   destination: string;

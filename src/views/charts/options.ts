@@ -91,7 +91,7 @@ export function axisTooltip(opts: {
 }
 
 /** Plain footer text, or (touch) a button that opens the drill-down target. */
-export type TooltipHint = string | { button: string };
+type TooltipHint = string | { button: string };
 
 /** Tooltip footer for drill-down charts. */
 export function tooltipHint(hint: TooltipHint | undefined): string {

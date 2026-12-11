@@ -1,6 +1,6 @@
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 
-export interface PaginationExtras {
+interface PaginationExtras {
   /** Total number of items across all pages (enables the "x–y of n" range). */
   totalItems: number;
   /** Current page size. */
@@ -35,7 +35,7 @@ export function savePageSize(key: string, size: number): void {
 }
 
 /** A remembered rows-per-page choice for one table. */
-export interface PageSizePref {
+interface PageSizePref {
   readonly options: readonly number[];
   size: number;
   /** Store a new size (persisted in localStorage). */
@@ -99,7 +99,7 @@ export function pageNumbers(page: number, totalPages: number): number[] {
 }
 
 /** Long enough to read "Loading N more" before the rows appear. */
-export const AUTO_LOAD_DELAY_MS = 600;
+const AUTO_LOAD_DELAY_MS = 600;
 
 /** Phones load the next rows when the end of a list scrolls into view. */
 const autoLoad = new Map<string, IntersectionObserver>();

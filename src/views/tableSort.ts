@@ -1,6 +1,6 @@
 import { infoTip } from '../ui/infoTip';
 
-export type SortDir = 'asc' | 'desc' | null;
+type SortDir = 'asc' | 'desc' | null;
 
 export interface SortState {
   key: string | null;

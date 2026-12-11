@@ -4,7 +4,7 @@ import { snapTotal } from '../utils';
 import { allInvestmentAccountsValue } from './accounts';
 import { toBase } from '../fx';
 
-export interface XirrCashFlow {
+interface XirrCashFlow {
   date: string;
   amount: number;
 }
@@ -90,7 +90,7 @@ export interface MonthlyGrowthPoint {
 }
 
 /** One month of return data, including portfolio value at the start of that month. */
-export interface MonthlyReturnPoint {
+interface MonthlyReturnPoint {
   date: string;
   startValue: number;
   return: number;
@@ -101,13 +101,13 @@ export interface InvestmentReturnPoint extends MonthlyReturnPoint {
   externalFlow: number;
 }
 
-export interface NormalizedExternalCashFlow extends XirrCashFlow {
+interface NormalizedExternalCashFlow extends XirrCashFlow {
   month: string;
   portfolioFlow: number;
   type: 'DEPOSIT' | 'WITHDRAWAL';
 }
 
-export interface InvestmentPerformanceData {
+interface InvestmentPerformanceData {
   monthlyExternalFlows: Record<string, number>;
   externalCashFlows: NormalizedExternalCashFlow[];
   monthlyReturns: InvestmentReturnPoint[];
@@ -229,7 +229,7 @@ export function buildInvestmentPerformanceData(
 }
 
 /** Result of annualizedVolatility - scalar plus the per-month return series. */
-export interface VolatilityResult {
+interface VolatilityResult {
   annualized: number | null;
   monthlyReturns: MonthlyReturnPoint[];
 }
@@ -273,13 +273,13 @@ export function annualizedVolatilityFromMonthlyReturns(
 }
 
 /** One point in the drawdown time series. */
-export interface DrawdownPoint {
+interface DrawdownPoint {
   date: string;
   drawdown: number;
 }
 
 /** Result of maxDrawdown - scalar max plus the full per-month series. */
-export interface DrawdownResult {
+interface DrawdownResult {
   max: number | null;
   series: DrawdownPoint[];
 }
@@ -503,7 +503,7 @@ export function calmarRatio(cagrVal: number, maxDD: number): number | null {
 }
 
 /** Value-weighted monthly return for the heatmap. */
-export interface WeightedMonthReturn {
+interface WeightedMonthReturn {
   year: number;
   month: number;
   return: number;
@@ -540,7 +540,7 @@ export function weightedMonthlyReturns(
 }
 
 /** Aggregated dividend/income analytics derived from transactions. */
-export interface DividendMetrics {
+interface DividendMetrics {
   trailing12m: number;
   yieldPct: number | null;
   yieldOnCost: number | null;
@@ -766,7 +766,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
 
 // ── Per-account CAGR ──────────────────────────────────────────────
 
-export interface AccountCagrResult {
+interface AccountCagrResult {
   accountId: string;
   label: string;
   cagrValue: number | null;

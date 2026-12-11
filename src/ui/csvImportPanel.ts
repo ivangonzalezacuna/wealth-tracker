@@ -22,7 +22,7 @@ import { createTableState, setTablePage, setTableSort } from '../views/tableStat
 import { bindChipGroup, bindSearchClear, chipButtonsHtml } from './filterBar';
 import { attachEtfPopovers } from './etfPopover';
 
-export interface CsvImportSource {
+interface CsvImportSource {
   csvText: string;
   fileName: string;
   /** Auto-detected profile, or null to ask the user. */

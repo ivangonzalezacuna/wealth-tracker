@@ -8,7 +8,7 @@ import type {
 } from './snapshotStatement';
 
 // English is deliberately absent until the broker's actual valuation labels are verified.
-export const statementLocales = {
+const statementLocales = {
   de: {
     title: 'VERMOGENSUBERSICHT',
     marketValue: 'KURSWERT IN EUR',

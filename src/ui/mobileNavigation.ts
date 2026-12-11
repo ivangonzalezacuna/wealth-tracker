@@ -11,7 +11,7 @@ export function touchInput(): boolean {
   return matchMedia('(pointer: coarse)').matches;
 }
 
-export interface MobileNavigation {
+interface MobileNavigation {
   reset(): void;
 }
 

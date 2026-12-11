@@ -15,7 +15,7 @@ import {
 import { currentMonth, fmtEur2 } from '../utils';
 import type { Account } from '../types';
 
-export interface SnapshotImportHost {
+interface SnapshotImportHost {
   accounts(): Account[];
   month(): string;
   selectMonth(month: string): void;

@@ -26,11 +26,11 @@ export function loadSourceModule(path: string): Promise<unknown> {
   return loader();
 }
 
-export interface E2EHooks {
+interface E2EHooks {
   load: typeof loadSourceModule;
 }
 
-export const E2E_GLOBAL = '__wtE2E' as const;
+const E2E_GLOBAL = '__wtE2E' as const;
 
 export function installE2EHooks(): void {
   const hooks: E2EHooks = { load: loadSourceModule };

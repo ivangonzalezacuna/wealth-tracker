@@ -15,7 +15,7 @@
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
 /** Visual variants for the info-tip icon and popover. */
-export type InfoTipVariant = 'warn' | 'alert';
+type InfoTipVariant = 'warn' | 'alert';
 
 /** Icon characters used per variant. */
 const _VARIANT_ICON: Record<InfoTipVariant, string> = {

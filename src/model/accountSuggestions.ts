@@ -88,7 +88,7 @@ export function countryOptions(
       .map((c) => ({ value: c.name, hint: c.currency })),
   ];
 }
-export interface AccountSuggestions {
+interface AccountSuggestions {
   institutionSuggestions: string[];
   countryLinks: Record<string, string>;
   countrySuggestions: string[];

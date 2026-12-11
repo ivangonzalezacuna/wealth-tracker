@@ -60,7 +60,7 @@ const FX_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.TAX,
 ]);
 
-export interface TransactionDialogOptions {
+interface TransactionDialogOptions {
   existing?: Transaction;
   suggestions?: SecuritySuggestions;
   currencySuggestions?: string[];

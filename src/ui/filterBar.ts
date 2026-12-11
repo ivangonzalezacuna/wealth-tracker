@@ -5,13 +5,13 @@
 import { esc } from '../utils';
 import { attachScrollHint } from './scrollHint';
 
-export interface FilterChip {
+interface FilterChip {
   value: string;
   label: string;
   count?: number;
 }
 
-export interface ChipGroupOptions {
+interface ChipGroupOptions {
   id?: string;
   ariaLabel: string;
   /** Data attribute (without `data-`) that carries the chip value, e.g. `filter`. */
@@ -114,7 +114,7 @@ export function bindChipGroup(
   });
 }
 
-export interface SearchOptions {
+interface SearchOptions {
   id: string;
   value: string;
   placeholder: string;
@@ -147,7 +147,7 @@ export function bindSearchClear(root: HTMLElement | null): void {
   });
 }
 
-export interface FilterStatus {
+interface FilterStatus {
   shown: number;
   total: number;
   /** Plural noun, e.g. "transactions". */

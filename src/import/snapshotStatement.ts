@@ -27,7 +27,7 @@ export interface SnapshotStatement {
   warnings: string[];
 }
 
-export interface StatementBalanceSlot {
+interface StatementBalanceSlot {
   key: string;
   label: string;
   moneyTypes: readonly string[];

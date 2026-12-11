@@ -129,9 +129,9 @@ export function maxDrift(entries: DriftEntry[]): number {
   return Math.max(...entries.map((e) => Math.abs(e.driftPct)));
 }
 
-export type DriftLevel = 'ok' | 'moderate' | 'high';
+type DriftLevel = 'ok' | 'moderate' | 'high';
 
-export interface DriftStatus {
+interface DriftStatus {
   level: DriftLevel;
   label: string;
   /** CSS colour variable for the level. */
@@ -170,9 +170,9 @@ export function driftStatus(drift: number, thresholdPct: number | undefined): Dr
  * Drift tolerance in percentage points. Holdings whose current drift falls
  * within this band are considered "on-target" and are not rebalanced.
  */
-export const ON_TARGET_DRIFT_EPS = 0.5;
+const ON_TARGET_DRIFT_EPS = 0.5;
 
-export interface RebalancePlanEntry {
+interface RebalancePlanEntry {
   isin: string;
   shortName: string;
   color: string;

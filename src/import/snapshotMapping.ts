@@ -4,7 +4,7 @@ import { isAccountClosedInMonth } from '../model/accounts';
 
 export const SNAPSHOT_MAPPINGS_KEY = 'snapshot_import_mappings';
 export const TRADE_REPUBLIC_VALUATION = 'trade-republic:valuation';
-export type SnapshotMappingMode = 'positions' | 'combined' | 'split';
+type SnapshotMappingMode = 'positions' | 'combined' | 'split';
 interface InvestmentMapping {
   mode: SnapshotMappingMode;
   securitiesAccount: string;

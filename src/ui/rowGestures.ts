@@ -2,7 +2,7 @@ import { bindGesture, isPhone, reducedMotion } from './gesture';
 import { trackOverlay } from './overlayHistory';
 import { DELETE_ICON, EDIT_ICON } from '../views/icons';
 
-export interface RowAction {
+interface RowAction {
   label: string;
   run: () => void;
 }

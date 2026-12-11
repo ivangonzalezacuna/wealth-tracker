@@ -5,9 +5,9 @@ import { fmtMon, fmtPctVal } from '../utils';
 import { dueMonths } from '../model/monthCalendar';
 import { attachInfoTips, hideInfoTip } from './infoTip';
 
-export type AttentionLevel = 'warn' | 'alert';
+type AttentionLevel = 'warn' | 'alert';
 
-export interface AttentionItem {
+interface AttentionItem {
   id: 'drift' | 'backup' | 'snapshot';
   level: AttentionLevel;
   /** Main navigation tab that leads to the item. */

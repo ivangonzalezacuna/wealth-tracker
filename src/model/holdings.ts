@@ -35,7 +35,7 @@ export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[];
 
 // ── Fee drag ──────────────────────────────────────────────────────
 
-export interface FeeDragResult {
+interface FeeDragResult {
   /** Annual fee cost in EUR (sum of position_value * ter / 100). */
   annualCost: number;
   /** Annual fee cost as a fraction of total invested capital (0..1). */
@@ -93,7 +93,7 @@ export function computeFeeDrag(
  *  Letters, digits, spaces, dots, and hyphens only; 1-10 characters. */
 const SHORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,9}$/;
 
-export interface HoldingValidationError {
+interface HoldingValidationError {
   index: number; // index into the holdings array (matches collectHoldings order)
   field: 'isin' | 'shortName';
   message: string;

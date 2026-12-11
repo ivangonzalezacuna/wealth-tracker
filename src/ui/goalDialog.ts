@@ -12,7 +12,7 @@ import { infoTip, attachInfoTips } from './infoTip';
 import { validateMonthInput, wireMonthInputs } from './monthInput';
 import { CLEAR_ICON, DELETE_ICON } from '../views/icons';
 
-export interface GoalDialogOptions {
+interface GoalDialogOptions {
   existing?: NamedGoal;
   existingLabels?: string[];
   onRemove?: () => void;

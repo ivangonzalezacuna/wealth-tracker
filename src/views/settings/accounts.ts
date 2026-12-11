@@ -56,7 +56,7 @@ function accountDialogSuggestions(accounts: Account[]) {
 
 // Unsaved list changes are tracked per item object, so they survive filtered
 // re-renders and nothing is persisted until the card's Save button is used.
-export function accountTypeKey(a: Account): string {
+function accountTypeKey(a: Account): string {
   return a.moneyType || 'other';
 }
 

@@ -1260,7 +1260,7 @@ function registerConfigListener(): void {
  * Clear the cache and do a clean full reload from local DB + Drive.
  * Exposed for the Settings UI "Force full resync" button.
  */
-export async function forceFullResync() {
+async function forceFullResync() {
   if (!allowSyncWrite()) return;
   // Needs Drive: connect first (this runs from a button click) so a missing
   // token can't leave the app with its cache cleared and nothing loaded.

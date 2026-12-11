@@ -5,7 +5,7 @@ import { esc, fmtEur2 } from '../utils';
 import { validateMonthInput, wireMonthInputs } from './monthInput';
 import { createDialogController, openDialogShell } from './modalShell';
 
-export interface AccountLifecycleResult {
+interface AccountLifecycleResult {
   accounts: Account[];
   settingsPatch: Record<string, string>;
 }

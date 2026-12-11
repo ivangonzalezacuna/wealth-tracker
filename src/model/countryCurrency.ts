@@ -119,7 +119,7 @@ export function defaultCurrencyForCountry(country: string): string | undefined {
   return code ? CURRENCY_BY_CODE[code] : undefined;
 }
 
-export interface BuiltInCountry {
+interface BuiltInCountry {
   code: string;
   name: string;
   currency: string;

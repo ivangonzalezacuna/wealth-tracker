@@ -8,8 +8,7 @@ import { isAmended, txKey } from '../db/repositories/transactions';
 import { ZERO_THRESHOLD } from '../model/holdings';
 
 /** `duplicate` and `changed` rows are already stored; the append-only merge skips them. */
-export type PreviewRowStatus = 'new' | 'duplicate' | 'changed';
-export type PreviewIssue = 'unmapped' | 'number' | 'oversell';
+type PreviewRowStatus = 'new' | 'duplicate' | 'changed';
 
 export interface PreviewRow {
   /** Position in the parsed file (stable key for selection). */

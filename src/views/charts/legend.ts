@@ -2,7 +2,7 @@ import type { ChartOption } from './core';
 import { isHelperSeries } from './options';
 import { chartPalette, type ChartTokens } from './theme';
 
-export interface LegendItem {
+interface LegendItem {
   name: string;
   color: string;
   /** Swatch shape: a line (solid / dashed) for line series, a box for bars and areas. */

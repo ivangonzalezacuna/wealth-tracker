@@ -38,7 +38,7 @@ export interface Transaction {
 
 // ─── Account ─────────────────────────────────────────────────────
 
-export interface AccountClosedPeriod {
+interface AccountClosedPeriod {
   closedFromMonth: string;
   reopenedFromMonth?: string;
 }
@@ -209,7 +209,7 @@ export interface AlertSettings {
 
 // ─── Import profile ──────────────────────────────────────────────
 
-export interface ImportProfileColumns {
+interface ImportProfileColumns {
   id?: string | number;
   date: string | number;
   type: string | number;
@@ -226,12 +226,12 @@ export interface ImportProfileColumns {
   [key: string]: string | number | undefined;
 }
 
-export interface ImportProfileMatch {
+interface ImportProfileMatch {
   headerIncludes: string[];
 }
 
 export type DecimalMode = 'auto' | 'comma' | 'dot';
-export type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
+type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
 
 export interface ImportProfile {
   id: string;
@@ -331,12 +331,12 @@ export interface UnmappedType {
   example?: string;
 }
 
-export interface DateErrorRow {
+interface DateErrorRow {
   raw: string;
   count: number;
 }
 
-export interface NumberErrorRow {
+interface NumberErrorRow {
   field: string; // e.g. 'amount', 'shares'
   raw: string; // original cell value that failed to parse
   count: number;

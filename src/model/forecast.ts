@@ -12,7 +12,7 @@ export type DecumulationStrategy =
   | 'pct' // annual percentage of the current balance, paid monthly
   | 'four-pct'; // configurable initial monthly amount, inflation-indexed annually
 
-export interface DecumulationPoint {
+interface DecumulationPoint {
   month: string;
   value: number; // portfolio balance after withdrawal
   withdrawal: number; // amount actually withdrawn this month
