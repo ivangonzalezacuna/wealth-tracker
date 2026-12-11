@@ -65,19 +65,10 @@ const KEYS = {
   TRANSACTIONS: 'transactions',
   AGGREGATES: 'aggregates',
   IMPORT_META: 'importMeta',
-  SYNC_CURSOR: 'meta:syncCursor',
   SCHEMA_VERSION: 'meta:schemaVersion',
   INPUTS_HASH: 'meta:inputsHash',
   UI_COLLAPSE_STATE: 'ui:collapseState',
 } as const;
-
-// ── Sync cursor type ─────────────────────────────────────────────
-export interface SyncCursor {
-  /** Date of last synced transaction (YYYY-MM-DD) */
-  lastDate: string;
-  /** Total row count at last sync */
-  rowCount: number;
-}
 
 // ── Config cache shape ───────────────────────────────────────────
 export interface CachedConfig {
@@ -226,29 +217,6 @@ export async function getCachedImportMeta(): Promise<Record<string, string> | nu
 export async function setCachedImportMeta(meta: Record<string, string>): Promise<boolean> {
   try {
     await setIfChanged(KEYS.IMPORT_META, meta);
-    return true;
-  } catch {
-    /* degrade */
-    return false;
-  }
-}
-
-// ── Sync cursor ──────────────────────────────────────────────────
-
-export async function getSyncCursor(): Promise<SyncCursor | null> {
-  try {
-    if (!(await isCacheValid())) return null;
-    const val = await get<SyncCursor>(KEYS.SYNC_CURSOR, cacheStore);
-    if (val) _lastWritten.set(KEYS.SYNC_CURSOR, _fingerprint(val));
-    return val ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function setSyncCursor(cursor: SyncCursor): Promise<boolean> {
-  try {
-    await setIfChanged(KEYS.SYNC_CURSOR, cursor);
     return true;
   } catch {
     /* degrade */

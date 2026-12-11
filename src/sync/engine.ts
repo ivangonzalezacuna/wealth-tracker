@@ -376,19 +376,6 @@ export function cancelPendingUpload(): void {
   }
 }
 
-/**
- * Force immediate sync (both pull then push if needed).
- * Used by the "Sync Now" button.
- */
-export async function forceSync(): Promise<void> {
-  cancelPendingUpload();
-  const downloaded = await pullFromCloud();
-  if (!downloaded) {
-    // If we didn't download (local is current), push our state up.
-    if (!(await pushToCloud())) throw new Error(_error || 'Sync could not start. Try again.');
-  }
-}
-
 export function overwriteCloudWithLocal(): Promise<boolean> {
   cancelPendingUpload();
   return pushToCloud({ skipConflictCheck: true });
