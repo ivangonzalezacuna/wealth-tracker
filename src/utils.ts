@@ -1,5 +1,6 @@
 import { getACCTS } from './store/config';
-import { DEFAULT_ITEM_COLOR, SERIES_PALETTE } from './colors';
+import { DEFAULT_ITEM_COLOR } from './colors';
+import { readSeriesPalette } from './theme';
 import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
 export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
@@ -216,9 +217,9 @@ export function kpiGroup(
   return `<div class="kpi-group"><div class="kpi-group-title">${title}</div>${rows}</div>`;
 }
 
-const HOLDING_PALETTE = SERIES_PALETTE;
-
 /** A holding's chosen colour, or a distinct palette colour while it still has the grey default. */
 export function holdingColor(color: string | undefined, index: number): string {
-  return color && color.toLowerCase() !== DEFAULT_ITEM_COLOR ? color : HOLDING_PALETTE[index % 6];
+  if (color && color.toLowerCase() !== DEFAULT_ITEM_COLOR) return color;
+  const palette = readSeriesPalette();
+  return palette[index % palette.length];
 }

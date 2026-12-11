@@ -56,6 +56,22 @@ export function readColorTokens<K extends string>(names: Record<K, string>): Rec
   return out;
 }
 
+/** The categorical series colours (--chart-1..6) for the active theme. */
+export function readSeriesPalette(): string[] {
+  return readIndexed('--chart-', 6);
+}
+
+/** The goal deadline colours (--goal-1..4) for the active theme. */
+export function readGoalPalette(): string[] {
+  return readIndexed('--goal-', 4);
+}
+
+function readIndexed(prefix: string, count: number): string[] {
+  const names = Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+  const resolved = readColorTokens(Object.fromEntries(names.map((n) => [n, n])));
+  return names.map((n) => resolved[n] || `var(${n})`);
+}
+
 /** "rgb(247, 244, 236)" or "#f7f4ec" as #rrggbb, for places that only take hex (meta tags). */
 function toHex(color: string): string {
   const m = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(color.trim());

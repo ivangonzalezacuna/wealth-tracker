@@ -1,5 +1,5 @@
-import { SERIES_PALETTE } from '../colors';
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
+import { readSeriesPalette } from '../theme';
 import {
   getAccounts,
   getISIN_ORDER,
@@ -274,7 +274,7 @@ function renderDCAChart(
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.map((sym, i) => {
-        const fallback = [...SERIES_PALETTE.slice(0, 5), t.ink3];
+        const fallback = [...readSeriesPalette().slice(0, 5), t.ink3];
         const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
         return {
           name: ISIN[sym] || sym,

@@ -26,6 +26,19 @@
   --series-2: light-dark(#547a99, #86a7c0);
   --series-3: light-dark(#9aabb9, #587c96);
 
+  /* Categorical series for holdings and stacked bars (>= 4.3:1 on the light surface, >= 5.7:1 on the dark one) */
+  --chart-1: light-dark(#3b77a3, #7fb2d9);
+  --chart-2: light-dark(#2f8570, #5fc4a8);
+  --chart-3: light-dark(#9a6a14, #d9a441);
+  --chart-4: light-dark(#7b5a99, #b99ad6);
+  --chart-5: light-dark(#a94b63, #e08aa0);
+  --chart-6: light-dark(#5c7185, #9db0c3);
+  /* Goal deadline markers on the forecast (>= 3.5:1 against the surface in both themes) */
+  --goal-1: light-dark(#b86e00, #f0a93c);
+  --goal-2: light-dark(#a73fb0, #d77be0);
+  --goal-3: light-dark(#0d857e, #3fd1c6);
+  --goal-4: light-dark(#c93434, #f07a74);
+
   /* Status */
   --pos: light-dark(#0f6e56, #64c6a0);
   --neg: light-dark(#a32d2d, #f0938b);

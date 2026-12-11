@@ -73,4 +73,32 @@ describe('design tokens', () => {
     expect(aliases.length).toBeGreaterThan(0);
     for (const { target } of aliases) expect(declared.has(target)).toBe(true);
   });
+
+  it('keep the series colours readable on the surface in both themes', () => {
+    const pair = (name: string) => {
+      const v = colourTokens.find((t) => t.name === name)?.value ?? '';
+      const m = /light-dark\((#\w+),\s*(#\w+)\)/.exec(v);
+      if (!m) throw new Error(`${name} is not a light-dark pair`);
+      return { light: m[1], dark: m[2] };
+    };
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const surface = pair('--surface');
+    const series = [1, 2, 3, 4, 5, 6].map((i) => ({ name: `--chart-${i}`, min: 4.3 }));
+    const goals = [1, 2, 3, 4].map((i) => ({ name: `--goal-${i}`, min: 3.5 }));
+    for (const { name, min } of [...series, ...goals]) {
+      const { light, dark } = pair(name);
+      expect(ratio(light, surface.light), `${name} light`).toBeGreaterThanOrEqual(min);
+      expect(ratio(dark, surface.dark), `${name} dark`).toBeGreaterThanOrEqual(min);
+    }
+  });
 });
