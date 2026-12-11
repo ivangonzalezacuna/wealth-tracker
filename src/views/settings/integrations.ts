@@ -1,3 +1,4 @@
+import { forceFullResync, hasSyncConflict, openSyncConflictResolver } from '../../app/bridge';
 import {
   getAccounts,
   getSettings,
@@ -352,7 +353,7 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
 // ── Cache / Force resync ──────────────────────────────────
 
 export function renderCacheCard(): string {
-  const hasConflict = window.__hasSyncConflict?.() ?? false;
+  const hasConflict = hasSyncConflict();
   return `
     <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
       ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
@@ -370,7 +371,7 @@ export function renderCacheCard(): string {
 }
 
 export function refreshSyncRecoveryControls(): void {
-  const pending = window.__hasSyncConflict?.() ?? false;
+  const pending = hasSyncConflict();
   const button = document.getElementById('btn-resolve-sync-conflict');
   if (button) button.hidden = !pending;
   const note = document.querySelector<HTMLElement>('.js-sync-conflict-note');
@@ -380,7 +381,7 @@ export function refreshSyncRecoveryControls(): void {
 export function attachCacheListeners(root: HTMLElement): void {
   root.querySelector('#btn-resolve-sync-conflict')?.addEventListener('click', async () => {
     try {
-      await window.__openSyncConflictResolver?.();
+      await openSyncConflictResolver();
     } catch (err) {
       toastResult('resync-msg', 'Could not open the conflict resolver: ' + errorText(err), 'error');
     }
@@ -392,7 +393,7 @@ export function attachCacheListeners(root: HTMLElement): void {
     }
     const btn = root.querySelector('#btn-force-resync') as HTMLButtonElement;
     try {
-      await withCardGuard('cache', btn, () => window.__forceFullResync!(), {
+      await withCardGuard('cache', btn, () => forceFullResync(), {
         busyText: 'Resyncing...',
       });
       toastResult('resync-msg', 'Full resync complete', 'success');

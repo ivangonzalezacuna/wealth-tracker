@@ -1,3 +1,4 @@
+import { allowSyncWrite } from '../../app/bridge';
 import { withButtonGuard, esc } from '../../utils';
 import { isCollapsed, setCollapsed } from '../../ui/collapseState';
 import { notify, type ToastVariant } from '../../ui/toast';
@@ -215,7 +216,7 @@ export async function withCardGuard<T>(
   action: () => Promise<T>,
   opts: { busyText?: string; keepDisabledOnSuccess?: boolean; allowDuringConflict?: boolean } = {},
 ): Promise<T | undefined> {
-  if (!opts.allowDuringConflict && window.__allowSyncWrite?.() === false) {
+  if (!opts.allowDuringConflict && !allowSyncWrite()) {
     throw new Error('Resolve sync recovery first, then retry saving. Nothing was saved.');
   }
   // isBusy() is the single lock also held by main.ts during background

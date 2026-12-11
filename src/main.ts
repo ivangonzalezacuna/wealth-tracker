@@ -1,3 +1,4 @@
+import { registerBridge } from './app/bridge';
 import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
@@ -222,7 +223,7 @@ export function allowSyncWrite(): boolean {
   void openSyncConflictResolver();
   return false;
 }
-window.__allowSyncWrite = allowSyncWrite;
+registerBridge({ allowSyncWrite });
 
 /** True when this browser may edit: connected now, or set up before (local-first). */
 export function canEdit(): boolean {
@@ -1275,8 +1276,7 @@ async function forceFullResync() {
   state.cacheLoaded = false;
   await loadAllData();
 }
-// Make it available on window for the settings button
-window.__forceFullResync = forceFullResync;
+registerBridge({ forceFullResync });
 
 // ── Update subtitle ───────────────────────────────────────
 /** The line under the page title says what the page shows. */

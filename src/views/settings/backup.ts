@@ -1,3 +1,4 @@
+import { exportBackup, restoreFromBackup } from '../../app/bridge';
 import { getSettings } from '../../store/config';
 import type { Settings } from '../../types';
 import { isBackupStale } from '../../backup/exportImport';
@@ -36,7 +37,7 @@ export function attachBackupListeners(root: HTMLElement): void {
   root.querySelector('#btn-export-backup')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-export-backup') as HTMLButtonElement;
     try {
-      await withCardGuard('backup', btn, () => window.__exportBackup!(), {
+      await withCardGuard('backup', btn, () => exportBackup(), {
         busyText: 'Exporting...',
         allowDuringConflict: true,
       });
@@ -54,7 +55,7 @@ export function attachBackupListeners(root: HTMLElement): void {
     if (!file) return;
     const btn = root.querySelector('#btn-restore-backup') as HTMLButtonElement;
     try {
-      const result = await withCardGuard('backup', btn, () => window.__restoreFromBackup!(file), {
+      const result = await withCardGuard('backup', btn, () => restoreFromBackup(file), {
         busyText: 'Restoring...',
       });
       if (result === 'cancelled') {
