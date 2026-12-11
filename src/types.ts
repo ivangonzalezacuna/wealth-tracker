@@ -1,5 +1,3 @@
-// ─── Canonical transaction types ───────────────────────────────────
-
 export const TxType = {
   BUY: 'BUY',
   SELL: 'SELL',
@@ -14,8 +12,6 @@ export const TxType = {
 } as const;
 
 export type TxTypeValue = (typeof TxType)[keyof typeof TxType];
-
-// ─── Transaction ─────────────────────────────────────────────────
 
 export interface Transaction {
   rowId?: bigint;
@@ -35,8 +31,6 @@ export interface Transaction {
   fxRate: number;
   note?: string;
 }
-
-// ─── Account ─────────────────────────────────────────────────────
 
 interface AccountClosedPeriod {
   closedFromMonth: string;
@@ -64,11 +58,7 @@ export interface Account {
   closedPeriods?: AccountClosedPeriod[];
 }
 
-// ─── Contribution cadence ────────────────────────────────────────
-
 export type ContribInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly';
-
-// ─── Holding ─────────────────────────────────────────────────────
 
 export interface Holding {
   isin: string;
@@ -86,15 +76,11 @@ export interface Holding {
   notes?: string; // optional free-text notes about this holding
 }
 
-// ─── Snapshot ────────────────────────────────────────────────────
-
 export interface Snapshot {
   date: string;
   notes?: string;
   [accountKey: string]: number | string | undefined;
 }
-
-// ─── Settings ────────────────────────────────────────────────────
 
 export interface Settings {
   /** Versioned informational property register. Never part of financial-account calculations. */
@@ -134,8 +120,6 @@ export interface NamedGoal {
   milestones?: GoalMilestone[];
 }
 
-// ─── FX Rate Cache ────────────────────────────────────────────────
-
 /** A cached rate. `effectiveDate` is the provider's actual date when `date` fell on a non-trading day. */
 export interface FxRateRecord {
   base: string;
@@ -145,8 +129,6 @@ export interface FxRateRecord {
   effectiveDate: string;
   fetchedAt: string;
 }
-
-// ─── FX Integration Telemetry ─────────────────────────────────────
 
 /**
  * Lightweight operational status for the Frankfurter FX integration.
@@ -194,13 +176,9 @@ export interface FxTelemetryMonthly {
   errorCount: number;
 }
 
-// ─── Alert Settings ──────────────────────────────────────
-
 export interface AlertSettings {
   driftThresholdPct?: number; // percentage points, e.g. 5 for 5pp drift alert badge
 }
-
-// ─── Import profile ──────────────────────────────────────────────
 
 interface ImportProfileColumns {
   id?: string | number;
@@ -241,8 +219,6 @@ export interface ImportProfile {
   mergeTaxIntoInterest?: boolean; // when true, same-month TAX rows are merged into INTEREST rows
 }
 
-// ─── Cost-basis result (per-ISIN) ────────────────────────────────
-
 export interface CostBasisResult {
   shares: number;
   costBasis: number;
@@ -251,8 +227,6 @@ export interface CostBasisResult {
   buys: number;
   exited: boolean;
 }
-
-// ─── ETF holding in portfolio data ──────────────────────────────
 
 export interface EtfPosition {
   isin: string;
@@ -273,8 +247,6 @@ export interface EtfPosition {
   unrealizedPnL?: number | null;
 }
 
-// ─── Dividend history entry ──────────────────────────────────────
-
 export interface DivHistEntry {
   date: string;
   isin: string;
@@ -285,8 +257,6 @@ export interface DivHistEntry {
   net: number;
 }
 
-// ─── Interest history entry ──────────────────────────────────────
-
 export interface IntHistEntry {
   date: string;
   gross: number;
@@ -294,8 +264,6 @@ export interface IntHistEntry {
   net: number;
   amount: number; // alias for net (backward compat)
 }
-
-// ─── Portfolio data (output of computePD) ────────────────────────
 
 export interface PortfolioData {
   etfs: Record<string, EtfPosition>;
@@ -315,8 +283,6 @@ export interface PortfolioData {
   interestBySource: Record<string, number>;
   taxBySource: Record<string, number>;
 }
-
-// ─── Parse result ────────────────────────────────────────────────
 
 export interface UnmappedType {
   type: string;

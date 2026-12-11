@@ -4,7 +4,7 @@ input[type='color'] {
   max-width: 48px;
 }
 
-/* ── Color picker ──────────────────────────────────────── */
+/* Color picker */
 .color-picker-wrap {
   display: flex;
   align-items: center;
@@ -39,7 +39,7 @@ input[type='color'] {
   text-transform: uppercase;
 }
 
-/* ── Settings card items ───────────────────────────────── */
+/* Settings card items */
 #settings-content .btn,
 :is(
     .property-dialog-overlay,
@@ -142,7 +142,7 @@ input[type='color'] {
   margin-top: var(--space-3);
 }
 
-/* ── Toast notifications ───────────────────────────────── */
+/* Toast notifications */
 .toast-host {
   position: fixed;
   left: var(--space-3);
@@ -612,7 +612,7 @@ input[type='color'] {
   word-break: break-word;
 }
 
-/* ── Setup banner (onboarding) ────────────────────────── */
+/* Setup banner (onboarding) */
 .setup-card {
   background: var(--brand-weak);
   border-color: var(--brand-border);
@@ -636,7 +636,7 @@ input[type='color'] {
   justify-content: center;
 }
 
-/* ── Info-tip component ──────────────────────────────── */
+/* Info-tip component */
 .info-tip {
   display: inline-flex;
   align-items: center;

@@ -22,7 +22,6 @@ import {
   showCacheWriteWarning,
 } from '../main';
 
-// ── CSV import ────────────────────────────────────────────
 export function initCSVDrop() {
   const zone = document.getElementById('drop-zone');
   const inp = document.getElementById('csv-file-input') as HTMLInputElement | null;

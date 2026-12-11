@@ -151,8 +151,6 @@ export function driftStatus(drift: number, thresholdPct: number | undefined): Dr
   return { level, label: DRIFT_LABEL[level], color: DRIFT_COLOR[level], threshold, highThreshold };
 }
 
-// ── Contribution rebalance plan ──────────────────────────────────────────────
-
 /**
  * Drift tolerance in percentage points. Holdings whose current drift falls
  * within this band are considered "on-target" and are not rebalanced.

@@ -785,7 +785,7 @@ body.chart-expanded-open {
   grid-column: 1 / -1;
 }
 
-/* ── Checkbox ──────────────────────────────────────── */
+/* Checkbox */
 input[type='checkbox'] {
   -webkit-appearance: none;
   appearance: none;

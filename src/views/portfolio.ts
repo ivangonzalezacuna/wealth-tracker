@@ -1029,7 +1029,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     ? `<div class="u-margin-bottom-p6rem status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
 
-  // ── Contribution rebalance plan ──────────────────────────────────────────
+  // Contribution rebalance plan
   const selectedMonths = Math.max(
     1,
     parseInt(localStorage.getItem('drift-rebalance-months') || '3', 10) || 3,

@@ -3,16 +3,12 @@
 import { getDb, persistDb } from '../connection';
 import type { FxTelemetry, FxTelemetryMonthly } from '../../types';
 
-// ── Helpers ────────────────────────────────────────────────────────
-
 /** Returns the current calendar month as a 'YYYY-MM' string. */
 function currentYearMonth(): string {
   const now = new Date();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   return `${now.getFullYear()}-${mm}`;
 }
-
-// ── Reads ──────────────────────────────────────────────────────────
 
 /** Load the current telemetry record. Returns a zeroed struct if the row is missing. */
 export async function getFxTelemetry(): Promise<FxTelemetry> {
@@ -75,8 +71,6 @@ export async function getFxTelemetryMonthly(month: string): Promise<FxTelemetryM
     errorCount: Number(row[3]) || 0,
   };
 }
-
-// ── Writes ─────────────────────────────────────────────────────────
 
 /** Records a successful live fetch on the singleton row and counts it for the month. */
 export async function recordFxFetch(at: string): Promise<void> {

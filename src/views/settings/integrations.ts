@@ -31,8 +31,6 @@ import {
   withCardGuard,
 } from './shared';
 
-// ── Integrations ──────────────────────────────────────────
-
 export function renderFxIntegrationsCard(settings: Settings): string {
   const enabled = settings.fx_integration_enabled !== '0';
   return `
@@ -349,8 +347,6 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
     }
   });
 }
-
-// ── Cache / Force resync ──────────────────────────────────
 
 export function renderCacheCard(): string {
   const hasConflict = hasSyncConflict();

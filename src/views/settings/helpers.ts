@@ -1,7 +1,5 @@
 import { isCollapsed, toggleCollapsed } from '../../ui/collapseState';
 
-// ── Helpers ───────────────────────────────────────────────
-
 /** Attach two-way sync between color swatch and hex text inputs. */
 export function attachColorPickerSync(root: HTMLElement): void {
   root.querySelectorAll('.color-picker-wrap').forEach((wrap) => {

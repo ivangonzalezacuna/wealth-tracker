@@ -120,7 +120,7 @@ function _defaultForecastScenarios(): ForecastScenario[] {
 }
 nw._scenarios = _defaultForecastScenarios();
 
-// ── Decumulation card state ──────────────────────────────
+// Decumulation card state
 export const dd = {
   retirementDate: '', // e.g. "2060-01"; empty = not set
   strategy: 'fixed' as DecumulationStrategy,

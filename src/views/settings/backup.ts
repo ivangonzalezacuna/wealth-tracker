@@ -5,8 +5,6 @@ import { isBackupStale } from '../../backup/exportImport';
 import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
 import { refreshBackupData } from '../settings';
 
-// ── Backup & restore ──────────────────────────────────────
-
 export function backupNudgeHtml(settings: Settings): string {
   const lastBackupAt = settings['last_backup_at'];
   const stale = isBackupStale(lastBackupAt ?? undefined);

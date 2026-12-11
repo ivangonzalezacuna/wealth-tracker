@@ -44,7 +44,7 @@
   max-width: 220px;
 }
 
-/* ── ETF info popover (click-to-reveal ISIN + name) ───── */
+/* ETF info popover (click-to-reveal ISIN + name) */
 [data-etf-isin] {
   -webkit-tap-highlight-color: transparent;
 }
@@ -75,7 +75,7 @@
   letter-spacing: 0.3px;
 }
 
-/* ── Confirm dialog overlay ──────────────────────────── */
+/* Confirm dialog overlay */
 .confirm-overlay,
 .conflict-overlay {
   position: fixed;
@@ -171,7 +171,7 @@
   text-align: center;
 }
 
-/* ── Environment indicator banner (dev mode only) ────────────────── */
+/* Environment indicator banner (dev mode only) */
 #env-banner {
   position: fixed;
   top: 0;
@@ -225,7 +225,7 @@
   opacity: 1;
 }
 
-/* ── Shared dialog base ─────────────────────────────────── */
+/* Shared dialog base */
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -498,7 +498,7 @@ input:is([type='date'], [type='month']) {
   gap: var(--space-3);
 }
 
-/* ── Snapshot dialog overrides ──────────────────────────── */
+/* Snapshot dialog overrides */
 .snap-dialog-card {
   max-width: 720px;
 }
@@ -669,7 +669,7 @@ textarea.dialog-input {
   font-size: 12px;
 }
 
-/* ── Goal dialog & milestone rows ────────────────────────── */
+/* Goal dialog & milestone rows */
 .goal-dialog-row-compact .dialog-field {
   flex: 1 1 180px;
 }

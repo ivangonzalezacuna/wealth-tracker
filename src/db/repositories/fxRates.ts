@@ -3,8 +3,6 @@
 import { getDb, persistDb } from '../connection';
 import type { FxRateRecord } from '../../types';
 
-// ── Reads ──────────────────────────────────────────────────────────
-
 /**
  * Look up a cached FX rate for the given base/target currency pair and date.
  * Returns `null` when no cache entry exists for the requested combination.
@@ -40,8 +38,6 @@ export async function getRatesForPairs(
   return result[0].values.map(rowToFxRateRecord);
 }
 
-// ── Writes ─────────────────────────────────────────────────────────
-
 /** Inserts or overwrites one rate by (base, target, date), which also refreshes stale entries. */
 export async function upsertRate(record: FxRateRecord): Promise<void> {
   const db = await getDb();
@@ -51,8 +47,6 @@ export async function upsertRate(record: FxRateRecord): Promise<void> {
   );
   await persistDb();
 }
-
-// ── Bulk restore (backup import) ───────────────────────────────────
 
 /** Replaces the whole `fx_rates` table from a backup, inside the caller's transaction if there is one. */
 export async function restoreAllFxRates(records: FxRateRecord[]): Promise<void> {
@@ -90,8 +84,6 @@ export async function loadAllFxRates(): Promise<FxRateRecord[]> {
     throw err;
   }
 }
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 function rowToFxRateRecord(row: unknown[]): FxRateRecord {
   return {

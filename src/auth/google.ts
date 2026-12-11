@@ -57,7 +57,6 @@ function _save(tok: StoredToken): void {
   }
 }
 
-// ── load GIS script once, then init the token client ───────
 function _loadGis(): Promise<void> {
   if (_gisReady) return _gisReady;
   const ready = new Promise<void>((resolve, reject) => {

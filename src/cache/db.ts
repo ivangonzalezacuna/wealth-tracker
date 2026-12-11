@@ -4,13 +4,10 @@ import { createStore, get, set, clear } from 'idb-keyval';
 import type { Transaction, Snapshot, PortfolioData, Settings } from '../types';
 import type { Account, Holding } from '../types';
 
-// ── Schema version - bump when cached shapes change ──────────────
 export const CACHE_VERSION = 3;
 
-// ── Custom idb-keyval store (separate DB for our data) ───────────
 const cacheStore = createStore('wealth-tracker-cache', 'kv-store');
 
-// ── Deduplication: skip IDB writes when value hasn't changed ─────
 // IndexedDB (Chrome's LevelDB backend) grows its on-disk log on every put(),
 // even when the value is identical. Tracking lightweight fingerprints and
 // skipping redundant writes prevents ~100KB/refresh storage bloat.
@@ -56,7 +53,6 @@ async function setIfChanged(key: string, value: unknown): Promise<void> {
   _lastWritten.set(key, fp);
 }
 
-// ── Key constants ────────────────────────────────────────────────
 const KEYS = {
   CONFIG_ACCOUNTS: 'config:accounts',
   CONFIG_HOLDINGS: 'config:holdings',
@@ -70,14 +66,11 @@ const KEYS = {
   UI_COLLAPSE_STATE: 'ui:collapseState',
 } as const;
 
-// ── Config cache shape ───────────────────────────────────────────
 export interface CachedConfig {
   accounts: Account[];
   holdings: Holding[];
   settings: Settings;
 }
-
-// ── Version check ────────────────────────────────────────────────
 
 /**
  * Check if the cache is valid (schema version matches).
@@ -95,8 +88,6 @@ export async function isCacheValid(): Promise<boolean> {
     return false;
   }
 }
-
-// ── Config ───────────────────────────────────────────────────────
 
 export async function getCachedConfig(): Promise<CachedConfig | null> {
   try {
@@ -132,8 +123,6 @@ export async function setCachedConfig(config: CachedConfig): Promise<boolean> {
   }
 }
 
-// ── Snapshots ────────────────────────────────────────────────────
-
 export async function getCachedSnapshots(): Promise<Snapshot[] | null> {
   try {
     if (!(await isCacheValid())) return null;
@@ -154,8 +143,6 @@ export async function setCachedSnapshots(snaps: Snapshot[]): Promise<boolean> {
     return false;
   }
 }
-
-// ── Transactions ─────────────────────────────────────────────────
 
 export async function getCachedTransactions(): Promise<Transaction[] | null> {
   try {
@@ -178,8 +165,6 @@ export async function setCachedTransactions(txs: Transaction[]): Promise<boolean
   }
 }
 
-// ── Aggregates (computePD output) ────────────────────────────────
-
 export async function getCachedAggregates(): Promise<PortfolioData | null> {
   try {
     if (!(await isCacheValid())) return null;
@@ -200,8 +185,6 @@ export async function setCachedAggregates(pd: PortfolioData): Promise<boolean> {
     return false;
   }
 }
-
-// ── Import metadata ──────────────────────────────────────────────
 
 export async function getCachedImportMeta(): Promise<Record<string, string> | null> {
   try {
@@ -224,8 +207,6 @@ export async function setCachedImportMeta(meta: Record<string, string>): Promise
   }
 }
 
-// ── Inputs hash (for aggregate invalidation) ─────────────────────
-
 export async function getInputsHash(): Promise<string | null> {
   try {
     if (!(await isCacheValid())) return null;
@@ -247,8 +228,6 @@ export async function setInputsHash(hash: string): Promise<boolean> {
   }
 }
 
-// ── Compute inputs hash ──────────────────────────────────────────
-
 /** Deterministic hash of aggregate computation inputs. */
 export function computeInputsHash(
   txCount: number,
@@ -266,8 +245,6 @@ export function holdingsSignature(holdings: Holding[]): string {
     .sort()
     .join(',');
 }
-
-// ── UI collapse state ─────────────────────────────────────────────
 
 /** Record of section/key → true (collapsed) or absent (expanded). */
 export type CollapseState = Record<string, boolean>;
@@ -290,8 +267,6 @@ export async function setCollapseState(state: CollapseState): Promise<void> {
     /* degrade */
   }
 }
-
-// ── Clear all cache (force full resync) ──────────────────────────
 
 export async function clearCache(): Promise<void> {
   try {

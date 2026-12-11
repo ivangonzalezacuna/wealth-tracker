@@ -11,7 +11,7 @@ import type {
   PreviewSummary,
 } from '../types';
 
-// ── Low-level CSV helpers ───────────────────────────────────────
+// Low-level CSV helpers
 
 /** Split a single CSV line respecting quoted fields.
  *  Handles RFC 4180 `""` escaping (a doubled quote inside a quoted field
@@ -46,7 +46,7 @@ function detectSeparator(headerLine: string): string {
   return bySemi.length > byComma.length ? ';' : ',';
 }
 
-// ── Number parsing ─────────────────────────────────────────────
+// Number parsing
 
 export function parseNumber(s: string | null | undefined, mode: DecimalMode = 'auto'): number {
   if (!s) return 0;
@@ -70,7 +70,7 @@ function isGermanNumber(s: string): boolean {
   return /^-?\d{1,3}(\.\d{3})*,\d+$/.test(s) || /^-?\d+,\d+$/.test(s);
 }
 
-// ── Date parsing ───────────────────────────────────────────────
+// Date parsing
 
 /**
  * Parse a date string into ISO yyyy-mm-dd according to the given format.
@@ -122,7 +122,7 @@ export function isValidIsoDate(s: string): boolean {
   return day <= maxDay;
 }
 
-// ── Type mapping ───────────────────────────────────────────────
+// Type mapping
 
 /** Maps a source type (and category) to a TxType, trying `TYPE|CATEGORY` then `TYPE`. Null if unmapped. */
 function mapType(
@@ -182,7 +182,7 @@ function stableHash(input: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-// ── Profile detection ──────────────────────────────────────────
+// Profile detection
 
 export function detectProfile(
   headerLine: string,
@@ -232,7 +232,7 @@ export function detectProfile(
   return bestProfile;
 }
 
-// ── Generic parser ─────────────────────────────────────────────
+// Generic parser
 
 export function parseWithProfile(text: string, profile: ImportProfile): ParseResult {
   const lines = joinQuotedLines(text.trim().split('\n'));

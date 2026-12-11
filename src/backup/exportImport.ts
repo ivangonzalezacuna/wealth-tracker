@@ -24,8 +24,6 @@ export interface BackupFile {
   };
 }
 
-// ── Schema migrations ─────────────────────────────────────
-
 type Migration = (data: BackupFile['data']) => BackupFile['data'];
 
 /**
@@ -209,8 +207,6 @@ export function summarizeBackup(b: BackupFile): string {
     '⚠ This will replace all your current data.',
   ].join('\n');
 }
-
-// ── Backup staleness ──────────────────────────────────────
 
 const BACKUP_REMINDER_DAYS = 30;
 

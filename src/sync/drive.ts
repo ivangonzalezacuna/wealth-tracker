@@ -12,8 +12,6 @@ interface DriveFile {
   modifiedTime: string;
 }
 
-// ── Retry helper ──────────────────────────────────────────────────
-
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_RETRIES = 3;
 const RETRY_BASE_MS = 500;
@@ -65,8 +63,6 @@ async function checkedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
   return res;
 }
 
-// ── File discovery ────────────────────────────────────────────────
-
 function pickCanonicalDbFile(files: DriveFile[]): DriveFile | null {
   if (files.length === 0) return null;
   const sorted = [...files].sort((a, b) => {
@@ -100,8 +96,6 @@ export function findDbFile(): Promise<DriveFile | null> {
   });
 }
 
-// ── Download ──────────────────────────────────────────────────────
-
 /** Download the DB file from AppData. Returns the binary content or null if not found. */
 export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime: string } | null> {
   const file = await findDbFile();
@@ -121,8 +115,6 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
     return { data: new Uint8Array(buf), modifiedTime: file.modifiedTime };
   });
 }
-
-// ── Upload ────────────────────────────────────────────────────────
 
 /** Uploads the DB to AppData with one multipart request, creating the file on first upload. */
 export async function uploadDbFile(data: Uint8Array): Promise<string> {
@@ -188,8 +180,6 @@ export async function uploadDbFile(data: Uint8Array): Promise<string> {
   }
 }
 
-// ── Version check (lightweight) ───────────────────────────────────
-
 /**
  * Get the modifiedTime of the cloud DB file without downloading it.
  * Returns null if no file exists yet.
@@ -198,8 +188,6 @@ export async function getCloudModifiedTime(): Promise<string | null> {
   const file = await findDbFile();
   return file?.modifiedTime ?? null;
 }
-
-// ── Account ───────────────────────────────────────────────────────
 
 /** Email of the signed-in account, or null. The Drive about endpoint needs no extra scope. */
 export async function fetchAccountEmail(): Promise<string | null> {

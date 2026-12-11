@@ -3,8 +3,6 @@ import { esc } from '../../utils';
 import { formatEnglishDate, formatEnglishDateTime } from '../../dateFormat';
 import { settingsCardHeader } from './shared';
 
-// ── Config history (audit log) ──────────────────────────────────────────────
-
 function fmtHistoryTimestamp(iso: string): string {
   if (!iso) return '';
   try {

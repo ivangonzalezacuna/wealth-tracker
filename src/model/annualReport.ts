@@ -5,7 +5,7 @@ import { computeCostBasis } from './costbasis';
 import { toBase } from '../fx';
 import { esc } from '../utils';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// Types
 
 interface AnnualReportAccount {
   label: string;
@@ -66,7 +66,7 @@ interface AnnualReport {
   totalTax: number;
 }
 
-// ── Build ──────────────────────────────────────────────────────────────────────
+// Build
 
 /** Annual report for a calendar year. Needs every transaction and snapshot for the cost-basis engine. */
 export function buildAnnualReport(
@@ -215,7 +215,7 @@ export function buildAnnualReport(
   };
 }
 
-// ── HTML render ────────────────────────────────────────────────────────────────
+// HTML render
 
 function _fmt(value: number, currency: string): string {
   const formatted = value.toLocaleString('de-DE', {

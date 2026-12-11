@@ -5,8 +5,6 @@ import type { FxRateRecord } from '../types';
 /** Base URL for the Frankfurter v2 API. Overridable for testing. */
 export const FRANKFURTER_BASE_URL = 'https://api.frankfurter.dev/v2';
 
-// ── Error types ────────────────────────────────────────────────────
-
 export class FrankfurterError extends Error {
   constructor(
     message: string,
@@ -27,8 +25,6 @@ export class FrankfurterOfflineError extends FrankfurterError {
   }
 }
 
-// ── Expected API response shape ────────────────────────────────────
-
 /** Single-pair Rate object returned by GET /v2/rate/{base}/{quote}. */
 interface FrankfurterRateResponse {
   date: string;
@@ -36,8 +32,6 @@ interface FrankfurterRateResponse {
   quote: string;
   rate: number;
 }
-
-// ── Public API ─────────────────────────────────────────────────────
 
 /**
  * Fetches one pair's rate for a `YYYY-MM-DD` date, or `"latest"`. The provider falls back to the prior
@@ -74,8 +68,6 @@ export async function fetchRate(
 
   return parseFrankfurterResponse(base, target, date, body);
 }
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 /** Build the Frankfurter v2 single-pair URL for a given request. */
 export function buildRateUrl(

@@ -426,7 +426,7 @@ function render(entry: Entry, keepState: boolean): void {
   entry.chart.setOption(option, { notMerge: true });
 }
 
-// ── Group sync ───────────────────────────────────────────
+// Group sync
 // Charts sharing `opts.group` follow each other's zoom window and hover position by axis
 // value. ECharts' own `connect` syncs zoom by percentage, which misaligns time axes that
 // cover different date ranges (e.g. rolling CAGR starts 3 years after net worth).

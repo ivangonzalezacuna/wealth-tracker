@@ -31,8 +31,6 @@ import {
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
 import { randomColor, parseHoldingName, subtractMonths } from './helpers';
 
-// ── Holdings ──────────────────────────────────────────────
-
 /** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
 
 function filterSettingsHoldings(all: Holding[], omitStatus = false): Holding[] {

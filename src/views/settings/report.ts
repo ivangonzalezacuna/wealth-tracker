@@ -12,8 +12,6 @@ import {
   SYNC_BUSY_TITLE,
 } from './shared';
 
-// ── Annual portfolio report ────────────────────────────────
-
 /**
  * Return the set of calendar years that have at least one snapshot or
  * transaction entry, sorted descending. Used to populate the year selector.

@@ -338,7 +338,7 @@ function applySettingsView(view: SettingsView): void {
   }
 }
 
-// ── Data-only refresh functions ───────────────────────────
+// Data-only refresh functions
 /** Each rewrites exactly the data region inside an already-mounted card and
  *  nothing else - never the buttons, never the message span. */
 

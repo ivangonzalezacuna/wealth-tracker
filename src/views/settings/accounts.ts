@@ -45,7 +45,7 @@ import {
   createEditableListController,
 } from './editableList';
 
-// ── Accounts ──────────────────────────────────────────────
+// Accounts
 
 /** In-memory list of accounts kept in sync by add/edit/delete dialog operations. */
 

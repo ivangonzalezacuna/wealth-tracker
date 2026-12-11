@@ -57,8 +57,6 @@ export async function saveSnapshots(snaps: Snapshot[]): Promise<void> {
   await persistDb();
 }
 
-// ── Internal helpers ──────────────────────────────────────────────
-
 function rowToSnapshot(row: unknown[]): Snapshot {
   const date = String(row[0] ?? '');
   const notes = String(row[2] ?? '');

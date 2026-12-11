@@ -63,7 +63,6 @@ import {
   showCacheWriteWarning,
 } from '../main';
 
-// ── Backup export ─────────────────────────────────────────
 export async function exportBackup(): Promise<void> {
   const fxRates = await loadAllFxRates();
   const backup = buildBackup({
@@ -142,7 +141,6 @@ registerBridge({
   hasSyncConflict: () => !!getPendingSyncConflict(),
 });
 
-// ── Backup restore ────────────────────────────────────────
 export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
   if (!isSignedIn())
     throw new Error('Connect to Google first: select the sync status at the top of the page.');

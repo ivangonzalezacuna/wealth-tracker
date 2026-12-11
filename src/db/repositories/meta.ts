@@ -26,8 +26,6 @@ export async function deleteMeta(key: string): Promise<void> {
   await persistDb();
 }
 
-// ── Import metadata helpers ───────────────────────────────────────
-
 const IMPORT_META_PREFIX = 'import:';
 
 /** Save import metadata (e.g., last import date). */
@@ -47,8 +45,6 @@ export async function loadImportMeta(): Promise<Record<string, string>> {
   }
   return meta;
 }
-
-// ── Drive sync state helpers ──────────────────────────────────────
 
 /** Get the last successful Drive sync timestamp. */
 export function getLastSyncTimestamp(): Promise<string | null> {

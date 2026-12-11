@@ -25,8 +25,6 @@ import {
 } from './editableList';
 import { settingsItemFacts } from './accounts';
 
-// ── Goal / target net worth ──────────────────────────────
-
 /** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
 
 function _fmtGoalNW(raw: string): string {

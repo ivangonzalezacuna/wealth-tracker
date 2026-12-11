@@ -217,8 +217,6 @@ export async function restoreTransactions(txs: Transaction[]): Promise<void> {
   await persistDb();
 }
 
-// ── Internal helpers ──────────────────────────────────────────────
-
 function rowToTransaction(row: unknown[]): Transaction {
   return {
     rowId: row[0] != null ? BigInt(row[0] as number | string) : undefined,

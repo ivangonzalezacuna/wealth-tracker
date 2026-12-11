@@ -29,8 +29,6 @@ export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[];
   return { held, exited };
 }
 
-// ── Fee drag ──────────────────────────────────────────────────────
-
 interface FeeDragResult {
   /** Annual fee cost in EUR (sum of position_value * ter / 100). */
   annualCost: number;
@@ -76,8 +74,6 @@ export function computeFeeDrag(
     coveredCount,
   };
 }
-
-// ── Holdings save-time validation ──────────────────────────────────
 
 /** A short name should be a brief label for charts/legends.
  *  Letters, digits, spaces, dots, and hyphens only; 1-10 characters. */

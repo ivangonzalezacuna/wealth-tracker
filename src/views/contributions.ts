@@ -74,8 +74,6 @@ export function renderDCA(pd: PortfolioData | null): void {
   _renderDCAForecast(pd, accounts);
 }
 
-// ── Forecast helpers ──────────────────────────────────────
-
 function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
   const projCard = document.getElementById('dca-proj-card');
   if (!projCard) return;
@@ -239,8 +237,6 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     },
   );
 }
-
-// ── Chart with range toggle ──────────────────────────────
 
 function renderDCAChart(
   pd: PortfolioData,

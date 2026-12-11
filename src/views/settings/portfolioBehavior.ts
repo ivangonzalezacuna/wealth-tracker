@@ -14,8 +14,6 @@ import {
   withCardGuard,
 } from './shared';
 
-// ── Portfolio behavior ────────────────────────────────────
-
 /** Extract rules from settings: rule_1_label, rule_1_value, rule_2_label, ... */
 export function rulesFromSettings(settings: Settings): { label: string; value: string }[] {
   const rules: { label: string; value: string }[] = [];

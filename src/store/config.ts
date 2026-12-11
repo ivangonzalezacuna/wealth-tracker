@@ -53,7 +53,6 @@ interface AccountEntry {
   color: string;
 }
 
-// ── In-memory state ──────────────────────────────────────
 let _accounts: Account[] = [];
 let _holdings: Holding[] = [];
 let _settings: Settings = {};
@@ -61,8 +60,6 @@ let _loaded = false;
 export type ConfigChangeKind = 'accounts' | 'holdings' | 'settings';
 let _onChange: ((changed: ConfigChangeKind) => void | Promise<void>) | null = null;
 let _warnedReservedAccountPrefix = false;
-
-// ── Public accessors (read at render time) ───────────────
 
 export function getAccounts(): Account[] {
   return _accounts;
@@ -203,12 +200,10 @@ export function getAlertSettings(): AlertSettings {
   return { driftThresholdPct: DEFAULT_DRIFT_THRESHOLD };
 }
 
-// ── Register re-render callback ──────────────────────────
 export function onConfigChange(fn: (changed: ConfigChangeKind) => void | Promise<void>): void {
   _onChange = fn;
 }
 
-// ── Cache hydration (offline/read-only boot) ─────────────
 /** Populate the store from a cached IndexedDB snapshot (offline/read-only boot). */
 export function hydrateConfigFromCache(cfg: CachedConfig): void {
   _accounts = cfg.accounts || [];
@@ -217,8 +212,6 @@ export function hydrateConfigFromCache(cfg: CachedConfig): void {
   _loaded = true;
   applyFxServiceConfig();
 }
-
-// ── Load config from SQLite ──────────────────────────────
 
 export async function loadConfig(): Promise<void> {
   _accounts = await dbLoadAccounts();
@@ -238,8 +231,6 @@ export async function loadConfig(): Promise<void> {
   // Flush any pending retired account IDs
   void flushPendingRetiredIds();
 }
-
-// ── Persist updates ──────────────────────────────────────
 
 export async function setAccounts(accounts: Account[]): Promise<void> {
   const previous = _accounts;
@@ -325,8 +316,6 @@ export async function setSettings(
 async function persistSettings(): Promise<void> {
   await dbReplaceAllSettings(_settings);
 }
-
-// ── Retired account IDs ──────────────────────────────────
 
 const RETIRED_IDS_KEY = 'retired_account_ids';
 

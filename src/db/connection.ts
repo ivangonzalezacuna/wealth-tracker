@@ -31,8 +31,6 @@ function getSqlJs(): ReturnType<typeof initSqlJs> {
   return _sqlPromise;
 }
 
-// ── IndexedDB helpers (raw, no idb-keyval dependency) ──────────────
-
 function openIdb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(IDB_DB_NAME, 1);
@@ -73,8 +71,6 @@ async function idbSet(data: Uint8Array): Promise<void> {
   });
 }
 
-// ── Schema version bookkeeping ────────────────────────────────────
-
 function getDbVersion(db: Database): number {
   const result = db.exec("SELECT value FROM meta WHERE key = 'schema_version'");
   if (result.length === 0 || result[0].values.length === 0) return 0;
@@ -86,8 +82,6 @@ function setDbVersion(db: Database, version: number): void {
     String(version),
   ]);
 }
-
-// ── Public API ────────────────────────────────────────────────────
 
 /**
  * Open (or create) the database. Idempotent - returns the same instance

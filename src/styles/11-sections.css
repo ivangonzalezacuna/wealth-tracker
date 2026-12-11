@@ -27,7 +27,7 @@
   white-space: nowrap;
 }
 
-/* ── Net worth ─────────────────────────────────────────── */
+/* Net worth */
 .nw-split {
   display: flex;
   gap: 2px;
@@ -67,7 +67,7 @@
   }
 }
 
-/* ── Portfolio ─────────────────────────────────────────── */
+/* Portfolio */
 .kpi-row-groups .kpi-group {
   background: var(--surface);
   border-radius: 0;
@@ -215,7 +215,7 @@
   background: var(--surface);
 }
 
-/* ── Analytics ─────────────────────────────────────────── */
+/* Analytics */
 .range-toggle.an-tabs {
   display: none;
   margin-bottom: var(--space-3);
@@ -325,7 +325,7 @@
   margin-bottom: var(--space-5);
 }
 
-/* ── Log data ──────────────────────────────────────────── */
+/* Log data */
 /* The page subtitle already carries the latest snapshot; the card does not repeat it. */
 #snap-latest-meta {
   display: none;
@@ -417,7 +417,7 @@
   max-width: 1000px;
 }
 
-/* ── Long lists ────────────────────────────────────────── */
+/* Long lists */
 .pagination-nav .js-page-n.active {
   border-color: var(--ink-2);
   color: var(--ink);
@@ -469,7 +469,7 @@
   }
 }
 
-/* ── Settings ──────────────────────────────────────────── */
+/* Settings */
 /* Status chips sit at the end of a card's header row. */
 .settings-card-label .attn-badge {
   margin-left: auto;
@@ -516,7 +516,7 @@
   }
 }
 
-/* ── Sign in and empty states ──────────────────────────── */
+/* Sign in and empty states */
 #signin-screen {
   display: none;
 }
@@ -579,7 +579,7 @@ body.signed-out {
   padding-left: 0 !important;
 }
 
-/* ── Shell: page subtitle and sidebar foot ─────────────── */
+/* Shell: page subtitle and sidebar foot */
 .side-account {
   display: none;
 }
@@ -787,7 +787,7 @@ body.signed-out {
   }
 }
 
-/* ── Contributions, dividends, list loading ────────────── */
+/* Contributions, dividends, list loading */
 .div-disclaimer {
   margin: var(--space-3) 0 0;
 }
@@ -888,7 +888,7 @@ body.signed-out {
   }
 }
 
-/* ── Log data: actions sit beside the page title ───────── */
+/* Log data: actions sit beside the page title */
 @media (min-width: 1000px) and (min-height: 501px) {
   #log-content {
     position: relative;

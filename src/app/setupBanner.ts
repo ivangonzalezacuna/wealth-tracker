@@ -5,7 +5,6 @@ import { getSetupState } from '../model/setup';
 import type { SetupStep } from '../model/setup';
 import { state, isSyncBusy, isInitialLoad, showSection, connectAndSync } from '../main';
 
-// ── Setup banner (onboarding checklist) ───────────────────
 let _bannerDismissed = false;
 
 export function renderSetupBanner(): void {

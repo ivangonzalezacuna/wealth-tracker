@@ -19,8 +19,6 @@ import {
   withCardGuard,
 } from './shared';
 
-// ── Cost-basis method ───────────────────────────────────
-
 const COST_BASIS_HELP: Record<string, string> = {
   avgco: 'Every share counts at the same average price. The simplest option.',
   fifo: 'The oldest shares are sold first. This is the usual rule for German tax.',
@@ -49,8 +47,6 @@ export function costBasisFieldsHtml(current: string): string {
       </div>
     </div>`;
 }
-
-// ── Portfolio contributions ──────────────────────────────────────
 
 export function renderContributionsCard(_settings: Settings): string {
   const intervalOptions = Object.entries(INTERVAL_LABELS)

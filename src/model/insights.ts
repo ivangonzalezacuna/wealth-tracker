@@ -354,7 +354,7 @@ export function rollingAnnualizedReturnFromMonthlyReturns(
   return result;
 }
 
-// ── New analytics metric functions ───────────────────────────────
+// New analytics metric functions
 
 /**
  * Total return as a fraction: (current - first) / first.
@@ -673,7 +673,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     return null;
   }
 
-  // ── Newton-Raphson (fast path, good initial guess) ───────────────
+  // Newton-Raphson (fast path, good initial guess)
   let rate = 0.1;
   const tol = 1e-6;
   for (let i = 0; i < 100; i++) {
@@ -693,7 +693,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     rate = next;
   }
 
-  // ── Bisection fallback (robust, slower) ──────────────────────────
+  // Bisection fallback (robust, slower)
   // Search in (-0.9999, 100), covers from -99.99% to +10000% annual return.
   const bracket = bracketRoot(-0.9999, 100);
   if (!bracket) return null;
@@ -717,7 +717,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
   return (lo + hi) / 2;
 }
 
-// ── Per-account CAGR ──────────────────────────────────────────────
+// Per-account CAGR
 
 interface AccountCagrResult {
   accountId: string;

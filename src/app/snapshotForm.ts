@@ -50,7 +50,6 @@ import {
   showCacheWriteWarning,
 } from '../main';
 
-// ── Snapshot form ─────────────────────────────────────────
 export function initSnapForm() {
   document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
 }

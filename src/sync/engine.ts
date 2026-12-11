@@ -13,8 +13,6 @@ import {
 import { downloadDbFile, uploadDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
 
-// ── State ─────────────────────────────────────────────────────────
-
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
 let _syncing = false;
 let _onSyncStatusChange: ((status: SyncStatus, detail?: string) => void) | null = null;
@@ -54,8 +52,6 @@ export class SyncConflictError extends Error {
     this.conflict = conflict;
   }
 }
-
-// ── Public API ────────────────────────────────────────────────────
 
 /** Register a callback for sync status changes ('error' carries the error message). */
 export function onSyncStatus(fn: (status: SyncStatus, detail?: string) => void): void {

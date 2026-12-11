@@ -3,8 +3,6 @@
 import { getCollapseState, setCollapseState } from '../cache/db';
 import type { CollapseState } from '../cache/db';
 
-// ── In-memory mirror (authoritative after boot) ──────────────────
-
 let _state: CollapseState = {};
 let _loaded = false;
 let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -61,8 +59,6 @@ export function replaceCollapseState(state: CollapseState): void {
   _state = { ...state };
   _schedulePersist();
 }
-
-// ── Debounced IDB persist ────────────────────────────────────────
 
 function _schedulePersist(): void {
   if (_debounceTimer !== null) clearTimeout(_debounceTimer);

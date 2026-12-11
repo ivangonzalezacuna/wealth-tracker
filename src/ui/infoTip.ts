@@ -71,8 +71,6 @@ export function hideInfoTip(trigger: HTMLElement): void {
   _hidePopover(trigger);
 }
 
-// ── Internal popover management ─────────────────────────────────
-
 // Besides the "?" icons, any element marked with data-tip-trigger (and a data-tip text)
 // opens the same popover, without the icon styling.
 const TRIGGER_UNBOUND = '.info-tip:not([data-tip-bound]), [data-tip-trigger]:not([data-tip-bound])';

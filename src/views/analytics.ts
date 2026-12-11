@@ -117,7 +117,7 @@ function _getAccountGroupSlices(
     .sort((a, b) => b.value - a.value);
 }
 
-// ── Month diff helper ──────────────────────────────────────
+// Month diff helper
 
 function _monthsDiff(a: string, b: string): number {
   const pa = a.split('-');
@@ -138,7 +138,7 @@ function _shiftMonth(ym: string, deltaMonths: number): string | null {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-// ── Main render ───────────────────────────────────────────
+// Main render
 
 export function renderAnalytics(
   pd: PortfolioData | null,
@@ -178,7 +178,7 @@ export function renderAnalytics(
   const latestInvestmentValue =
     perfData.latestInvestmentValue ?? allInvestmentAccountsValue(s, accounts);
 
-  // ── Level 1 KPIs ─────────────────────────────────────────
+  // Level 1 KPIs
   const totalReturnVal = totalReturn(firstTotal, total);
   const absoluteGainVal =
     pd && latestInvestmentValue !== null ? absoluteGain(latestInvestmentValue, pd.totalInv) : null;
@@ -281,7 +281,7 @@ export function renderAnalytics(
     { result: false },
   );
 
-  // ── Level 2 content ───────────────────────────────────────
+  // Level 2 content
   const level2 = document.getElementById('an-level2');
   if (level2) level2.style.display = snaps.length >= 2 ? '' : 'none';
 
@@ -312,7 +312,7 @@ export function renderAnalytics(
     _renderAllocationDonuts(holdings, pd);
   }
 
-  // ── Level 3: Advanced (collapsible) ──────────────────────
+  // Level 3: Advanced (collapsible)
   const volResult = annualizedVolatilityFromMonthlyReturns(perfData.monthlyReturns);
   const ddResult = drawdownFromMonthlyReturns(perfData.monthlyReturns);
   const cagrForRisk = annualizedReturnFromMonthlyReturns(perfData.monthlyReturns);
@@ -474,12 +474,12 @@ function _bindAnalyticsTabs(): void {
   });
 }
 
-// ── Portfolio growth chart ─────────────────────────────────
+// Portfolio growth chart
 
 /** Growth, drawdown and rolling CAGR share a month axis: zoom, presets and hover move together. */
 const TIMELINE_GROUP = 'an-timeline';
 
-// ── Contributions vs market chart ──────────────────────────
+// Contributions vs market chart
 
 function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   const el = document.getElementById('c-an-contrib');
@@ -545,7 +545,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   );
 }
 
-// ── Monthly return heatmap ─────────────────────────────────
+// Monthly return heatmap
 
 /** Years per page: older years are reached with the pager, so 40 years stay readable. */
 const HEATMAP_PAGE_SIZE = 5;
@@ -781,7 +781,7 @@ function _attachHeatmapPager(monthlyReturns: InvestmentReturnPoint[]): void {
   }
 }
 
-// ── Annual returns table ───────────────────────────────────
+// Annual returns table
 
 /** Annual summary for the heatmap page's years: return, market gain, net contributions, months covered. */
 function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: number[] | null): void {
@@ -838,7 +838,7 @@ function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: numb
   </table>`;
 }
 
-// ── Allocation donuts ──────────────────────────────────────
+// Allocation donuts
 
 type AllocSlice = { label: string; value: number; color: string };
 type AcctDim = 'acct' | 'country' | 'group' | 'type';
@@ -1167,7 +1167,7 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
   );
 }
 
-// ── Drawdown chart ─────────────────────────────────────────
+// Drawdown chart
 
 function _renderDrawdownChart(series: { date: string; drawdown: number }[]): void {
   const card = document.getElementById('an-drawdown-card');
@@ -1230,7 +1230,7 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
   );
 }
 
-// ── Rolling CAGR chart ─────────────────────────────────────
+// Rolling CAGR chart
 
 function _renderRollingCagrChart(
   monthlyReturns: { date: string; startValue: number; return: number }[],
@@ -1303,7 +1303,7 @@ function _renderRollingCagrChart(
   );
 }
 
-// ── Income analytics ───────────────────────────────────────
+// Income analytics
 
 function _renderIncomeAnalytics(
   txs: Transaction[],

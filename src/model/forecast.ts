@@ -4,8 +4,6 @@
 import { INTERVAL_PER_YEAR } from './contributions';
 import type { ContribInterval } from '../types';
 
-// ── Decumulation (retirement withdrawal) ──────────────────
-
 /** Strategy for the decumulation simulation. */
 export type DecumulationStrategy =
   | 'fixed' // withdraw a fixed €/month (nominal, never adjusted)
@@ -127,8 +125,6 @@ export function formatMonthsEta(months: number): string {
   if (m === 0) return `${y}y`;
   return `${y}y ${m}m`;
 }
-
-// ── Multi-account forecast functions ──────────────────────
 
 export interface AccountForecastInput {
   current: number;

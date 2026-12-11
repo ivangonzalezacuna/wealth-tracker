@@ -135,7 +135,7 @@ import {
 export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
-// ── App state ────────────────────────────────────────────
+// App state
 export const state: {
   snaps: Snapshot[];
   txs: Transaction[];
@@ -152,11 +152,11 @@ export const state: {
   cacheLoaded: false,
 };
 
-// ── Render-on-show state ─────────────────────────────────
+// Render-on-show state
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
-// ── Portfolio sub-view state ─────────────────────────────
+// Portfolio sub-view state
 
 /** Subview to encode in the URL hash for a top-level section. */
 function sectionSubview(id: string): string | undefined {
@@ -414,12 +414,12 @@ function applyReadOnlyMode(): void {
   }
 }
 
-// ── Initial load overlay state ───────────────────────────
+// Initial load overlay state
 export function isInitialLoad(): boolean {
   return app._initialLoad;
 }
 
-// ── Boot ─────────────────────────────────────────────────
+// Boot
 logEnvironment();
 // Test-only handles. Dead-code eliminated from every build except the e2e build.
 if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
@@ -440,7 +440,7 @@ initOnlineListeners();
 initThemeListener();
 initPwaUpdate();
 
-// ── Navigation ───────────────────────────────────────────
+// Navigation
 function initNav() {
   document.querySelectorAll<HTMLElement>('.nav button[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -650,7 +650,7 @@ function showUpdateBanner(onReload: () => void): void {
   document.getElementById('pwa-update-reload')?.addEventListener('click', onReload);
 }
 
-// ── Online/offline listeners ─────────────────────────────
+// Online/offline listeners
 function initOnlineListeners() {
   window.addEventListener('online', async () => {
     state.offline = false;
@@ -693,10 +693,7 @@ function initOnlineListeners() {
   window.addEventListener('focus', () => autoResyncIfNeeded());
 }
 
-/** Canvas charts bake colours in at render
- *  time, unlike CSS, which re-themes instantly via its own media query. Without
- *  this, a chart-bearing view stays stuck in the old colour scheme until some
- *  unrelated action triggers the next re-render. */
+/** Redraws charts when the theme flips, since canvases bake colours in, and preloads ECharts while idle. */
 function initThemeListener() {
   // Warm the code-split ECharts chunk while idle so the first chart paints without a load delay.
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
@@ -707,7 +704,7 @@ function initThemeListener() {
   });
 }
 
-// ── Header: sync chip + theme/account menu ───────────────
+// Header: sync chip + theme/account menu
 
 function initHeader(): void {
   onBusyChange(() => {
@@ -821,7 +818,7 @@ function autoResyncIfNeeded(): void {
   }
 }
 
-// ── Auth ─────────────────────────────────────────────────
+// Auth
 function initAuth() {
   document.getElementById('btn-signin')?.addEventListener('click', () => void connectAndSync());
   document
@@ -1014,7 +1011,7 @@ function setAuthStatus(msg: string, isErr = false, isBusy = false) {
   el.style.color = isErr ? 'var(--neg)' : 'var(--ink-2)';
 }
 
-// ── Cache-first boot ─────────────────────────────────────
+// Cache-first boot
 /**
  * Attempt to render from IndexedDB cache immediately.
  * This allows offline-first UX and instant second-boot.
@@ -1062,7 +1059,7 @@ async function bootFromCache() {
   }
 }
 
-// ── Background sync ──────────────────────────────────────
+// Background sync
 /**
  * Sync data from local SQLite DB, with Drive AppData pull if cloud is newer.
  */
@@ -1151,7 +1148,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
   }
 }
 
-// ── Cached aggregates with invalidation ──────────────────
+// Cached aggregates with invalidation
 /**
  * Compute aggregates only when inputs change.
  * Uses an inputsHash to detect whether recomputation is needed.
@@ -1240,7 +1237,7 @@ function registerConfigListener(): void {
   });
 }
 
-// ── Force full resync ────────────────────────────────────
+// Force full resync
 /**
  * Clear the cache and do a clean full reload from local DB + Drive.
  * Exposed for the Settings UI "Force full resync" button.
@@ -1262,7 +1259,7 @@ async function forceFullResync() {
 }
 registerBridge({ forceFullResync });
 
-// ── Update subtitle ───────────────────────────────────────
+// Update subtitle
 /** The line under the page title says what the page shows. */
 function updatePageSub(): void {
   const el = document.getElementById('page-sub');
@@ -1320,7 +1317,7 @@ function updateSub() {
   updatePageSub();
 }
 
-// ── Portfolio sub-view helpers ─────────────────────────────
+// Portfolio sub-view helpers
 function showPortfolioSubview(sub: string, force = false): void {
   const alreadyActive =
     !force &&
@@ -1352,7 +1349,7 @@ function renderPortfolioSubview(sub: string): void {
   else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
-// ── Section dispatcher ────────────────────────────────────
+// Section dispatcher
 function renderSection(id: string, changed?: ConfigChangeKind): void {
   if (isInitialLoad()) {
     const section = document.getElementById(id);
@@ -1443,7 +1440,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
   }
 }
 
-// ── Render all ────────────────────────────────────────────
+// Render all
 /** Fingerprint of the inputs behind the last full render (null: nothing rendered yet). */
 
 function currentRenderSignature(): string {

@@ -11,8 +11,6 @@ import {
   recordFxRequest,
 } from '../db/repositories/fxTelemetry';
 
-// ── Integration enablement ─────────────────────────────────────────
-
 /** Module-level flag; set via configureFxService. Defaults to enabled. */
 let _integrationEnabled = true;
 
@@ -20,8 +18,6 @@ let _integrationEnabled = true;
 export function configureFxService(opts: { enabled: boolean }): void {
   _integrationEnabled = opts.enabled;
 }
-
-// ── Public API ─────────────────────────────────────────────────────
 
 /** Rate for a pair on a `YYYY-MM-DD` date, cached on first fetch. `null` when unreachable. */
 export async function lookupRate(
@@ -156,8 +152,6 @@ export async function prefetchMonthEndRates(
     rates,
   };
 }
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 /**
  * Returns the last calendar day of a `YYYY-MM` month as a `YYYY-MM-DD` string,
