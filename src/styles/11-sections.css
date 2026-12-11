@@ -54,7 +54,7 @@
   display: block;
   height: 100%;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .nw-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
@@ -114,7 +114,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (min-width: 1000px) {
+@media (width >= 1000px) {
   .hold-grid {
     grid-template-columns: minmax(16ch, 1.8fr) repeat(7, minmax(7ch, 1fr));
   }
@@ -131,7 +131,7 @@
 }
 
 /* Phone order: summary, holdings, then allocation. */
-@media (max-width: 640px) {
+@media (width < 640px) {
   #port-content[style*='block'] {
     display: flex !important;
     flex-direction: column;
@@ -181,7 +181,7 @@
 .pay-phone {
   display: none;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .div-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
@@ -189,7 +189,7 @@
     align-items: start;
   }
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   /* The yearly summary sits above the paged list, so the list is last on the page. */
   .div-grid {
     display: flex;
@@ -267,7 +267,7 @@
   border: 0;
   padding: 0;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   #an-level2[style=''],
   #an-level2:not([style]) {
     display: grid;
@@ -286,7 +286,7 @@
     align-items: start;
   }
 }
-@media (min-width: 900px) {
+@media (width >= 1000px) {
   .analytics-allocation-grid {
     gap: var(--space-4);
   }
@@ -295,7 +295,7 @@
     padding-top: var(--space-4);
   }
 }
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   .range-toggle.an-tabs {
     display: inline-flex;
   }
@@ -316,7 +316,7 @@
 #an-kpis-l1 > .kpi {
   grid-column: auto;
 }
-@media (min-width: 1000px), (min-width: 641px) and (max-height: 500px) {
+@media (width >= 1000px), (width >= 640px) and (max-height: 500px) {
   #an-kpis-l1.kpi-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -333,7 +333,7 @@
 #snaps-list .snap-row-compact > [data-mobile-hidden] {
   display: none;
 }
-@media (min-width: 1000px) {
+@media (width >= 1000px) {
   #snaps-list .snap-row-compact {
     grid-template-columns: 120px 130px 140px minmax(0, 1fr) auto;
     gap: var(--space-4);
@@ -390,7 +390,7 @@
   color: var(--warn-fg);
   font-size: var(--fs-7);
 }
-@media (min-width: 900px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   .snap-dialog-overlay .snap-dialog-card:has(.snapd-live) {
     max-width: 820px;
   }
@@ -428,7 +428,7 @@
 }
 /* Wider screens: the page bar stays in reach (range left, pages centre, rows right)
    and column headers stay visible while a long table scrolls. */
-@media (min-width: 769px) and (min-height: 501px) {
+@media (width >= 640px) and (min-height: 501px) {
   .pagination {
     position: sticky;
     bottom: 0;
@@ -462,7 +462,7 @@
   }
 }
 /* Sticky headers need no scroll container; from this width the columns fit. */
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   .tbl:has(:is(#tx-ledger-list, #snaps-list, #div-history)),
   #tx-ledger-wrap {
     overflow: visible;
@@ -474,7 +474,7 @@
 .settings-card-label .attn-badge {
   margin-left: auto;
 }
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   #settings-content:has(.settings-tabs) {
     display: grid;
     grid-template-columns: 230px minmax(0, 1fr);
@@ -591,18 +591,18 @@ body.signed-out {
 .page-sub:empty {
   display: none;
 }
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   header .page-sub {
     grid-area: 2 / 1 / 3 / 5;
   }
 }
 /* The data line moves to the sidebar foot; narrower screens keep only the page line. */
-@media (max-width: 999px), (max-height: 500px) {
+@media (width < 1000px), (max-height: 500px) {
   header #app-sub {
     display: none;
   }
 }
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   header .header-menu {
     display: none;
   }
@@ -701,7 +701,7 @@ body.signed-out {
 .nw-add {
   display: none;
 }
-@media (min-width: 900px) {
+@media (width >= 1000px) {
   #nw-kpis > .kpi-lead {
     flex: 2 1 0;
   }
@@ -709,7 +709,7 @@ body.signed-out {
     flex: 1 1 0;
   }
 }
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   #networth {
     position: relative;
   }
@@ -768,7 +768,7 @@ body.signed-out {
 .nw-acct-text > .nw-acct-meta {
   display: block;
 }
-@media (min-width: 1200px) {
+@media (width >= 1200px) {
   .nw-bottom {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -791,7 +791,7 @@ body.signed-out {
 .div-disclaimer {
   margin: var(--space-3) 0 0;
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   #dca-kpis > .kpi:first-child,
   #div-kpis > .kpi:first-child {
     grid-column: 1 / -1;
@@ -875,7 +875,7 @@ body.signed-out {
   background: var(--warn-bg);
   color: var(--warn-fg);
 }
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle {
     padding: 0;
     border: 0;
@@ -889,7 +889,7 @@ body.signed-out {
 }
 
 /* Log data: actions sit beside the page title */
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   #log-content {
     position: relative;
   }
@@ -905,7 +905,7 @@ body.signed-out {
 }
 
 /* Mid widths: the rail takes room, so strips and tables give some back. */
-@media (min-width: 641px) and (max-width: 999px) {
+@media (width >= 640px) and (width < 1000px) {
   /* Lead tile on its own row; the others share the next row, none left over. */
   :is(#port-kpis, #div-kpis) {
     display: flex;
@@ -1046,7 +1046,7 @@ body.signed-out {
   margin-bottom: 0;
 }
 
-@media (max-width: 640px) {
+@media (width < 640px) {
   /* Market value reads as the page figure */
   #port-kpis > .kpi:first-child .kpi-val {
     font-size: var(--fs-15);
@@ -1054,7 +1054,7 @@ body.signed-out {
     letter-spacing: -0.02em;
   }
 }
-@media (min-width: 641px) {
+@media (width >= 640px) {
   .tbl-row.th > *,
   .hold-row.th > *,
   .sortable-th,
@@ -1066,7 +1066,7 @@ body.signed-out {
   align-items: start;
 }
 /* By-year rows: split under the year, no second table */
-@media (min-width: 641px) {
+@media (width >= 640px) {
   .kpi-label {
     font-size: var(--fs-7);
   }
@@ -1091,7 +1091,7 @@ body.signed-out {
   gap: var(--space-3);
 }
 /* Phones: the action bar stays pinned to the foot of the sheet, with the count beside Import. */
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   .csv-import-dialog .import-preview-actions {
     position: sticky;
     bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
@@ -1184,12 +1184,12 @@ body.signed-out {
   flex: 0 1 100%;
   max-width: fit-content;
 }
-@media (min-width: 641px) {
+@media (width >= 640px) {
   #log-content :is(.log-filter-bar) .filter-search {
     flex: 1 1 calc(100% - 90px);
   }
 }
-@media (max-width: 359px) {
+@media (width < 360px) {
   .log-toolbar-actions .btn-add-snap {
     width: 26px;
     min-width: 26px;
@@ -1332,7 +1332,7 @@ body.signed-out {
 .rebalance-plan .th {
   font-size: var(--fs-8);
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   .rebalance-summary-note:not(.is-suggested) {
     display: none;
   }
@@ -1379,7 +1379,7 @@ body.signed-out {
 .hold-detail > .snap-detail-positions {
   grid-column: 1 / -1;
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   .hold-detail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-inline: 0;
@@ -1581,7 +1581,7 @@ body.signed-out {
   font-size: var(--fs-8);
   color: var(--ink-3);
 }
-@media (min-width: 1000px) and (min-height: 501px) {
+@media (width >= 1000px) and (min-height: 501px) {
   .settings-tabs.range-toggle > .btn {
     position: relative;
   }
@@ -1592,7 +1592,7 @@ body.signed-out {
     margin: 0;
   }
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   .snap-account-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -1675,7 +1675,7 @@ body.signed-out {
 #port-summary .phone-only {
   display: none;
 }
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   #port-summary .phone-only {
     display: flex;
   }
@@ -1699,7 +1699,7 @@ body.signed-out {
 #port-table .th.hold-row [role='columnheader'] {
   white-space: nowrap;
 }
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   #port-table .hold-row:not(.th),
   .tx-row:not(.th),
   .snap-row-compact:not(.th) {
@@ -1724,7 +1724,7 @@ body.signed-out {
 .page-sub-row {
   display: contents;
 }
-@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+@media (width < 640px), (max-height: 500px) and (pointer: coarse) {
   header #auth-bar .sync-chip,
   header #btn-signin-global {
     display: none !important;

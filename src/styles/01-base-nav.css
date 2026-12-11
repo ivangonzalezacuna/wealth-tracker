@@ -429,7 +429,7 @@ code,
   border-top: 1px solid var(--line);
   padding-top: var(--space-4);
 }
-@media (min-width: 900px) {
+@media (width >= 1000px) {
   .analytics-allocation-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4) 28px;
@@ -523,7 +523,7 @@ code,
 .an-annual-return {
   font-weight: 600;
 }
-@media (max-width: 480px) {
+@media (width < 480px) {
   .an-annual th,
   .an-annual td {
     padding: var(--space-2) var(--space-1);
@@ -533,7 +533,7 @@ code,
     white-space: normal;
   }
 }
-@media (max-width: 599px) {
+@media (width < 640px) {
   #an-kpis-risk .kpi-group {
     grid-template-columns: minmax(0, 1fr);
   }

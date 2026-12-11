@@ -206,7 +206,7 @@ input[type='color'] {
     animation: none;
   }
 }
-@media (min-width: 641px) {
+@media (width >= 640px) {
   .toast-host {
     left: auto;
     right: var(--space-5);
@@ -293,7 +293,7 @@ input[type='color'] {
 #settings-content .card-collapsible.collapsed .card-body {
   padding: 0 1rem;
 }
-@media (max-width: 640px) {
+@media (width < 640px) {
   .settings-card-label {
     flex-direction: column;
     align-items: flex-start;
@@ -505,7 +505,7 @@ input[type='color'] {
   color: var(--ink-3);
   font-weight: 500;
 }
-@media (max-width: 480px) {
+@media (width < 480px) {
   .settings-item-fields > .settings-field {
     flex-basis: 100%;
   }

@@ -119,4 +119,17 @@ describe('design tokens', () => {
       expect(ratio(dark, surface.dark), `${name} dark`).toBeGreaterThanOrEqual(min);
     }
   });
+
+  it('use one documented set of breakpoints', () => {
+    const allowed = new Set([360, 480, 640, 1000, 1200]);
+    const used = new Set<number>();
+    for (const [file, css] of Object.entries(sheets)) {
+      if (file.endsWith('00-tokens.css')) continue;
+      for (const m of css.matchAll(/@media[^{]*/g)) {
+        for (const w of m[0].matchAll(/width\s*(?:<|>=)\s*(\d+)px/g)) used.add(Number(w[1]));
+        expect(m[0], file).not.toMatch(/(?:min|max)-width/);
+      }
+    }
+    expect([...used].filter((w) => !allowed.has(w))).toEqual([]);
+  });
 });

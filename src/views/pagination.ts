@@ -118,7 +118,7 @@ function watchListEnd(containerId: string, el: HTMLElement): void {
   autoLoad.delete(containerId);
   const button = el.querySelector<HTMLButtonElement>('.js-page-more');
   if (!button || typeof IntersectionObserver === 'undefined') return;
-  if (!globalThis.matchMedia?.('(max-width: 768px)').matches) return;
+  if (!globalThis.matchMedia?.('(width < 640px)').matches) return;
   const observer = new IntersectionObserver(
     (entries) => {
       // Only after the reader has scrolled, so opening a page never loads more by itself.

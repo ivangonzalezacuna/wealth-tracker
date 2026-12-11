@@ -283,7 +283,7 @@ function attachSettingsGroupNavListeners(root: HTMLElement): void {
     if (btn) selectSettingsView(btn.dataset.settingsView as SettingsView);
   });
   // Matches the side rail breakpoint in the section styles.
-  const rail = globalThis.matchMedia?.('(min-width: 1000px) and (min-height: 501px)');
+  const rail = globalThis.matchMedia?.('(width >= 1000px) and (min-height: 501px)');
   const orient = () =>
     tablist.setAttribute('aria-orientation', rail?.matches ? 'vertical' : 'horizontal');
   orient();
