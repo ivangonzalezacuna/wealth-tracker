@@ -56,7 +56,7 @@
 
 /* Drop zone */
 .drop-zone {
-  border: 2px dashed var(--line-muted);
+  border: 2px dashed var(--line-2);
   border-radius: var(--radius-lg);
   padding: 2rem;
   text-align: center;
