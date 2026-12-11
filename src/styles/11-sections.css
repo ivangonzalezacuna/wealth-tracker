@@ -1812,7 +1812,7 @@ body.signed-out {
     border: 2px solid var(--bg);
     border-radius: 50%;
     background: var(--ink-3);
-    color: #fff;
+    color: var(--on-solid);
   }
   .header-menu-btn[data-sync='warn'] .header-menu-badge {
     background: var(--warn-fg);
@@ -1829,8 +1829,8 @@ body.signed-out {
     width: 12px;
     height: 12px;
     margin: 0;
-    border-color: rgba(255, 255, 255, 0.35);
-    border-top-color: #fff;
+    border-color: color-mix(in srgb, var(--on-solid) 35%, transparent);
+    border-top-color: var(--on-solid);
   }
   .header-menu-btn[data-sync]:not([data-sync='']) .header-menu-badge {
     display: flex;
