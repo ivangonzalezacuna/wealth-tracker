@@ -49,6 +49,10 @@
   --signin-logo-1: #f4f1ea;
   --signin-logo-2: #cfd8e2;
 
+  /* Fonts. The faces are declared in fonts.css */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
   /* radius & elevation */
   --radius-none: 0;
   --radius-xs: 4px;
