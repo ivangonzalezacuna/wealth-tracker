@@ -1,0 +1,36 @@
+name: Dependency audit
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      # What ships to users. Fails the run on high or critical advisories.
+      - name: Audit production dependencies
+        run: yarn npm audit --environment production --recursive --severity high
+
+      # Build and test tooling. Reported as a warning only, since fixes often wait on upstream.
+      - name: Audit development dependencies
+        id: dev
+        run: yarn npm audit --all --recursive --severity high
+        continue-on-error: true
+
+      - name: Report development advisories
+        if: steps.dev.outcome == 'failure'
+        run: echo "::warning::High or critical advisories in development dependencies. See the audit step output."
