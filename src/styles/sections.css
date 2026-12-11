@@ -225,10 +225,6 @@
 .analytics-allocation-grid > .card {
   min-width: 0;
 }
-.analytics-allocation-grid > .alloc-panel + .alloc-panel {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
-}
 #an-kpis-risk .kpi-group,
 #an-kpis-income .kpi-group,
 #an-kpis-l2 .kpi-group {
@@ -284,15 +280,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
     align-items: start;
-  }
-}
-@media (width >= 1000px) {
-  .analytics-allocation-grid {
-    gap: var(--space-4);
-  }
-  .analytics-allocation-grid > .alloc-panel + .alloc-panel {
-    border-top: 1px solid var(--line);
-    padding-top: var(--space-4);
   }
 }
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {

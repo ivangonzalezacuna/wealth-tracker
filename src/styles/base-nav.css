@@ -413,11 +413,13 @@ code,
   padding-top: 10px;
   min-width: 0;
 }
-/* Allocation: two matching panels; side by side from laptop width, stacked below. */
+/* Allocation: two matching cards; side by side from laptop width, stacked below. The grid owns the
+   spacing, so the cards drop their own bottom margin. */
 .analytics-allocation-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-5) var(--space-4);
+  margin-bottom: var(--space-5);
 }
 .alloc-panel {
   min-width: 0;
@@ -425,18 +427,12 @@ code,
   flex-direction: column;
   gap: var(--space-2);
 }
-.alloc-panel + .alloc-panel {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
+.analytics-allocation-grid > .alloc-panel {
+  margin-bottom: 0;
 }
 @media (width >= 1000px) {
   .analytics-allocation-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) 28px;
-  }
-  .alloc-panel + .alloc-panel {
-    border-top: 0;
-    padding-top: 0;
   }
 }
 .alloc-panel-head {
