@@ -183,7 +183,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                     <input type="color" id="holdd-color" class="color-picker-swatch"
                       value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="holdd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="#888888" maxlength="7">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>

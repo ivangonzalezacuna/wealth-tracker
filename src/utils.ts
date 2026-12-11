@@ -173,12 +173,12 @@ export function esc(s: string | null | undefined): string {
 
 /** Sanitize a CSS color value - only allow safe patterns. */
 export function safeColor(c: string | null | undefined): string {
-  if (!c) return '#888';
+  if (!c) return DEFAULT_ITEM_COLOR;
   const s = String(c).trim();
   if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
   if (/^(rgb|hsl)a?\([0-9,.\s%]+\)$/.test(s)) return s;
   if (/^[a-zA-Z]{1,20}$/.test(s)) return s;
-  return '#888';
+  return DEFAULT_ITEM_COLOR;
 }
 
 /** One `.kpi` tile. `value` and `sub` must arrive formatted and escaped; this only builds markup. */
