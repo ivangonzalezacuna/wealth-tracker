@@ -14,13 +14,14 @@ import {
   safeColor,
   kpiTile,
 } from '../utils';
-import { getISIN_ORDERList, getMETAMap } from '../constants';
 import {
   getAccounts,
-  getHoldings,
   getAlertSettings,
-  getMonthlyContribBudget,
   getCalibrationInterval,
+  getHoldings,
+  getISIN_ORDER,
+  getMETA,
+  getMonthlyContribBudget,
 } from '../store/config';
 import {
   allInvestmentAccountsValue,
@@ -113,7 +114,7 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
       active: holding?.active ?? false,
     });
   }
-  const order = getISIN_ORDERList();
+  const order = getISIN_ORDER();
   return [...rows.values()]
     .sort((a, b) => {
       const ai = order.indexOf(a.isin);
@@ -687,7 +688,7 @@ function renderHoldPagination(
 }
 
 function _createHoldingDetail(e: HoldingRow): HTMLElement {
-  const meta = getMETAMap()[e.isin] || {};
+  const meta = getMETA()[e.isin] || {};
   const allocation = meta.active ? 'Active' : 'Inactive';
   const acc = e.acc ? 'Accumulating' : 'Distributing';
   const holdCfg = getHoldings().find((h) => h.isin === e.isin);
@@ -738,7 +739,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
  * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
  */
 export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): void {
-  const ISIN_ORDER = getISIN_ORDERList();
+  const ISIN_ORDER = getISIN_ORDER();
   const latest = snaps.length > 0 ? snaps[snaps.length - 1] : null;
   const has =
     (pd && Object.keys(pd.etfs).length > 0) || Object.keys(extractSnapEtfValues(latest)).length > 0;

@@ -17,16 +17,6 @@ vi.mock('../sync/engine', () => ({
   scheduleUpload: vi.fn(),
 }));
 
-vi.mock('../config', () => ({
-  CONFIG: {
-    accounts: [],
-    holdings: [],
-    projection: {},
-    targetAllocation: {},
-    reinvestmentRules: {},
-  },
-}));
-
 import {
   setAccounts,
   setHoldings,

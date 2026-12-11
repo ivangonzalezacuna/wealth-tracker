@@ -2,7 +2,7 @@ import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
-import { CONFIG } from './config';
+import { APP_SUBTITLE } from './appInfo';
 import { appTemplate } from './template';
 import { resetShowMore } from './views/pagination';
 import {
@@ -1332,7 +1332,7 @@ function updateSub() {
     );
   }
   const el = document.getElementById('app-sub');
-  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : CONFIG.app.subtitle;
+  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : APP_SUBTITLE;
   updatePageSub();
 }
 

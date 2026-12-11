@@ -1,7 +1,12 @@
 import { SERIES_PALETTE } from '../colors';
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
-import { getISIN_ORDERList, getISIN, getMETAMap } from '../constants';
-import { getMonthlyContribBudget, getAccounts } from '../store/config';
+import {
+  getAccounts,
+  getISIN_ORDER,
+  getISINMap,
+  getMETA,
+  getMonthlyContribBudget,
+} from '../store/config';
 import { annualizeContrib, INTERVAL_LABELS } from '../model/contributions';
 import { isAccountOpenNow } from '../model/accounts';
 import type { PortfolioData, Account } from '../types';
@@ -29,9 +34,9 @@ let _dcaFcMonths = 60; // visible forecast horizon (follows the chart zoom)
  * per-ETF stacked contribution chart and the cumulative forecast.
  */
 export function renderDCA(pd: PortfolioData | null): void {
-  const ISIN_ORDER = getISIN_ORDERList();
-  const ISIN = getISIN();
-  const META = getMETAMap();
+  const ISIN_ORDER = getISIN_ORDER();
+  const ISIN = getISINMap();
+  const META = getMETA();
   const has = pd && pd.months.length > 0;
   document.getElementById('dca-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('dca-content')!.style.display = has ? 'block' : 'none';

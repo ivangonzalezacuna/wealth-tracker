@@ -1,5 +1,4 @@
 import { app } from './state';
-import { getACCTSList } from '../constants';
 import {
   saveSnapshots,
   upsertSnapshot,
@@ -11,9 +10,10 @@ import {
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
 import {
+  getAccounts,
+  getACCTS,
   getCostBasisMethod,
   getHoldings,
-  getAccounts,
   getSettings,
   saveSnapshotMapping,
 } from '../store/config';
@@ -407,7 +407,7 @@ function prefillSnapFormFromLatest(month?: string): Snapshot | undefined {
   };
   if (!latest) return prefill;
 
-  for (const a of getACCTSList()) {
+  for (const a of getACCTS()) {
     const account = getAccounts().find((account) => (account.id || account.key) === a.key);
     if (account && isAccountClosedInMonth(account, prefill.date)) {
       prefill[a.key] = 0;

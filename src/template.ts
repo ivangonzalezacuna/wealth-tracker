@@ -1,4 +1,4 @@
-import { CONFIG } from './config';
+import { APP_TITLE, APP_SUBTITLE } from './appInfo';
 import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
 
@@ -8,10 +8,10 @@ const navIcon = (body: string) =>
 export function appTemplate(): string {
   return `
 <header>
-  <h1>${brandMarkSvg({ className: 'brand-mark--header' })}<span>${CONFIG.app.title}</span></h1>
+  <h1>${brandMarkSvg({ className: 'brand-mark--header' })}<span>${APP_TITLE}</span></h1>
   <h2 id="page-title" class="page-title">Net worth</h2>
   <div class="page-sub-row"><p class="page-sub" id="page-sub"></p><button type="button" id="sync-sub" class="sync-sub" hidden></button></div>
-  <div class="sub" id="app-sub">${CONFIG.app.subtitle}</div>
+  <div class="sub" id="app-sub">${APP_SUBTITLE}</div>
   ${headerMenuMarkup()}
   <div id="auth-bar">
     <span id="auth-status" class="auth-status"></span>
@@ -30,7 +30,7 @@ export function appTemplate(): string {
 
 <main id="signin-screen" aria-labelledby="signin-screen-title">
   <span class="signin-tile">${brandMarkSvg({ className: 'brand-mark--tile' })}</span>
-  <h2 id="signin-screen-title">${CONFIG.app.title}</h2>
+  <h2 id="signin-screen-title">${APP_TITLE}</h2>
   <p>Your data stays on this device and in your own Google Drive.</p>
   <button type="button" id="btn-signin-screen" class="btn btn-primary">Sign in with Google</button>
   <p class="note" id="signin-screen-msg" role="status" aria-live="polite"></p>

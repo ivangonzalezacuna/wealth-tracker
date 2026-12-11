@@ -9,14 +9,14 @@ import {
   esc,
   safeColor,
 } from '../utils';
-import { getACCTSList } from '../constants';
 import {
   getAccounts,
+  getACCTS,
   getContributionBudgetAmount,
   getContributionInterval,
   getGoals,
-  getSettings,
   getNumberSetting,
+  getSettings,
   setSetting,
   setSettings,
 } from '../store/config';
@@ -525,7 +525,7 @@ export function _resetPlanningTabForTest(): void {
 export function renderNW(snaps: Snapshot[]): void {
   renderPropertyOverview();
   _loadPersistedState();
-  const ACCTS = getACCTSList();
+  const ACCTS = getACCTS();
   const has = snaps.length > 0;
   document.getElementById('nw-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('nw-content')!.style.display = has ? 'block' : 'none';

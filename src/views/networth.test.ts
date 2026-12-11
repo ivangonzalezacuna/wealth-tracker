@@ -53,6 +53,10 @@ vi.mock('../store/config', () => ({
   getContributionBudgetAmount: () => 500,
   getContributionInterval: () => 'monthly',
   isConfigLoaded: () => true,
+  getACCTS: () => [
+    { key: 'acct1', label: 'Trade Republic', color: '#111111' },
+    { key: 'acct2', label: 'Savings', color: '#222222' },
+  ],
   getGoals: vi.fn(() => []),
   getSettings: () => ({ ...mockSettings }),
   getNumberSetting: (key: string, defaultVal: number) =>
@@ -68,13 +72,6 @@ vi.mock('../store/config', () => ({
     }
     return Promise.resolve();
   }),
-}));
-
-vi.mock('../constants', () => ({
-  getACCTSList: () => [
-    { key: 'acct1', label: 'Trade Republic', color: '#111111' },
-    { key: 'acct2', label: 'Savings', color: '#222222' },
-  ],
 }));
 
 import { renderNW, _resetPlanningTabForTest } from './networth';

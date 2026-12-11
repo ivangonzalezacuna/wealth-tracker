@@ -44,12 +44,9 @@ vi.mock('../store/config', () => ({
     },
   ],
   isConfigLoaded: () => true,
-}));
-
-vi.mock('../constants', () => ({
-  getISIN_ORDERList: () => ['IE00TEST1'],
-  getISIN: () => ({ IE00TEST1: 'IWDA' }),
-  getMETAMap: () => ({ IWDA: { color: '#222222', acc: true, active: true } }),
+  getISIN_ORDER: () => ['IE00TEST1'],
+  getISINMap: () => ({ IE00TEST1: 'IWDA' }),
+  getMETA: () => ({ IWDA: { color: '#222222', acc: true, active: true } }),
 }));
 
 import { renderDCA } from './contributions';

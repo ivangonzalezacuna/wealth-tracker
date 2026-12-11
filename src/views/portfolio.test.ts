@@ -46,13 +46,8 @@ vi.mock('../store/config', () => ({
   getCalibrationInterval: () => 'monthly',
   isConfigLoaded: () => true,
   getISIN_ORDER: () => ['IE00B4L5Y983'],
-  getMETA: () => ({ IWDA: { color: '#222222', acc: true, active: true } }),
+  getMETA: () => Object.fromEntries(MOCK_HOLDINGS.map((holding) => [holding.isin, holding])),
   getACCTS: () => [{ key: 'acct1', label: 'Trade Republic', color: '#111111' }],
-}));
-
-vi.mock('../constants', () => ({
-  getISIN_ORDERList: () => ['IE00B4L5Y983'],
-  getMETAMap: () => Object.fromEntries(MOCK_HOLDINGS.map((holding) => [holding.isin, holding])),
 }));
 
 let _collapseState: Record<string, boolean> = {};

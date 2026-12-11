@@ -3,12 +3,13 @@ import { TxType } from './types';
 import type { Transaction } from './types';
 
 // Isolate portfolio calculations from the configured accounts and holdings.
-vi.mock('./constants', () => ({
-  getISIN: () => ({
+vi.mock('./store/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./store/config')>()),
+  getISINMap: () => ({
     IE00B4L5Y983: 'IWDA',
     IE00BKM4GZ66: 'EIMI',
   }),
-  getMETAMap: () => ({
+  getMETA: () => ({
     IE00B4L5Y983: { color: '#4a90d9', acc: true, active: true },
     IE00BKM4GZ66: { color: '#e8a838', acc: true, active: true },
   }),

@@ -69,7 +69,7 @@ describe('renderConfigHistoryCard', () => {
         timestamp: '2026-01-17T10:30:00.000Z',
         source: 'web',
         entity: 'migration',
-        summary: 'Seeded config from config.js defaults (accounts=true, holdings=true)',
+        summary: 'Applied database migration',
       },
     ];
     const html = renderConfigHistoryCard(entries);
