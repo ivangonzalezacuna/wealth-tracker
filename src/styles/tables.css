@@ -48,7 +48,7 @@
 /* Attribute-based mobile column hiding -- replaces per-table nth-child
    selectors. Any table migrated to tableColumns.ts gets this for free;
    safe against column reordering, unlike positional nth-child. */
-@media (width < 640px) {
+@media (width <= 640px) {
   [data-mobile-hidden='1'] {
     display: none;
   }
@@ -59,7 +59,7 @@
 
 /* Detail-panel fields that duplicate a mobileHidden column show only when that column is hidden
    (<=599px), so the duplicate row hides from 600px. ISIN, Status and Type have no column. */
-@media (width >= 640px) {
+@media (width > 640px) {
   .hold-detail-mobile-only {
     display: none;
   }
@@ -640,7 +640,7 @@
 .filter-group > .filter-chips {
   flex: 0 1 auto;
 }
-@media (width < 640px) {
+@media (width <= 640px) {
   .filter-groups {
     flex-direction: column;
     align-items: stretch;
@@ -768,7 +768,7 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
-@media (width < 640px) {
+@media (width <= 640px) {
   .month-strip {
     margin-bottom: var(--space-3);
   }

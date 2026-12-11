@@ -126,7 +126,7 @@ describe('design tokens', () => {
     for (const [file, css] of Object.entries(sheets)) {
       if (file.endsWith('tokens.css')) continue;
       for (const m of css.matchAll(/@media[^{]*/g)) {
-        for (const w of m[0].matchAll(/width\s*(?:<|>=)\s*(\d+)px/g)) used.add(Number(w[1]));
+        for (const w of m[0].matchAll(/width\s*(?:<=|>=|<|>)\s*(\d+)px/g)) used.add(Number(w[1]));
         expect(m[0], file).not.toMatch(/(?:min|max)-width/);
       }
     }

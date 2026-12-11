@@ -221,7 +221,7 @@
   font-size: var(--fs-9);
   font-style: normal;
 }
-@media (width < 480px) {
+@media (width <= 480px) {
   .snap-account-grid .hold-detail-label {
     font-size: var(--fs-8);
   }
@@ -417,7 +417,7 @@ body.chart-expanded-open {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (width < 640px) {
+@media (width <= 640px) {
   .chart-legend {
     gap: 0 var(--space-2);
   }
@@ -581,7 +581,7 @@ body.chart-expanded-open {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
-@media (width < 640px) {
+@media (width <= 640px) {
   .two-col {
     grid-template-columns: minmax(0, 1fr);
   }

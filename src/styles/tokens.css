@@ -2,9 +2,9 @@
    light-dark(light, dark); data-theme forces a side. Charts, the theme-color meta and the checkbox
    glyph read these values. A test keeps manifest.json and the HTML metas in step.
 
-   Breakpoints (media queries cannot read variables, a test enforces the set): below 360px a small
-   phone, below 480px a phone, below 640px compact (phone layout and bottom nav), 640px and up
-   tablet and desktop, 1000px and up the side rail, 1200px and up wide layouts. */
+   Breakpoints (media queries cannot read variables, a test enforces the set): under 360px a small
+   phone, up to 480px a phone, up to 640px compact (phone layout and bottom nav), over 640px tablet
+   and desktop, 1000px and up the side rail, 1200px and up wide layouts. */
 :root {
   color-scheme: light dark;
 
