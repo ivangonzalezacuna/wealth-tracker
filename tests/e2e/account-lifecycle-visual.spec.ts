@@ -11,6 +11,7 @@ import {
   saveSettings,
   waitForSyncIdle,
   chooseTheme,
+  pickMonth,
 } from './helpers';
 
 const ISIN = 'IE00B4L5Y983';
@@ -159,10 +160,9 @@ for (const theme of ['light', 'dark'] as const) {
       await openAccountStatus(page, 1);
       await capture(page, info, 'account-status-open', '.acct-dialog-overlay');
       await page.locator('.js-acctd-lifecycle[data-mode="close"]').click();
-      await page.fill('#lifecycle-month', monthOffsetValue(-4));
-      await expect(page.locator('#lifecycle-error')).toContainText('explicit zero');
+      await expect(page.locator(`[data-month="${monthOffsetValue(-4)}"]`)).toBeDisabled();
       await capture(page, info, 'close-account-nonempty', '.lifecycle-dialog-overlay');
-      await page.fill('#lifecycle-month', monthOffsetValue(-3));
+      await pickMonth(page, monthOffsetValue(-3));
       await page.selectOption('#lifecycle-primary', 'france');
       await capture(page, info, 'close-account', '.lifecycle-dialog-overlay');
       await page.check('#lifecycle-confirm');
@@ -173,7 +173,7 @@ for (const theme of ['light', 'dark'] as const) {
       await openAccountStatus(page, 1);
       await capture(page, info, 'account-status-closed', '.acct-dialog-overlay');
       await page.locator('.js-acctd-lifecycle[data-mode="reopen"]').click();
-      await page.fill('#lifecycle-month', monthOffsetValue(-2));
+      await pickMonth(page, monthOffsetValue(-2));
       await capture(page, info, 'reopen-account', '.lifecycle-dialog-overlay');
       await page.check('#lifecycle-confirm');
       await page.locator('.lifecycle-dialog-overlay .js-submit').click();

@@ -433,3 +433,12 @@ export async function signOut(page: Page): Promise<void> {
   await page.locator('#btn-header-menu').click();
   await page.locator('#btn-signout').click();
 }
+
+/** Picks a month in the account lifecycle grid, paging back to its year first. */
+export async function pickMonth(page: Page, month: string): Promise<void> {
+  const cell = page.locator(`.lifecycle-months [data-month="${month}"]`);
+  const year = page.locator('.lifecycle-months .month-strip-year');
+  while ((await year.textContent())! > month.slice(0, 4))
+    await page.locator('.lifecycle-months [data-year="-1"]').click();
+  await cell.click();
+}

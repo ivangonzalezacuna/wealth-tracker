@@ -1,9 +1,10 @@
-import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from '../views/icons';
 import type { Account, Snapshot } from '../types';
 import { isAccountOpenNow, validateAccountLifecycle } from '../model/accounts';
-import { currentMonth, esc, fmtEur2 } from '../utils';
-import { validateMonthInput, wireMonthInputs } from './monthInput';
+import { currentMonth, esc, fmtEur2, fmtMon } from '../utils';
+import { drillToSnapshot } from '../views/drill';
 import { createDialogController, openDialogShell } from './modalShell';
+import { monthGrid } from './monthGrid';
+import { whenOverlayHistorySettled } from './overlayHistory';
 
 interface AccountLifecycleResult {
   accounts: Account[];
@@ -46,35 +47,35 @@ export function accountLifecycleDialog(
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'lifecycle-title');
+    const contributions = `Stop (now ${fmtEur2(account.contribAmount || 0)} + ${fmtEur2(account.extraContrib || 0)} extra)`;
+    const facts = [
+      ['History and ID', closing ? 'Kept' : 'Kept, even for a replacement account'],
+      ...(correcting
+        ? []
+        : [['Monthly contributions', closing ? contributions : 'Stay at zero until resumed']]),
+      ['Saved', 'When you Save in Accounts'],
+    ];
+    const hidden = (id: string, value: string, data = '') =>
+      `<input type="hidden" id="${id}" value="${esc(value)}" ${data}>`;
     overlay.innerHTML = `<div class="dialog-card">
-      <div class="dialog-header"><h2 class="dialog-title" id="lifecycle-title">${title}: ${esc(account.label)}</h2></div>
+      <div class="dialog-header"><h2 class="dialog-title" id="lifecycle-title">${title}</h2><p class="note">${esc(account.label)}${account.institution ? ` · ${esc(account.institution)}` : ''}</p></div>
       <div class="dialog-fields">
-        <p class="note">${
-          closing
-            ? 'Choose a saved month with a zero balance and no remaining ETF value. History and ID are kept.'
-            : 'Reuse this logical tracker record even if your bank issued a replacement account. History and ID remain unchanged. Contributions stay at zero; resume them separately.'
-        }</p>
-        ${closing ? `<p class="note">Contributions stop: personal ${fmtEur2(account.contribAmount || 0)}, extra ${fmtEur2(account.extraContrib || 0)}.${account.isPrimaryInvestment && opts.contributionBudget !== undefined ? ` Choose where the ${fmtEur2(opts.contributionBudget)} global budget goes below.` : ''}</p>` : ''}
         ${
           correcting
-            ? `<p class="note">Date corrections change historical availability. Keep existing intervals unless correcting a mistake.</p>${periods
+            ? `<p class="dialog-warning">Changes what counts as open in past months.</p>${periods
                 .map(
-                  (period, i) => `
-          <div class="dialog-row dialog-row-relaxed">
-            <label class="dialog-field"><span class="dialog-label">Closed from</span><input class="form-input" id="lifecycle-close-${i}" type="month" data-month-input data-close="${i}" value="${esc(period.closedFromMonth)}" max="${lastCompleted}"></label>
-            <label class="dialog-field"><span class="dialog-label">Reopened from (optional)</span><input class="form-input" id="lifecycle-reopen-${i}" type="month" data-month-input data-reopen="${i}" value="${esc(period.reopenedFromMonth || '')}" max="${now}"></label>
-          </div>`,
+                  (period, i) =>
+                    `<div class="lifecycle-months" data-period="${i}"></div>${hidden(`lifecycle-close-${i}`, period.closedFromMonth, `data-close="${i}"`)}${hidden(`lifecycle-reopen-${i}`, period.reopenedFromMonth || '', `data-reopen="${i}"`)}`,
                 )
                 .join('')}`
-            : `
-          <label class="dialog-label" for="lifecycle-month">${closing ? 'Closed from month' : 'Reopened from month'}</label>
-          <div data-month-host><input class="form-input" id="lifecycle-month" type="month" data-month-input value="${closing ? savedMonths.at(-1) || '' : now}" ${closing && savedMonths.length ? `min="${savedMonths[0]}"` : ''} max="${closing ? lastCompleted : now}"></div>
-          ${closing ? '<div class="pagination"><span class="pagination-nav"><button type="button" class="btn btn-sm btn-ghost js-saved-prev" aria-label="Previous saved month">' + ARROW_LEFT_ICON + '</button><span class="note">Saved months</span><button type="button" class="btn btn-sm btn-ghost js-saved-next" aria-label="Next saved month">' + ARROW_RIGHT_ICON + '</button></span></div>' : ''}`
+            : `<div class="lifecycle-months" data-period="0"></div>${hidden('lifecycle-month', '')}`
         }
+        <p class="dialog-error" role="alert" id="lifecycle-error"></p>
+        <p class="note" id="lifecycle-blockers"></p>
         ${
           closing && account.isPrimaryInvestment
             ? `
-          <label class="dialog-label" for="lifecycle-primary">Contribution budget destination (required)</label>
+          <label class="dialog-label" for="lifecycle-primary">Move the ${opts.contributionBudget === undefined ? '' : `${fmtEur2(opts.contributionBudget)} `}monthly budget to</label>
           <select class="form-input" id="lifecycle-primary"><option value="">Choose explicitly…</option>
             ${opts.accounts
               .filter(
@@ -83,26 +84,20 @@ export function accountLifecycleDialog(
               .map((a) => `<option value="${esc(a.id!)}">${esc(a.label)}</option>`)
               .join('')}
             <option value="stop">Stop global contribution budget</option>
-          </select><p class="note">The old primary flag is cleared. Historical ETF values never move.</p>`
+          </select>`
             : ''
         }
-        <label class="dialog-check"><input type="checkbox" id="lifecycle-confirm"> I reviewed these ${correcting ? 'historical date corrections' : 'lifecycle and contribution changes'}.</label>
-        <p class="dialog-error" role="alert" id="lifecycle-error"></p>
-        <p class="note" id="lifecycle-blockers"></p>
-        <a href="#log/snapshots" class="js-snapshots">Open Monthly snapshots to review or correct balances</a>
-        <p class="note">Staged only. Use Save or Discard in Accounts afterwards.</p>
+        <table class="restore-table lifecycle-facts"><tbody>${facts.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join('')}</tbody></table>
+        <label class="dialog-check"><input type="checkbox" id="lifecycle-confirm"> I reviewed these changes</label>
       </div>
-      <div class="dialog-actions"><button class="btn btn-sm btn-ghost js-cancel">Cancel</button><button class="btn btn-sm btn-primary js-submit">Stage changes</button></div>
+      <div class="dialog-actions"><a href="#log/snapshots" class="btn btn-sm btn-ghost js-snapshots">Open snapshots</a><button type="button" class="btn btn-sm btn-ghost js-cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary js-submit">Stage changes</button></div>
     </div>`;
     const get = (selector: string) => overlay.querySelector<HTMLInputElement>(selector)!.value;
     const fail = (message: string) => {
       overlay.querySelector('#lifecycle-error')!.textContent = message;
     };
-    const checkDates = () => {
-      const inputs = [...overlay.querySelectorAll<HTMLInputElement>('[data-month-input]')];
-      if (inputs.some((input) => !validateMonthInput(input)))
-        return 'Closure must be a completed saved month; reopening cannot be in the future.';
-      const proposed = periods.map((period, i) =>
+    const readPeriods = () =>
+      periods.map((period, i) =>
         correcting
           ? {
               closedFromMonth: get(`[data-close="${i}"]`),
@@ -110,15 +105,20 @@ export function accountLifecycleDialog(
             }
           : { ...period },
       );
-      if (!correcting) {
-        const month = get('#lifecycle-month');
-        if (!month)
-          return closing
-            ? 'Save a completed-month snapshot before closing.'
-            : 'Choose a reopening month.';
-        if (closing) proposed.push({ closedFromMonth: month });
-        else if (proposed.length) proposed[proposed.length - 1].reopenedFromMonth = month;
-      }
+    const withMonth = (month: string) => {
+      const proposed = readPeriods();
+      if (closing) proposed.push({ closedFromMonth: month });
+      else if (proposed.length) proposed[proposed.length - 1].reopenedFromMonth = month;
+      return proposed;
+    };
+    const periodError = (proposed: ReturnType<typeof readPeriods>) => {
+      if (
+        proposed.some(
+          (period) =>
+            period.closedFromMonth > lastCompleted || (period.reopenedFromMonth || '') > now,
+        )
+      )
+        return 'Closure must be a completed saved month; reopening cannot be in the future.';
       if (proposed.some((period) => !savedMonths.includes(period.closedFromMonth)))
         return 'Choose a saved closure month. Save its zero balance in Monthly snapshots first.';
       for (const period of proposed) {
@@ -140,43 +140,93 @@ export function accountLifecycleDialog(
       };
       return validateAccountLifecycle([candidate], opts.snapshots);
     };
+    const checkDates = () => {
+      if (correcting) return periodError(readPeriods());
+      const month = get('#lifecycle-month');
+      if (month) return periodError(withMonth(month));
+      return closing
+        ? 'Save a completed-month snapshot before closing.'
+        : 'Choose a reopening month.';
+    };
     const updateDates = () => {
       const error = checkDates();
       fail(error || '');
-      const month = overlay.querySelector<HTMLInputElement>('#lifecycle-month')?.value || '';
       overlay.querySelector('#lifecycle-blockers')!.textContent =
-        closing && !error ? `${month}: zero balance and ETF values checked.` : '';
-      const prev = overlay.querySelector<HTMLButtonElement>('.js-saved-prev');
-      const next = overlay.querySelector<HTMLButtonElement>('.js-saved-next');
-      if (prev) prev.disabled = !savedMonths.some((saved) => saved < month);
-      if (next) next.disabled = !savedMonths.some((saved) => saved > month);
+        closing && !error
+          ? `Zero balance and no ETF value in ${fmtMon(get('#lifecycle-month'))}.`
+          : '';
     };
-    wireMonthInputs(overlay);
-    overlay.querySelectorAll('[data-month-input]').forEach((input) => {
-      input.addEventListener('input', updateDates);
-      input.addEventListener('change', updateDates);
-    });
-    for (const [selector, direction] of [
-      ['.js-saved-prev', -1],
-      ['.js-saved-next', 1],
-    ] as const)
-      overlay.querySelector(selector)?.addEventListener('click', () => {
-        const input = overlay.querySelector<HTMLInputElement>('#lifecycle-month')!;
-        const matches = savedMonths.filter((month) =>
-          direction < 0 ? month < input.value : month > input.value,
+
+    const firstYear = Number(
+      [savedMonths[0], ...periods.map((p) => p.closedFromMonth), now]
+        .filter(Boolean)
+        .sort()[0]
+        .slice(0, 4),
+    );
+    const years: [number, number] = [firstYear, Number(now.slice(0, 4))];
+    const host = (i: number) => overlay.querySelector<HTMLElement>(`[data-period="${i}"]`)!;
+    const input = (selector: string) => overlay.querySelector<HTMLInputElement>(selector)!;
+    const savedClosure = (month: string) => month <= lastCompleted && savedMonths.includes(month);
+    if (correcting) {
+      periods.forEach((_, i) => {
+        const close = input(`[data-close="${i}"]`);
+        const reopen = input(`[data-reopen="${i}"]`);
+        monthGrid(
+          host(i),
+          [
+            {
+              input: close,
+              label: 'Closed from',
+              allowed: (m) => savedClosure(m) && (!reopen.value || m < reopen.value),
+            },
+            {
+              input: reopen,
+              label: 'Reopened',
+              allowed: (m) => m > close.value && m <= now,
+              optional: true,
+            },
+          ],
+          years,
         );
-        input.value = (direction < 0 ? matches.at(-1) : matches[0]) || input.value;
+      });
+    } else {
+      const month = input('#lifecycle-month');
+      const closedFrom = periods.at(-1)?.closedFromMonth || '';
+      const allowed = (m: string) =>
+        (closing || (m > closedFrom && m <= now)) && !periodError(withMonth(m));
+      const latest = closing ? savedMonths.filter(allowed).at(-1) : now;
+      month.value = latest ?? savedMonths.at(-1) ?? '';
+      monthGrid(
+        host(0),
+        [{ input: month, label: closing ? 'Closed from' : 'Reopened from', allowed }],
+        years,
+      );
+      overlay.querySelector<HTMLButtonElement>('.js-submit')!.disabled = latest === undefined;
+    }
+    let picked = correcting ? periods.at(-1)?.closedFromMonth : get('#lifecycle-month');
+    overlay.querySelectorAll<HTMLInputElement>('input[type="hidden"]').forEach((field) => {
+      field.addEventListener('input', () => {
+        picked = field.value || picked;
         updateDates();
       });
+    });
     updateDates();
-    overlay.querySelector('.js-snapshots')!.addEventListener('click', () => dialog.dismiss(null));
+    overlay.querySelector('.js-snapshots')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      dialog.dismiss(null);
+      const date = opts.snapshots.find((snap) => snap.date.slice(0, 7) === picked)?.date ?? '';
+      // Closing steps history back, which would undo a navigation made any earlier.
+      void whenOverlayHistorySettled().then(() => drillToSnapshot(date));
+    });
     openDialogShell(dialog, {
       overlay,
       onDismiss: () => dialog.dismiss(null),
       onCancel: () => dialog.dismiss(null),
       cancelSelector: '.js-cancel',
       submitSelector: '.js-submit',
-      initialFocusSelector: '#lifecycle-month',
+      initialFocusSelector: '.month-cell[aria-pressed="true"]',
+      focusablesSelector:
+        'a[href], button:not([disabled]), select, input:not([disabled]):not([type="hidden"])',
       onSubmit: () => {
         const dateError = checkDates();
         if (dateError) return fail(dateError);

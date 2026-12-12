@@ -8,6 +8,7 @@ import {
   preparePage,
   saveSettings,
   waitForSyncIdle,
+  pickMonth,
 } from './helpers';
 
 const ISIN = 'IE00B4L5Y983';
@@ -103,7 +104,7 @@ async function stageLifecycle(page: Page, mode: 'close' | 'reopen', month: strin
   await page.locator('.js-edit-acct[data-idx="1"]').click();
   await page.locator('#acctd-lifecycle > summary').click();
   await page.locator(`.js-acctd-lifecycle[data-mode="${mode}"]`).click();
-  await page.fill('#lifecycle-month', month);
+  await pickMonth(page, month);
   if (mode === 'close') await page.selectOption('#lifecycle-primary', 'france');
   await page.check('#lifecycle-confirm');
   await page.locator('.lifecycle-dialog-overlay .js-submit').click();
@@ -230,4 +231,22 @@ test('legacy backup is rejected before confirmation without replacing live histo
   await expect(page.locator(`.snap-row-compact[data-date="${monthOffsetValue(-1)}"]`)).toHaveCount(
     0,
   );
+});
+
+test('Open snapshots shows the month picked in the lifecycle dialog', async ({ page }) => {
+  await restore(page, backup());
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await waitForSyncIdle(page);
+  await page.locator('.js-edit-acct[data-idx="1"]').click();
+  await page.locator('#acctd-lifecycle > summary').click();
+  await page.locator('.js-acctd-lifecycle[data-mode="close"]').click();
+  const picked = page.locator('.lifecycle-months [aria-pressed="true"]');
+  const month = (await picked.getAttribute('data-month'))!;
+  await page.locator('.lifecycle-dialog-overlay .js-snapshots').click();
+  await expect(page.locator('.dialog-overlay:not([hidden])')).toHaveCount(0);
+  await expect(page).toHaveURL(/#log\/snapshots$/);
+  const row = page.locator(`.snap-row-compact[data-date^="${month}"]`);
+  await expect(row).toBeInViewport();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
 });

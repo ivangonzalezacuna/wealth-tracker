@@ -22,11 +22,15 @@ export function setUserTheme(pref: UserThemePref): void {
   } catch {
     // ignore
   }
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', pref);
-    syncThemeColor();
-  }
+  applyTheme(pref);
   for (const fn of _themeListeners) fn();
+}
+
+/** Shows the preference on this page, including the browser chrome, without saving it. */
+export function applyTheme(pref: UserThemePref): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.setAttribute('data-theme', pref);
+  syncThemeColor();
 }
 
 /** Match the browser/OS chrome (status bar, task switcher) to the page background. */

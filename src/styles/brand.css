@@ -1,0 +1,15 @@
+/* Brand symbol (src/ui/brandMark.ts). Tokens swap per theme; gold stays a single small accent. */
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+  height: auto;
+}
+.brand-mark .bm-a {
+  fill: var(--logo-1);
+}
+.brand-mark .bm-b {
+  fill: var(--logo-2);
+}
+.brand-mark .bm-g {
+  fill: var(--logo-gold);
+}

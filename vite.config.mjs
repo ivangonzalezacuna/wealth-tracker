@@ -6,6 +6,7 @@ export default defineConfig({
     // echarts (about 730 kB) is the deliberate large chunk; the app chunk stays below this.
     chunkSizeWarningLimit: 800,
     rollupOptions: {
+      input: ['index.html', 'privacy.html'],
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/echarts') || id.includes('node_modules/zrender')) {

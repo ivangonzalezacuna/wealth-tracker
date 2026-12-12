@@ -33,7 +33,7 @@ Open `http://localhost:5173` and sign in with Google.
    `http://localhost:5173` and your deployment URL as authorized JavaScript origins.
 3. Configure Google Auth Platform **Branding**: app name, support email, home
    page, authorized domain and privacy policy URL (`<your-site>/privacy.html`).
-   Update the contact link in `public/privacy.html` before self-deploying.
+   Update the contact link in `privacy.html` before self-deploying.
 4. Add the `https://www.googleapis.com/auth/drive.appdata` scope under **Data Access**.
 5. Configure an **External** audience. Testing mode is suitable for development;
    publish the production app to avoid Testing-mode grant expiry. The
@@ -91,7 +91,7 @@ available, but saving requires resolution and an explicit retry. Keeping a local
 copy with no snapshots, transactions or property entries is blocked.
 
 Signing out attempts to sync and warns if changes remain local. It revokes the
-current token but does not erase local data. See the [privacy policy](public/privacy.html)
+current token but does not erase local data. See the [privacy policy](privacy.html)
 for storage and deletion details.
 
 ## Using the app

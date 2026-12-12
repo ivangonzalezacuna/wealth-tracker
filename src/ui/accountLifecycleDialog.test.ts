@@ -63,13 +63,12 @@ describe('account lifecycle review', () => {
       mode: 'close',
       snapshots: [{ date: '2026-09', old: 0, 'position:old:IE00B4L5Y983': 10 }],
     });
-    field('#lifecycle-month').value = '2026-10';
-    confirm();
-    expect(field('#lifecycle-error').textContent).toContain('completed');
-    field('#lifecycle-month').value = '2026-09';
-    confirm();
     expect(field('#lifecycle-error').textContent).toContain('ETF');
     expect(field('#lifecycle-error').textContent).toContain('2026-09');
+    expect(document.querySelector<HTMLButtonElement>('[data-month="2026-10"]')!.disabled).toBe(
+      true,
+    );
+    expect(document.querySelector<HTMLButtonElement>('.js-submit')!.disabled).toBe(true);
     expect(document.querySelector<HTMLAnchorElement>('.js-snapshots')!.getAttribute('href')).toBe(
       '#log/snapshots',
     );
@@ -100,7 +99,7 @@ describe('account lifecycle review', () => {
       snapshots: [{ date: '2026-01', old: 0 }],
     });
 
-    expect(document.body.textContent).toContain('bank issued a replacement');
+    expect(document.body.textContent).toContain('replacement account');
     confirm();
     const result = await pending;
     expect(result?.accounts[0].closedPeriods).toEqual([
@@ -137,7 +136,7 @@ describe('account lifecycle review', () => {
     expect(account.closedPeriods[0].closedFromMonth).toBe('2026-01');
   });
 
-  it('defaults to the latest saved month and flags nonempty balances before staging', async () => {
+  it('offers only months that can be closed and defaults to the latest one', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-15'));
     const pending = accountLifecycleDialog({
@@ -145,18 +144,19 @@ describe('account lifecycle review', () => {
       accountIndex: 0,
       mode: 'close',
       snapshots: [
-        { date: '2026-01', old: 0 },
-        { date: '2026-03', old: 100.25 },
+        { date: '2026-01', old: 100.25 },
+        { date: '2026-02', old: 0 },
+        { date: '2026-03', old: 0 },
       ],
     });
+    const month = (value: string) =>
+      document.querySelector<HTMLButtonElement>(`[data-month="${value}"]`)!;
     expect(field('#lifecycle-month').value).toBe('2026-03');
-    expect(field('#lifecycle-error').textContent).toContain('explicit zero');
-    field('#lifecycle-month').value = '2026-02';
-    field('#lifecycle-month').dispatchEvent(new Event('input'));
-    expect(field('#lifecycle-error').textContent).toContain('saved closure month');
-    document.querySelector<HTMLButtonElement>('.js-saved-prev')!.click();
-    expect(field('#lifecycle-month').value).toBe('2026-01');
-    expect(field('#lifecycle-error').textContent).toContain('nonzero');
+    expect(month('2026-01').disabled).toBe(true);
+    month('2026-02').click();
+    expect(field('#lifecycle-month').value).toBe('2026-02');
+    expect(month('2026-02').getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('#lifecycle-blockers')!.textContent).toContain('Zero balance');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(await pending).toBeNull();
   });
