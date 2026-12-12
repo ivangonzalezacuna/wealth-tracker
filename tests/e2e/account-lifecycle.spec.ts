@@ -8,6 +8,7 @@ import {
   preparePage,
   saveSettings,
   waitForSyncIdle,
+  pickMonth,
 } from './helpers';
 
 const ISIN = 'IE00B4L5Y983';
@@ -103,7 +104,7 @@ async function stageLifecycle(page: Page, mode: 'close' | 'reopen', month: strin
   await page.locator('.js-edit-acct[data-idx="1"]').click();
   await page.locator('#acctd-lifecycle > summary').click();
   await page.locator(`.js-acctd-lifecycle[data-mode="${mode}"]`).click();
-  await page.fill('#lifecycle-month', month);
+  await pickMonth(page, month);
   if (mode === 'close') await page.selectOption('#lifecycle-primary', 'france');
   await page.check('#lifecycle-confirm');
   await page.locator('.lifecycle-dialog-overlay .js-submit').click();

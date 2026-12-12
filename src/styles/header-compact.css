@@ -55,9 +55,6 @@
 .settings-dialog-overlay .dialog-actions {
   flex-wrap: wrap;
 }
-.settings-dialog-overlay .js-snapshots {
-  font-size: var(--fs-7);
-}
 .settings-draft-actions {
   display: inline-flex;
   align-items: center;
