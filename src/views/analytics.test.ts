@@ -3,8 +3,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('echarts/core', () => import('./charts/echartsMock'));
-import { chartFor } from './charts/echartsMock';
+vi.mock('echarts/core', () => import('../test-support/echartsMock'));
+import { chartFor } from '../test-support/echartsMock';
 
 const MOCK_ACCOUNTS = [
   {

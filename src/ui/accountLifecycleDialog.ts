@@ -1,11 +1,11 @@
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from '../views/icons';
 import type { Account, Snapshot } from '../types';
 import { isAccountOpenNow, validateAccountLifecycle } from '../model/accounts';
-import { esc, fmtEur2 } from '../utils';
+import { currentMonth, esc, fmtEur2 } from '../utils';
 import { validateMonthInput, wireMonthInputs } from './monthInput';
 import { createDialogController, openDialogShell } from './modalShell';
 
-export interface AccountLifecycleResult {
+interface AccountLifecycleResult {
   accounts: Account[];
   settingsPatch: Record<string, string>;
 }
@@ -19,11 +19,6 @@ export interface AccountLifecycleOptions {
 }
 
 const dialog = createDialogController<AccountLifecycleResult | null>(null);
-
-function currentMonth(): string {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
 
 export function accountLifecycleDialog(
   opts: AccountLifecycleOptions,

@@ -8,7 +8,6 @@ export const SCHEMA_VERSION = 16;
  * Each statement is executed separately so individual failures are clear.
  */
 export const SCHEMA_DDL: string[] = [
-  // ── Transactions ──────────────────────────────────────────────
   `CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY,
     date TEXT NOT NULL,
@@ -29,7 +28,6 @@ export const SCHEMA_DDL: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date)`,
   `CREATE INDEX IF NOT EXISTS idx_tx_isin ON transactions(isin)`,
 
-  // ── Accounts ──────────────────────────────────────────────────
   `CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,
     money_type TEXT NOT NULL DEFAULT '',
@@ -50,7 +48,6 @@ export const SCHEMA_DDL: string[] = [
     closed_periods_json TEXT NOT NULL DEFAULT '[]'
   )`,
 
-  // ── Holdings ──────────────────────────────────────────────────
   `CREATE TABLE IF NOT EXISTS holdings (
     isin TEXT PRIMARY KEY,
     name TEXT NOT NULL DEFAULT '',
@@ -67,7 +64,6 @@ export const SCHEMA_DDL: string[] = [
     notes TEXT NOT NULL DEFAULT ''
   )`,
 
-  // ── Snapshots ─────────────────────────────────────────────────
   // Dynamic account columns are stored as JSON in `values` for flexibility.
   `CREATE TABLE IF NOT EXISTS snapshots (
     date TEXT PRIMARY KEY,
@@ -75,13 +71,11 @@ export const SCHEMA_DDL: string[] = [
     notes TEXT NOT NULL DEFAULT ''
   )`,
 
-  // ── Settings (key-value) ──────────────────────────────────────
   `CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
   )`,
 
-  // ── Config history (audit log) ────────────────────────────────
   `CREATE TABLE IF NOT EXISTS config_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     timestamp TEXT NOT NULL,
@@ -90,13 +84,11 @@ export const SCHEMA_DDL: string[] = [
     summary TEXT NOT NULL DEFAULT ''
   )`,
 
-  // ── Meta (internal bookkeeping) ───────────────────────────────
   `CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
   )`,
 
-  // ── FX rates cache (Frankfurter integration) ──────────────────
   `CREATE TABLE IF NOT EXISTS fx_rates (
     base TEXT NOT NULL,
     target TEXT NOT NULL,
@@ -107,7 +99,6 @@ export const SCHEMA_DDL: string[] = [
     PRIMARY KEY (base, target, date)
   )`,
 
-  // ── FX integration telemetry ──────────────────────────────────
   // Single-row table (id=1) for lightweight operational status tracking.
   `CREATE TABLE IF NOT EXISTS fx_telemetry (
     id INTEGER PRIMARY KEY,
@@ -126,7 +117,6 @@ export const SCHEMA_DDL: string[] = [
   )`,
   `INSERT OR IGNORE INTO fx_telemetry (id) VALUES (1)`,
 
-  // ── FX monthly telemetry ──────────────────────────────────────
   // One row per YYYY-MM; automatically reset each calendar month.
   `CREATE TABLE IF NOT EXISTS fx_telemetry_monthly (
     month TEXT PRIMARY KEY,

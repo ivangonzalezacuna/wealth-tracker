@@ -1,10 +1,6 @@
 /**
- * Google OAuth via Google Identity Services (GIS) token client.
- * Token kept in memory + localStorage (instant boot); ~1h lifetime.
- *
- * GIS has no hidden-iframe refresh: every token request opens a popup, which
- * browsers only allow from a user gesture. So a new token is only ever
- * requested from a click (signIn); background callers get NeedsAuthError.
+ * Google Identity Services token client. A new token needs a popup, which browsers only allow from
+ * a click, so only signIn requests one and background callers get NeedsAuthError.
  */
 
 import { NeedsAuthError } from './errors';
@@ -61,7 +57,6 @@ function _save(tok: StoredToken): void {
   }
 }
 
-// ── load GIS script once, then init the token client ───────
 function _loadGis(): Promise<void> {
   if (_gisReady) return _gisReady;
   const ready = new Promise<void>((resolve, reject) => {
@@ -94,12 +89,9 @@ function _loadGis(): Promise<void> {
   return _gisReady;
 }
 
-/**
- * Load GIS ahead of time so a later click can open the popup immediately.
- * Browsers only allow popups during a short window after a user gesture;
- * waiting for the script download inside that window can get it blocked.
- */
+/** Loads GIS early so a click can open the popup inside the browser's short gesture window. */
 export function preloadGis(): void {
+  // Preload only; sign-in loads the script again and reports the error.
   _loadGis().catch(() => {});
 }
 
@@ -137,6 +129,7 @@ function _requestToken(): Promise<string> {
 }
 
 /** Returns a valid token, or throws NeedsAuthError (never opens UI). */
+// oxlint-disable-next-line require-await -- a throw must surface as a rejection
 export async function getToken(): Promise<string> {
   if (_token && Date.now() < _token.expires_at - 60_000) return _token.access_token;
   throw new NeedsAuthError();
@@ -162,11 +155,7 @@ export function isSignedIn(): boolean {
   return _token !== null && Date.now() < _token.expires_at - 60_000;
 }
 
-/**
- * Returns true if the user has ever completed a successful OAuth grant in this
- * browser. Used to distinguish "authenticated but temporarily offline/token-
- * expired" from "never signed in at all".
- */
+/** True once an OAuth grant has succeeded in this browser: tells "offline or expired" from "never signed in". */
 export function hasEverGranted(): boolean {
   try {
     return localStorage.getItem(GRANTED_KEY) === '1';

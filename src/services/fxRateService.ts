@@ -1,16 +1,4 @@
-/**
- * FX rate service, cache-first lookup backed by the Frankfurter provider.
- *
- * This is the single authoritative entry-point for all FX rate resolution in
- * the app. Callers should never import frankfurter.ts or the fxRates
- * repository directly; they should go through this module.
- *
- * Lookup order:
- *   1. Local `fx_rates` SQLite cache.
- *   2. On cache miss, live fetch from Frankfurter; result persisted to cache.
- *   3. On any network or provider error, `null` is returned so the caller
- *      degrades gracefully to existing offline behavior.
- */
+/** Cache-first FX lookup and the only entry point for rates. Lookup order is in docs/fx.md. */
 
 import type { FxRateRecord } from '../types';
 import { buildRateUrl, fetchRate, FrankfurterOfflineError, FrankfurterError } from './frankfurter';
@@ -23,35 +11,15 @@ import {
   recordFxRequest,
 } from '../db/repositories/fxTelemetry';
 
-// ── Integration enablement ─────────────────────────────────────────
-
 /** Module-level flag; set via configureFxService. Defaults to enabled. */
 let _integrationEnabled = true;
 
-/**
- * Configure the FX service at runtime. Call this from the settings store
- * whenever the `fx_integration_enabled` setting changes.
- *
- * When `enabled` is `false`, every `lookupRate` call returns `null`
- * immediately without touching the cache or the network. This keeps
- * single-currency users and explicitly opted-out setups completely offline.
- */
+/** Turns lookups on or off. While off, every lookup returns `null` without cache or network. */
 export function configureFxService(opts: { enabled: boolean }): void {
   _integrationEnabled = opts.enabled;
 }
 
-// ── Public API ─────────────────────────────────────────────────────
-
-/**
- * Look up the FX rate for a currency pair on a specific calendar date.
- *
- * `date` must be `YYYY-MM-DD`. When Frankfurter is reached for the first time
- * for a pair/date, the result is stored in the local cache.
- *
- * Returns `null` when the provider is unreachable or returns an error, the
- * caller is expected to fall back to existing local behavior (e.g. the NaN
- * sentinel in fx.ts).
- */
+/** Rate for a pair on a `YYYY-MM-DD` date, cached on first fetch. `null` when unreachable. */
 export async function lookupRate(
   base: string,
   target: string,
@@ -76,6 +44,7 @@ export async function lookupRate(
   try {
     const cached = await getRate(base, target, date);
     if (cached !== null) {
+      // Telemetry and cache writes are best effort and never fail a rate lookup.
       recordFxCacheHit().catch(() => {});
       return cached;
     }
@@ -108,14 +77,8 @@ export async function lookupRate(
   }
 }
 
-/**
- * Look up the FX rate for a snapshot month (`YYYY-MM`).
- *
- * The canonical rule is: use the last calendar day of the given month and let
- * Frankfurter's business-day fallback return the nearest prior trading day's
- * rate. This keeps the resolution rule completely hidden from users, they
- * enter balances and the app resolves the correct rate automatically.
- */
+/** Rate for the last calendar day of `YYYY-MM`, using the provider's prior-trading-day fallback. */
+// oxlint-disable-next-line require-await -- callers await a Promise
 export async function lookupMonthEndRate(
   base: string,
   target: string,
@@ -190,8 +153,6 @@ export async function prefetchMonthEndRates(
     rates,
   };
 }
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 /**
  * Returns the last calendar day of a `YYYY-MM` month as a `YYYY-MM-DD` string,

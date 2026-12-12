@@ -5,7 +5,6 @@ import { getSetupState } from '../model/setup';
 import type { SetupStep } from '../model/setup';
 import { state, isSyncBusy, isInitialLoad, showSection, connectAndSync } from '../main';
 
-// ── Setup banner (onboarding checklist) ───────────────────
 let _bannerDismissed = false;
 
 export function renderSetupBanner(): void {
@@ -71,7 +70,7 @@ export function renderSetupBanner(): void {
         (s, i) => `
       <span class="setup-step ${i === 0 ? 'step-current' : ''}">
         <span class="step-check">${i === 0 ? ARROW_CIRCLE_ICON : CIRCLE_ICON}</span>
-        ${s.label} <span class="u-color-ink-3 u-font-size-10px">(${s.note})</span>
+        ${s.label} <span class="u-ink-3 u-fs-9">(${s.note})</span>
       </span>
     `,
       )
@@ -80,10 +79,10 @@ export function renderSetupBanner(): void {
     const firstStep = bonusSteps[0];
     const ctaLabel = firstStep.id === 'import-csv' ? 'Import CSV' : 'Configure in Settings';
     el.innerHTML = `
-      <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <div class="u-font-weight-500 u-font-size-13px u-color-ink">Recommended next steps</div>
-        <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-        <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
+      <div class="card setup-card">
+        <div class="u-medium u-fs-6 u-ink">Recommended next steps</div>
+        <div class="setup-steps">${stepsHtml}</div>
+        <div class="setup-actions">
           <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
           <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
         </div>
@@ -132,10 +131,10 @@ export function renderSetupBanner(): void {
   }
 
   el.innerHTML = `
-    <div class="card setup-card" style="margin-bottom:1rem;padding:.75rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-      <div class="u-font-weight-500 u-font-size-13px u-color-ink">Get started</div>
-      <div class="setup-steps" style="display:flex;gap:.75rem;font-size:12px">${stepsHtml}</div>
-      <div style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
+    <div class="card setup-card">
+      <div class="u-medium u-fs-6 u-ink">Get started</div>
+      <div class="setup-steps">${stepsHtml}</div>
+      <div class="setup-actions">
         ${ctaHtml}
         <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
       </div>

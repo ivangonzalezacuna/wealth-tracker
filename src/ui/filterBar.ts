@@ -5,13 +5,13 @@
 import { esc } from '../utils';
 import { attachScrollHint } from './scrollHint';
 
-export interface FilterChip {
+interface FilterChip {
   value: string;
   label: string;
   count?: number;
 }
 
-export interface ChipGroupOptions {
+interface ChipGroupOptions {
   id?: string;
   ariaLabel: string;
   /** Data attribute (without `data-`) that carries the chip value, e.g. `filter`. */
@@ -38,23 +38,9 @@ export function chipButtonsHtml(o: Pick<ChipGroupOptions, 'attr' | 'chips' | 'va
     .join('');
 }
 
-/** Sync pressed state after a chip group was rendered (static containers). */
-export function setChipValue(group: HTMLElement | null, attr: string, value: string): void {
-  if (!group) return;
-  for (const btn of group.querySelectorAll<HTMLElement>(`[data-${attr}]`)) {
-    const on = btn.getAttribute(`data-${attr}`) === value;
-    btn.classList.toggle('active', on);
-    btn.setAttribute('aria-pressed', String(on));
-  }
-}
-
 const _boundChips = new WeakSet<HTMLElement>();
 
-/**
- * Delegated chip clicks on a container that outlives re-renders (bound once).
- * Also fades scrollable chip rows and keeps keyboard focus on the picked chip,
- * even when the handler re-renders the group itself.
- */
+/** Binds chip clicks once on a container that survives re-renders; keeps scroll fades and keyboard focus. */
 /** Keep the picked chip fully in view, clear of the edge fades. */
 export function revealActiveChip(group: HTMLElement): void {
   const active = group.querySelector<HTMLElement>('.active, [aria-pressed="true"]');
@@ -124,7 +110,7 @@ export function bindChipGroup(
   });
 }
 
-export interface SearchOptions {
+interface SearchOptions {
   id: string;
   value: string;
   placeholder: string;
@@ -157,7 +143,7 @@ export function bindSearchClear(root: HTMLElement | null): void {
   });
 }
 
-export interface FilterStatus {
+interface FilterStatus {
   shown: number;
   total: number;
   /** Plural noun, e.g. "transactions". */

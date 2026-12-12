@@ -3,7 +3,7 @@ import { isValidISIN, normalizeISIN } from './isin';
 import { isAccountClosedInMonth } from './accounts';
 
 export const ETF_VALUATION_SCHEMA = 'account-v1';
-export const POSITION_TOLERANCE = 0.005;
+const POSITION_TOLERANCE = 0.005;
 
 export function positionKey(accountId: string, isin: string): string {
   if (!/^[a-z0-9_]{1,30}$/.test(accountId) || !isValidISIN(normalizeISIN(isin)))

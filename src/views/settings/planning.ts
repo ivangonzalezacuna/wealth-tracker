@@ -19,8 +19,6 @@ import {
   withCardGuard,
 } from './shared';
 
-// ── Cost-basis method ───────────────────────────────────
-
 const COST_BASIS_HELP: Record<string, string> = {
   avgco: 'Every share counts at the same average price. The simplest option.',
   fifo: 'The oldest shares are sold first. This is the usual rule for German tax.',
@@ -50,8 +48,6 @@ export function costBasisFieldsHtml(current: string): string {
     </div>`;
 }
 
-// ── Portfolio contributions ──────────────────────────────────────
-
 export function renderContributionsCard(_settings: Settings): string {
   const intervalOptions = Object.entries(INTERVAL_LABELS)
     .map(
@@ -77,13 +73,13 @@ export function renderContributionsCard(_settings: Settings): string {
           <input type="number" id="set-contrib-budget" class="form-input"
             value="${esc(String(getContributionBudgetAmount() || ''))}" min="0" step="1" placeholder="e.g. 500">
         </div>
-        <div class="u-margin-top-p75rem form-group">
+        <div class="u-mt-4 form-group">
           <label class="form-label" for="set-contribution-interval">
             How often you invest${infoTip('How often you invest that amount.')}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
-        <div class="u-margin-top-p75rem form-group">
+        <div class="u-mt-4 form-group">
           <label class="form-label" for="set-calibration-interval">
             Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
           </label>
@@ -143,13 +139,13 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
       ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', '')}
       <div class="card-body">
         <div class="card-section-head">COST-BASIS METHOD</div>
-        <p class="note mb-3">Choose how realized gains are calculated when you sell shares.</p>
+        <p class="note u-mb-4">Choose how realized gains are calculated when you sell shares.</p>
         <div id="settings-costbasis-fields">${costBasisFieldsHtml(current)}</div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">Save cost-basis method</button>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
-        <div class="u-margin-top-1p25rem card-section-head">ANALYTICS</div>
+        <div class="u-mt-7 card-section-head">ANALYTICS</div>
                 <div class="settings-field">
           <label class="settings-field-label" for="analytics-risk-free-rate">
             Risk-free rate (%)
@@ -158,12 +154,11 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
           <input
             type="number"
             id="analytics-risk-free-rate"
-            class="form-input form-input-sm"
+            class="form-input form-input-sm input-narrow"
             value="${riskFreeRate}"
             min="0"
             max="20"
             step="0.01"
-            style="width:100px"
             placeholder="2"
           />
         </div>

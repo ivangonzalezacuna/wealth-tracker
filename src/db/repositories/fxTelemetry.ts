@@ -1,19 +1,7 @@
-/**
- * FX integration telemetry repository.
- *
- * Tracks lightweight operational status for the Frankfurter integration:
- * last successful fetch timestamp, last attempted request URL, last error,
- * cumulative request counts, cache hit counts, normalization counters, and
- * per-month counters. The data lives in a single-row `fx_telemetry` table
- * (id = 1) and a multi-row `fx_telemetry_monthly` table. Both are
- * intentionally excluded from backup/restore, they record operational
- * history for the current device, not user data.
- */
+/** Operational counters for the FX integration. Excluded from backups on purpose, see docs/fx.md. */
 
 import { getDb, persistDb } from '../connection';
 import type { FxTelemetry, FxTelemetryMonthly } from '../../types';
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 /** Returns the current calendar month as a 'YYYY-MM' string. */
 function currentYearMonth(): string {
@@ -21,8 +9,6 @@ function currentYearMonth(): string {
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   return `${now.getFullYear()}-${mm}`;
 }
-
-// ── Reads ──────────────────────────────────────────────────────────
 
 /** Load the current telemetry record. Returns a zeroed struct if the row is missing. */
 export async function getFxTelemetry(): Promise<FxTelemetry> {
@@ -86,13 +72,7 @@ export async function getFxTelemetryMonthly(month: string): Promise<FxTelemetryM
   };
 }
 
-// ── Writes ─────────────────────────────────────────────────────────
-
-/**
- * Record a successful live fetch from the Frankfurter provider.
- * Increments `fetch_count` and `last_fetch_at` on the singleton row, and
- * increments `fetch_count` on the current month's row.
- */
+/** Records a successful live fetch on the singleton row and counts it for the month. */
 export async function recordFxFetch(at: string): Promise<void> {
   const db = await getDb();
   db.run(
@@ -127,11 +107,7 @@ export async function recordFxRequest(url: string): Promise<void> {
   await persistDb();
 }
 
-/**
- * Record a provider or network error.
- * Updates `last_error_at` and `last_error` on the singleton row, and
- * increments `error_count` on the current month's row.
- */
+/** Records a provider or network error on the singleton row and counts it for the month. */
 export async function recordFxError(at: string, message: string): Promise<void> {
   const db = await getDb();
   db.run(
@@ -151,11 +127,7 @@ export async function recordFxError(at: string, message: string): Promise<void> 
   await persistDb();
 }
 
-/**
- * Record a cache hit (request served from the local `fx_rates` table).
- * Increments `cache_hit_count` on the singleton row and on the current
- * month's row.
- */
+/** Counts a cache hit on the singleton row and the current month. */
 export async function recordFxCacheHit(): Promise<void> {
   const db = await getDb();
   db.run(

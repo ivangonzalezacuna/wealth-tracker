@@ -12,9 +12,8 @@ import {
 import { tradeRepublicProfile } from './profiles/trade_republic';
 import { n26Profile } from './profiles/n26';
 import { builtInProfiles } from './profiles/index';
-import { buildProfileFromMapping } from './profile';
 import { parseCSV } from '../csv';
-import type { ImportProfile, DecimalMode } from '../types';
+import type { ImportProfile } from '../types';
 
 // ── Fixtures ───────────────────────────────────────────────
 
@@ -467,38 +466,6 @@ describe('column mapping by numeric index', () => {
     expect(transactions[0].type).toBe(TxType.BUY);
     expect(transactions[0].name).toBe('Test Stock');
     expect(transactions[0].amount).toBeCloseTo(-100.5);
-    expect(transactions[0].currency).toBe('USD');
-  });
-});
-
-// ── buildProfileFromMapping extension point ────────────────
-
-describe('buildProfileFromMapping', () => {
-  it('produces a valid ImportProfile shape', () => {
-    const headers = ['Date', 'Type', 'Name', 'Amount', 'Currency'];
-    const mapping = {
-      columns: { date: 'Date', type: 'Type', name: 'Name', amount: 'Amount', currency: 'Currency' },
-      typeMap: { BUY: TxType.BUY, SELL: TxType.SELL },
-      label: 'My Custom Bank',
-      decimal: 'dot' as DecimalMode,
-      dateFormat: 'MM/DD/YYYY' as const,
-    };
-
-    const profile = buildProfileFromMapping(headers, mapping);
-
-    expect(profile.id).toMatch(/^custom_/);
-    expect(profile.label).toBe('My Custom Bank');
-    expect(profile.decimal).toBe('dot');
-    expect(profile.dateFormat).toBe('MM/DD/YYYY');
-    expect(profile.columns.date).toBe('Date');
-    expect(profile.typeMap.BUY).toBe(TxType.BUY);
-
-    // Verify it works with the parser
-    const csv = 'Date,Type,Name,Amount,Currency\n01/15/2024,BUY,Test,-500,USD\n';
-    const { transactions } = parseWithProfile(csv, profile);
-    expect(transactions).toHaveLength(1);
-    expect(transactions[0].date).toBe('2024-01-15');
-    expect(transactions[0].type).toBe(TxType.BUY);
     expect(transactions[0].currency).toBe('USD');
   });
 });

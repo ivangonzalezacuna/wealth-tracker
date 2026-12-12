@@ -1,4 +1,4 @@
-export interface ToggleSingleDetailRowOptions<T> {
+interface ToggleSingleDetailRowOptions<T> {
   container: HTMLElement;
   row: HTMLElement;
   item: T;
@@ -7,7 +7,7 @@ export interface ToggleSingleDetailRowOptions<T> {
   onExpandedChange?: (row: HTMLElement, expanded: boolean) => void;
 }
 
-export interface BindExpandableRowsOptions<T> {
+interface BindExpandableRowsOptions<T> {
   container: HTMLElement | null;
   rowSelector: string;
   detailSelector: string;
@@ -17,7 +17,7 @@ export interface BindExpandableRowsOptions<T> {
   onExpandedChange?: (row: HTMLElement, expanded: boolean) => void;
 }
 
-export function toggleSingleDetailRow<T>(opts: ToggleSingleDetailRowOptions<T>): boolean {
+function toggleSingleDetailRow<T>(opts: ToggleSingleDetailRowOptions<T>): boolean {
   const { container, row, item, detailSelector, createDetail, onExpandedChange } = opts;
   const existing = container.querySelector(detailSelector) as HTMLElement | null;
   if (existing) {
@@ -75,7 +75,7 @@ export function bindExpandableRows<T>(opts: BindExpandableRowsOptions<T>): void 
   }
 }
 
-export interface RestoreExpandableRowsOptions<T> {
+interface RestoreExpandableRowsOptions<T> {
   container: HTMLElement | null;
   rowSelector: string;
   detailSelector: string;

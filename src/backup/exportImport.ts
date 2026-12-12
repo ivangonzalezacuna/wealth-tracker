@@ -1,4 +1,5 @@
 import type { Account, FxRateRecord, Holding, Settings, Snapshot, Transaction } from '../types';
+import { isRecord } from '../model/guards';
 import { formatEnglishDate } from '../dateFormat';
 import { validateClosedPeriods, validateAccountLifecycle } from '../model/accounts';
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
@@ -23,15 +24,12 @@ export interface BackupFile {
   };
 }
 
-// ── Schema migrations ─────────────────────────────────────
-
 type Migration = (data: BackupFile['data']) => BackupFile['data'];
 
-/** One entry per breaking change to a canonical type, keyed by the version
- *  migrating FROM. Add an entry (and bump BACKUP_SCHEMA_VERSION) only for a
- *  rename/removal/meaning-change, never for a purely additive field,
- *  which old backups already restore correctly via each parser's existing
- *  default-handling. */
+/**
+ * One entry per breaking change to a canonical type, keyed by the version migrated from. Bump
+ * BACKUP_SCHEMA_VERSION only for renames, removals or meaning changes, not additive fields.
+ */
 export const MIGRATIONS: Record<number, Migration> = {
   1: (data) => {
     // v1->v2: holdings had `ticker` field, now replaced by `shortName`.
@@ -210,8 +208,6 @@ export function summarizeBackup(b: BackupFile): string {
   ].join('\n');
 }
 
-// ── Backup staleness ──────────────────────────────────────
-
 const BACKUP_REMINDER_DAYS = 30;
 
 export function isBackupStale(lastBackupAt: string | undefined, now: Date = new Date()): boolean {
@@ -219,10 +215,6 @@ export function isBackupStale(lastBackupAt: string | undefined, now: Date = new 
   const last = new Date(lastBackupAt).getTime();
   if (isNaN(last)) return true;
   return (now.getTime() - last) / 86_400_000 >= BACKUP_REMINDER_DAYS;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {

@@ -426,7 +426,7 @@ function render(entry: Entry, keepState: boolean): void {
   entry.chart.setOption(option, { notMerge: true });
 }
 
-// ── Group sync ───────────────────────────────────────────
+// Group sync
 // Charts sharing `opts.group` follow each other's zoom window and hover position by axis
 // value. ECharts' own `connect` syncs zoom by percentage, which misaligns time axes that
 // cover different date ranges (e.g. rolling CAGR starts 3 years after net worth).
@@ -743,11 +743,7 @@ function observe(entry: Entry): void {
   entry.ro.observe(entry.host);
 }
 
-/**
- * Create (or update) the ECharts instance hosted by element `id`.
- * `build` returns the chart-specific option; the registry adds theme, layout header
- * (legend / toolbox), dataZoom, aria and animation defaults.
- */
+/** Creates or updates the chart on element `id`. `build` gives the option; the registry adds theme, layout and defaults. */
 export function renderChart(
   id: string,
   build: (ctx: ChartCtx) => ChartOption,
@@ -880,6 +876,6 @@ function ensureGlobalListeners(): void {
 ensureGlobalListeners();
 
 /** Test helper. */
-export function _resetChartsForTests(): void {
+export function resetChartsForTests(): void {
   for (const id of [...registry.keys()]) disposeChart(id);
 }

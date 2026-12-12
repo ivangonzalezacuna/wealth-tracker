@@ -1,5 +1,3 @@
-// ─── Canonical transaction types ───────────────────────────────────
-
 export const TxType = {
   BUY: 'BUY',
   SELL: 'SELL',
@@ -14,8 +12,6 @@ export const TxType = {
 } as const;
 
 export type TxTypeValue = (typeof TxType)[keyof typeof TxType];
-
-// ─── Transaction ─────────────────────────────────────────────────
 
 export interface Transaction {
   rowId?: bigint;
@@ -36,9 +32,7 @@ export interface Transaction {
   note?: string;
 }
 
-// ─── Account ─────────────────────────────────────────────────────
-
-export interface AccountClosedPeriod {
+interface AccountClosedPeriod {
   closedFromMonth: string;
   reopenedFromMonth?: string;
 }
@@ -64,11 +58,7 @@ export interface Account {
   closedPeriods?: AccountClosedPeriod[];
 }
 
-// ─── Contribution cadence ────────────────────────────────────────
-
 export type ContribInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly';
-
-// ─── Holding ─────────────────────────────────────────────────────
 
 export interface Holding {
   isin: string;
@@ -86,15 +76,11 @@ export interface Holding {
   notes?: string; // optional free-text notes about this holding
 }
 
-// ─── Snapshot ────────────────────────────────────────────────────
-
 export interface Snapshot {
   date: string;
   notes?: string;
   [accountKey: string]: number | string | undefined;
 }
-
-// ─── Settings ────────────────────────────────────────────────────
 
 export interface Settings {
   /** Versioned informational property register. Never part of financial-account calculations. */
@@ -103,18 +89,12 @@ export interface Settings {
   snapshot_import_mappings?: string;
   /** Cost-basis calculation method. */
   costBasisMethod?: 'avgco' | 'fifo' | 'lifo' | 'hifo';
-  /** Legacy global annual return % (numeric string); migrated to per-account annualReturnPct on load. */
-  annualReturnPct?: string;
   /** Global contribution cadence (snake_case key used in the DB). */
   contribution_interval?: ContribInterval;
   /** Rebalance-plan display cadence (snake_case key used in the DB). */
   calibration_interval?: ContribInterval;
   /** Global contribution budget in EUR per interval (snake_case key used in the DB). */
   monthly_contrib_budget?: string;
-  /** Legacy single-goal target net worth (numeric string). */
-  targetNetWorth?: string;
-  /** Legacy single-goal target date (YYYY-MM string). */
-  targetDate?: string;
   /** JSON-serialised NamedGoal[]. */
   goals?: string;
   /** JSON-serialised AlertSettings. */
@@ -140,16 +120,7 @@ export interface NamedGoal {
   milestones?: GoalMilestone[];
 }
 
-// ─── FX Rate Cache ────────────────────────────────────────────────
-
-/**
- * A cached FX rate record returned by the Frankfurter service.
- *
- * `date` is the requested lookup date (YYYY-MM-DD).
- * `effectiveDate` is the provider's actual date, which may differ from
- * `date` when the requested date falls on a weekend or public holiday
- * (Frankfurter returns the prior business day's rate in that case).
- */
+/** A cached rate. `effectiveDate` is the provider's actual date when `date` fell on a non-trading day. */
 export interface FxRateRecord {
   base: string;
   target: string;
@@ -158,8 +129,6 @@ export interface FxRateRecord {
   effectiveDate: string;
   fetchedAt: string;
 }
-
-// ─── FX Integration Telemetry ─────────────────────────────────────
 
 /**
  * Lightweight operational status for the Frankfurter FX integration.
@@ -207,15 +176,11 @@ export interface FxTelemetryMonthly {
   errorCount: number;
 }
 
-// ─── Alert Settings ──────────────────────────────────────
-
 export interface AlertSettings {
   driftThresholdPct?: number; // percentage points, e.g. 5 for 5pp drift alert badge
 }
 
-// ─── Import profile ──────────────────────────────────────────────
-
-export interface ImportProfileColumns {
+interface ImportProfileColumns {
   id?: string | number;
   date: string | number;
   type: string | number;
@@ -232,12 +197,12 @@ export interface ImportProfileColumns {
   [key: string]: string | number | undefined;
 }
 
-export interface ImportProfileMatch {
+interface ImportProfileMatch {
   headerIncludes: string[];
 }
 
 export type DecimalMode = 'auto' | 'comma' | 'dot';
-export type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
+type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
 
 export interface ImportProfile {
   id: string;
@@ -254,8 +219,6 @@ export interface ImportProfile {
   mergeTaxIntoInterest?: boolean; // when true, same-month TAX rows are merged into INTEREST rows
 }
 
-// ─── Cost-basis result (per-ISIN) ────────────────────────────────
-
 export interface CostBasisResult {
   shares: number;
   costBasis: number;
@@ -264,8 +227,6 @@ export interface CostBasisResult {
   buys: number;
   exited: boolean;
 }
-
-// ─── ETF holding in portfolio data ──────────────────────────────
 
 export interface EtfPosition {
   isin: string;
@@ -286,8 +247,6 @@ export interface EtfPosition {
   unrealizedPnL?: number | null;
 }
 
-// ─── Dividend history entry ──────────────────────────────────────
-
 export interface DivHistEntry {
   date: string;
   isin: string;
@@ -298,8 +257,6 @@ export interface DivHistEntry {
   net: number;
 }
 
-// ─── Interest history entry ──────────────────────────────────────
-
 export interface IntHistEntry {
   date: string;
   gross: number;
@@ -307,8 +264,6 @@ export interface IntHistEntry {
   net: number;
   amount: number; // alias for net (backward compat)
 }
-
-// ─── Portfolio data (output of computePD) ────────────────────────
 
 export interface PortfolioData {
   etfs: Record<string, EtfPosition>;
@@ -329,20 +284,18 @@ export interface PortfolioData {
   taxBySource: Record<string, number>;
 }
 
-// ─── Parse result ────────────────────────────────────────────────
-
 export interface UnmappedType {
   type: string;
   count: number;
   example?: string;
 }
 
-export interface DateErrorRow {
+interface DateErrorRow {
   raw: string;
   count: number;
 }
 
-export interface NumberErrorRow {
+interface NumberErrorRow {
   field: string; // e.g. 'amount', 'shares'
   raw: string; // original cell value that failed to parse
   count: number;

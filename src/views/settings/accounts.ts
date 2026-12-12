@@ -6,7 +6,7 @@ import {
   retireAccountIdsSafely,
   getContributionBudgetAmount,
 } from '../../store/config';
-import { loadSnapshots, saveSnapshots } from '../../db';
+import { loadSnapshots } from '../../db';
 import {
   validatePrimaryInvestment,
   validateAccountRanges,
@@ -17,7 +17,7 @@ import {
 import { parsePositionKey } from '../../model/snapshotPositions';
 import { accountLifecycleDialog } from '../../ui/accountLifecycleDialog';
 import { showMsg, esc, fmtPctNeg } from '../../utils';
-import type { Account, Holding, Snapshot } from '../../types';
+import type { Account, Holding } from '../../types';
 import { accountSuggestions } from '../../model/accountSuggestions';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { notify } from '../../ui/toast';
@@ -34,6 +34,7 @@ import {
   withCardGuard,
 } from './shared';
 import { generateId } from './helpers';
+import type { EditableListController } from './editableList';
 import {
   isRemovedDraft,
   keptItems,
@@ -41,11 +42,10 @@ import {
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 
-// ── Accounts ──────────────────────────────────────────────
+// Accounts
 
 /** In-memory list of accounts kept in sync by add/edit/delete dialog operations. */
 
@@ -56,7 +56,7 @@ function accountDialogSuggestions(accounts: Account[]) {
 
 // Unsaved list changes are tracked per item object, so they survive filtered
 // re-renders and nothing is persisted until the card's Save button is used.
-export function accountTypeKey(a: Account): string {
+function accountTypeKey(a: Account): string {
   return a.moneyType || 'other';
 }
 
@@ -203,7 +203,7 @@ export function renderAccountsCard(accounts: Account[]): string {
     <div class="card card-collapsible" id="settings-card-accounts" data-card-key="accounts">
       ${settingsCardHeader('accounts', 'Accounts', `${accounts.length} account${accounts.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note mb-2">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
+        <p class="note u-mb-3">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
         <div class="filter-bar filter-bar-stacked settings-acct-filter-bar"${accountFilterHidden(accounts) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-acct-search',
@@ -231,7 +231,7 @@ function renderAccountRow(a: Account, i: number): string {
   const typeLabel = esc(
     ACCOUNT_TYPES.find((t) => t.value === a.moneyType)?.label || a.moneyType || '',
   );
-  const color = a.color || 'var(--ink-4)';
+  const color = a.color || 'var(--ink-3)';
   const sub = [
     a.institution ? esc(a.institution) : '',
     typeLabel,
@@ -310,41 +310,6 @@ async function toggleAccountRemoval(
     }
   }
   controller.toggleRemoval(idx);
-}
-
-async function migrateLegacySnapshotKeys(accounts: Account[]): Promise<void> {
-  const keyMap = new Map<string, string>();
-  for (const account of accounts) {
-    const from = String(account.key || '')
-      .trim()
-      .toLowerCase();
-    const to = String(account.id || '')
-      .trim()
-      .toLowerCase();
-    if (!from || !to || from === to) continue;
-    keyMap.set(from, to);
-  }
-  if (keyMap.size === 0) return;
-
-  const snapshots = await loadSnapshots();
-  let changed = false;
-  const migrated = snapshots.map((snap) => {
-    const next: Record<string, unknown> = { ...snap };
-    for (const [legacyKey, currentKey] of keyMap.entries()) {
-      const match = Object.keys(next).find((k) => k.toLowerCase() === legacyKey);
-      if (!match || match === currentKey) continue;
-      const legacyValue = next[match];
-      const currentValue = next[currentKey];
-      if (typeof legacyValue === 'number' && typeof currentValue !== 'number') {
-        next[currentKey] = legacyValue;
-        changed = true;
-      }
-      delete next[match];
-      changed = true;
-    }
-    return next as Snapshot;
-  });
-  if (changed) await saveSnapshots(migrated);
 }
 
 export function attachAccountListeners(root: HTMLElement): void {
@@ -487,7 +452,6 @@ export function attachAccountListeners(root: HTMLElement): void {
         async () => {
           if (ss._lifecycleDirty) await saveAccountLifecycle(accounts, ss._accountSettingsPatch);
           else {
-            await migrateLegacySnapshotKeys(accounts);
             await setAccounts(accounts);
           }
           if (removedIds.length > 0 && !(await retireAccountIdsSafely(removedIds))) {

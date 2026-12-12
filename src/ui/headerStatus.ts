@@ -19,9 +19,9 @@ export type SyncStatus =
   | 'conflict'
   | 'error';
 
-export type SyncChipAction = 'sync' | 'resolve' | 'refresh' | null;
+type SyncChipAction = 'sync' | 'resolve' | 'refresh' | null;
 
-export interface SyncChipView {
+interface SyncChipView {
   tone: 'ok' | 'info' | 'warn' | 'err';
   icon: 'spinner' | SyncIconName;
   label: string;
@@ -32,14 +32,14 @@ export interface SyncChipView {
   card?: SyncCard;
 }
 
-export interface SyncCard {
+interface SyncCard {
   heading: string;
   detail: string;
   /** Label of the one action button, null when there is nothing to press. */
   button: string | null;
 }
 
-export interface SyncChipInput {
+interface SyncChipInput {
   status: SyncStatus;
   msg?: string;
   /** True while any sync or save holds the shared lock. */

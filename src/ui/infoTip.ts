@@ -1,21 +1,9 @@
-/**
- * Reusable inline info-tooltip component.
- *
- * Renders a small "?" icon. On hover (desktop) or tap (mobile), shows a
- * short explanation. Tapping anywhere else dismisses the tooltip.
- *
- * Usage in HTML template strings:
- *   `${infoTip('Explanation text here')}`
- *   `${infoTip('Warning text', 'warn')}`
- *
- * Attach listeners after DOM update:
- *   `attachInfoTips(rootElement)`
- */
+/** Inline "?" tooltip: `infoTip(text, variant?)` in templates, `attachInfoTips(root)` after render. */
 
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
 /** Visual variants for the info-tip icon and popover. */
-export type InfoTipVariant = 'warn' | 'alert';
+type InfoTipVariant = 'warn' | 'alert';
 
 /** Icon characters used per variant. */
 const _VARIANT_ICON: Record<InfoTipVariant, string> = {
@@ -23,12 +11,7 @@ const _VARIANT_ICON: Record<InfoTipVariant, string> = {
   alert: '\u203c', // ‼ double exclamation
 };
 
-/**
- * Return an info-tip HTML snippet. Must call `attachInfoTips()` on the
- * container after inserting into DOM.
- * Pass an optional `variant` to render a warn (●) or alert (‼) style instead
- * of the default neutral "?" icon.
- */
+/** Info-tip HTML; call `attachInfoTips()` on the container afterwards. `variant` swaps the "?" icon. */
 export function infoTip(text: string, variant?: InfoTipVariant): string {
   // Escape for safe HTML attribute embedding
   const escaped = text
@@ -87,8 +70,6 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
 export function hideInfoTip(trigger: HTMLElement): void {
   _hidePopover(trigger);
 }
-
-// ── Internal popover management ─────────────────────────────────
 
 // Besides the "?" icons, any element marked with data-tip-trigger (and a data-tip text)
 // opens the same popover, without the icon styling.

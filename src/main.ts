@@ -1,8 +1,9 @@
+import { registerBridge } from './app/bridge';
 import { formatEnglishDay } from './dateFormat';
 import './styles.css';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
-import { CONFIG } from './config';
+import { APP_SUBTITLE } from './appInfo';
 import { appTemplate } from './template';
 import { resetShowMore } from './views/pagination';
 import {
@@ -134,7 +135,7 @@ import {
 export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
-// ── App state ────────────────────────────────────────────
+// App state
 export const state: {
   snaps: Snapshot[];
   txs: Transaction[];
@@ -151,11 +152,11 @@ export const state: {
   cacheLoaded: false,
 };
 
-// ── Render-on-show state ─────────────────────────────────
+// Render-on-show state
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
-// ── Portfolio sub-view state ─────────────────────────────
+// Portfolio sub-view state
 
 /** Subview to encode in the URL hash for a top-level section. */
 function sectionSubview(id: string): string | undefined {
@@ -222,18 +223,14 @@ export function allowSyncWrite(): boolean {
   void openSyncConflictResolver();
   return false;
 }
-window.__allowSyncWrite = allowSyncWrite;
+registerBridge({ allowSyncWrite });
 
 /** True when this browser may edit: connected now, or set up before (local-first). */
 export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
-/**
- * Gate for every write. Edits always land locally; when not connected, the
- * triggering click is reused to reconnect (popups need a gesture). If that
- * fails, the edit stays pending until the next sync.
- */
+/** Gate for every write: edits land locally, and a click reconnects when offline. Otherwise they stay pending. */
 export async function ensureWriteAccess(msgId: string): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, 'Please sign in first.', false);
@@ -321,11 +318,7 @@ export function refreshConflictAccess(): void {
   refreshSyncRecoveryControls();
 }
 
-/**
- * Handle a SyncConflictError uniformly: update the status pill, refresh
- * ARIA attributes and open the resolver. Returns true when the error was a
- * conflict (caller should stop further processing), false otherwise.
- */
+/** Handles a SyncConflictError: updates the pill and ARIA and opens the resolver. True when it was one. */
 export function handleSyncConflict(err: unknown): boolean {
   if (!(err instanceof SyncConflictError)) return false;
   setSyncStatus('conflict');
@@ -421,12 +414,12 @@ function applyReadOnlyMode(): void {
   }
 }
 
-// ── Initial load overlay state ───────────────────────────
+// Initial load overlay state
 export function isInitialLoad(): boolean {
   return app._initialLoad;
 }
 
-// ── Boot ─────────────────────────────────────────────────
+// Boot
 logEnvironment();
 // Test-only handles. Dead-code eliminated from every build except the e2e build.
 if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
@@ -447,7 +440,7 @@ initOnlineListeners();
 initThemeListener();
 initPwaUpdate();
 
-// ── Navigation ───────────────────────────────────────────
+// Navigation
 function initNav() {
   document.querySelectorAll<HTMLElement>('.nav button[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -613,12 +606,8 @@ export function showLogView(view: LogView): void {
   if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
 }
 
-// ── PWA update detection ──────────────────────────────────
-// Explicit prompt, not a silent auto-reload: this app already guards every
-// write behind visible status and an in-flight lock (isSyncBusy), so a
-// service worker silently swapping the running bundle mid-edit would be the
-// same category of risk in a different layer. The user always sees the
-// prompt and decides when to reload.
+// Updates are prompted, not applied silently: swapping the bundle mid-edit would bypass the status
+// and lock guarding every write. The user decides when to reload.
 const PWA_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000; // hourly
 
 function initPwaUpdate(): void {
@@ -639,8 +628,10 @@ function initPwaUpdate(): void {
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
+      // Update checks are opportunistic; a failed check retries on the next tick.
       setInterval(() => registration.update().catch(() => {}), PWA_UPDATE_CHECK_INTERVAL_MS);
       document.addEventListener('visibilitychange', () => {
+        // Same as above, on returning to the tab.
         if (document.visibilityState === 'visible') registration.update().catch(() => {});
       });
     },
@@ -661,7 +652,7 @@ function showUpdateBanner(onReload: () => void): void {
   document.getElementById('pwa-update-reload')?.addEventListener('click', onReload);
 }
 
-// ── Online/offline listeners ─────────────────────────────
+// Online/offline listeners
 function initOnlineListeners() {
   window.addEventListener('online', async () => {
     state.offline = false;
@@ -677,7 +668,7 @@ function initOnlineListeners() {
     setSyncStatus('checking');
     // Push local DB immediately before any pull/resync path, so reconnect
     // never downloads cloud state on top of local offline writes.
-    let pushed = false;
+    let pushed: boolean;
     try {
       pushed = await pushToCloud();
     } catch (err) {
@@ -704,13 +695,11 @@ function initOnlineListeners() {
   window.addEventListener('focus', () => autoResyncIfNeeded());
 }
 
-/** Canvas charts bake colours in at render
- *  time, unlike CSS, which re-themes instantly via its own media query. Without
- *  this, a chart-bearing view stays stuck in the old colour scheme until some
- *  unrelated action triggers the next re-render. */
+/** Redraws charts when the theme flips, since canvases bake colours in, and preloads ECharts while idle. */
 function initThemeListener() {
   // Warm the code-split ECharts chunk while idle so the first chart paints without a load delay.
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
+  // A failed preload is retried when a chart first renders.
   idle(() => void loadCharts().catch(() => {}));
   onThemeChange(() => {
     refreshChartsTheme();
@@ -718,7 +707,7 @@ function initThemeListener() {
   });
 }
 
-// ── Header: sync chip + theme/account menu ───────────────
+// Header: sync chip + theme/account menu
 
 function initHeader(): void {
   onBusyChange(() => {
@@ -832,7 +821,7 @@ function autoResyncIfNeeded(): void {
   }
 }
 
-// ── Auth ─────────────────────────────────────────────────
+// Auth
 function initAuth() {
   document.getElementById('btn-signin')?.addEventListener('click', () => void connectAndSync());
   document
@@ -898,11 +887,7 @@ async function openLocalData(): Promise<void> {
 const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
 
-/**
- * Get a Google token from a click, check the account, then sync. With
- * `auto` (a save triggered it) a dismissed popup keeps later saves local for
- * the rest of the page session instead of reopening it.
- */
+/** Gets a token from a click, checks the account, then syncs. With `auto`, a dismissed popup keeps later saves local. */
 export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
   if (app._connecting) return false;
   app._connecting = true;
@@ -1029,7 +1014,7 @@ function setAuthStatus(msg: string, isErr = false, isBusy = false) {
   el.style.color = isErr ? 'var(--neg)' : 'var(--ink-2)';
 }
 
-// ── Cache-first boot ─────────────────────────────────────
+// Cache-first boot
 /**
  * Attempt to render from IndexedDB cache immediately.
  * This allows offline-first UX and instant second-boot.
@@ -1077,7 +1062,7 @@ async function bootFromCache() {
   }
 }
 
-// ── Background sync ──────────────────────────────────────
+// Background sync
 /**
  * Sync data from local SQLite DB, with Drive AppData pull if cloud is newer.
  */
@@ -1166,7 +1151,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
   }
 }
 
-// ── Cached aggregates with invalidation ──────────────────
+// Cached aggregates with invalidation
 /**
  * Compute aggregates only when inputs change.
  * Uses an inputsHash to detect whether recomputation is needed.
@@ -1255,12 +1240,12 @@ function registerConfigListener(): void {
   });
 }
 
-// ── Force full resync ────────────────────────────────────
+// Force full resync
 /**
  * Clear the cache and do a clean full reload from local DB + Drive.
  * Exposed for the Settings UI "Force full resync" button.
  */
-export async function forceFullResync() {
+async function forceFullResync() {
   if (!allowSyncWrite()) return;
   // Needs Drive: connect first (this runs from a button click) so a missing
   // token can't leave the app with its cache cleared and nothing loaded.
@@ -1275,10 +1260,9 @@ export async function forceFullResync() {
   state.cacheLoaded = false;
   await loadAllData();
 }
-// Make it available on window for the settings button
-window.__forceFullResync = forceFullResync;
+registerBridge({ forceFullResync });
 
-// ── Update subtitle ───────────────────────────────────────
+// Update subtitle
 /** The line under the page title says what the page shows. */
 function updatePageSub(): void {
   const el = document.getElementById('page-sub');
@@ -1332,11 +1316,11 @@ function updateSub() {
     );
   }
   const el = document.getElementById('app-sub');
-  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : CONFIG.app.subtitle;
+  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : APP_SUBTITLE;
   updatePageSub();
 }
 
-// ── Portfolio sub-view helpers ─────────────────────────────
+// Portfolio sub-view helpers
 function showPortfolioSubview(sub: string, force = false): void {
   const alreadyActive =
     !force &&
@@ -1368,7 +1352,7 @@ function renderPortfolioSubview(sub: string): void {
   else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
-// ── Section dispatcher ────────────────────────────────────
+// Section dispatcher
 function renderSection(id: string, changed?: ConfigChangeKind): void {
   if (isInitialLoad()) {
     const section = document.getElementById(id);
@@ -1459,7 +1443,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
   }
 }
 
-// ── Render all ────────────────────────────────────────────
+// Render all
 /** Fingerprint of the inputs behind the last full render (null: nothing rendered yet). */
 
 function currentRenderSignature(): string {
@@ -1528,12 +1512,10 @@ export function showCacheWriteWarning(): void {
   if (document.getElementById('cache-warn-banner')) return;
   const banner = document.createElement('div');
   banner.id = 'cache-warn-banner';
-  banner.className = 'status-bar status-warn';
-  banner.style.cssText =
-    'position:sticky;top:0;z-index:100;padding:8px 12px;display:flex;align-items:center;gap:8px';
+  banner.className = 'status-bar status-warn cache-warn-banner';
   banner.innerHTML =
     'Local cache could not be saved. Reopen the app while online to reload from your backup.' +
-    '<button class="u-margin-left-auto u-background-none u-border-none u-cursor-pointer u-font-size-16px u-line-height-1 u-color-inherit" aria-label="Dismiss">&#x2715;</button>';
+    '<button class="cache-warn-dismiss" aria-label="Dismiss">&#x2715;</button>';
   banner.querySelector('button')?.addEventListener('click', () => banner.remove());
   const main = document.querySelector('main') || document.body;
   main.prepend(banner);

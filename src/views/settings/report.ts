@@ -12,8 +12,6 @@ import {
   SYNC_BUSY_TITLE,
 } from './shared';
 
-// ── Annual portfolio report ────────────────────────────────
-
 /**
  * Return the set of calendar years that have at least one snapshot or
  * transaction entry, sorted descending. Used to populate the year selector.
@@ -30,10 +28,10 @@ export function renderReportCard(): string {
     <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
       ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
       <div class="card-body">
-        <p class="u-margin-bottom-p85rem note">Download a self-contained HTML summary of your portfolio for any calendar year: net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="u-font-size-13px u-color-ink-2" for="report-year-select">Year</label>
-          <select id="report-year-select" class="planning-input" style="width:auto;min-width:90px;max-width:100%;text-align:left" disabled><option value="">Loading…</option></select>
+        <p class="u-mb-4 note">Download a self-contained HTML summary of your portfolio for any calendar year: net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
+        <div class="inline-actions">
+          <label class="u-fs-6 u-ink-2" for="report-year-select">Year</label>
+          <select id="report-year-select" class="planning-input report-year-select" disabled><option value="">Loading…</option></select>
           <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>Download HTML report</button>
         </div>
         <div id="report-msg" class="settings-inline-msg" role="status"></div>
@@ -138,7 +136,7 @@ export function attachReportListeners(root: HTMLElement): void {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toastResult('report-msg', `Report for ${year} downloaded.`, 'success');
-    } catch (err: any) {
+    } catch (err) {
       toastResult('report-msg', 'Report generation failed: ' + errorText(err), 'error');
     } finally {
       btn.disabled = isBusy() || btn.dataset.reportReady !== 'true';

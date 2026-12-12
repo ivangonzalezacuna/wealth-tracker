@@ -3,6 +3,7 @@
  * Resolves with the Transaction draft on submit, or null on cancel/dismiss.
  */
 
+import { allowSyncWrite } from '../app/bridge';
 import { esc } from '../utils';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
 import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
@@ -60,7 +61,7 @@ const FX_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.TAX,
 ]);
 
-export interface TransactionDialogOptions {
+interface TransactionDialogOptions {
   existing?: Transaction;
   suggestions?: SecuritySuggestions;
   currencySuggestions?: string[];
@@ -311,7 +312,7 @@ function _submit(): void {
     focusFirstInvalid(overlay);
     return;
   }
-  if (window.__allowSyncWrite?.() === false) return;
+  if (!allowSyncWrite()) return;
 
   const existing = _activeExisting;
   const generatedId = `manual|${Date.now()}|${Math.random().toString(36).slice(2, 8)}`;

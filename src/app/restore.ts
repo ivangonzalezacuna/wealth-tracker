@@ -1,3 +1,4 @@
+import { registerBridge } from './bridge';
 import { isSignedIn } from '../auth/google';
 import {
   loadSnapshots,
@@ -62,7 +63,6 @@ import {
   showCacheWriteWarning,
 } from '../main';
 
-// ── Backup export ─────────────────────────────────────────
 export async function exportBackup(): Promise<void> {
   const fxRates = await loadAllFxRates();
   const backup = buildBackup({
@@ -85,7 +85,7 @@ export async function exportBackup(): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   await setSetting('last_backup_at', new Date().toISOString());
 }
-window.__exportBackup = exportBackup;
+registerBridge({ exportBackup });
 
 export async function refreshStateFromLocalDb(
   opts: { clearCaches?: boolean; requireCache?: boolean } = {},
@@ -136,10 +136,11 @@ export async function refreshStateFromLocalDb(
 export function openSyncConflictResolver(): Promise<void> {
   return _conflictRecovery.open();
 }
-window.__openSyncConflictResolver = openSyncConflictResolver;
-window.__hasSyncConflict = () => !!getPendingSyncConflict();
+registerBridge({
+  openSyncConflictResolver,
+  hasSyncConflict: () => !!getPendingSyncConflict(),
+});
 
-// ── Backup restore ────────────────────────────────────────
 export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
   if (!isSignedIn())
     throw new Error('Connect to Google first: select the sync status at the top of the page.');
@@ -243,7 +244,7 @@ export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done
     app._lastSyncAt = Date.now();
   }
 }
-window.__restoreFromBackup = restoreFromBackup;
+registerBridge({ restoreFromBackup });
 
 export function setSyncStatus(status: SyncStatus, msg = '') {
   // "ok" with a message (e.g. "Back online") is a state change, not a completed sync.

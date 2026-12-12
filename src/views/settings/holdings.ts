@@ -7,7 +7,7 @@ import { holdingDialog } from '../../ui/holdingDialog';
 import {
   buildHoldingSecuritySuggestions,
   loadAppSecuritySuggestions,
-} from '../../securitySuggestions';
+} from '../../app/securityData';
 import { ss } from './state';
 import {
   settingsCardHeader,
@@ -19,19 +19,17 @@ import {
   withCardGuard,
 } from './shared';
 import { _newDrafts } from './editableList';
+import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
 import { randomColor, parseHoldingName, subtractMonths } from './helpers';
-
-// ── Holdings ──────────────────────────────────────────────
 
 /** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
 
@@ -78,7 +76,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
       ${settingsCardHeader('holdings', 'Holdings (ETFs)', `${holdings.length} holdings · ${activeCount} active for allocation`)}
       <div class="card-body">
-        <p class="note mb-2">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
+        <p class="note u-mb-3">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-hold-search',
@@ -107,7 +105,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const statusBadge = h.active
     ? '<span class="badge b-active">Active</span>'
     : '<span class="badge b-closed">Closed</span>';
-  const color = h.color || 'var(--ink-4)';
+  const color = h.color || 'var(--ink-3)';
   const name = esc(h.shortName) || esc(h.isin) || 'New holding';
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)

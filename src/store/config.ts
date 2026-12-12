@@ -12,7 +12,6 @@ import {
   saveAccountConfiguration,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
-import { CONFIG } from '../config';
 import type {
   Account,
   Holding,
@@ -23,7 +22,6 @@ import type {
 } from '../types';
 import { INTERVAL_PER_YEAR } from '../model/contributions';
 import type { CachedConfig } from '../cache/db';
-import { validateAccountIds } from '../model/accounts';
 import { configureFxService } from '../services/fxRateService';
 import { UI_ONLY_SETTINGS } from '../renderSignature';
 import {
@@ -43,9 +41,6 @@ export async function saveSnapshotMapping(type: string, mapping: SnapshotMapping
   });
 }
 
-// Valid contribution intervals, derived from the canonical INTERVAL_PER_YEAR map
-const VALID_INTERVALS = new Set(Object.keys(INTERVAL_PER_YEAR));
-
 interface HoldingMeta {
   color: string;
   acc: boolean;
@@ -58,7 +53,6 @@ interface AccountEntry {
   color: string;
 }
 
-// ── In-memory state ──────────────────────────────────────
 let _accounts: Account[] = [];
 let _holdings: Holding[] = [];
 let _settings: Settings = {};
@@ -66,8 +60,6 @@ let _loaded = false;
 export type ConfigChangeKind = 'accounts' | 'holdings' | 'settings';
 let _onChange: ((changed: ConfigChangeKind) => void | Promise<void>) | null = null;
 let _warnedReservedAccountPrefix = false;
-
-// ── Public accessors (read at render time) ───────────────
 
 export function getAccounts(): Account[] {
   return _accounts;
@@ -79,11 +71,7 @@ export function getSettings(): Settings {
   return _settings;
 }
 
-/**
- * Sync the FX integration enabled/disabled state from settings to the service.
- * Called after any settings change and on initial load.
- * The fx_integration_enabled setting defaults to enabled when absent.
- */
+/** Pushes the FX integration setting to the service; on by default when absent. */
 function applyFxServiceConfig(): void {
   configureFxService({ enabled: _settings.fx_integration_enabled !== '0' });
 }
@@ -95,17 +83,6 @@ function applyFxServiceConfig(): void {
 export function getNumberSetting(key: string, defaultVal: number): number {
   const n = parseFloat((_settings[key] ?? '').toString().trim());
   return Number.isFinite(n) ? n : defaultVal;
-}
-
-/**
- * Read a settings key as a boolean.
- * Accepts 'true'/'1'/'yes' → true; 'false'/'0'/'no' → false; absent → defaultVal.
- */
-export function getBoolSetting(key: string, defaultVal: boolean): boolean {
-  const v = (_settings[key] ?? '').toString().toLowerCase().trim();
-  if (v === 'true' || v === '1' || v === 'yes') return true;
-  if (v === 'false' || v === '0' || v === 'no') return false;
-  return defaultVal;
 }
 
 export function isConfigLoaded(): boolean {
@@ -177,19 +154,6 @@ export function getCalibrationInterval(): ContribInterval {
   return 'monthly';
 }
 
-/** Goal: target net worth (number or null if unset). */
-export function getTargetNetWorth(): number | null {
-  const raw = (_settings.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-  const n = parseFloat(raw);
-  return isNaN(n) || n <= 0 ? null : n;
-}
-
-/** Goal: target date as YYYY-MM string (or null if unset). */
-export function getTargetDate(): string | null {
-  const v = (_settings.targetDate || '').trim();
-  return /^\d{4}-\d{2}$/.test(v) ? v : null;
-}
-
 /** Computed: cost basis method from settings. */
 export function getCostBasisMethod(): 'fifo' | 'avgco' | 'lifo' | 'hifo' {
   const v = (_settings.costBasisMethod || '').toLowerCase();
@@ -198,7 +162,7 @@ export function getCostBasisMethod(): 'fifo' | 'avgco' | 'lifo' | 'hifo' {
 
 const GOALS_KEY = 'goals';
 
-/** Get the list of named goals. Migrates legacy single-goal settings on first call. */
+/** Get the list of named goals. */
 export function getGoals(): NamedGoal[] {
   const raw = (_settings[GOALS_KEY] || '').trim();
   if (raw) {
@@ -208,12 +172,6 @@ export function getGoals(): NamedGoal[] {
     } catch {
       // fall through
     }
-  }
-  // Migrate legacy single goal if present
-  const legacyNW = (_settings.targetNetWorth || '').trim();
-  const legacyDate = (_settings.targetDate || '').trim();
-  if (legacyNW) {
-    return [{ label: 'Goal', targetNetWorth: legacyNW, targetDate: legacyDate }];
   }
   return [];
 }
@@ -242,12 +200,10 @@ export function getAlertSettings(): AlertSettings {
   return { driftThresholdPct: DEFAULT_DRIFT_THRESHOLD };
 }
 
-// ── Register re-render callback ──────────────────────────
 export function onConfigChange(fn: (changed: ConfigChangeKind) => void | Promise<void>): void {
   _onChange = fn;
 }
 
-// ── Cache hydration (offline/read-only boot) ─────────────
 /** Populate the store from a cached IndexedDB snapshot (offline/read-only boot). */
 export function hydrateConfigFromCache(cfg: CachedConfig): void {
   _accounts = cfg.accounts || [];
@@ -256,8 +212,6 @@ export function hydrateConfigFromCache(cfg: CachedConfig): void {
   _loaded = true;
   applyFxServiceConfig();
 }
-
-// ── Load config from SQLite ──────────────────────────────
 
 export async function loadConfig(): Promise<void> {
   _accounts = await dbLoadAccounts();
@@ -270,23 +224,6 @@ export async function loadConfig(): Promise<void> {
     );
   }
 
-  // First-run seed: seed each table independently when empty.
-  const needSeedAccounts = _accounts.length === 0 && CONFIG.accounts.length > 0;
-  const needSeedHoldings = _holdings.length === 0 && CONFIG.holdings.length > 0;
-  if (needSeedAccounts || needSeedHoldings) {
-    await seedFromConfig(needSeedAccounts, needSeedHoldings);
-  }
-
-  // Seed per-account annualReturnPct from the global setting if not already set.
-  const legacyRate = parseFloat(_settings.annualReturnPct || '');
-  if (!isNaN(legacyRate) && legacyRate > 0) {
-    const primary = _accounts.filter((a) => a.isPrimaryInvestment && !a.annualReturnPct);
-    if (primary.length > 0) {
-      primary.forEach((a) => (a.annualReturnPct = legacyRate));
-      await setAccounts(_accounts);
-    }
-  }
-
   _loaded = true;
 
   applyFxServiceConfig();
@@ -294,8 +231,6 @@ export async function loadConfig(): Promise<void> {
   // Flush any pending retired account IDs
   void flushPendingRetiredIds();
 }
-
-// ── Persist updates ──────────────────────────────────────
 
 export async function setAccounts(accounts: Account[]): Promise<void> {
   const previous = _accounts;
@@ -378,36 +313,14 @@ export async function setSettings(
   }
 }
 
-/** Full replace of the Settings table - used only by backup restore. */
-export async function replaceSettings(settings: Settings): Promise<void> {
-  const previous = _settings;
-  _settings = { ...settings };
-  try {
-    await persistSettings();
-    await logConfigChange('Settings', 'restored from backup');
-    applyFxServiceConfig();
-    scheduleUpload();
-    if (_onChange) _onChange('settings');
-  } catch (err) {
-    _settings = previous;
-    throw err;
-  }
-}
-
 async function persistSettings(): Promise<void> {
   await dbReplaceAllSettings(_settings);
 }
 
-// ── Retired account IDs ──────────────────────────────────
-
 const RETIRED_IDS_KEY = 'retired_account_ids';
 
-// localStorage-only queue for ids whose retireAccountIds() DB write
-// failed after the account was already removed locally (setAccounts
-// succeeded). Kept outside the DB-backed Settings store on purpose:
-// the whole point is to survive a moment where that store's write path
-// is failing. Merged into getRetiredAccountIds() so a pending id is
-// treated as taken immediately, even before it reaches the DB.
+// Retired ids whose DB write failed live in localStorage, outside the Settings store whose write
+// path may be what failed. getRetiredAccountIds() merges them so they count as taken at once.
 const PENDING_RETIRED_IDS_KEY = 'wt_pending_retired_ids';
 
 function getPendingRetiredIds(): string[] {
@@ -427,7 +340,7 @@ function setPendingRetiredIds(ids: string[]): void {
 }
 
 export function getRetiredAccountIds(): string[] {
-  let persisted: string[] = [];
+  let persisted: string[];
   try {
     persisted = JSON.parse(_settings[RETIRED_IDS_KEY] || '[]');
   } catch {
@@ -447,12 +360,10 @@ export async function retireAccountIds(ids: string[]): Promise<void> {
   await setSetting(RETIRED_IDS_KEY, JSON.stringify([...existing]));
 }
 
-/** Retire ids without ever losing them to a failed write. If the DB
- *  write fails (e.g. error mid-write), the
- *  ids are queued in localStorage instead of being dropped - they still
- *  count as "taken" via getRetiredAccountIds() immediately, and the queue
- *  is flushed opportunistically by flushPendingRetiredIds(). Returns false
- *  (never throws) when the id had to be queued instead of persisted. */
+/**
+ * Retires ids without losing them to a failed write: on failure they queue in localStorage and
+ * still count as taken. Returns false, never throws, when queued.
+ */
 export async function retireAccountIdsSafely(ids: string[]): Promise<boolean> {
   if (!ids.length) return true;
   try {
@@ -478,122 +389,4 @@ export async function flushPendingRetiredIds(): Promise<void> {
     // Still failing - leave queued, getRetiredAccountIds() still protects
     // against reuse in the meantime.
   }
-}
-
-// ── Parsing helpers (retained for backup import compatibility) ────
-
-/** Normalize a value that may arrive as boolean or string to a boolean. */
-const toBool = (v: unknown) =>
-  v === true ||
-  String(v ?? '')
-    .trim()
-    .toLowerCase() === 'true';
-
-/** Normalize a value that may arrive as number or string to a number. */
-const toNum = (v: unknown) => (typeof v === 'number' ? v : parseFloat(String(v ?? '')) || 0);
-
-export function parseAccounts(rows: (string | number | boolean)[][]): Account[] {
-  if (!rows.length) return [];
-  const hdr = rows[0].map((c) => (c || '').toString().trim().toLowerCase());
-  const parsed = rows
-    .slice(1)
-    .filter((r) => r[hdr.indexOf('id')])
-    .map((r) => ({
-      id: String(r[hdr.indexOf('id')] ?? ''),
-      moneyType: String(r[hdr.indexOf('moneytype')] ?? ''),
-      institution: String(r[hdr.indexOf('institution')] ?? ''),
-      country: String(r[hdr.indexOf('country')] ?? ''),
-      group: String(r[hdr.indexOf('group')] ?? ''),
-      label: String(r[hdr.indexOf('label')] ?? ''),
-      color: String(r[hdr.indexOf('color')] ?? ''),
-      isPrimaryInvestment: toBool(r[hdr.indexOf('isprimaryinvestment')]),
-      order: toNum(r[hdr.indexOf('order')]),
-      annualReturnPct: toNum(r[hdr.indexOf('annualreturnpct')]),
-      contribAmount: toNum(r[hdr.indexOf('contribamount')]),
-      contribInterval: (VALID_INTERVALS.has(
-        String(r[hdr.indexOf('contribinterval')] ?? '')
-          .trim()
-          .toLowerCase(),
-      )
-        ? String(r[hdr.indexOf('contribinterval')]).trim().toLowerCase()
-        : 'monthly') as ContribInterval,
-      locked: toBool(r[hdr.indexOf('locked')]),
-      lockedUntil: String(r[hdr.indexOf('lockeduntil')] ?? ''),
-      extraContrib: toNum(r[hdr.indexOf('extracontrib')]),
-    }))
-    .sort((a, b) => (a.order || 0) - (b.order || 0));
-  const idErr = validateAccountIds(parsed);
-  if (idErr) throw new Error(`Invalid account IDs in backup data: ${idErr}`);
-  return parsed;
-}
-
-// ── First-run seed ───────────────────────────────────────
-
-async function seedFromConfig(seedAccounts: boolean, seedHoldings: boolean): Promise<void> {
-  const staticAccounts = CONFIG.accounts;
-  const staticHoldings = CONFIG.holdings;
-  const slices = CONFIG.targetAllocation?.slices || [];
-  const rules = CONFIG.reinvestmentRules?.rows || [];
-
-  // Seed Accounts from CONFIG.accounts when requested and source is non-empty
-  if (seedAccounts && staticAccounts.length > 0) {
-    const accounts: Account[] = staticAccounts.map((a, i) => ({
-      id: a.key,
-      moneyType: 'cash',
-      institution: '',
-      label: a.label,
-      color: a.color,
-      isPrimaryInvestment: false,
-      order: i + 1,
-    }));
-    _accounts = accounts;
-    await setAccounts(accounts);
-  }
-
-  // Seed Holdings from CONFIG.holdings when requested and source is non-empty
-  if (seedHoldings && staticHoldings.length > 0) {
-    const holdings: Holding[] = staticHoldings.map((h, i) => {
-      const slice = slices.find((s) => s.isin === h.isin || s.shortName === h.shortName);
-      const targetPct =
-        h.targetPct ??
-        (slice && Number.isFinite(slice.pct) && slice.pct > 0 ? Number(slice.pct) : undefined);
-      const assetClass = h.assetClass || 'equity';
-      const region = h.region || 'developed';
-      const foldInto = h.foldInto || '';
-
-      return {
-        isin: h.isin,
-        name: '',
-        shortName: h.shortName,
-        color: h.color,
-        acc: h.acc,
-        active: h.active,
-        ...(targetPct !== undefined ? { targetPct } : {}),
-        assetClass,
-        region,
-        foldInto,
-        order: i + 1,
-      };
-    });
-    _holdings = holdings;
-    await setHoldings(holdings);
-  }
-
-  // Seed Settings (only on first-run when both were empty)
-  if (seedAccounts && seedHoldings) {
-    const settings: Settings = {
-      annualReturnPct: String(CONFIG.projection?.annualReturnPct || 7),
-    };
-    rules.forEach((r, i) => {
-      settings[`rule_${i + 1}_label`] = r.label;
-      settings[`rule_${i + 1}_value`] = r.value;
-    });
-    _settings = settings;
-    await persistSettings();
-  }
-
-  await logConfigChange(
-    'Migration',
-    `Seeded config from config.js defaults (accounts=${seedAccounts}, holdings=${seedHoldings})`,
-  );
 }

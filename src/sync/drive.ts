@@ -1,12 +1,4 @@
-/**
- * Google Drive AppData file operations.
- *
- * Uses the Drive REST API v3 to store/retrieve the SQLite database file in
- * the hidden per-app "appDataFolder". Each OAuth application has its own
- * isolated AppData space, so dev and prod environments are fully separate.
- *
- * The database is stored as a single file named "wealth-tracker.db".
- */
+/** Drive REST v3 file operations on `wealth-tracker.db` in the per-app appDataFolder. */
 
 import { getToken } from '../auth/google';
 
@@ -20,18 +12,11 @@ interface DriveFile {
   modifiedTime: string;
 }
 
-// ── Retry helper ──────────────────────────────────────────────────
-
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_RETRIES = 3;
 const RETRY_BASE_MS = 500;
 
-/**
- * Execute a fetch-returning thunk with exponential backoff for transient
- * network and server errors (5xx, 429). Non-retryable errors (4xx except 429)
- * are thrown immediately so callers can react to auth/not-found failures
- * without delay.
- */
+/** Runs a fetch thunk with exponential backoff on 5xx and 429. Other 4xx errors throw at once. */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -78,8 +63,6 @@ async function checkedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
   return res;
 }
 
-// ── File discovery ────────────────────────────────────────────────
-
 function pickCanonicalDbFile(files: DriveFile[]): DriveFile | null {
   if (files.length === 0) return null;
   const sorted = [...files].sort((a, b) => {
@@ -93,7 +76,7 @@ function pickCanonicalDbFile(files: DriveFile[]): DriveFile | null {
 }
 
 /** Find the DB file in appDataFolder. Returns file metadata or null. */
-export async function findDbFile(): Promise<DriveFile | null> {
+export function findDbFile(): Promise<DriveFile | null> {
   return withRetry(async () => {
     const token = await getToken();
     const query = encodeURIComponent(`name='${DB_FILENAME}' and trashed=false`);
@@ -112,8 +95,6 @@ export async function findDbFile(): Promise<DriveFile | null> {
     return pickCanonicalDbFile(files);
   });
 }
-
-// ── Download ──────────────────────────────────────────────────────
 
 /** Download the DB file from AppData. Returns the binary content or null if not found. */
 export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime: string } | null> {
@@ -135,13 +116,7 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
   });
 }
 
-// ── Upload ────────────────────────────────────────────────────────
-
-/**
- * Upload the DB file to AppData.
- * Creates the file on first upload, updates it on subsequent uploads.
- * Uses multipart upload for simplicity (metadata + binary in one request).
- */
+/** Uploads the DB to AppData with one multipart request, creating the file on first upload. */
 export async function uploadDbFile(data: Uint8Array): Promise<string> {
   const existing = await findDbFile();
 
@@ -205,8 +180,6 @@ export async function uploadDbFile(data: Uint8Array): Promise<string> {
   }
 }
 
-// ── Version check (lightweight) ───────────────────────────────────
-
 /**
  * Get the modifiedTime of the cloud DB file without downloading it.
  * Returns null if no file exists yet.
@@ -216,13 +189,7 @@ export async function getCloudModifiedTime(): Promise<string | null> {
   return file?.modifiedTime ?? null;
 }
 
-// ── Account ───────────────────────────────────────────────────────
-
-/**
- * Email of the account the current token belongs to. The Drive "about"
- * endpoint works with the drive.appdata scope, so no extra scope is needed.
- * Returns null when it can't be determined.
- */
+/** Email of the signed-in account, or null. The Drive about endpoint needs no extra scope. */
 export async function fetchAccountEmail(): Promise<string | null> {
   try {
     const token = await getToken();

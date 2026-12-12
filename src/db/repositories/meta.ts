@@ -26,8 +26,6 @@ export async function deleteMeta(key: string): Promise<void> {
   await persistDb();
 }
 
-// ── Import metadata helpers ───────────────────────────────────────
-
 const IMPORT_META_PREFIX = 'import:';
 
 /** Save import metadata (e.g., last import date). */
@@ -48,10 +46,8 @@ export async function loadImportMeta(): Promise<Record<string, string>> {
   return meta;
 }
 
-// ── Drive sync state helpers ──────────────────────────────────────
-
 /** Get the last successful Drive sync timestamp. */
-export async function getLastSyncTimestamp(): Promise<string | null> {
+export function getLastSyncTimestamp(): Promise<string | null> {
   return getMeta('sync:last_upload_at');
 }
 
@@ -61,7 +57,7 @@ export async function setLastSyncTimestamp(iso: string): Promise<void> {
 }
 
 /** Get the Drive file version (for conflict detection). */
-export async function getDriveVersion(): Promise<string | null> {
+export function getDriveVersion(): Promise<string | null> {
   return getMeta('sync:drive_version');
 }
 
@@ -71,7 +67,7 @@ export async function setDriveVersion(version: string): Promise<void> {
 }
 
 /** Get the timestamp of the most recent local change pending upload. */
-export async function getLastLocalChangeTimestamp(): Promise<string | null> {
+export function getLastLocalChangeTimestamp(): Promise<string | null> {
   return getMeta('sync:last_local_change_at');
 }
 
@@ -80,11 +76,7 @@ export async function setLastLocalChangeTimestamp(iso: string): Promise<void> {
   await setMeta('sync:last_local_change_at', iso);
 }
 
-/**
- * Clear all Drive sync state metadata.
- * Call after a backup restore so the engine treats the next upload as a
- * clean first-time push rather than comparing against stale pre-restore values.
- */
+/** Clears Drive sync metadata after a restore, so the next upload is a clean first push. */
 export async function clearSyncMetadata(): Promise<void> {
   await deleteMeta('sync:last_upload_at');
   await deleteMeta('sync:drive_version');

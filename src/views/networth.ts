@@ -9,14 +9,14 @@ import {
   esc,
   safeColor,
 } from '../utils';
-import { getACCTSList } from '../constants';
 import {
   getAccounts,
+  getACCTS,
   getContributionBudgetAmount,
   getContributionInterval,
   getGoals,
-  getSettings,
   getNumberSetting,
+  getSettings,
   setSetting,
   setSettings,
 } from '../store/config';
@@ -53,7 +53,6 @@ export type ForecastScenario = {
   label: string;
   returnDeltaPct: number;
   contribDeltaAmt: number; // €/month at portfolio level
-  color: string;
 };
 const _SCN_STORAGE_KEY: Record<'optimistic' | 'pessimistic', string> = {
   optimistic: 'wt_scn_optimistic',
@@ -107,20 +106,18 @@ function _defaultForecastScenarios(): ForecastScenario[] {
       label: 'Optimistic',
       returnDeltaPct: opt.returnDeltaPct,
       contribDeltaAmt: opt.contribDeltaAmt,
-      color: 'rgba(45,170,90,0.95)',
     },
     {
       id: 'pessimistic',
       label: 'Pessimistic',
       returnDeltaPct: pes.returnDeltaPct,
       contribDeltaAmt: pes.contribDeltaAmt,
-      color: 'rgba(220,95,95,0.95)',
     },
   ];
 }
 nw._scenarios = _defaultForecastScenarios();
 
-// ── Decumulation card state ──────────────────────────────
+// Decumulation card state
 export const dd = {
   retirementDate: '', // e.g. "2060-01"; empty = not set
   strategy: 'fixed' as DecumulationStrategy,
@@ -416,7 +413,7 @@ function _renderGoalCards(): void {
     const targetDate = (goal.targetDate || '').trim();
     const validTargetDate = /^\d{4}-\d{2}$/.test(targetDate) ? targetDate : null;
 
-    let etaText = '';
+    let etaText: string;
     let isOnTrack: boolean | null = null;
     if (etaMonths !== null) {
       const etaFormatted = formatMonthsEta(etaMonths);
@@ -485,7 +482,7 @@ function _renderGoalCards(): void {
  * YoY/CAGR tiles, the history chart, growth-breakdown chart, and goal progress.
  */
 /** Resets module-level tab state. Exposed only for unit test teardown. */
-export function _resetPlanningTabForTest(): void {
+export function resetPlanningTabForTests(): void {
   nw._planningTab = 'forecast';
   nw._scenarios = [
     {
@@ -493,14 +490,12 @@ export function _resetPlanningTabForTest(): void {
       label: 'Optimistic',
       returnDeltaPct: 2,
       contribDeltaAmt: 200,
-      color: 'rgba(45,170,90,0.95)',
     },
     {
       id: 'pessimistic',
       label: 'Pessimistic',
       returnDeltaPct: -2,
       contribDeltaAmt: -200,
-      color: 'rgba(220,95,95,0.95)',
     },
   ];
   nw._showScenarioComparison = false;
@@ -525,7 +520,7 @@ export function _resetPlanningTabForTest(): void {
 export function renderNW(snaps: Snapshot[]): void {
   renderPropertyOverview();
   _loadPersistedState();
-  const ACCTS = getACCTSList();
+  const ACCTS = getACCTS();
   const has = snaps.length > 0;
   document.getElementById('nw-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('nw-content')!.style.display = has ? 'block' : 'none';
@@ -647,7 +642,7 @@ export function renderNW(snaps: Snapshot[]): void {
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
-  if (s.notes) det += `<p class="note mt-2">${esc(s.notes)}</p>`;
+  if (s.notes) det += `<p class="note u-mt-3">${esc(s.notes)}</p>`;
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)

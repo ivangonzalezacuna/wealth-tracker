@@ -1,0 +1,148 @@
+# Using the app
+
+## Accounts and holdings
+
+In **Settings**, add accounts and the ETFs/funds you track. Accounts can carry
+country, currency, group, contribution and expected-return settings. A security
+has one definition even when held in several accounts.
+
+Closing an account preserves its history; reopening does not automatically
+restart contributions. Locked pension/retirement balances count toward total
+net worth, but not liquid goal progress or the accumulation forecast. Retirement
+projections release them from their configured unlock year.
+
+The global contribution budget goes to the primary investment account.
+Additional accounts can have their own contribution amounts and cadences.
+Holding targets enable allocation drift and buy-only rebalancing suggestions;
+TER values enable annual fee estimates. These projections are illustrative,
+not trading advice.
+
+## Properties (optional)
+
+In **Settings > Portfolio > Properties**, enter the estimated value of the
+**whole property** in EUR, your ownership percentage and the estimate date.
+For a mortgage, enter **your share of the outstanding principal** and its
+statement date. Exclude future interest and leave the amount unknown if unsure.
+Changes stay in draft until you select **Save** on the Properties card.
+
+The separate **Net worth** overview shows equity: half of a EUR 420,000 home
+minus EUR 140,000 of personal mortgage debt is EUR 70,000 before selling costs
+and taxes. It is hidden when empty, and missing mortgage amounts prevent a
+complete equity total. Property tracking **does not affect financial totals,
+goals, returns, forecasts, retirement calculations or annual reports**.
+
+The optional **Payoff estimate** uses your annual loan interest rate and your
+share of the monthly principal-and-interest payment. It assumes both stay
+constant and payments start the month after the statement. After an extra
+repayment, update the balance and statement date; only change the rate or payment
+if needed. The estimate never updates the recorded balance or marks it paid.
+
+Entries sync to Drive and are included in JSON backups. The register keeps only
+the latest estimates, with no automatic appreciation, currency conversion or
+rent tracking. For a home under construction, enter the current value of land
+and completed work and only debt already drawn.
+
+## Monthly snapshots
+
+1. Open **Log data** and add a snapshot for a **completed month**.
+2. Enter that month's closing balance for each account, including explicit zero
+   where appropriate. Copied balances are starting points, not verified values.
+3. Optionally enter **ETF breakdowns** for investment accounts. Values belong
+   to an `(account, ISIN)` pair. **Other ETFs** accepts additional positions
+   without creating holdings configuration or transactions.
+4. Review totals, allocations, currency conversions and any replacement of an
+   existing month, then select **Save snapshot**.
+
+ETF subtotals may be below their account balance, but not above it. A remainder
+could be cash or unrecorded positions; it is not automatically classified as
+cash. Blank ETF fields are omitted, not saved as zero. Amber/green field
+indicators and Review hints distinguish missing/copied values from edits.
+
+The month identifies the valuation date, not the entry date: record October's
+closing balances as October even when entering them in November. Snapshot
+position changes include trades and transfers, so they are not investment returns.
+
+### Import values from a statement PDF
+
+Select **Choose statement PDF** inside the snapshot dialog. Text-based **German
+Trade Republic valuation statements** are supported. The statement must be dated
+at month-end and match the selected completed month.
+
+Set a combined securities/cash, split-account or positions-only mapping. Imported
+fields replace draft values; unrelated fields remain unchanged. **Undo import**
+preserves subsequent edits. Finish with the normal **Review > Save snapshot** flow.
+
+Mappings can target investment accounts open in the statement month, including
+historical accounts that are no longer primary. Explicitly saved mappings follow
+backups and Drive sync, even if the snapshot is cancelled. Edit or reset them in
+**Settings > Integrations > Statement imports**.
+
+English layouts, other brokers, scans/OCR and password-protected PDFs are not
+supported. See the [PDF import guide](pdf-snapshot-import.md) for limits,
+parser contracts and maintenance.
+
+## Transactions and CSV import
+
+Use **Log data > Import CSV** for Trade Republic full transaction history or N26
+savings transactions. Review the preview before confirming. Repeated imports
+deduplicate by provider ID or deterministic profile-based ID; existing rows are
+not overwritten.
+
+You can also add, edit and delete transactions manually, including BUY and SELL.
+The ledger supports search, filters and bulk deletion. Cost basis uses the
+configured average-cost, FIFO, LIFO or HIFO method.
+
+Standalone fees with an ISIN belong to that holding; fees without one remain
+portfolio-level. Imported taxes/refunds are informational cash-flow history,
+not jurisdiction-aware tax reporting or filing guidance.
+
+## Portfolio and analytics
+
+**Portfolio** provides holdings, contributions, dividends/interest, allocation
+drift and contribution-based rebalancing. Account filters select holdings rows;
+they do not produce account-specific transaction cost basis or P&L.
+
+**Analytics** separates net worth growth from investment performance. TWR is
+cumulative and adjusts for external flows; IRR is annualized and also reflects
+their timing. Both require complete balances and cash-flow records.
+
+Account allocation uses snapshot balances; holding allocation uses purchase
+costs, so their totals differ. Risk summaries require at least 24 valid monthly
+investment-return periods with no skipped gaps or missing valuations, normally
+25 snapshots. The return heatmap has its own history-count gate.
+
+Recorded income follows the latest transaction month rather than today's date.
+Amounts are summed without separately deducting tax; gross/net treatment depends
+on the source. Income and valuation denominators can cover different accounts.
+
+## Goals and projections
+
+Configure named goals and milestones in Settings. Progress uses liquid net worth,
+excluding locked accounts.
+
+The **Net worth > Projections** card provides forecast scenarios and retirement
+withdrawals: fixed monthly amounts, inflation-linked amounts or an annual
+percentage of the remaining balance paid monthly. Withdrawal amounts are pre-tax.
+Projections assume fixed returns and do not model sequence-of-returns risk.
+
+## Charts and navigation
+
+Charts support zoom/pan, reset, a data table, fullscreen and keyboard-operable
+legends. On desktop, use Ctrl + wheel to zoom; on touch screens, pinch to zoom
+and swipe sideways to pan. Chart drill-down opens the relevant ledger, snapshot
+or holding; on touch screens, use the tooltip's **Open** button.
+
+Expandable table rows respond to click, Enter or Space. The header menu controls
+Light, Dark or System theme. Install the PWA through your browser's install or
+**Add to Home Screen** action for offline use.
+
+## Backup and restore
+
+**Settings > Advanced > Backup & restore** exports a human-readable JSON backup
+of accounts, holdings, settings, snapshots, transactions, import metadata and FX
+cache. Restore asks for confirmation, replaces local data and explicitly replaces
+the Drive copy when sync succeeds. Export a backup before destructive recovery.
+The app flags backups older than 30 days.
+
+Old backups containing global ETF valuations are rejected without replacing live
+data. Use an account-linked backup exported after conversion in the previous release.

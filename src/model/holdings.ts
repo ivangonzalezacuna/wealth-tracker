@@ -10,11 +10,7 @@ interface HoldingLike {
   [key: string]: unknown;
 }
 
-/**
- * Split an etf list into held and exited positions.
- * - `exited`: shares ~= 0 (fully sold).
- * - `held`: everything else, including inactive positions that still hold shares.
- */
+/** Splits positions into held and exited (shares ~ 0); inactive positions still holding shares count as held. */
 export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[]; exited: T[] } {
   const held: T[] = [];
   const exited: T[] = [];
@@ -33,9 +29,7 @@ export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[];
   return { held, exited };
 }
 
-// ── Fee drag ──────────────────────────────────────────────────────
-
-export interface FeeDragResult {
+interface FeeDragResult {
   /** Annual fee cost in EUR (sum of position_value * ter / 100). */
   annualCost: number;
   /** Annual fee cost as a fraction of total invested capital (0..1). */
@@ -44,13 +38,7 @@ export interface FeeDragResult {
   coveredCount: number;
 }
 
-/**
- * Compute annual fee drag from ETF positions and their configured TER values.
- *
- * For each held position, uses the market value when available, falling back
- * to cost basis. Positions without a TER on their Holding config are skipped.
- * Returns null when no holdings have a TER configured.
- */
+/** Annual fee drag from TER, on market value where known and cost otherwise. `null` without a TER. */
 export function computeFeeDrag(
   etfs: EtfPosition[],
   holdings: Holding[],
@@ -87,25 +75,17 @@ export function computeFeeDrag(
   };
 }
 
-// ── Holdings save-time validation ──────────────────────────────────
-
 /** A short name should be a brief label for charts/legends.
  *  Letters, digits, spaces, dots, and hyphens only; 1-10 characters. */
 const SHORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,9}$/;
 
-export interface HoldingValidationError {
+interface HoldingValidationError {
   index: number; // index into the holdings array (matches collectHoldings order)
   field: 'isin' | 'shortName';
   message: string;
 }
 
-/**
- * Validate a full holdings list before save. Checks, per row:
- *  - ISIN matches ISO 6166 shape (2 letters + 9 alphanumeric + 1 digit checksum position)
- *  - ISIN is unique across the list
- *  - shortName is short and identifier-shaped, not a free-text fund name
- * Returns a list of errors (empty = valid). Does not mutate input.
- */
+/** Validates a holdings list (ISIN shape, unique ISINs, short names). Returns errors, empty when valid. */
 export function validateHoldings(holdings: Holding[]): HoldingValidationError[] {
   const errors: HoldingValidationError[] = [];
   const seenIsin = new Map<string, number>(); // isin -> first index

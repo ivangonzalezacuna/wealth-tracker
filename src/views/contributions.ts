@@ -1,7 +1,12 @@
-import { SERIES_PALETTE } from '../colors';
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
-import { getISIN_ORDERList, getISIN, getMETAMap } from '../constants';
-import { getMonthlyContribBudget, getAccounts } from '../store/config';
+import { readSeriesPalette } from '../theme';
+import {
+  getAccounts,
+  getISIN_ORDER,
+  getISINMap,
+  getMETA,
+  getMonthlyContribBudget,
+} from '../store/config';
 import { annualizeContrib, INTERVAL_LABELS } from '../model/contributions';
 import { isAccountOpenNow } from '../model/accounts';
 import type { PortfolioData, Account } from '../types';
@@ -29,9 +34,9 @@ let _dcaFcMonths = 60; // visible forecast horizon (follows the chart zoom)
  * per-ETF stacked contribution chart and the cumulative forecast.
  */
 export function renderDCA(pd: PortfolioData | null): void {
-  const ISIN_ORDER = getISIN_ORDERList();
-  const ISIN = getISIN();
-  const META = getMETAMap();
+  const ISIN_ORDER = getISIN_ORDER();
+  const ISIN = getISINMap();
+  const META = getMETA();
   const has = pd && pd.months.length > 0;
   document.getElementById('dca-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('dca-content')!.style.display = has ? 'block' : 'none';
@@ -68,8 +73,6 @@ export function renderDCA(pd: PortfolioData | null): void {
   const accounts = getAccounts();
   _renderDCAForecast(pd, accounts);
 }
-
-// ── Forecast helpers ──────────────────────────────────────
 
 function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
   const projCard = document.getElementById('dca-proj-card');
@@ -167,10 +170,10 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     <div class="card">
       <div class="card-title">Cumulative contributions: <span id="dca-proj-range">${horizonLabel(_dcaFcMonths)}</span></div>
       <div class="chart-wrap chart-h-md"><div id="c-dca-proj" class="chart-host" role="img" aria-label="Cumulative contributions forecast chart"></div></div>
-      <div class="u-line-height-1p6 note">
-        <div class="u-margin-bottom-4px">Projected monthly contributions (Settings \u2192 Accounts):</div>
+      <div class="note contrib-note">
+        <div class="u-mb-1">Projected monthly contributions (Settings \u2192 Accounts):</div>
         ${acctSummaryLines}
-        <div class="u-margin-top-6px u-color-ink-4">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
+        <div class="u-mt-2 u-ink-3">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
       </div>
     </div>`),
   );
@@ -214,7 +217,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
           markArea: {
             silent: true,
             itemStyle: { color: toRgba(t.brand, 0.03) },
-            label: { show: true, position: 'insideTopLeft', color: t.ink4, fontSize: 10 },
+            label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
             data: [[{ name: 'Projected', xAxis: lastTime }, { xAxis: horizonEnd }]],
           },
         },
@@ -234,8 +237,6 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     },
   );
 }
-
-// ── Chart with range toggle ──────────────────────────────
 
 function renderDCAChart(
   pd: PortfolioData,
@@ -273,7 +274,7 @@ function renderDCAChart(
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.map((sym, i) => {
-        const fallback = [...SERIES_PALETTE.slice(0, 5), t.ink4];
+        const fallback = [...readSeriesPalette().slice(0, 5), t.ink3];
         const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
         return {
           name: ISIN[sym] || sym,

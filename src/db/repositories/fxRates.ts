@@ -1,16 +1,7 @@
-/**
- * FX rates repository, CRUD for the `fx_rates` cache table.
- *
- * The table stores historical FX rates fetched from Frankfurter. Records are
- * keyed by (base, target, date) so the same pair/date is never fetched twice.
- * `effectiveDate` captures the provider's actual date (may differ from the
- * requested date when it falls on a non-trading day).
- */
+/** CRUD for the `fx_rates` cache, keyed by (base, target, date). */
 
 import { getDb, persistDb } from '../connection';
 import type { FxRateRecord } from '../../types';
-
-// ── Reads ──────────────────────────────────────────────────────────
 
 /**
  * Look up a cached FX rate for the given base/target currency pair and date.
@@ -30,11 +21,7 @@ export async function getRate(
   return rowToFxRateRecord(result[0].values[0]);
 }
 
-/**
- * Bulk cache lookup for multiple (base, target, date) triples. Only returns
- * rows that are actually present in the cache, missing pairs are simply
- * absent from the result array, so callers can diff against their request list.
- */
+/** Bulk lookup of (base, target, date) triples. Missing pairs are absent, so callers can diff. */
 export async function getRatesForPairs(
   pairs: Array<{ base: string; target: string; date: string }>,
 ): Promise<FxRateRecord[]> {
@@ -51,13 +38,7 @@ export async function getRatesForPairs(
   return result[0].values.map(rowToFxRateRecord);
 }
 
-// ── Writes ─────────────────────────────────────────────────────────
-
-/**
- * Insert or replace a single FX rate record in the cache.
- * If a record for the same (base, target, date) already exists it is
- * overwritten, this allows refreshing stale entries.
- */
+/** Inserts or overwrites one rate by (base, target, date), which also refreshes stale entries. */
 export async function upsertRate(record: FxRateRecord): Promise<void> {
   const db = await getDb();
   db.run(
@@ -67,13 +48,7 @@ export async function upsertRate(record: FxRateRecord): Promise<void> {
   await persistDb();
 }
 
-// ── Bulk restore (backup import) ───────────────────────────────────
-
-/**
- * Replace the entire `fx_rates` table from a backup payload.
- * Called from the backup restore path, runs inside the caller's transaction
- * if the caller manages one, otherwise opens its own.
- */
+/** Replaces the whole `fx_rates` table from a backup, inside the caller's transaction if there is one. */
 export async function restoreAllFxRates(records: FxRateRecord[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(
@@ -109,8 +84,6 @@ export async function loadAllFxRates(): Promise<FxRateRecord[]> {
     throw err;
   }
 }
-
-// ── Helpers ────────────────────────────────────────────────────────
 
 function rowToFxRateRecord(row: unknown[]): FxRateRecord {
   return {

@@ -1,23 +1,23 @@
 import type { SortState } from './tableSort';
 
-export interface TableState {
+interface TableState {
   page: number;
   sort: SortState;
   filters: Record<string, string>;
 }
 
-export interface CreateTableStateOptions {
+interface CreateTableStateOptions {
   page?: number;
   sort?: SortState;
   filters?: Record<string, string>;
 }
 
-export interface SetTableFilterOptions {
+interface SetTableFilterOptions {
   resetSort?: boolean;
   rerender?: () => void;
 }
 
-export interface BindTableSearchFilterOptions {
+interface BindTableSearchFilterOptions {
   elementId: string;
   state: TableState;
   filterKey?: string;
@@ -43,7 +43,7 @@ export function setTableSort(state: TableState, sort: SortState): void {
   state.page = 1;
 }
 
-export function resetTableSort(state: TableState): void {
+function resetTableSort(state: TableState): void {
   state.sort = { key: null, dir: null };
 }
 

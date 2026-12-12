@@ -1,13 +1,17 @@
-/* Order matters: later files override earlier ones. */
-@import './styles/00-tokens.css';
-@import './styles/01-base-nav.css';
-@import './styles/02-tables.css';
-@import './styles/03-data-charts.css';
-@import './styles/04-controls.css';
-@import './styles/05-views.css';
-@import './styles/06-settings-toasts.css';
-@import './styles/07-dialogs.css';
-@import './styles/08-header-compact.css';
-@import './styles/09-utilities.css';
-@import './styles/10-shell.css';
-@import './styles/11-sections.css';
+/* Layers fix only what must hold regardless of selector weight: tokens first, utilities last (so
+   they need no !important). Everything else keeps plain source order and specificity. */
+@layer tokens, app, utilities;
+
+@import './styles/fonts.css';
+@import './styles/tokens.css' layer(tokens);
+@import './styles/base-nav.css' layer(app);
+@import './styles/tables.css' layer(app);
+@import './styles/data-charts.css' layer(app);
+@import './styles/controls.css' layer(app);
+@import './styles/views.css' layer(app);
+@import './styles/settings-toasts.css' layer(app);
+@import './styles/dialogs.css' layer(app);
+@import './styles/header-compact.css' layer(app);
+@import './styles/shell.css' layer(app);
+@import './styles/sections.css' layer(app);
+@import './styles/utilities.css' layer(utilities);

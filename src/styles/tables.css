@@ -10,44 +10,10 @@
 .annual-row.th {
   cursor: default;
 }
-.annual-detail {
-  background: var(--surface-2);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-1);
-  grid-column: 1 / -1;
-  font-size: 11px;
-}
 /* Groups always stack (like .hold-detail rows) so dividers stay aligned on wide screens. */
-.annual-detail-group {
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line-2);
-}
-.annual-detail-group .row {
-  padding: var(--space-1) 0;
-  font-size: 12px;
-}
-.annual-detail-group:first-child {
-  padding-top: 0;
-  border-top: none;
-}
-.annual-detail-group:last-child {
-  padding-bottom: 0;
-}
-.annual-detail-group-title {
-  flex: 1 1 100%;
-  color: var(--ink-2);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding-bottom: var(--space-1);
-}
-.annual-detail-empty {
-  color: var(--ink-3);
-}
 .th {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -67,12 +33,12 @@
   width: 9px;
   height: 9px;
   line-height: 9px;
-  font-size: 9px;
+  font-size: var(--fs-10);
   text-align: center;
   color: var(--brand);
   vertical-align: middle;
 }
-.sortable-th[style*='text-align:right'] .sort-arrow {
+.sortable-th[data-align='right'] .sort-arrow {
   margin-left: -9px;
 }
 .sort-active {
@@ -82,7 +48,7 @@
 /* Attribute-based mobile column hiding -- replaces per-table nth-child
    selectors. Any table migrated to tableColumns.ts gets this for free;
    safe against column reordering, unlike positional nth-child. */
-@media (max-width: 599px) {
+@media (width <= 640px) {
   [data-mobile-hidden='1'] {
     display: none;
   }
@@ -91,12 +57,9 @@
   }
 }
 
-/* Detail panel: fields that duplicate a mobileHidden table column
-   (Shares, Avg price, Realized P&L, Div (net)) only need to show in the panel when
-   their table column is actually hidden. Mirrors the breakpoint above --
-   table column hides at <=599px, so the panel's duplicate row hides at
-   >=600px. ISIN/Status/Type have no table column and are unaffected. */
-@media (min-width: 600px) {
+/* Detail-panel fields that duplicate a mobileHidden column show only when that column is hidden
+   (<=599px), so the duplicate row hides from 600px. ISIN, Status and Type have no column. */
+@media (width > 640px) {
   .hold-detail-mobile-only {
     display: none;
   }
@@ -134,7 +97,7 @@
   width: 12px;
   height: 12px;
   color: var(--ink-3);
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-fast) ease;
   flex-shrink: 0;
   user-select: none;
   pointer-events: none;
@@ -180,7 +143,7 @@
 }
 .hold-name {
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--fs-7);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -189,7 +152,7 @@
 }
 .hold-account-count {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--fs-9);
   font-weight: 400;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -234,7 +197,7 @@
   gap: var(--space-2);
 }
 .hold-inline-meta {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -249,7 +212,7 @@
   flex-wrap: wrap;
   grid-column: 1 / -1;
   gap: var(--space-2) var(--space-4);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .hold-detail > div {
   flex: 0 1 auto;
@@ -257,14 +220,14 @@
 }
 .hold-detail-label {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--fs-9);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   display: block;
 }
 .hold-detail-value {
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   display: block;
@@ -276,8 +239,8 @@
   color: var(--neg);
 }
 .hold-detail-isin {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
   color: var(--ink-2);
   user-select: all;
   letter-spacing: 0.02em;
@@ -291,7 +254,7 @@
 .hold-detail-accounts > summary {
   cursor: pointer;
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .hold-account-heading .note {
   margin: 3px 0 var(--space-2);
@@ -353,7 +316,7 @@
 .snap-row-compact.th {
   cursor: default;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   min-height: auto;
@@ -366,7 +329,7 @@
   justify-content: center;
   gap: 1px;
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--fs-7);
   min-width: 0;
 }
 .snap-month,
@@ -375,14 +338,14 @@
 }
 .snap-total {
   font-weight: 500;
-  font-size: 14px;
+  font-size: var(--fs-5);
   font-variant-numeric: tabular-nums;
 }
 .snap-sub {
   max-width: 100%;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -452,8 +415,8 @@
 }
 .tx-ledger-isin {
   display: inline-block;
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
   color: var(--ink-2);
   letter-spacing: 0.02em;
 }
@@ -466,7 +429,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: 10px;
+  font-size: var(--fs-9);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -500,7 +463,7 @@
   display: block;
   margin-top: 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .tx-actions {
   display: flex;
@@ -552,11 +515,11 @@
 .snap-detail-share {
   margin-left: var(--space-2);
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--fs-9);
   font-weight: 400;
 }
 
-/* ── Log tab layout ─────────────────────────────────────── */
+/* Log tab layout */
 .log-toolbar {
   display: flex;
   align-items: center;
@@ -580,8 +543,8 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
-  color: var(--ink-3);
-  font-size: 10px;
+  color: var(--ink-2);
+  font-size: var(--fs-9);
   font-weight: 500;
   line-height: 16px;
   text-align: center;
@@ -610,7 +573,7 @@
   margin-bottom: 0.6rem;
 }
 .log-panel-meta {
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -627,7 +590,7 @@
   padding: 1.25rem 1rem;
 }
 .log-inline-msg {
-  font-size: 12px;
+  font-size: var(--fs-7);
 }
 .log-inline-msg:not(:empty) {
   margin-top: 0.5rem;
@@ -677,7 +640,7 @@
 .filter-group > .filter-chips {
   flex: 0 1 auto;
 }
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .filter-groups {
     flex-direction: column;
     align-items: stretch;
@@ -737,7 +700,7 @@
   background: none;
   color: var(--ink-3);
   font-weight: 400;
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .tx-detail {
   grid-column: 1 / -1;
@@ -776,12 +739,12 @@
   justify-content: center;
   height: 40px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: transparent;
   color: var(--ink-3);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-7);
   cursor: pointer;
 }
 .month-cell.is-logged {
@@ -805,7 +768,7 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
-@media (max-width: 599px) {
+@media (width <= 640px) {
   .month-strip {
     margin-bottom: var(--space-3);
   }
@@ -824,4 +787,10 @@
   .month-cell {
     height: 36px;
   }
+}
+.sort-arrow.is-inactive {
+  visibility: hidden;
+}
+.hold-row.is-exited {
+  opacity: 0.6;
 }

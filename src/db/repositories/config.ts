@@ -16,8 +16,6 @@ import {
 import type { Account, Holding, Settings, Snapshot, Transaction } from '../../types';
 import { parseProperties, PROPERTIES_KEY } from '../../model/properties';
 
-// ── Accounts ──────────────────────────────────────────────────────
-
 /** Load all accounts, sorted by order. */
 export async function loadAccounts(): Promise<Account[]> {
   const db = await getDb();
@@ -46,8 +44,6 @@ export async function saveAccounts(accounts: Account[]): Promise<void> {
   }
   await persistDb();
 }
-
-// ── Holdings ──────────────────────────────────────────────────────
 
 /** Load all holdings, sorted by order. */
 export async function loadHoldings(): Promise<Holding[]> {
@@ -94,8 +90,6 @@ export async function saveHoldings(holdings: Holding[]): Promise<void> {
   }
   await persistDb();
 }
-
-// ── Settings ──────────────────────────────────────────────────────
 
 /** Load all settings as a key-value object. */
 export async function loadSettings(): Promise<Settings> {
@@ -152,17 +146,7 @@ export async function replaceAllSettings(settings: Settings): Promise<void> {
   await persistDb();
 }
 
-// ── Atomic full restore (backup restore) ─────────────────────────
-
-/**
- * Atomically restore all five data tables from a backup in a single SQLite
- * transaction. Either all tables are replaced or none are (full rollback on
- * any error). Followed by a single persistDb() so the IDB binary is only
- * written once per restore operation.
- *
- * The caller is responsible for updating the IDB key-value cache and
- * Drive sync after this function returns successfully.
- */
+/** Replaces all five data tables in one SQLite transaction. The caller refreshes caches and sync. */
 export async function restoreAllData(data: {
   accounts: Account[];
   holdings: Holding[];
@@ -260,7 +244,6 @@ export async function restoreAllData(data: {
   });
 }
 
-// ── Config history (audit log) ────────────────────────────────────
 /** Append an audit log entry. */
 export async function logConfigChange(entity: string, summary: string): Promise<void> {
   const db = await getDb();
@@ -298,8 +281,6 @@ export async function loadConfigHistory(limit = 50): Promise<ConfigHistoryEntry[
     summary: String(row[4] ?? ''),
   }));
 }
-
-// ── Internal helpers ──────────────────────────────────────────────
 
 function rowToHolding(row: unknown[]): Holding {
   const targetPct = Number(row[6]) || 0;

@@ -1,9 +1,4 @@
-/**
- * Mirror UI collapse preferences into the SQLite settings that follow Drive sync.
- *
- * Local IndexedDB preferences take priority. Synced settings restore preferences
- * on a fresh device; successful syncs back up the current state when changed.
- */
+/** Mirrors UI collapse preferences into synced settings. Local preferences win; a fresh device restores. */
 
 import { getSettings, setSetting } from '../store/config';
 import { getCollapseSnapshot, replaceCollapseState, isCollapseStateLoaded } from './collapseState';
@@ -11,12 +6,7 @@ import type { CollapseState } from '../cache/db';
 
 const SETTINGS_KEY = 'ui_collapse_state';
 
-/**
- * Restore collapse state from synced settings if local preferences were empty.
- * Should be called after config is loaded (so getSettings() is available).
- * Only applies if the local collapse state is empty (fresh device / cleared cache).
- * Returns true when it restored a state (rendered cards need a repaint to show it).
- */
+/** Restores collapse state from synced settings when local preferences are empty. True if it did. */
 export function restoreCollapseFromSettings(): boolean {
   if (!isCollapseStateLoaded()) return false;
   const current = getCollapseSnapshot();

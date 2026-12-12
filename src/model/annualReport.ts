@@ -1,24 +1,20 @@
-/**
- * Annual portfolio report: pure functions for building and rendering a
- * year-end summary of net worth, holdings, income, and taxable events.
- *
- * All functions are side-effect free and depend only on their parameters.
- */
+/** Pure functions that build and render the year-end report. */
 import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 import { computeCostBasis } from './costbasis';
 import { toBase } from '../fx';
+import { esc } from '../utils';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+// Types
 
-export interface AnnualReportAccount {
+interface AnnualReportAccount {
   label: string;
   value: number;
   /** ISO 4217 currency of the account denomination; undefined or 'EUR' = reporting currency. */
   currency?: string;
 }
 
-export interface AnnualReportHolding {
+interface AnnualReportHolding {
   isin: string;
   name: string;
   shares: number;
@@ -26,7 +22,7 @@ export interface AnnualReportHolding {
   yearRealisedGain: number;
 }
 
-export interface AnnualReportDividend {
+interface AnnualReportDividend {
   isin: string;
   name: string;
   gross: number;
@@ -34,14 +30,14 @@ export interface AnnualReportDividend {
   net: number;
 }
 
-export interface AnnualReportInterest {
+interface AnnualReportInterest {
   source: string;
   gross: number;
   tax: number;
   net: number;
 }
 
-export interface AnnualReport {
+interface AnnualReport {
   year: number;
   generatedAt: string;
   reportStartDate: string;
@@ -70,16 +66,9 @@ export interface AnnualReport {
   totalTax: number;
 }
 
-// ── Build ──────────────────────────────────────────────────────────────────────
+// Build
 
-/**
- * Build an annual portfolio report for the given calendar year.
- *
- * Expects all transactions (not pre-filtered) and all snapshots so that the
- * cost-basis engine can work from the full trade history.
- *
- * @param method - Cost-basis method to use (defaults to 'avgco').
- */
+/** Annual report for a calendar year. Needs every transaction and snapshot for the cost-basis engine. */
 export function buildAnnualReport(
   year: number,
   transactions: Transaction[],
@@ -226,15 +215,7 @@ export function buildAnnualReport(
   };
 }
 
-// ── HTML render ────────────────────────────────────────────────────────────────
-
-function _esc(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+// HTML render
 
 function _fmt(value: number, currency: string): string {
   const formatted = value.toLocaleString('de-DE', {
@@ -270,7 +251,7 @@ function _tableSection(
   const sectionClass = options?.sectionClass ? ` ${options.sectionClass}` : '';
   return `<section class="doc-section${sectionClass}">
 <h2>${title}</h2>
-${noteHtml}<div class="report-table-scroll" role="region" aria-label="${_esc(title)} table" tabindex="0">
+${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(title)} table" tabindex="0">
 <p class="report-table-hint">Scroll horizontally to see all columns.</p><table>
   <thead>${_th(headers)}</thead>
   <tbody>${bodyRows}</tbody>
@@ -279,13 +260,22 @@ ${noteHtml}<div class="report-table-scroll" role="region" aria-label="${_esc(tit
 </section>`;
 }
 
-/**
- * Render a self-contained, print-ready HTML page for the given annual report.
- * No external CSS or JS dependencies, designed to be saved as a file and
- * opened in any browser for printing to PDF.
- *
- * The document is frozen to the app's light-theme palette and targets A4 portrait.
- */
+/** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in tokens.css. */
+export const REPORT_PALETTE = {
+  bg: '#f7f4ec',
+  surface: '#fdfcf8',
+  'surface-2': '#f1ede1',
+  ink: '#1f2937',
+  'ink-2': '#4b5563',
+  'ink-3': '#646d7d',
+  line: '#e3ddce',
+  'line-2': '#cfc8b5',
+  brand: '#0b2d4b',
+  pos: '#0f6e56',
+  neg: '#a32d2d',
+} as const;
+
+/** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year } = report;
   const generatedDate = new Date(report.generatedAt).toLocaleDateString('en-GB', {
@@ -310,8 +300,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const accountsRows = report.accounts
     .map((a) => {
       const labelCell = a.currency
-        ? `${_esc(a.label)} <span style="font-size:10px;color:#888">${_esc(a.currency)}</span>`
-        : _esc(a.label);
+        ? `${esc(a.label)} <span style="font-size:10px;color:var(--ink-3)">${esc(a.currency)}</span>`
+        : esc(a.label);
       return _tableRow([labelCell, _fmt(a.value, currency)]);
     })
     .join('');
@@ -320,8 +310,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const holdingsRows = report.holdings
     .map((h) =>
       _tableRow([
-        _esc(h.isin),
-        _esc(h.name),
+        esc(h.isin),
+        esc(h.name),
         h.shares.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 8 }),
         _fmt(h.costBasis, currency),
         _fmt(h.yearRealisedGain, currency),
@@ -333,8 +323,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const dividendsRows = report.dividends
     .map((d) =>
       _tableRow([
-        _esc(d.isin),
-        _esc(d.name),
+        esc(d.isin),
+        esc(d.name),
         _fmt(d.gross, currency),
         _fmt(d.tax, currency),
         _fmt(d.net, currency),
@@ -367,7 +357,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const interestRows = report.interest
     .map((i) =>
       _tableRow([
-        _esc(i.source),
+        esc(i.source),
         _fmt(i.gross, currency),
         _fmt(i.tax, currency),
         _fmt(i.net, currency),
@@ -397,7 +387,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   // ── Realised gains table ──
   const gainsRows = report.holdings
     .filter((h) => h.yearRealisedGain !== 0)
-    .map((h) => _tableRow([_esc(h.isin), _esc(h.name), _fmt(h.yearRealisedGain, currency)]))
+    .map((h) => _tableRow([esc(h.isin), esc(h.name), _fmt(h.yearRealisedGain, currency)]))
     .join('');
 
   const gainsSection = gainsRows
@@ -505,17 +495,9 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
 
     /* ── Light-theme palette (frozen, standalone document) ── */
     :root {
-      --bg:       #f7f4ec;
-      --surface:  #fdfcf8;
-      --surface-2:#f1ede1;
-      --ink:      #1f2937;
-      --ink-2:    #4b5563;
-      --ink-3:    #667085;
-      --line:     #e3ddce;
-      --line-2:   #cfc8b5;
-      --brand:    #0b2d4b;
-      --pos:      #0f6e56;
-      --neg:      #a32d2d;
+${Object.entries(REPORT_PALETTE)
+  .map(([k, v]) => `      --${k}: ${v};`)
+  .join('\n')}
     }
 
     /* ── A4 page model ── */
@@ -629,7 +611,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
     /* ── Screen-only helpers ── */
     .report-table-hint { display: none; }
     @media screen {
-      body { padding: 24px 32px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+      body { padding: 24px 32px; box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 8%, transparent); }
       .report-table-scroll { max-width: 100%; overflow-x: auto; margin-bottom: .5rem; }
       .report-table-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
       .report-table-scroll table:has(th:nth-child(4)) { min-width: 620px; }

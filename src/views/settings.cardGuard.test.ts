@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { registerBridge, resetBridge } from '../app/bridge';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setBusy } from '../sync/lock';
 import { isCardBusy, withCardGuard, applySyncBusyState } from './settings';
@@ -12,8 +13,6 @@ vi.mock('../store/config', () => ({
   getSettings: () => ({}),
   isConfigLoaded: () => true,
   getCostBasisMethod: () => 'avgco',
-  getTargetNetWorth: () => null,
-  getTargetDate: () => null,
   getContributionBudgetAmount: () => 0,
   getContributionInterval: () => 'monthly',
   getMonthlyContribBudget: () => 0,
@@ -91,7 +90,7 @@ describe('isCardBusy / withCardGuard', () => {
 
   beforeEach(() => {
     setBusy(false);
-    delete window.__allowSyncWrite;
+    resetBridge();
     document.body.innerHTML = '<button id="btn">Save</button>';
     btn = document.getElementById('btn') as HTMLButtonElement;
   });
@@ -102,22 +101,24 @@ describe('isCardBusy / withCardGuard', () => {
     expect(isCardBusy('portfolio-behavior')).toBe(false);
   });
   it('blocks conflicted writes before taking the lock and preserves the dirty draft', async () => {
-    window.__allowSyncWrite = vi.fn(() => false);
+    const allow = vi.fn(() => false);
+    registerBridge({ allowSyncWrite: allow });
     btn.dataset.dirty = 'true';
     const action = vi.fn(async () => {});
     await expect(withCardGuard('accounts', btn, action)).rejects.toThrow(/Nothing was saved/);
-    expect(window.__allowSyncWrite).toHaveBeenCalledOnce();
+    expect(allow).toHaveBeenCalledOnce();
     expect(action).not.toHaveBeenCalled();
     expect(btn.dataset.dirty).toBe('true');
     expect(isCardBusy('accounts')).toBe(false);
     expect(btn.disabled).toBe(false);
   });
   it('allows a backup export through the conflict guard', async () => {
-    window.__allowSyncWrite = vi.fn(() => false);
+    const allow = vi.fn(() => false);
+    registerBridge({ allowSyncWrite: allow });
     const action = vi.fn(async () => {});
     await withCardGuard('backup', btn, action, { allowDuringConflict: true });
     expect(action).toHaveBeenCalledOnce();
-    expect(window.__allowSyncWrite).not.toHaveBeenCalled();
+    expect(allow).not.toHaveBeenCalled();
   });
 
   it('withCardGuard sets isCardBusy to true during action, false after success', async () => {

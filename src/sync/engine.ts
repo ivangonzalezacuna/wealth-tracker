@@ -1,12 +1,4 @@
-/**
- * Sync engine - orchestrates bidirectional sync between local SQLite and
- * Google Drive AppData.
- *
- * Strategy:
- *  - On boot: compare local and cloud versions; pull only when safe.
- *  - After local writes: debounced upload (coalesces rapid writes into one push).
- *  - Conflicting changes pause sync until the user explicitly chooses a copy.
- */
+/** Two-way sync of the local database with Drive AppData. A conflict pauses sync until the user picks. */
 
 import { exportDb, importDb } from '../db/connection';
 import { NeedsAuthError } from '../auth/errors';
@@ -20,8 +12,6 @@ import {
 } from '../db/repositories/meta';
 import { downloadDbFile, uploadDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
-
-// ── State ─────────────────────────────────────────────────────────
 
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
 let _syncing = false;
@@ -46,7 +36,7 @@ export type SyncStatus =
   | 'error'
   | 'done';
 
-export interface SyncConflict {
+interface SyncConflict {
   source: 'pull' | 'push';
   cloudModifiedTime: string;
   lastSyncedAt: string | null;
@@ -62,8 +52,6 @@ export class SyncConflictError extends Error {
     this.conflict = conflict;
   }
 }
-
-// ── Public API ────────────────────────────────────────────────────
 
 /** Register a callback for sync status changes ('error' carries the error message). */
 export function onSyncStatus(fn: (status: SyncStatus, detail?: string) => void): void {
@@ -176,12 +164,7 @@ export function isSyncing(): boolean {
   return _syncing;
 }
 
-/**
- * Pull: check if cloud has a newer version and download if so.
- * Call on app boot after auth is confirmed.
- *
- * Returns true if a download occurred (caller should reload state from DB).
- */
+/** Downloads the cloud copy if it is newer. Call after auth on boot. True when it downloaded. */
 export async function pullFromCloud(): Promise<boolean> {
   if (_syncing) return false;
   if (_pendingConflict) throw new SyncConflictError(_pendingConflict);
@@ -376,20 +359,7 @@ export function cancelPendingUpload(): void {
   }
 }
 
-/**
- * Force immediate sync (both pull then push if needed).
- * Used by the "Sync Now" button.
- */
-export async function forceSync(): Promise<void> {
-  cancelPendingUpload();
-  const downloaded = await pullFromCloud();
-  if (!downloaded) {
-    // If we didn't download (local is current), push our state up.
-    if (!(await pushToCloud())) throw new Error(_error || 'Sync could not start. Try again.');
-  }
-}
-
-export async function overwriteCloudWithLocal(): Promise<boolean> {
+export function overwriteCloudWithLocal(): Promise<boolean> {
   cancelPendingUpload();
   return pushToCloud({ skipConflictCheck: true });
 }

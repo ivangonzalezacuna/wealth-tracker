@@ -1,7 +1,5 @@
 import { isCollapsed, toggleCollapsed } from '../../ui/collapseState';
 
-// ── Helpers ───────────────────────────────────────────────
-
 /** Attach two-way sync between color swatch and hex text inputs. */
 export function attachColorPickerSync(root: HTMLElement): void {
   root.querySelectorAll('.color-picker-wrap').forEach((wrap) => {
@@ -165,16 +163,7 @@ export function randomColor(): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-/**
- * Parse an ETF/fund name (from any imported broker's transaction data) to
- * infer holding metadata. Operates on the canonical Transaction.name field -
- * not broker-specific. Typical names:
- *   "iShares Core MSCI World UCITS ETF USD (Acc)"
- *   "iShares Core MSCI EM IMI UCITS ETF USD (Acc)"
- *   "iShares € Aggregate Bond UCITS ETF EUR (Dist)"
- *   "Vanguard FTSE All-World UCITS ETF (USD) Accumulating"
- *   "Xtrackers MSCI Emerging Markets UCITS ETF 1C"
- */
+/** Infers holding metadata (accumulating or distributing, asset class, region) from a fund name. */
 export function parseHoldingName(
   name: string,
   isin: string,

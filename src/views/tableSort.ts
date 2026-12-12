@@ -1,6 +1,6 @@
 import { infoTip } from '../ui/infoTip';
 
-export type SortDir = 'asc' | 'desc' | null;
+type SortDir = 'asc' | 'desc' | null;
 
 export interface SortState {
   key: string | null;
@@ -36,11 +36,7 @@ export function applySort<T>(
   });
 }
 
-/** Returns a sortable columnheader cell. `key` must match a getter key
- *  passed to applySort for this table. `align` mirrors the existing
- *  `style="text-align:right"` convention used on numeric columns.
- *  For right-aligned columns the arrow appears before the label to avoid
- *  text jumping. Optional `tip` renders an InfoTip next to the label. */
+/** Sortable header cell. `key` must match an applySort getter; `tip` adds an InfoTip. Right-aligned puts the arrow first. */
 export function sortableHeader(
   label: string,
   key: string,
@@ -51,8 +47,8 @@ export function sortableHeader(
   const active = state.key === key;
   const dirGlyph = active ? (state.dir === 'asc' ? '\u25b2' : '\u25bc') : '\u25bc';
   const ariaSort = active ? (state.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-  const styleAttr = align === 'right' ? ' style="text-align:right"' : '';
-  const arrowSpan = `<span class="sort-arrow"${active ? '' : ' style="visibility:hidden"'}>${dirGlyph}</span>`;
+  const styleAttr = align === 'right' ? ' data-align="right"' : '';
+  const arrowSpan = `<span class="sort-arrow${active ? '' : ' is-inactive'}">${dirGlyph}</span>`;
   const labelHtml = tip ? `<span class="th-label">${label}${infoTip(tip)}</span>` : label;
   const content = align === 'right' ? `${arrowSpan}${labelHtml}` : `${labelHtml}${arrowSpan}`;
   return `<div role="columnheader" class="sortable-th${active ? ' sort-active' : ''}" data-sort-key="${key}" aria-sort="${ariaSort}"${styleAttr}>${content}</div>`;

@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # JS/TS dependencies (Yarn, migrated in this same phase's Commit 1)
+  # JS/TS dependencies
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
@@ -9,6 +9,10 @@ updates:
       time: '06:00'
       timezone: 'Europe/Berlin'
     open-pull-requests-limit: 10
+    ignore:
+      # Keep the Node typings on the major that .nvmrc runs.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       # Vite + Vitest ecosystem: vitest peer-depends on specific vite major
       # ranges, so these must always be bumped together — including majors —
@@ -29,6 +33,15 @@ updates:
           - 'typescript'
           - '@types/*'
         update-types:
+          - 'minor'
+          - 'patch'
+      # Lint and format: oxlint and oxfmt release together.
+      lint-format:
+        patterns:
+          - 'oxlint'
+          - 'oxfmt'
+        update-types:
+          - 'major'
           - 'minor'
           - 'patch'
       # Test tooling: jsdom and other test-only deps (not vitest, which is
@@ -52,7 +65,7 @@ updates:
     # they arrive as individual PRs. The vite-vitest group intentionally
     # includes majors since these packages must stay version-aligned.
 
-  # GitHub Actions versions (the workflows added in Commits 2-3 of this phase)
+  # GitHub Actions versions
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:

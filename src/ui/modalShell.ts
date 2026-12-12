@@ -1,7 +1,7 @@
 import { trackOverlay } from './overlayHistory';
 import { bindSheetGesture } from './sheetGesture';
 
-export interface ModalShellOptions {
+interface ModalShellOptions {
   overlay: HTMLElement;
   onDismiss: () => void;
   onSubmitEnter?: () => void;
@@ -9,7 +9,7 @@ export interface ModalShellOptions {
   focusablesSelector?: string;
 }
 
-export interface DialogBootstrapOptions {
+interface DialogBootstrapOptions {
   overlay: HTMLElement;
   onDismiss: () => void;
   onCancel?: () => void;
@@ -30,7 +30,7 @@ export const DIALOG_FOCUSABLES =
 export const DIALOG_INPUT_FOCUSABLES = 'input:not([disabled]), button:not([disabled])';
 export const DIALOG_BUTTON_FOCUSABLES = 'button:not([disabled])';
 
-export interface DialogController<Result> {
+interface DialogController<Result> {
   begin(resolve: (value: Result) => void): void;
   setCleanup(cleanup: (() => void) | null): void;
   setOverlay(overlay: HTMLElement | null): void;
@@ -110,7 +110,7 @@ export function activateModalShell(opts: ModalShellOptions): () => void {
   };
 }
 
-export function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
+function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
   const {
     overlay,
     onDismiss,
@@ -192,7 +192,7 @@ export function openDialogShell<Result>(
   return opts.overlay;
 }
 
-export function restoreFocus(target: HTMLElement | null): void {
+function restoreFocus(target: HTMLElement | null): void {
   if (target && document.body.contains(target)) target.focus({ preventScroll: true });
 }
 

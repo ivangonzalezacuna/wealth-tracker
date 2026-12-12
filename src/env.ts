@@ -5,7 +5,7 @@
 
 const ENV_LABEL: string = import.meta.env.VITE_APP_ENV || 'PRODUCTION';
 
-export function isDev(): boolean {
+function isDev(): boolean {
   return ENV_LABEL === 'DEVELOPMENT';
 }
 

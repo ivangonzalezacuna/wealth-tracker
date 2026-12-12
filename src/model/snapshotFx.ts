@@ -55,15 +55,12 @@ export async function normalizeSnapshotReview(
   } catch {
     return { error: 'FX rate fetch failed. Retry Review or choose explicit EUR entry.' };
   } finally {
+    // Telemetry is best effort and must not fail the snapshot.
     if (attempted) void recordFxNormalize(attempted, resolved, failed).catch(() => {});
   }
 }
 
-/**
- * Returns the distinct non-base currencies used by the given accounts.
- * Useful for callers that need to know which currency pairs will be needed
- * before triggering a normalization or prefetch.
- */
+/** Distinct non-base currencies across the accounts. */
 export function getNonBaseCurrencies(accounts: Account[]): string[] {
   return [
     ...new Set(
@@ -74,11 +71,7 @@ export function getNonBaseCurrencies(accounts: Account[]): string[] {
   ];
 }
 
-/**
- * Returns a memoized async lookup for month-end rates relative to `yearMonth`.
- * The cache is local to one review so rates are fetched at
- * most once per currency pair per call site.
- */
+/** Memoized month-end rate lookup for one review, so each pair is fetched at most once. */
 function makeCachedRateLookup(yearMonth: string): (currency: string) => Promise<number | null> {
   const rateCache = new Map<string, number | null>();
   return async (currency: string): Promise<number | null> => {

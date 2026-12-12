@@ -1,8 +1,4 @@
-/**
- * Single shared write/sync busy flag, used across main.ts and settings.ts.
- * Both call sites check the SAME flag so a background sync can never race
- * an in-flight Settings card save (and vice versa).
- */
+/** The one write/sync busy flag, shared so a background sync never races a Settings save. */
 let _busy = false;
 let _onBusyChange: (() => void) | null = null;
 

@@ -3,7 +3,7 @@ import type { Account, Snapshot } from '../types';
 const ACCOUNT_ID_RE = /^[a-z0-9_]{1,30}$/;
 const RESERVED_ETF_PREFIX = 'etf_';
 
-export function accountMonth(value: string): string | null {
+function accountMonth(value: string): string | null {
   const month = value.slice(0, 7);
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) &&
     (value.length === 7 || /^\d{4}-\d{2}-\d{2}$/.test(value))
@@ -196,13 +196,7 @@ export function primaryInvestmentValue(snap: Snapshot | null, accounts: Account[
   return sumSnapshotValues(snap, primary);
 }
 
-/**
- * Current market value of ALL investment-type accounts from a snapshot.
- *
- * Used for the IRR terminal value in multi-account portfolios where the
- * portfolio spans more than one investment account. Returns null when no
- * investment account has a recorded value in the snapshot.
- */
+/** Market value of all investment accounts in a snapshot, or `null` if none is recorded. */
 export function allInvestmentAccountsValue(
   snap: Snapshot | null,
   accounts: Account[],

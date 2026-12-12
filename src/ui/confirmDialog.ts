@@ -7,7 +7,7 @@ const _dialog = createDialogController(false, {
   overlaySelector: '.confirm-overlay',
 });
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   title: string;
   body?: string;
   confirmLabel?: string;

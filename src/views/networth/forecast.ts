@@ -1,5 +1,5 @@
-import { GOAL_DEADLINE_COLORS } from '../../colors';
-import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc, safeColor } from '../../utils';
+import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc } from '../../utils';
+import { readGoalPalette } from '../../theme';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
 import { INTERVAL_LABELS } from '../../model/contributions';
 import { isAccountOpenNow } from '../../model/accounts';
@@ -21,9 +21,8 @@ import {
 } from '../charts';
 import { _ensureRetirementDate } from './decumulation';
 import { nw } from './state';
+import type { Pt, ForecastScenario } from '../networth';
 import {
-  Pt,
-  ForecastScenario,
   _saveScenarioToStorage,
   _deflateByInflation,
   _isPrimaryInvestmentAccount,
@@ -111,7 +110,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const today = anchor[0];
   const horizonEnd = baselinePoints[baselinePoints.length - 1][0];
 
-  const DEADLINE_COLORS = GOAL_DEADLINE_COLORS;
+  const DEADLINE_COLORS = readGoalPalette();
   const goalDeadlines: Array<{
     title: string;
     time: number;
@@ -208,7 +207,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
           ${nw._scenarios
             .map(
               (scenario) => `
-                <span class="forecast-scenario-label"><i class="proj-swatch" style="background:${safeColor(scenario.color)}"></i>${esc(scenario.label)}</span>
+                <span class="forecast-scenario-label"><i class="proj-swatch is-${scenario.id}"></i>${esc(scenario.label)}</span>
                 <input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="number" inputmode="decimal" min="-30" max="30" step="0.1" value="${scenario.returnDeltaPct}" aria-label="${esc(scenario.label)} return change, percentage points per year">
                 <input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="number" inputmode="decimal" min="-5000" max="5000" step="10" value="${scenario.contribDeltaAmt}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`,
             )
@@ -316,7 +315,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             markArea: {
               silent: true,
               itemStyle: { color: toRgba(t.brand, 0.03) },
-              label: { show: true, position: 'insideTopLeft', color: t.ink4, fontSize: 10 },
+              label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
               data: [[{ name: 'Forecast', xAxis: today }, { xAxis: horizonEnd }]],
             },
             markLine:
@@ -394,8 +393,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             data: points,
             showSymbol: false,
             smooth: 0.3,
-            lineStyle: { width: 1.25, color: scenario.color },
-            itemStyle: { color: scenario.color },
+            lineStyle: { width: 1.25, color: scenario.id === 'optimistic' ? t.pos : t.neg },
+            itemStyle: { color: scenario.id === 'optimistic' ? t.pos : t.neg },
           })),
           ...(realPoints
             ? [
@@ -405,8 +404,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                   data: realPoints,
                   showSymbol: false,
                   smooth: 0.3,
-                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink4 },
-                  itemStyle: { color: t.ink4 },
+                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink3 },
+                  itemStyle: { color: t.ink3 },
                 },
               ]
             : []),

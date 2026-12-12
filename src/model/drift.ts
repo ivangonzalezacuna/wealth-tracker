@@ -19,17 +19,8 @@ export interface DriftEntry {
 }
 
 /**
- * Compute per-holding drift between target allocation and actual allocation
- * (from current cost basis or market value).
- *
- * Target allocation source: explicit strategic targets via holding.targetPct.
- * Holdings without a target (targetPct = 0) are excluded from the target plan
- * but inactive-but-held positions are still shown with target 0% as legacy rows.
- *
- * @param holdings - configured holdings
- * @param positions - current ETF positions from portfolio data
- * @param totalValue - total portfolio value (snapshot primary account value, or sum of costs)
- * @param snapEtfValues - optional ISIN to current market value map from the latest snapshot
+ * Per-holding drift between target and actual allocation, from market value where the snapshot
+ * has it and cost otherwise. Held positions with no target show as legacy rows at 0%.
  */
 export function computeDrift(
   holdings: Holding[],
@@ -129,9 +120,9 @@ export function maxDrift(entries: DriftEntry[]): number {
   return Math.max(...entries.map((e) => Math.abs(e.driftPct)));
 }
 
-export type DriftLevel = 'ok' | 'moderate' | 'high';
+type DriftLevel = 'ok' | 'moderate' | 'high';
 
-export interface DriftStatus {
+interface DriftStatus {
   level: DriftLevel;
   label: string;
   /** CSS colour variable for the level. */
@@ -151,11 +142,7 @@ const DRIFT_COLOR: Record<DriftLevel, string> = {
   high: 'var(--neg)',
 };
 
-/**
- * Classify a drift (absolute percentage points) against the alert threshold: above the
- * threshold is moderate, above twice the threshold is high. Shared by the Portfolio tab
- * badge, the drift card header and its per-holding bars.
- */
+/** Drift level: above the threshold is moderate, above twice it is high. Shared by badge, header and bars. */
 export function driftStatus(drift: number, thresholdPct: number | undefined): DriftStatus {
   const threshold = thresholdPct && thresholdPct > 0 ? thresholdPct : 5;
   const highThreshold = threshold * 2;
@@ -164,15 +151,13 @@ export function driftStatus(drift: number, thresholdPct: number | undefined): Dr
   return { level, label: DRIFT_LABEL[level], color: DRIFT_COLOR[level], threshold, highThreshold };
 }
 
-// ── Contribution rebalance plan ──────────────────────────────────────────────
-
 /**
  * Drift tolerance in percentage points. Holdings whose current drift falls
  * within this band are considered "on-target" and are not rebalanced.
  */
-export const ON_TARGET_DRIFT_EPS = 0.5;
+const ON_TARGET_DRIFT_EPS = 0.5;
 
-export interface RebalancePlanEntry {
+interface RebalancePlanEntry {
   isin: string;
   shortName: string;
   color: string;
@@ -189,32 +174,8 @@ export interface RebalancePlanEntry {
 }
 
 /**
- * Compute a buy-only contribution rebalance plan that drives allocations back
- * to target over the given number of months.
- *
- * For each holding the minimum needed to reach its target by the end of the
- * horizon is:
- *   needToBuy[i] = max(0, projectedTotal × targetPct[i]/100 − currentValue[i])
- *
- * Overweight holdings have a negative raw gap so needToBuy clamps to 0.
- * After computing the total need:
- *   - If totalBudget >= totalNeed: each holding is funded to exactly its target
- *     and the leftover surplus is spread proportionally by target weight (so
- *     overweight holdings do resume partial contributions rather than being
- *     frozen for the whole horizon).
- *   - If totalBudget < totalNeed: each holding's gap is funded proportionally
- *     to its share of the total need (budget is the binding constraint).
- *
- * This means the monthly suggestion varies with the selected horizon, a
- * 12-month window spreads the rebalancing more gradually and will include
- * partial contributions to overweight holdings once the budget covers all
- * underweight gaps, instead of holding them at €0 indefinitely.
- *
- * @param driftEntries       - output of computeDrift; only entries with targetPct > 0 are used
- * @param totalMonthlyBudget - total monthly contribution budget in EUR
- * @param totalValue         - current total portfolio value
- * @param months             - rebalance horizon in months (e.g. 1, 2, 3, 6, 12)
- * @param calibrationInterval - global contribution cadence for the suggested amounts
+ * Buy-only plan that returns allocations to target over `months`. Each holding is funded up to
+ * its target gap, surplus is spread by target weight, and a short budget is split by gap share.
  */
 export function computeRebalancePlan(
   driftEntries: DriftEntry[],

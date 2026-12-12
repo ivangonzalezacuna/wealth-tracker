@@ -1,6 +1,6 @@
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
 
-export type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
+type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
 export interface MonthCell {
   /** 'YYYY-MM' */

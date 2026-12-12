@@ -4,7 +4,7 @@ import { renderTableHeader, renderTableRow } from './tableColumns';
 import type { SortState } from './tableSort';
 import { applySort, bindSortableHeader } from './tableSort';
 
-export interface SortedPaginatedResult<T> {
+interface SortedPaginatedResult<T> {
   pageItems: T[];
   page: number;
   totalPages: number;
@@ -38,7 +38,7 @@ export function bindSortedTableHeader(
   bindSortableHeader(headerEl, sortState, onChange);
 }
 
-export interface RenderTableSectionOptions<T> {
+interface RenderTableSectionOptions<T> {
   container: HTMLElement | null;
   columns: ColumnDef<T>[];
   items: T[];
@@ -51,7 +51,7 @@ export interface RenderTableSectionOptions<T> {
   headerAttrs?: string;
 }
 
-export interface RenderTableSectionResult<T> extends SortedPaginatedResult<T> {
+interface RenderTableSectionResult<T> extends SortedPaginatedResult<T> {
   hasItems: boolean;
 }
 

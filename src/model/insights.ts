@@ -4,56 +4,15 @@ import { snapTotal } from '../utils';
 import { allInvestmentAccountsValue } from './accounts';
 import { toBase } from '../fx';
 
-export interface XirrCashFlow {
+interface XirrCashFlow {
   date: string;
   amount: number;
 }
 
-/** Split monthly delta into contributed vs market movement. */
-export function monthlyGrowthSplit(
-  primaryNow: number,
-  primaryPrev: number,
-  contrib: number,
-): { contributed: number; market: number } {
-  const totalChange = primaryNow - primaryPrev;
-  return {
-    contributed: contrib,
-    market: totalChange - contrib,
-  };
-}
-
-/**
- * Compound annual growth rate.
- * Returns null when months < 12, first <= 0, or last < 0 (avoids NaN from
- * fractional exponentiation of a negative base).
- */
+/** Compound annual growth rate. Null under 12 months or for a non-positive start or negative end. */
 export function cagr(first: number, last: number, months: number): number | null {
   if (months < 12 || first <= 0 || last < 0) return null;
   return Math.pow(last / first, 12 / months) - 1;
-}
-
-/**
- * Time-weighted return using linked sub-period returns between consecutive
- * snapshots. Returns null when fewer than 2 periods exist or any period starts
- * at a non-positive value.
- */
-export function twr(
-  snaps: Snapshot[],
-  contributionsByMonth: Record<string, number>,
-): number | null {
-  if (snaps.length < 2) return null;
-  let growth = 1;
-  let periods = 0;
-  for (let i = 1; i < snaps.length; i++) {
-    const prevTotal = snapTotal(snaps[i - 1]);
-    const curTotal = snapTotal(snaps[i]);
-    if (prevTotal <= 0) return null;
-    const contribution = contributionsByMonth[snaps[i].date] || 0;
-    const periodReturn = (curTotal - contribution) / prevTotal - 1;
-    growth *= 1 + periodReturn;
-    periods++;
-  }
-  return periods > 0 ? growth - 1 : null;
 }
 
 export function twrFromMonthlyReturns(monthlyReturns: MonthlyReturnPoint[]): number | null {
@@ -97,15 +56,7 @@ export function findYoYSnapshot(snaps: Snapshot[]): { snap: Snapshot; total: num
   return { snap: bestSnap, total: snapTotal(bestSnap) };
 }
 
-/**
- * Build a month-by-month contributed-vs-market history across the full
- * snapshot array. One point per consecutive snapshot pair where both
- * snapshots have a resolvable primary-investment balance.
- *
- * Pairs with no primary-investment value on either side (e.g. before any
- * account was flagged isPrimaryInvestment) are silently skipped - they
- * contribute no data point rather than a zeroed/misleading one.
- */
+/** Contributed-versus-market split per snapshot pair; pairs without a primary balance are skipped. */
 export interface MonthlyGrowthPoint {
   month: string; // YYYY-MM, the later snapshot's date
   contributed: number;
@@ -113,36 +64,8 @@ export interface MonthlyGrowthPoint {
   total: number; // contributed + market, i.e. the raw snapshot-to-snapshot delta
 }
 
-export function monthlyGrowthHistory(
-  snaps: { date: string; [k: string]: number | string | undefined }[],
-  accounts: Account[],
-  monthlyContrib: Record<string, number>,
-  primaryValueFn: (
-    snap: { date: string; [k: string]: number | string | undefined },
-    accounts: Account[],
-  ) => number | null,
-): MonthlyGrowthPoint[] {
-  const points: MonthlyGrowthPoint[] = [];
-  for (let i = 1; i < snaps.length; i++) {
-    const prev = snaps[i - 1];
-    const cur = snaps[i];
-    const primaryPrev = primaryValueFn(prev, accounts);
-    const primaryNow = primaryValueFn(cur, accounts);
-    if (primaryPrev === null || primaryNow === null) continue;
-    const contrib = monthlyContrib[cur.date] || 0;
-    const split = monthlyGrowthSplit(primaryNow, primaryPrev, contrib);
-    points.push({
-      month: cur.date,
-      contributed: split.contributed,
-      market: split.market,
-      total: primaryNow - primaryPrev,
-    });
-  }
-  return points;
-}
-
 /** One month of return data, including portfolio value at the start of that month. */
-export interface MonthlyReturnPoint {
+interface MonthlyReturnPoint {
   date: string;
   startValue: number;
   return: number;
@@ -153,13 +76,13 @@ export interface InvestmentReturnPoint extends MonthlyReturnPoint {
   externalFlow: number;
 }
 
-export interface NormalizedExternalCashFlow extends XirrCashFlow {
+interface NormalizedExternalCashFlow extends XirrCashFlow {
   month: string;
   portfolioFlow: number;
   type: 'DEPOSIT' | 'WITHDRAWAL';
 }
 
-export interface InvestmentPerformanceData {
+interface InvestmentPerformanceData {
   monthlyExternalFlows: Record<string, number>;
   externalCashFlows: NormalizedExternalCashFlow[];
   monthlyReturns: InvestmentReturnPoint[];
@@ -281,16 +204,12 @@ export function buildInvestmentPerformanceData(
 }
 
 /** Result of annualizedVolatility - scalar plus the per-month return series. */
-export interface VolatilityResult {
+interface VolatilityResult {
   annualized: number | null;
   monthlyReturns: MonthlyReturnPoint[];
 }
 
-/**
- * Annualized volatility: sample std-dev of monthly net-worth % returns, scaled by sqrt(12).
- * Returns { annualized: null, monthlyReturns: [] } when fewer than 3 snapshots exist.
- * The monthlyReturns array is reused by the heatmap and downside-deviation functions.
- */
+/** Annualized sample volatility of monthly returns. The returns feed the heatmap and downside deviation. */
 export function annualizedVolatility(snaps: Snapshot[]): VolatilityResult {
   const empty: VolatilityResult = { annualized: null, monthlyReturns: [] };
   if (snaps.length < 3) return empty;
@@ -325,22 +244,18 @@ export function annualizedVolatilityFromMonthlyReturns(
 }
 
 /** One point in the drawdown time series. */
-export interface DrawdownPoint {
+interface DrawdownPoint {
   date: string;
   drawdown: number;
 }
 
 /** Result of maxDrawdown - scalar max plus the full per-month series. */
-export interface DrawdownResult {
+interface DrawdownResult {
   max: number | null;
   series: DrawdownPoint[];
 }
 
-/**
- * Maximum drawdown: largest peak-to-trough decline as a fraction (e.g. -0.15).
- * Returns { max: null, series: [] } when fewer than 2 snapshots.
- * The series is reused by avgDrawdown, drawdownDuration, and the drawdown chart.
- */
+/** Largest peak-to-trough decline as a fraction (-0.15). The series feeds the other drawdown helpers and chart. */
 export function maxDrawdown(snaps: Snapshot[]): DrawdownResult {
   if (snaps.length < 2) return { max: null, series: [] };
   let peak = snapTotal(snaps[0]);
@@ -426,7 +341,7 @@ export function rollingAnnualizedReturnFromMonthlyReturns(
   return result;
 }
 
-// ── New analytics metric functions ───────────────────────────────
+// New analytics metric functions
 
 /**
  * Total return as a fraction: (current - first) / first.
@@ -437,12 +352,7 @@ export function totalReturn(first: number, current: number): number | null {
   return (current - first) / first;
 }
 
-/**
- * YTD return: total return from the snapshot nearest to Jan 1 of the current
- * year to the latest snapshot. Falls back to return from inception when the
- * portfolio started in the current year.
- * Returns null when fewer than 2 snapshots exist.
- */
+/** Return from the snapshot nearest 1 Jan to the latest, or since inception. `null` under 2 snapshots. */
 export function ytdReturn(snaps: Snapshot[]): number | null {
   if (snaps.length < 2) return null;
   const latest = snaps[snaps.length - 1];
@@ -475,11 +385,7 @@ export function absoluteGain(current: number, totalContributed: number): number 
   return current - totalContributed;
 }
 
-/**
- * Average drawdown: mean drawdown fraction across months where the portfolio
- * was below its prior peak (i.e. drawdown < 0). Returns null when the series
- * is empty or the portfolio never drew down.
- */
+/** Mean drawdown over months below the prior peak. Null when the series is empty or never drew down. */
 export function avgDrawdown(series: DrawdownPoint[]): number | null {
   if (series.length === 0) return null;
   const underwater = series.filter((pt) => pt.drawdown < 0);
@@ -505,11 +411,7 @@ export function drawdownDuration(series: DrawdownPoint[]): number {
   return maxDur;
 }
 
-/**
- * Downside deviation: semi-standard deviation using a threshold of 0.
- * Scaled to annual: sqrt(mean(min(r, 0)^2)) * sqrt(12).
- * Returns null when fewer than 2 return points exist.
- */
+/** Annualized downside deviation against a threshold of 0. Null under 2 return points. */
 export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number | null {
   if (monthlyReturns.length < 2) return null;
   const meanSqNeg =
@@ -517,11 +419,7 @@ export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number 
   return Math.sqrt(meanSqNeg) * Math.sqrt(12);
 }
 
-/**
- * Sharpe ratio: (CAGR - riskFreeRate) / annualizedVolatility.
- * riskFreeRate is a fraction (e.g. 0.02 for 2%).
- * Returns null when volatility is 0 or negative.
- */
+/** Sharpe ratio, (CAGR - riskFreeRate) / volatility, risk-free as a fraction. Null when volatility <= 0. */
 export function sharpeRatio(
   cagrVal: number,
   volatility: number,
@@ -531,11 +429,7 @@ export function sharpeRatio(
   return (cagrVal - riskFreeRate) / volatility;
 }
 
-/**
- * Sortino ratio: (CAGR - riskFreeRate) / downsideDeviation.
- * riskFreeRate is a fraction (e.g. 0.02 for 2%).
- * Returns null when downside deviation is 0 or negative.
- */
+/** Sortino ratio, (CAGR - riskFreeRate) / downsideDeviation, risk-free as a fraction. Null when deviation <= 0. */
 export function sortinoRatio(
   cagrVal: number,
   downDev: number,
@@ -554,71 +448,8 @@ export function calmarRatio(cagrVal: number, maxDD: number): number | null {
   return cagrVal / Math.abs(maxDD);
 }
 
-/**
- * Rolling CAGR: for each snapshot at index i >= windowMonths, computes
- * cagr(snaps[i - windowMonths], snaps[i], windowMonths).
- * Returns an empty array when not enough history exists.
- */
-export function rollingCagr(
-  snaps: Snapshot[],
-  windowMonths: number,
-): { month: string; cagr: number }[] {
-  if (snaps.length <= windowMonths) return [];
-  const result: { month: string; cagr: number }[] = [];
-  for (let i = windowMonths; i < snaps.length; i++) {
-    const startVal = snapTotal(snaps[i - windowMonths]);
-    const endVal = snapTotal(snaps[i]);
-    // Use actual elapsed calendar months so skipped months are properly accounted for.
-    const actualMonths = monthsBetween(snaps[i - windowMonths].date, snaps[i].date);
-    const c = cagr(startVal, endVal, actualMonths > 0 ? actualMonths : windowMonths);
-    if (c !== null) result.push({ month: snaps[i].date, cagr: c });
-  }
-  return result;
-}
-
-/**
- * Annual returns: one return per calendar year derived from snapshots.
- * Start value: nearest snapshot to Dec 31 of the previous year.
- * End value: latest snapshot of the current year.
- * Returns an empty array when fewer than 2 snapshots exist.
- */
-export function annualReturns(snaps: Snapshot[]): { year: number; return: number }[] {
-  if (snaps.length < 2) return [];
-  const byYear = new Map<number, Snapshot[]>();
-  for (const sn of snaps) {
-    const d = parseYearMonth(sn.date);
-    if (!d) continue;
-    if (!byYear.has(d.year)) byYear.set(d.year, []);
-    byYear.get(d.year)!.push(sn);
-  }
-  const years = Array.from(byYear.keys()).sort((a, b) => a - b);
-  const result: { year: number; return: number }[] = [];
-  for (let i = 0; i < years.length; i++) {
-    const year = years[i];
-    const yearSnaps = byYear.get(year)!.sort((a, b) => a.date.localeCompare(b.date));
-    let startVal: number | null = null;
-    if (i > 0 && years[i - 1] === year - 1) {
-      // Consecutive prior year available: use nearest snapshot to Dec of that year
-      const prevYearSnaps = byYear.get(years[i - 1])!;
-      const decSnaps = prevYearSnaps.filter((s) => parseYearMonth(s.date)?.month === 12);
-      const startSnap =
-        decSnaps.length > 0
-          ? decSnaps[decSnaps.length - 1]
-          : prevYearSnaps[prevYearSnaps.length - 1];
-      startVal = snapTotal(startSnap);
-    } else {
-      // First year, or gap in data: use first snapshot of this year as baseline
-      startVal = snapTotal(yearSnaps[0]);
-    }
-    if (startVal === null || startVal <= 0) continue;
-    const endVal = snapTotal(yearSnaps[yearSnaps.length - 1]);
-    result.push({ year, return: (endVal - startVal) / startVal });
-  }
-  return result;
-}
-
 /** Value-weighted monthly return for the heatmap. */
-export interface WeightedMonthReturn {
+interface WeightedMonthReturn {
   year: number;
   month: number;
   return: number;
@@ -628,10 +459,8 @@ export interface WeightedMonthReturn {
 }
 
 /**
- * Compute value-weighted monthly returns for the return heatmap.
- * Each cell shows the raw return (%) but its color intensity is scaled by
- * startValue / maxStartValue so months with more capital appear more saturated.
- * This means a 1% loss with 1 000 EUR looks less intense than a 1% loss with 10 000 EUR.
+ * Value-weighted monthly returns for the heatmap: the cell shows the raw return, its intensity
+ * scales with start value, so the same percentage looks stronger on more capital.
  */
 export function weightedMonthlyReturns(
   monthlyReturns: MonthlyReturnPoint[],
@@ -655,7 +484,7 @@ export function weightedMonthlyReturns(
 }
 
 /** Aggregated dividend/income analytics derived from transactions. */
-export interface DividendMetrics {
+interface DividendMetrics {
   trailing12m: number;
   yieldPct: number | null;
   yieldOnCost: number | null;
@@ -665,11 +494,7 @@ export interface DividendMetrics {
   asOfMonth: string | null;
 }
 
-/**
- * Compute dividend and income analytics from a transaction list.
- * Includes DIVIDEND and INTEREST transaction types only.
- * currentPortfolioValue and totalCostBasis are used for yield calculations.
- */
+/** Dividend and interest analytics. The portfolio value and cost basis feed the yields. */
 export function dividendMetrics(
   transactions: Array<{ type: string; date: string; amount: number }>,
   currentPortfolioValue: number,
@@ -835,7 +660,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     return null;
   }
 
-  // ── Newton-Raphson (fast path, good initial guess) ───────────────
+  // Newton-Raphson (fast path, good initial guess)
   let rate = 0.1;
   const tol = 1e-6;
   for (let i = 0; i < 100; i++) {
@@ -855,7 +680,7 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     rate = next;
   }
 
-  // ── Bisection fallback (robust, slower) ──────────────────────────
+  // Bisection fallback (robust, slower)
   // Search in (-0.9999, 100), covers from -99.99% to +10000% annual return.
   const bracket = bracketRoot(-0.9999, 100);
   if (!bracket) return null;
@@ -879,9 +704,9 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
   return (lo + hi) / 2;
 }
 
-// ── Per-account CAGR ──────────────────────────────────────────────
+// Per-account CAGR
 
-export interface AccountCagrResult {
+interface AccountCagrResult {
   accountId: string;
   label: string;
   cagrValue: number | null;

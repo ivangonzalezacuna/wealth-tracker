@@ -1,11 +1,4 @@
-/**
- * Snapshot repository - CRUD operations for the snapshots table.
- * Mirrors the API surface of the old sheets/snapshots.ts module.
- *
- * Snapshots use a JSON column for account values, since account keys are
- * dynamic (added/removed via Settings). This avoids DDL changes when accounts
- * are modified.
- */
+/** Snapshots table. Account values sit in a JSON column so account changes need no schema change. */
 
 import { getDb, persistDb } from '../connection';
 import type { Snapshot } from '../../types';
@@ -64,12 +57,10 @@ export async function saveSnapshots(snaps: Snapshot[]): Promise<void> {
   await persistDb();
 }
 
-// ── Internal helpers ──────────────────────────────────────────────
-
 function rowToSnapshot(row: unknown[]): Snapshot {
   const date = String(row[0] ?? '');
   const notes = String(row[2] ?? '');
-  let values: Record<string, number | string | undefined> = {};
+  let values: Record<string, number | string | undefined>;
   try {
     values = JSON.parse(String(row[1] ?? '{}'));
   } catch {

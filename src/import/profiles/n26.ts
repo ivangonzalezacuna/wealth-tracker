@@ -1,12 +1,7 @@
 import { TxType } from '../../types';
 import type { ImportProfile } from '../../types';
 
-/**
- * Built-in import profile for N26 CSV exports.
- *
- * Currently covers the N26 savings export. Other N26 products can be added
- * later by extending the type mappings.
- */
+/** Import profile for N26 CSV exports (savings export so far). */
 export const n26Profile: ImportProfile = {
   id: 'n26',
   label: 'N26',

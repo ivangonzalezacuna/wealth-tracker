@@ -17,11 +17,13 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: var(--fs-8);
   line-height: 1.4;
   white-space: normal;
-  z-index: 90; /* below the phone dock (.nav); stackAboveLayer lifts popovers inside fixed layers */
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: var(
+    --z-popover
+  ); /* below the phone dock (.nav); stackAboveLayer lifts popovers inside fixed layers */
+  box-shadow: var(--shadow-md);
   pointer-events: none;
   color: var(--ink);
   padding: var(--space-2) 10px;
@@ -44,7 +46,7 @@
   max-width: 220px;
 }
 
-/* ── ETF info popover (click-to-reveal ISIN + name) ───── */
+/* ETF info popover (click-to-reveal ISIN + name) */
 [data-etf-isin] {
   -webkit-tap-highlight-color: transparent;
 }
@@ -55,13 +57,13 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: var(--space-2) 10px;
-  font-size: 11px;
+  font-size: var(--fs-8);
   line-height: 1.4;
   white-space: normal;
   width: max-content;
   max-width: 260px;
-  z-index: 90;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: var(--z-popover);
+  box-shadow: var(--shadow-md);
   pointer-events: none;
 }
 .etf-pop-name {
@@ -70,18 +72,18 @@
 }
 .etf-pop-isin {
   color: var(--ink-3);
-  font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
   letter-spacing: 0.3px;
 }
 
-/* ── Confirm dialog overlay ──────────────────────────── */
+/* Confirm dialog overlay */
 .confirm-overlay,
 .conflict-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.4);
+  z-index: var(--z-overlay);
+  background: var(--scrim);
   display: flex;
   justify-content: center;
   padding: 1rem;
@@ -100,19 +102,19 @@
   border-radius: var(--radius-md);
   padding: 1.25rem;
   width: 100%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
 }
 .confirm-card {
   max-width: 360px;
 }
 .confirm-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
   margin-bottom: var(--space-2);
 }
 .confirm-body {
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink-2);
   margin-bottom: 14px;
   line-height: 1.4;
@@ -143,13 +145,13 @@
 }
 .conflict-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
   margin-bottom: var(--space-2);
 }
 .conflict-body,
 .conflict-note {
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink-2);
   line-height: 1.4;
 }
@@ -171,17 +173,17 @@
   text-align: center;
 }
 
-/* ── Environment indicator banner (dev mode only) ────────────────── */
+/* Environment indicator banner (dev mode only) */
 #env-banner {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 99999;
+  z-index: var(--z-env-banner);
   background: var(--warn-bg);
   color: var(--warn-fg);
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 3px 0;
@@ -197,14 +199,14 @@
   top: 0;
   left: 0;
   right: 0;
-  z-index: 9999;
+  z-index: var(--z-banner);
   background: var(--warn-bg);
   color: var(--warn-fg);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 600;
   padding: 5px var(--space-4);
 }
@@ -216,7 +218,7 @@
   border: none;
   cursor: pointer;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--fs-5);
   line-height: 1;
   padding: 0 2px;
   opacity: 0.7;
@@ -225,12 +227,12 @@
   opacity: 1;
 }
 
-/* ── Shared dialog base ─────────────────────────────────── */
+/* Shared dialog base */
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: var(--z-overlay);
+  background: var(--scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -255,7 +257,7 @@
   border-radius: var(--radius-md);
   padding: 1.25rem;
   width: 100%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-lg);
   margin: auto;
   max-height: calc(100dvh - 3rem);
   overflow-y: auto;
@@ -275,7 +277,7 @@
 }
 .dialog-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-11);
   color: var(--ink);
 }
 .dialog-row {
@@ -299,12 +301,12 @@
   flex-basis: 240px;
 }
 .dialog-label {
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 500;
   color: var(--ink-2);
 }
 .dialog-input {
-  font-size: 13px;
+  font-size: var(--fs-6);
 }
 input:is([type='date'], [type='month']) {
   min-width: 0;
@@ -372,7 +374,7 @@ input:is([type='date'], [type='month']) {
   display: none;
 }
 .combo-toggle svg {
-  transition: transform 0.15s;
+  transition: transform var(--dur-fast);
 }
 .combo.is-open .combo-toggle svg {
   transform: rotate(180deg);
@@ -380,7 +382,7 @@ input:is([type='date'], [type='month']) {
 /* Placed with `position: fixed` by combobox.ts so dialog bodies never clip it. */
 .combo-list {
   position: fixed;
-  z-index: 1100;
+  z-index: var(--z-overlay-popover);
   box-sizing: border-box;
   margin: 0;
   padding: var(--space-1) 0;
@@ -390,7 +392,7 @@ input:is([type='date'], [type='month']) {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-lg);
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
@@ -398,14 +400,14 @@ input:is([type='date'], [type='month']) {
   display: none;
 }
 .combo-list-up {
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-sheet);
 }
 .combo-list [role='option'] {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink);
   cursor: pointer;
 }
@@ -436,7 +438,7 @@ input:is([type='date'], [type='month']) {
   min-width: 0;
   overflow: hidden;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--fs-8);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -462,7 +464,7 @@ input:is([type='date'], [type='month']) {
   }
 }
 .dialog-error {
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--neg);
   min-height: 14px;
   line-height: 1.2;
@@ -498,13 +500,9 @@ input:is([type='date'], [type='month']) {
   gap: var(--space-3);
 }
 
-/* ── Snapshot dialog overrides ──────────────────────────── */
+/* Snapshot dialog overrides */
 .snap-dialog-card {
   max-width: 720px;
-}
-.property-dialog-overlay [hidden],
-.snap-dialog-card [hidden] {
-  display: none !important;
 }
 .snapd-field-note {
   margin-top: 0;
@@ -567,7 +565,7 @@ textarea.dialog-input {
   width: 5px;
   height: 5px;
   margin-left: var(--space-2);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--ink-3);
   vertical-align: middle;
 }
@@ -593,7 +591,7 @@ textarea.dialog-input {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-7);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -604,7 +602,7 @@ textarea.dialog-input {
 }
 .snapd-review-context {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-8);
   color: var(--ink-3);
   line-height: 1.5;
 }
@@ -618,7 +616,7 @@ textarea.dialog-input {
   margin: 0;
   background: var(--warn-bg);
   color: var(--warn-fg);
-  font-size: 11px;
+  font-size: var(--fs-8);
 }
 .snapd-review-section .section-label {
   padding: 0 0 var(--space-1);
@@ -643,12 +641,12 @@ textarea.dialog-input {
 }
 .snapd-review-isin {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-9);
   color: var(--ink-3);
 }
 .snapd-review-values dd {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -665,11 +663,11 @@ textarea.dialog-input {
   padding-top: 5px;
 }
 .snapd-fx-status--warn {
-  color: var(--warn);
-  font-size: 12px;
+  color: var(--warn-fg);
+  font-size: var(--fs-7);
 }
 
-/* ── Goal dialog & milestone rows ────────────────────────── */
+/* Goal dialog & milestone rows */
 .goal-dialog-row-compact .dialog-field {
   flex: 1 1 180px;
 }
@@ -689,7 +687,7 @@ textarea.dialog-input {
   margin-bottom: 7px;
 }
 .ms-title {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 600;
   color: var(--ink-2);
   text-transform: uppercase;
@@ -714,7 +712,7 @@ textarea.dialog-input {
   flex: 1 1 150px;
 }
 .ms-field-label {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-2);
   display: flex;
@@ -825,4 +823,10 @@ textarea.dialog-input {
   )
   .dialog-actions {
   flex-shrink: 0;
+}
+.signin-actions {
+  justify-content: center;
+}
+.dialog-label-click {
+  cursor: pointer;
 }

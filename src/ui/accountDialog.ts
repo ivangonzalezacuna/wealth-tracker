@@ -29,7 +29,7 @@ import {
 import { countryOptions, currencyForCountry } from '../model/accountSuggestions';
 import { normalizeCountry } from '../model/countryCurrency';
 
-export interface AccountDialogOptions {
+interface AccountDialogOptions {
   existing?: Account;
   /** Suggestions for the institution autocomplete. */
   institutionSuggestions?: string[];
@@ -220,7 +220,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                     <input type="color" id="acctd-color" class="color-picker-swatch"
                       value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="acctd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="#888888" maxlength="7">
+                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>

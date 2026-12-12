@@ -8,7 +8,6 @@ import {
   chipGroupHtml,
   renderFilterStatus,
   searchHtml,
-  setChipValue,
 } from './filterBar';
 
 describe('filterBar', () => {
@@ -30,9 +29,6 @@ describe('filterBar', () => {
     const [held, all] = group.querySelectorAll('button');
     expect(held.getAttribute('aria-pressed')).toBe('true');
     expect(all.getAttribute('aria-pressed')).toBe('false');
-    setChipValue(group, 'filter', 'all');
-    expect(held.getAttribute('aria-pressed')).toBe('false');
-    expect(all.classList.contains('active')).toBe(true);
   });
 
   it('binds chip clicks once and survives re-renders', () => {

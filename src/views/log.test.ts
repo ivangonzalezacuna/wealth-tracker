@@ -12,8 +12,9 @@ import {
 } from './log';
 import type { Snapshot, Transaction } from '../types';
 
-vi.mock('../constants', () => ({
-  getACCTSList: () => [
+vi.mock('../store/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../store/config')>()),
+  getACCTS: () => [
     { key: 'acct_1', label: 'Main', color: '#111' },
     { key: 'acct_2', label: 'Savings', color: '#222' },
   ],

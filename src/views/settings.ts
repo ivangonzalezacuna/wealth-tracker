@@ -283,7 +283,7 @@ function attachSettingsGroupNavListeners(root: HTMLElement): void {
     if (btn) selectSettingsView(btn.dataset.settingsView as SettingsView);
   });
   // Matches the side rail breakpoint in the section styles.
-  const rail = globalThis.matchMedia?.('(min-width: 1000px) and (min-height: 501px)');
+  const rail = globalThis.matchMedia?.('(width >= 1000px) and (min-height: 501px)');
   const orient = () =>
     tablist.setAttribute('aria-orientation', rail?.matches ? 'vertical' : 'horizontal');
   orient();
@@ -338,7 +338,7 @@ function applySettingsView(view: SettingsView): void {
   }
 }
 
-// ── Data-only refresh functions ───────────────────────────
+// Data-only refresh functions
 /** Each rewrites exactly the data region inside an already-mounted card and
  *  nothing else - never the buttons, never the message span. */
 
@@ -513,6 +513,7 @@ function attachProperties(root: HTMLElement): void {
                 controller.toggleRemoval(idx);
                 root.querySelector<HTMLButtonElement>('#btn-add-property')?.focus();
               },
+        // oxlint-disable-next-line require-await -- a throw must surface as a rejection
         onSave: async (property) => {
           if (getSettings()[PROPERTIES_KEY] !== baseline) {
             throw new Error(

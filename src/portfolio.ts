@@ -1,5 +1,5 @@
-import { getISIN, getMETAMap } from './constants';
-import { getHoldings } from './store/config';
+import { DEFAULT_ITEM_COLOR } from './colors';
+import { getHoldings, getISINMap, getMETA } from './store/config';
 import { TxType } from './types';
 import { computeCostBasis } from './model/costbasis';
 import { toBase } from './fx';
@@ -16,8 +16,8 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
   const method = opts.method || 'avgco';
 
   // ISIN → shortName map, ISIN → { color, acc, active } metadata
-  const ISIN_NAMES = getISIN() as Record<string, string>;
-  const META = getMETAMap() as Record<string, { color?: string; acc?: boolean; active?: boolean }>;
+  const ISIN_NAMES = getISINMap() as Record<string, string>;
+  const META = getMETA() as Record<string, { color?: string; acc?: boolean; active?: boolean }>;
 
   // Sort by date (stable for same-date events - preserves input order)
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
@@ -45,7 +45,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       isin,
       shortName,
       name: '',
-      color: meta.color || '#898781',
+      color: meta.color || DEFAULT_ITEM_COLOR,
       acc: meta.acc !== false,
       active: meta.active !== false,
       cost: basis.costBasis,
@@ -88,7 +88,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
           isin,
           shortName,
           name: tx.name,
-          color: meta.color || '#898781',
+          color: meta.color || DEFAULT_ITEM_COLOR,
           acc: false,
           active: false,
           cost: 0,
@@ -113,7 +113,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
         gross: divNet + taxAbs,
         net: divNet,
         tax: taxAbs,
-        color: meta.color || '#898781',
+        color: meta.color || DEFAULT_ITEM_COLOR,
       });
     } else if (tx.type === TxType.INTEREST) {
       const intAmount = toBase(tx.amount, tx.currency, tx.fxRate);

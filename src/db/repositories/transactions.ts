@@ -108,11 +108,7 @@ export function selectNewTransactions(
   return incoming.filter((t) => !seen.has(txKey(t)));
 }
 
-/**
- * Merge incoming transactions with existing ones (append-only dedup).
- * Only genuinely new transactions (by txKey) are inserted.
- * Returns the full merged set sorted by date.
- */
+/** Append-only merge by txKey. Inserts new rows and returns the merged set sorted by date. */
 export async function mergeTransactions(
   existing: Transaction[],
   incoming: Transaction[],
@@ -170,11 +166,7 @@ export function isAmended(stored: Transaction, t: Transaction): boolean {
   );
 }
 
-/**
- * Count incoming transactions that already exist (same txKey) but differ in
- * at least one data field (shares, price, fee, tax). These are broker
- * corrections that the append-only merge silently ignores.
- */
+/** Counts incoming rows that exist by txKey but differ in shares, price, fee or tax: ignored broker corrections. */
 export function countAmendedRows(existing: Transaction[], incoming: Transaction[]): number {
   const existingMap = new Map(existing.map((t) => [txKey(t), t]));
   let count = 0;
@@ -224,8 +216,6 @@ export async function restoreTransactions(txs: Transaction[]): Promise<void> {
   }
   await persistDb();
 }
-
-// ── Internal helpers ──────────────────────────────────────────────
 
 function rowToTransaction(row: unknown[]): Transaction {
   return {

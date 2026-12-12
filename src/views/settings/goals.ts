@@ -14,18 +14,16 @@ import {
   isCardBusy,
   withCardGuard,
 } from './shared';
+import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
   draftBadge,
   rowActionsHtml,
-  EditableListController,
   createEditableListController,
 } from './editableList';
 import { settingsItemFacts } from './accounts';
-
-// ── Goal / target net worth ──────────────────────────────
 
 /** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
 
@@ -63,7 +61,7 @@ export function renderGoalCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
       ${settingsCardHeader('goal', 'Goals', `${goals.length} goal${goals.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note mb-2">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
+        <p class="note u-mb-3">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
         <div id="settings-goals-tbl" class="settings-items settings-list">
           ${rows}
         </div>

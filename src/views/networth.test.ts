@@ -3,8 +3,12 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-vi.mock('echarts/core', () => import('./charts/echartsMock'));
-import { chartFor, instances as chartInstances, resetMockCharts } from './charts/echartsMock';
+vi.mock('echarts/core', () => import('../test-support/echartsMock'));
+import {
+  chartFor,
+  instances as chartInstances,
+  resetMockCharts,
+} from '../test-support/echartsMock';
 import { addMonths, loadCharts } from './charts';
 
 type AnyRec = Record<string, any>;
@@ -48,13 +52,15 @@ const mockSettings: Record<string, string> = {};
 
 vi.mock('../store/config', () => ({
   getAccounts: () => MOCK_ACCOUNTS,
-  getTargetNetWorth: () => 100000,
-  getTargetDate: () => '2030-01',
   getHoldings: () => [],
   getMonthlyContribBudget: () => 500,
   getContributionBudgetAmount: () => 500,
   getContributionInterval: () => 'monthly',
   isConfigLoaded: () => true,
+  getACCTS: () => [
+    { key: 'acct1', label: 'Trade Republic', color: '#111111' },
+    { key: 'acct2', label: 'Savings', color: '#222222' },
+  ],
   getGoals: vi.fn(() => []),
   getSettings: () => ({ ...mockSettings }),
   getNumberSetting: (key: string, defaultVal: number) =>
@@ -72,14 +78,7 @@ vi.mock('../store/config', () => ({
   }),
 }));
 
-vi.mock('../constants', () => ({
-  getACCTSList: () => [
-    { key: 'acct1', label: 'Trade Republic', color: '#111111' },
-    { key: 'acct2', label: 'Savings', color: '#222222' },
-  ],
-}));
-
-import { renderNW, _resetPlanningTabForTest } from './networth';
+import { renderNW, resetPlanningTabForTests } from './networth';
 import type { Snapshot } from '../types';
 import * as configStore from '../store/config';
 import { PROPERTIES_KEY, serializeProperties } from '../model/properties';
@@ -126,7 +125,7 @@ describe('renderNW', () => {
     resetMockCharts();
     document.body.innerHTML = DOM_FIXTURE;
     for (const k of Object.keys(mockSettings)) delete mockSettings[k];
-    _resetPlanningTabForTest();
+    resetPlanningTabForTests();
     delete (MOCK_ACCOUNTS[0] as any).locked;
     delete (MOCK_ACCOUNTS[0] as any).lockedUntil;
     delete (MOCK_ACCOUNTS[1] as any).locked;
@@ -700,7 +699,7 @@ describe('renderNW', () => {
 
     // Reload: module state is re-read from the persisted settings.
     document.body.innerHTML = DOM_FIXTURE;
-    _resetPlanningTabForTest();
+    resetPlanningTabForTests();
     renderNW([makeSnap('2026-01', 5000, 2000)]);
     ddEl = switchToDrawdownTab();
     expect((ddEl.querySelector('[data-dd-strategy="fixed"]') as HTMLElement).classList).toContain(
@@ -724,7 +723,7 @@ describe('renderNW', () => {
     expect((document.getElementById('dd-withdrawal') as HTMLInputElement).value).toBe('777');
 
     document.body.innerHTML = DOM_FIXTURE;
-    _resetPlanningTabForTest();
+    resetPlanningTabForTests();
     renderNW([makeSnap('2026-01', 5000, 2000)]);
     switchToDrawdownTab();
     expect((document.getElementById('dd-withdrawal') as HTMLInputElement).value).toBe('777');

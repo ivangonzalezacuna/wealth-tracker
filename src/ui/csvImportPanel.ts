@@ -1,8 +1,6 @@
 /**
- * CSV import preview for the transaction ledger. Replaces the ledger list while open and reuses
- * its row layout, filter bar, sortable headers and pagination. Rows already stored are shown
- * but never imported; unknown types start excluded; SELLs that exceed holdings block Confirm.
- * Filter categories are fixed per row, so toggling a checkbox never hides the row.
+ * CSV import preview that replaces the ledger list while open. Stored rows show but never import,
+ * unknown types start excluded, and SELLs beyond holdings block Confirm.
  */
 import type { ImportProfile, ParseResult, Transaction } from '../types';
 import { parseWithProfile, previewSummary } from '../import/parse';
@@ -22,7 +20,7 @@ import { createTableState, setTablePage, setTableSort } from '../views/tableStat
 import { bindChipGroup, bindSearchClear, chipButtonsHtml } from './filterBar';
 import { attachEtfPopovers } from './etfPopover';
 
-export interface CsvImportSource {
+interface CsvImportSource {
   csvText: string;
   fileName: string;
   /** Auto-detected profile, or null to ask the user. */
@@ -54,14 +52,6 @@ const PAGE_SIZE_KEY = 'wt:log:importPageSize';
 const pageSizePref = createPageSizePref(PAGE_SIZE_KEY, TX_PAGE_SIZES);
 
 let active: { refresh(): void; close(): void } | null = null;
-
-export function isCsvImportPreviewOpen(): boolean {
-  return active !== null;
-}
-
-export function closeCsvImportPreview(): void {
-  active?.close();
-}
 
 /** Re-evaluate Confirm (e.g. after sync busy / read-only changes). */
 export function refreshCsvImportPreview(): void {
@@ -306,7 +296,7 @@ export function openCsvImportPreview(
         label: 'Amount',
         align: 'right',
         sortValue: (r) => r.tx.amount || 0,
-        cellAttrs: () => 'style="text-align:right" data-ledger-label="Amount"',
+        cellAttrs: () => 'data-ledger-label="Amount"',
         cell: (r) => {
           const t = r.tx;
           const amount = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;

@@ -14,13 +14,14 @@ import {
   safeColor,
   kpiTile,
 } from '../utils';
-import { getISIN_ORDERList, getMETAMap } from '../constants';
 import {
   getAccounts,
-  getHoldings,
   getAlertSettings,
-  getMonthlyContribBudget,
   getCalibrationInterval,
+  getHoldings,
+  getISIN_ORDER,
+  getMETA,
+  getMonthlyContribBudget,
 } from '../store/config';
 import {
   allInvestmentAccountsValue,
@@ -113,7 +114,7 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
       active: holding?.active ?? false,
     });
   }
-  const order = getISIN_ORDERList();
+  const order = getISIN_ORDER();
   return [...rows.values()]
     .sort((a, b) => {
       const ai = order.indexOf(a.isin);
@@ -239,7 +240,7 @@ function holdingsColumns(
       align: 'right',
       sortValue: (e) => e.cost || 0,
       tip: 'What you paid for the shares you still own, from your imported transactions.',
-      cellAttrs: () => 'style="text-align:right;font-weight:500"',
+      cellAttrs: () => 'data-weight="medium"',
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
         return `<div class="hold-value-line"><span>${fmtEur2(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;
@@ -252,7 +253,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.shares || 0,
-      cellAttrs: () => 'style="text-align:right;color:var(--ink-2)"',
+      cellAttrs: () => 'data-tone="ink-2"',
       cell: (e) => fmtShares(e.shares),
     },
     {
@@ -262,7 +263,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => (e.shares > 0 ? e.cost / e.shares : 0),
-      cellAttrs: () => 'style="text-align:right;color:var(--ink-2)"',
+      cellAttrs: () => 'data-tone="ink-2"',
       cell: (e) => {
         const avg = e.shares > 0 ? e.cost / e.shares : 0;
         return avg > 0 ? fmtEur2(avg) : '-';
@@ -278,7 +279,7 @@ function holdingsColumns(
       tip: 'Profit or loss from shares you already sold, after fees.',
       cellAttrs: (e) => {
         const rpnl = e.realizedPnL || 0;
-        return `style="text-align:right;color:${rpnl >= 0 ? 'var(--pos)' : 'var(--neg)'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
+        return `data-tone="${rpnl >= 0 ? 'pos' : 'neg'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
       },
       cell: (e) => {
         const rpnl = e.realizedPnL || 0;
@@ -293,8 +294,7 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.divNet || 0,
-      cellAttrs: (e) =>
-        `style="text-align:right;color:${e.divNet > 0 ? 'var(--ink)' : 'var(--ink-3)'}"`,
+      cellAttrs: (e) => `data-tone="${e.divNet > 0 ? 'ink' : 'ink-3'}"`,
       cell: (e) => (e.divNet > 0 ? fmtEur2(e.divNet) : '-'),
     },
     {
@@ -306,7 +306,7 @@ function holdingsColumns(
       sortValue: (e) => snapEtfValues[e.isin] ?? -Infinity,
       tip: 'Current market value from the latest snapshot ETF breakdown.',
       cellAttrs: (e) =>
-        `style="text-align:right;color:${snapEtfValues[e.isin] !== undefined ? 'var(--ink)' : 'var(--ink-3)'}" title="${
+        `data-tone="${snapEtfValues[e.isin] !== undefined ? 'ink' : 'ink-3'}" title="${
           snapEtfValues[e.isin] !== undefined
             ? ''
             : 'Add this ETF value to its account in your next snapshot to populate this field.'
@@ -328,12 +328,12 @@ function holdingsColumns(
       cellAttrs: (e) => {
         const mv = snapEtfValues[e.isin];
         const pnl = mv !== undefined ? mv - e.cost : null;
-        const color = pnl === null ? 'var(--ink-3)' : pnl >= 0 ? 'var(--pos)' : 'var(--neg)';
+        const tone = pnl === null ? 'ink-3' : pnl >= 0 ? 'pos' : 'neg';
         const title =
           pnl === null
             ? 'title="Add this ETF value to its account in your next snapshot to populate this field."'
             : '';
-        return `style="text-align:right;color:${color}" ${title}`;
+        return `data-tone="${tone}" ${title}`;
       },
       cell: (e) => {
         const mv = snapEtfValues[e.isin];
@@ -372,8 +372,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     cellClass: () => (column.key === 'shortName' ? 'hold-etf-cell' : ''),
     cellAttrs: (row) => {
       if (column.key === 'marketValue')
-        return `style="text-align:right" title="${snapEtfValues[row.isin] === undefined ? 'No saved position valuation in the latest snapshot.' : ''}"`;
-      return row.kind === 'ledger' ? (column.cellAttrs?.(row) ?? '') : 'style="text-align:right"';
+        return `title="${snapEtfValues[row.isin] === undefined ? 'No saved position valuation in the latest snapshot.' : ''}"`;
+      return row.kind === 'ledger' ? (column.cellAttrs?.(row) ?? '') : '';
     },
     detailValueClass: (row) =>
       row.kind === 'ledger' ? (column.detailValueClass?.(row) ?? '') : '',
@@ -548,7 +548,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   const rows = pageItems
     .map((e) => {
       const isExited = isExitedRow(e);
-      return `<div class="tbl-row hold-row" role="row" tabindex="0" aria-expanded="${String(isCollapsed('hold:' + e.isin))}"${isExited ? ' style="opacity:0.6"' : ''} data-etf-key="${esc(e.isin)}">
+      return `<div class="tbl-row hold-row${isExited ? ' is-exited' : ''}" role="row" tabindex="0" aria-expanded="${String(isCollapsed('hold:' + e.isin))}" data-etf-key="${esc(e.isin)}">
     ${renderTableRow(shownColumns, e)}
   </div>`;
     })
@@ -687,7 +687,7 @@ function renderHoldPagination(
 }
 
 function _createHoldingDetail(e: HoldingRow): HTMLElement {
-  const meta = getMETAMap()[e.isin] || {};
+  const meta = getMETA()[e.isin] || {};
   const allocation = meta.active ? 'Active' : 'Inactive';
   const acc = e.acc ? 'Accumulating' : 'Distributing';
   const holdCfg = getHoldings().find((h) => h.isin === e.isin);
@@ -738,7 +738,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
  * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
  */
 export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): void {
-  const ISIN_ORDER = getISIN_ORDERList();
+  const ISIN_ORDER = getISIN_ORDER();
   const latest = snaps.length > 0 ? snaps[snaps.length - 1] : null;
   const has =
     (pd && Object.keys(pd.etfs).length > 0) || Object.keys(extractSnapEtfValues(latest)).length > 0;
@@ -948,11 +948,8 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
       ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
-  // Known limitation: foldInto (multi-leg SELL consolidation, e.g. IEEM→CMEIU,
-  // CECBE+EGB7Y→GABE) is implemented per spec but has never run against a real
-  // consolidation event. The logic should work; treat the first real occurrence
-  // as unverified and double-check Realized gain manually. See README "Known
-  // limitations".
+  // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
+  // See README "Known limitations".
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
   const costsNet = -pd.totalTax - pd.totalIntTax - pd.totalFees;
@@ -1028,10 +1025,10 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const costModeBanner = hasCostMode
-    ? `<div class="u-margin-bottom-p6rem status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
+    ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
 
-  // ── Contribution rebalance plan ──────────────────────────────────────────
+  // Contribution rebalance plan
   const selectedMonths = Math.max(
     1,
     parseInt(localStorage.getItem('drift-rebalance-months') || '3', 10) || 3,
@@ -1157,7 +1154,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         </div>
       </details>`;
   } else if (plan.length >= 2 && monthlyBudget <= 0) {
-    rebalanceSection = `<p class="note mt-2">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
+    rebalanceSection = `<p class="note u-mt-3">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
   }
   const driftTip = `${noteSource} Drift = actual minus target share, in percentage points. Your alert threshold is ±${fmtPctVal(status.threshold, 'auto')}, set in Settings. Hover or tap a bar for target, actual and the euro gap; click it to open the holding.`;
   const keptWrap = document.getElementById('c-port-drift')?.parentElement ?? null;
@@ -1212,11 +1209,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   applyAttention();
 }
 
-/**
- * Returns the maximum allocation drift (in percentage points) across all held
- * positions, or null when there is not enough data to compute drift.
- * Used by the nav badge to alert the user when drift exceeds the threshold.
- */
+/** Largest allocation drift in percentage points across held positions, or null. Feeds the nav badge. */
 export function getMaxDrift(pd: PortfolioData | null, snaps: Snapshot[]): number | null {
   if (!pd || Object.keys(pd.etfs).length === 0) return null;
   const valuation = getDriftValuationPolicy(pd, snaps);
@@ -1267,9 +1260,7 @@ function _renderDriftChart(
               color ? ` style="color:${color}"` : ''
             }>${esc(val)}</span></div>`;
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(d.shortName)}</div>${
-            d.name
-              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(d.name)}</div>`
-              : ''
+            d.name ? `<div class="ec-tt-note is-plain">${esc(d.name)}</div>` : ''
           }${row('Target', isLegacy(d) ? 'Legacy (0%)' : fmtPctVal(d.targetPct))}${row(
             'Actual',
             fmtPctVal(d.actualPct) + (d.valuationMode === 'cost' ? ' (cost)' : ''),
@@ -1416,9 +1407,7 @@ function _renderCostBasisChart(
           if (!e) return '';
           const name = fullName(e);
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(e.shortName)}</div>${
-            name
-              ? `<div class="u-font-style-normal u-margin-0-0-4px ec-tt-note">${esc(name)}</div>`
-              : ''
+            name ? `<div class="ec-tt-note is-plain">${esc(name)}</div>` : ''
           }<div class="ec-tt-row"><span class="ec-tt-name">${label}</span><span class="ec-tt-val">${esc(
             fmtEur2(valueOf(e)),
           )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(

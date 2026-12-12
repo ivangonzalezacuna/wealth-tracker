@@ -4,36 +4,21 @@
 import { INTERVAL_PER_YEAR } from './contributions';
 import type { ContribInterval } from '../types';
 
-// ── Decumulation (retirement withdrawal) ──────────────────
-
 /** Strategy for the decumulation simulation. */
 export type DecumulationStrategy =
   | 'fixed' // withdraw a fixed €/month (nominal, never adjusted)
   | 'pct' // annual percentage of the current balance, paid monthly
   | 'four-pct'; // configurable initial monthly amount, inflation-indexed annually
 
-export interface DecumulationPoint {
+interface DecumulationPoint {
   month: string;
   value: number; // portfolio balance after withdrawal
   withdrawal: number; // amount actually withdrawn this month
 }
 
 /**
- * Simulate monthly portfolio drawdown.
- *
- * Each month:
- *   1. Apply monthly compounding to the current balance.
- *   2. Subtract the month's withdrawal (capped at remaining balance; balance floors at 0).
- *
- * @param startBalance  Starting portfolio value.
- * @param strategy      'fixed': flat monthly amount; 'four-pct': inflation-linked amount;
- *                      'pct', % of current balance.
- * @param withdrawalParam  For 'fixed'/'four-pct': initial monthly withdrawal in €.
- *                          For 'pct': annual withdrawal % (e.g. 4 means 4 %/yr = 0.333 %/mo).
- * @param annualReturnPct  Annual portfolio return % during retirement (may be 0).
- * @param months           Number of months to simulate.
- * @param startDate        ISO month string of the retirement start, e.g. "2060-01".
- * @param annualInflationPct  Annual inflation % used to index 'four-pct' withdrawals (default 0).
+ * Monthly drawdown: compound the balance, then withdraw (floored at 0). Strategies are 'fixed',
+ * 'four-pct' (inflation-indexed) and 'pct' (annual percentage of the balance).
  */
 export function decumulationSeries(
   startBalance: number,
@@ -141,8 +126,6 @@ export function formatMonthsEta(months: number): string {
   return `${y}y ${m}m`;
 }
 
-// ── Multi-account forecast functions ──────────────────────
-
 export interface AccountForecastInput {
   current: number;
   annualContrib: number;
@@ -210,13 +193,7 @@ function advanceAccountValues(
   };
 }
 
-/**
- * Sum of independent per-account compounding projections.
- * Each account compounds at its own rate and receives its own monthly
- * contribution share; the totals are summed per month. This is the
- * correct generalization of forecastSeries for a portfolio of accounts
- * with different growth assumptions (e.g. ETF vs cash vs pension).
- */
+/** Sum of per-account projections, each compounding at its own rate with its own contribution. */
 export function forecastMultiAccountSeries(
   accounts: AccountForecastInput[],
   months: number,
@@ -249,12 +226,7 @@ export function forecastMultiAccountSeries(
   return result;
 }
 
-/**
- * Multi-account equivalent of forecastMonthsToTarget: each account compounds
- * independently at its own rate; returns months until the SUM crosses target.
- * Returns null if target already met, inputs invalid, or unreachable within
- * the 1200-month (100yr) cap.
- */
+/** Months until the sum of independently compounding accounts crosses target. `null` if unreachable in 100 years. */
 export function forecastMonthsToTargetMulti(
   accounts: AccountForecastInput[],
   target: number,

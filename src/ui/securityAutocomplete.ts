@@ -1,7 +1,7 @@
 import type { SecuritySuggestionPair } from '../model/securitySuggestions';
 import { attachCombobox, fillLinkedField, setFieldValue } from './combobox';
 
-export interface SecurityAutocompleteOptions {
+interface SecurityAutocompleteOptions {
   overlay: HTMLElement;
   pairs: SecuritySuggestionPair[];
   isinInputId: string;

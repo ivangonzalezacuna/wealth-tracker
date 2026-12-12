@@ -117,14 +117,14 @@ contain local private files.
    automatic fill, later edits, Undo, Review/Back/Save and currency handling.
 3. Run typecheck, focused unit tests and build:
    ```sh
-   corepack yarn typecheck
-   corepack yarn test src/import/snapshotParsers.test.ts src/import/snapshotTradeRepublic.test.ts src/import/snapshotPdf.test.ts src/import/snapshotMapping.test.ts src/import/snapshotDraft.test.ts src/ui/snapshotImport.test.ts src/ui/snapshotDialog.test.ts src/model/snapshotFx.test.ts src/store/config.test.ts src/backup/exportImport.test.ts src/views/settings.test.ts
-   corepack yarn build
+   yarn typecheck
+   yarn test src/import src/ui/snapshotImport.test.ts src/ui/snapshotDialog.test.ts src/model/snapshotFx.test.ts
+   yarn build
    ```
 4. Run real-worker browser and production CSP/offline checks:
    ```sh
-   corepack yarn playwright test snapshot-pdf-import.spec.ts
-   corepack yarn playwright test --config playwright.pdf-production.config.ts
+   yarn playwright test snapshot-pdf-import.spec.ts
+   yarn playwright test --config playwright.pdf-production.config.ts
    ```
    These cover Chromium, Firefox and WebKit using generated PDFs. Verify that
    saved/backup data excludes document content and transient provenance.

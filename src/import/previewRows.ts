@@ -8,8 +8,7 @@ import { isAmended, txKey } from '../db/repositories/transactions';
 import { ZERO_THRESHOLD } from '../model/holdings';
 
 /** `duplicate` and `changed` rows are already stored; the append-only merge skips them. */
-export type PreviewRowStatus = 'new' | 'duplicate' | 'changed';
-export type PreviewIssue = 'unmapped' | 'number' | 'oversell';
+type PreviewRowStatus = 'new' | 'duplicate' | 'changed';
 
 export interface PreviewRow {
   /** Position in the parsed file (stable key for selection). */
@@ -50,10 +49,8 @@ export function defaultExcluded(rows: PreviewRow[]): Set<number> {
 }
 
 /**
- * Incoming SELLs that would sell more shares than are held once merged with the stored
- * ledger (the cost-basis engine rejects those). Share counts do not depend on the cost-basis
- * method, so a per-ISIN running total is enough. When an already stored SELL is pushed into
- * an oversell by an earlier incoming SELL, those incoming SELLs are flagged instead.
+ * Incoming SELLs that would exceed holdings once merged with the stored ledger. A stored SELL pushed
+ * into an oversell by an earlier incoming SELL flags the incoming ones.
  */
 export function findOversells(existing: Transaction[], incoming: Transaction[]): Set<Transaction> {
   const incomingSet = new Set(incoming);

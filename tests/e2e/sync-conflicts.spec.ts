@@ -454,11 +454,14 @@ test('backup is available while paused, but restore is blocked without changing 
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   expect(server.uploads).toBe(0);
   await page.click('.js-conflict-cancel');
-  const result = await page.evaluate(() =>
-    window.__restoreFromBackup!(
+  const result = await page.evaluate(async () => {
+    const bridge = await (window as unknown as E2EWindow).__wtE2E.load<
+      typeof import('../../src/app/bridge')
+    >('/src/app/bridge.ts');
+    return bridge.restoreFromBackup(
       new File(['{}'], 'fictional-backup.json', { type: 'application/json' }),
-    ),
-  );
+    );
+  });
   expect(result).toBe('cancelled');
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   expect(await snapshots(page)).toEqual(before);

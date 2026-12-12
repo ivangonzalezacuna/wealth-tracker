@@ -1,10 +1,9 @@
 import { renderMonthStrip } from './monthStrip';
 import { bindRowGestures } from '../ui/rowGestures';
-import { getACCTSList } from '../constants';
 import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
 import { sourceLabel } from '../import/profiles/index';
 import { accountPositionValues } from '../model/snapshotPositions';
-import { getHoldings } from '../store/config';
+import { getACCTS, getHoldings } from '../store/config';
 import type { Snapshot, Transaction } from '../types';
 import { isCollapsed, setCollapsed } from '../ui/collapseState';
 import { EDIT_ICON, DELETE_ICON, ROW_DISCLOSURE_ICON } from './icons';
@@ -437,7 +436,7 @@ function _updateBulkControls(kind: 'tx' | 'snap'): void {
 }
 
 function snapShares(s: Snapshot) {
-  const accounts = getACCTSList().filter((a) => ((s[a.key] as number) || 0) > 0);
+  const accounts = getACCTS().filter((a) => ((s[a.key] as number) || 0) > 0);
   const total = accounts.reduce((sum, a) => sum + Number(s[a.key]), 0);
   return accounts
     .map((a) => ({ a, share: ((s[a.key] as number) || 0) / total }))
@@ -732,7 +731,7 @@ function _createSnapDetail(
   const comparisonLabel = previous
     ? `change vs ${fmtMon(previous.date)}${interval > 1 ? ` (${interval}-month gap)` : ''}`
     : 'no prior snapshot';
-  const positionGroups = getACCTSList()
+  const positionGroups = getACCTS()
     .map((account) => ({
       account,
       positions: Object.entries(accountPositionValues(snap, account.key)).sort(
@@ -920,7 +919,7 @@ function txColumns(): ColumnDef<Transaction>[] {
       label: 'Amount',
       align: 'right',
       sortValue: (t) => t.amount || 0,
-      cellAttrs: () => 'style="text-align:right" data-ledger-label="Amount"',
+      cellAttrs: () => 'data-ledger-label="Amount"',
       cell: (t) => {
         const amountHtml = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
         const sharesHtml = t.shares

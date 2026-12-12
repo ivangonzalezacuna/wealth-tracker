@@ -7,7 +7,7 @@ import {
   onThemeChange,
   setUserTheme,
   getUserThemePref,
-  _resetThemeListenersForTests,
+  resetThemeListenersForTests,
 } from './theme';
 
 /** Minimal MediaQueryList mock supporting the modern addEventListener API. */
@@ -53,12 +53,12 @@ describe('readColorTokens', () => {
 
 describe('onThemeChange', () => {
   beforeEach(() => {
-    _resetThemeListenersForTests();
+    resetThemeListenersForTests();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    _resetThemeListenersForTests();
+    resetThemeListenersForTests();
   });
 
   it('notifies subscribers when the OS/browser color scheme changes', () => {
@@ -109,12 +109,12 @@ describe('setUserTheme / getUserThemePref', () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
-    _resetThemeListenersForTests();
+    resetThemeListenersForTests();
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn() }));
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    _resetThemeListenersForTests();
+    resetThemeListenersForTests();
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
   });

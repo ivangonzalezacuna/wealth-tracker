@@ -36,11 +36,7 @@ function syncThemeColor(): void {
     meta.content = toHex(bg);
 }
 
-/**
- * Resolve colour tokens (see src/styles/00-tokens.css) to concrete colours. Custom properties hold
- * the unresolved light-dark() text, so a probe element computes them under the live theme.
- * Without a stylesheet (unit tests) the raw property value is used instead.
- */
+/** Resolves colour tokens to concrete colours with a probe element; raw values when there is no stylesheet. */
 export function readColorTokens<K extends string>(names: Record<K, string>): Record<K, string> {
   const out = {} as Record<K, string>;
   if (typeof document === 'undefined') {
@@ -60,6 +56,22 @@ export function readColorTokens<K extends string>(names: Record<K, string>): Rec
   return out;
 }
 
+/** The categorical series colours (--chart-1..6) for the active theme. */
+export function readSeriesPalette(): string[] {
+  return readIndexed('--chart-', 6);
+}
+
+/** The goal deadline colours (--goal-1..4) for the active theme. */
+export function readGoalPalette(): string[] {
+  return readIndexed('--goal-', 4);
+}
+
+function readIndexed(prefix: string, count: number): string[] {
+  const names = Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+  const resolved = readColorTokens(Object.fromEntries(names.map((n) => [n, n])));
+  return names.map((n) => resolved[n] || `var(${n})`);
+}
+
 /** "rgb(247, 244, 236)" or "#f7f4ec" as #rrggbb, for places that only take hex (meta tags). */
 function toHex(color: string): string {
   const m = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(color.trim());
@@ -67,12 +79,8 @@ function toHex(color: string): string {
   return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
 }
 
-// ── Live OS/browser theme-change notification ────────────────────
-// Colours are only read at render time, so CSS (media-query driven)
-// re-themes instantly on an OS dark/light switch while chart canvases
-// - which bake colors into the canvas at creation time - would otherwise
-// stay stale until the next unrelated re-render. This lets callers (main.ts)
-// subscribe once and trigger a re-render whenever the OS scheme flips.
+// Colours resolve at render time, so CSS follows an OS theme switch by itself. Chart canvases bake
+// colours in at creation, so callers subscribe here to redraw them.
 type ThemeChangeListener = () => void;
 const _themeListeners = new Set<ThemeChangeListener>();
 let _mq: MediaQueryList | null = null;
@@ -84,15 +92,7 @@ function _ensureMediaQueryListener(): void {
     syncThemeColor();
     for (const fn of _themeListeners) fn();
   };
-  // addEventListener is the modern API; Safari <14 only has the deprecated
-  // addListener, so fall back for older engines still in the wild.
-  if (typeof _mq.addEventListener === 'function') {
-    _mq.addEventListener('change', notify);
-  } else if (
-    typeof (_mq as unknown as { addListener?: (fn: () => void) => void }).addListener === 'function'
-  ) {
-    (_mq as unknown as { addListener: (fn: () => void) => void }).addListener(notify);
-  }
+  _mq.addEventListener('change', notify);
 }
 
 /** Subscribe to OS/browser dark-mode changes. Returns an unsubscribe function. */
@@ -103,7 +103,7 @@ export function onThemeChange(fn: ThemeChangeListener): () => void {
 }
 
 /** Exported only for tests - clears listener state between test cases. */
-export function _resetThemeListenersForTests(): void {
+export function resetThemeListenersForTests(): void {
   _themeListeners.clear();
   _mq = null;
 }

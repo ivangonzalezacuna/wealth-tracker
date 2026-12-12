@@ -1,0 +1,132 @@
+/* Design tokens, the one place the theme is defined. Each colour is written once as
+   light-dark(light, dark); data-theme forces a side. Charts, the theme-color meta and the checkbox
+   glyph read these values. A test keeps manifest.json and the HTML metas in step.
+
+   Breakpoints (media queries cannot read variables, a test enforces the set): under 360px a small
+   phone, up to 480px a phone, up to 640px compact (phone layout and bottom nav), over 640px tablet
+   and desktop, 1000px and up the side rail, 1200px and up wide layouts. */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and text */
+  --bg: light-dark(#f7f4ec, #171d23);
+  --surface: light-dark(#fdfcf8, #202a33);
+  --surface-2: light-dark(#f1ede1, #283641);
+  --surface-3: light-dark(#eae5d6, #2b3945);
+  --line: light-dark(#e3ddce, #35434f);
+  --line-2: light-dark(#cfc8b5, #465662);
+  --ink: light-dark(#1f2937, #f2f1ed);
+  --ink-2: light-dark(#4b5563, #b6c0c8);
+  --ink-3: light-dark(#646d7d, #8f9da8);
+  --on-solid: light-dark(#fff, #171d23);
+
+  /* Brand and chart series */
+  --brand: light-dark(#0b2d4b, #9dbad1);
+  --brand-hover: light-dark(#174268, #b3ccdf);
+  --brand-border: light-dark(#5e7f99, #3c6585);
+  --brand-weak: light-dark(#e5eaec, #163851);
+  --brand-bg-hover: light-dark(#eef1f1, #1a3b56);
+  --brand-chart: light-dark(#0b2d4b, #d9e1e7);
+  --series-2: light-dark(#547a99, #86a7c0);
+  --series-3: light-dark(#9aabb9, #587c96);
+
+  /* Categorical series for holdings and stacked bars (>= 4.3:1 on the light surface, >= 5.7:1 on the dark one) */
+  --chart-1: light-dark(#3b77a3, #7fb2d9);
+  --chart-2: light-dark(#2f8570, #5fc4a8);
+  --chart-3: light-dark(#9a6a14, #d9a441);
+  --chart-4: light-dark(#7b5a99, #b99ad6);
+  --chart-5: light-dark(#a94b63, #e08aa0);
+  --chart-6: light-dark(#5c7185, #9db0c3);
+  /* Goal deadline markers on the forecast (>= 3.5:1 against the surface in both themes) */
+  --goal-1: light-dark(#b86e00, #f0a93c);
+  --goal-2: light-dark(#a73fb0, #d77be0);
+  --goal-3: light-dark(#0d857e, #3fd1c6);
+  --goal-4: light-dark(#c93434, #f07a74);
+
+  /* Status */
+  --pos: light-dark(#0f6e56, #64c6a0);
+  --neg: light-dark(#a32d2d, #f0938b);
+  --warn: light-dark(#ba7517, #e0a93b);
+  --neg-border: light-dark(#e8c4c0, #6a3a3c);
+  --ok-bg: light-dark(#e4f0ea, #173a31);
+  --ok-fg: var(--pos);
+  --info-bg: var(--brand-weak);
+  --info-fg: var(--brand);
+  --warn-bg: light-dark(#fdf3e3, #3a2f14);
+  --warn-fg: light-dark(#8a5a0b, #e0b35a);
+  --err-bg: light-dark(#f6e4e1, #3d2224);
+  --err-fg: var(--neg);
+
+  /* Logo and gold (gold is the logo cap only, never text) */
+  --logo-1: light-dark(#0b2d4b, #f2f1ed);
+  --logo-2: light-dark(#21415a, #cbd3d9);
+  --logo-gold: #d7ae61;
+  /* Sign-in tile: the same navy tile with a light mark in both themes */
+  --signin-bg: #0b2d4a;
+  --signin-logo-1: #f4f1ea;
+  --signin-logo-2: #cfd8e2;
+
+  /* Fonts. The faces are declared in fonts.css */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* radius & elevation */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.14);
+  --shadow-scroll-edge: inset -24px 0 16px -12px rgba(0, 0, 0, 0.08);
+  --scrim: rgba(0, 0, 0, 0.45);
+  --radius-none: 0;
+  --radius-2xs: 2px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  /* type scale (px) */
+  --fs-1: 22px;
+  --fs-2: 20px;
+  --fs-3: 18px;
+  --fs-4: 16px;
+  --fs-5: 14px;
+  --fs-6: 13px;
+  --fs-7: 12px;
+  --fs-8: 11px;
+  --fs-9: 10px;
+  --fs-10: 9px;
+  --fs-11: 15px;
+  --fs-12: 19px;
+  --fs-13: 24px;
+  --fs-14: 26px;
+  --fs-15: 28px;
+  /* stacking layers, low to high */
+  --z-menu: 30;
+  --z-popover: 90;
+  --z-header-menu: 95;
+  --z-nav: 100;
+  --z-overlay: 1000;
+  --z-overlay-popover: 1100;
+  --z-banner: 9999;
+  --z-env-banner: 99999;
+  --z-toast: 100000;
+  /* motion */
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  /* spacing */
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --space-7: 20px; /* between 16 and 24, used for section gaps */
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

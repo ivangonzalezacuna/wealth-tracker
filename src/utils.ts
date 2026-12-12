@@ -1,11 +1,12 @@
-import { DEFAULT_ITEM_COLOR, SERIES_PALETTE } from './colors';
-import { getACCTSList } from './constants';
+import { getACCTS } from './store/config';
+import { DEFAULT_ITEM_COLOR } from './colors';
+import { readSeriesPalette } from './theme';
 import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
 export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
 
 export function snapTotal(s: Snapshot): number {
-  const accts: Array<{ key?: string; id?: string }> = getACCTSList();
+  const accts: Array<{ key?: string; id?: string }> = getACCTS();
   return accts.reduce((sum: number, a) => {
     const k = a.key ?? a.id ?? '';
     if (!k) console.warn('[snapTotal] account with no key or id will be skipped');
@@ -59,16 +60,7 @@ export function fmtPctSigned(n: number, d = 1): string {
   return sign + abs + '%';
 }
 
-/**
- * Unsigned percentage with a smart decimal. By default shows 1 decimal only
- * when the value is not a whole number (e.g. 45 => "45%", 45.1 => "45.1%").
- * Pass decimals=2 to always show 2 decimal places (e.g. 0.33 => "0.33%").
- * Pass decimals='auto' to use the minimum precision needed to faithfully represent
- * the value: 0 decimals for whole numbers, 1 for x.y values, 2 for x.yz values
- * (e.g. 5 => "5%", 5.1 => "5.1%", 5.05 => "5.05%").
- * Uses English-style period decimal (consistent with the inline cost-basis
- * and drift target/actual columns).
- */
+/** Unsigned percentage. One decimal only when needed; `decimals` is 2 for fixed or 'auto' for minimal. */
 export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   if (decimals === 'auto') {
     const r2 = Math.round(n * 100) / 100;
@@ -85,11 +77,7 @@ export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
 }
 
-/**
- * Share-count display, de-DE locale (comma decimal), up to 4 fraction digits, no trailing zeros.
- * Display only: stored values and edit fields keep full precision.
- * Non-finite input shows an en dash; a nonzero amount below the cap shows `<0,0001`.
- */
+/** Share count, de-DE, up to 4 decimals. Non-finite shows an en dash; tiny amounts show `<0,0001`. Display only. */
 export function fmtShares(n: number): string {
   const v = Number(n);
   if (!Number.isFinite(v)) return '\u2013';
@@ -107,7 +95,6 @@ export function currentMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-// ── Transient message persistence ────────────────────────
 let _pendingMsg: { id: string; text: string; ok: boolean } | null = null;
 let _pendingMsgTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -147,12 +134,10 @@ export function reinjectPendingMsg(): void {
   }
 }
 
-/** Disable a button for the duration of an async action and swap its label
- *  to a progress text (e.g. "Saving..."), so the button itself is the primary
- *  "something is happening" signal. Always restores the original label and
- *  re-enables, even on throw, unless keepDisabledOnSuccess is set (used by
- *  deletes, whose success path removes the row/button entirely via a table
- *  rebuild, so there is nothing left to restore). */
+/**
+ * Disables a button and swaps its label for progress text while `action` runs, then restores it,
+ * even on throw. `keepDisabledOnSuccess` is for deletes, whose success removes the button.
+ */
 export async function withButtonGuard<T>(
   btn: HTMLButtonElement,
   action: () => Promise<T>,
@@ -188,19 +173,15 @@ export function esc(s: string | null | undefined): string {
 
 /** Sanitize a CSS color value - only allow safe patterns. */
 export function safeColor(c: string | null | undefined): string {
-  if (!c) return '#888';
+  if (!c) return DEFAULT_ITEM_COLOR;
   const s = String(c).trim();
   if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
   if (/^(rgb|hsl)a?\([0-9,.\s%]+\)$/.test(s)) return s;
   if (/^[a-zA-Z]{1,20}$/.test(s)) return s;
-  return '#888';
+  return DEFAULT_ITEM_COLOR;
 }
 
-/**
- * Renders one KPI tile (`.kpi` block used across Portfolio, Dividends,
- * Contributions, and Net Worth). `value` and `sub` must already be
- * pre-formatted/escaped by the caller, this only assembles the markup.
- */
+/** One `.kpi` tile. `value` and `sub` must arrive formatted and escaped; this only builds markup. */
 export function kpiTile(opts: {
   label: string;
   value: string;
@@ -220,11 +201,7 @@ export function kpiTile(opts: {
   return `<div class="kpi${opts.lead ? ' kpi-lead' : ''}"><div class="kpi-label">${labelHtml}</div><div class="kpi-val${cls}">${opts.value}</div>${sub}</div>`;
 }
 
-/**
- * Renders related KPI figures as one compact receipt-style group (e.g. gross,
- * tax, net). By default the last item is emphasised as the group's result; pass
- * `result: false` for a list of peer figures.
- */
+/** Compact receipt-style KPI group. The last item is the result unless `result: false`. */
 export function kpiGroup(
   title: string,
   items: Array<{ label: string; value: string; valueClass?: string; sub?: string }>,
@@ -240,9 +217,9 @@ export function kpiGroup(
   return `<div class="kpi-group"><div class="kpi-group-title">${title}</div>${rows}</div>`;
 }
 
-const HOLDING_PALETTE = SERIES_PALETTE;
-
 /** A holding's chosen colour, or a distinct palette colour while it still has the grey default. */
 export function holdingColor(color: string | undefined, index: number): string {
-  return color && color.toLowerCase() !== DEFAULT_ITEM_COLOR ? color : HOLDING_PALETTE[index % 6];
+  if (color && color.toLowerCase() !== DEFAULT_ITEM_COLOR) return color;
+  const palette = readSeriesPalette();
+  return palette[index % palette.length];
 }

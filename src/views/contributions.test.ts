@@ -3,8 +3,12 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-vi.mock('echarts/core', () => import('./charts/echartsMock'));
-import { chartFor, instances as chartInstances, resetMockCharts } from './charts/echartsMock';
+vi.mock('echarts/core', () => import('../test-support/echartsMock'));
+import {
+  chartFor,
+  instances as chartInstances,
+  resetMockCharts,
+} from '../test-support/echartsMock';
 import { addMonths, loadCharts } from './charts';
 
 type AnyRec = any;
@@ -44,12 +48,9 @@ vi.mock('../store/config', () => ({
     },
   ],
   isConfigLoaded: () => true,
-}));
-
-vi.mock('../constants', () => ({
-  getISIN_ORDERList: () => ['IE00TEST1'],
-  getISIN: () => ({ IE00TEST1: 'IWDA' }),
-  getMETAMap: () => ({ IWDA: { color: '#222222', acc: true, active: true } }),
+  getISIN_ORDER: () => ['IE00TEST1'],
+  getISINMap: () => ({ IE00TEST1: 'IWDA' }),
+  getMETA: () => ({ IWDA: { color: '#222222', acc: true, active: true } }),
 }));
 
 import { renderDCA } from './contributions';

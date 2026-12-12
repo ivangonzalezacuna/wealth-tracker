@@ -2,51 +2,9 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect } from 'vitest';
-import {
-  visibleColumnCount,
-  renderTableHeader,
-  renderTableRow,
-  getSortGetters,
-} from './tableColumns';
+import { renderTableHeader, renderTableRow, getSortGetters } from './tableColumns';
 import type { ColumnDef } from './tableColumns';
 import type { SortState } from './tableSort';
-
-describe('visibleColumnCount', () => {
-  const columns: ColumnDef<unknown>[] = [
-    { key: 'a', label: 'A' },
-    { key: 'b', label: 'B', mobileHidden: true },
-    { key: 'c', label: 'C' },
-    { key: 'd', label: 'D', mobileHidden: true },
-  ];
-
-  it('returns full length when mobile is false', () => {
-    expect(visibleColumnCount(columns, false)).toBe(4);
-  });
-
-  it('returns count excluding mobileHidden columns when mobile is true', () => {
-    expect(visibleColumnCount(columns, true)).toBe(2);
-  });
-
-  it('returns full length when no columns are mobileHidden', () => {
-    const cols: ColumnDef<unknown>[] = [
-      { key: 'x', label: 'X' },
-      { key: 'y', label: 'Y' },
-    ];
-    expect(visibleColumnCount(cols, true)).toBe(2);
-  });
-
-  it('excludes detailOnly columns from the count at every breakpoint', () => {
-    const cols: ColumnDef<unknown>[] = [
-      { key: 'a', label: 'A' },
-      { key: 'b', label: 'B', detailOnly: true },
-      { key: 'c', label: 'C', mobileHidden: true },
-      { key: 'd', label: 'D', detailOnly: true, mobileHidden: true },
-    ];
-    // detailOnly columns never count toward table columns
-    expect(visibleColumnCount(cols, false)).toBe(2); // a + c
-    expect(visibleColumnCount(cols, true)).toBe(1); // a only (c is mobileHidden)
-  });
-});
 
 describe('renderTableHeader', () => {
   const state: SortState = { key: null, dir: null };
@@ -113,7 +71,7 @@ describe('renderTableHeader', () => {
   it('right-aligned non-sortable column renders text-align style', () => {
     const columns: ColumnDef<unknown>[] = [{ key: 'amt', label: 'Amount', align: 'right' }];
     const html = renderTableHeader(columns, state);
-    expect(html).toContain('style="text-align:right"');
+    expect(html).toContain('data-align="right"');
   });
 });
 
@@ -126,7 +84,7 @@ describe('renderTableRow', () => {
     ];
     const html = renderTableRow(columns, { a: 1, b: 2 });
     const cells = html.split('</div>').filter((s) => s.includes('role="cell"'));
-    expect(cells[0]).toContain('style="text-align:right"');
+    expect(cells[0]).toContain('data-align="right"');
     expect(cells[1]).not.toContain('style=');
   });
 
@@ -264,7 +222,7 @@ describe('round-trip proof', () => {
 
     // Second column: sortable, active, right-aligned
     expect(headers[1].getAttribute('data-sort-key')).toBe('amount');
-    expect(headers[1].getAttribute('style')).toContain('text-align:right');
+    expect(headers[1].getAttribute('data-align')).toBe('right');
 
     // Third column: sortable, mobileHidden
     expect(headers[2].getAttribute('data-sort-key')).toBe('pct');
@@ -285,7 +243,7 @@ describe('round-trip proof', () => {
 
     // Second cell: right-aligned amount
     expect(cells[1].textContent).toBe('150\u00A0€');
-    expect(cells[1].getAttribute('style')).toContain('text-align:right');
+    expect(cells[1].getAttribute('data-align')).toBe('right');
 
     // Third cell: right-aligned, mobile-hidden
     expect(cells[2].textContent).toBe('50.0%');

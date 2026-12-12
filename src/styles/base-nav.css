@@ -7,7 +7,7 @@
   display: none !important;
 }
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--ink);
   padding: 1.5rem;
@@ -15,7 +15,7 @@ body {
   margin: 0 auto;
 }
 h1 {
-  font-size: 20px;
+  font-size: var(--fs-2);
   font-weight: 500;
 }
 header {
@@ -62,7 +62,7 @@ header #app-sub {
   overflow-wrap: anywhere;
 }
 .sub {
-  font-size: 13px;
+  font-size: var(--fs-6);
   color: var(--ink-3);
   margin-bottom: 0.5rem;
 }
@@ -85,7 +85,7 @@ header #app-sub {
   padding-top: 0;
 }
 .property-title {
-  font-size: 13px;
+  font-size: var(--fs-6);
   font-weight: 500;
   margin: 0;
 }
@@ -120,12 +120,10 @@ th,
 .kpi-sub {
   font-variant-numeric: tabular-nums lining-nums;
 }
-
 /* Monospace for code-like identifiers */
 code,
-.isin,
-.acct-key {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+.isin {
+  font-family: var(--font-mono);
   font-size: 0.9em;
 }
 
@@ -143,7 +141,7 @@ code,
   min-width: 0;
 }
 .auth-status {
-  font-size: 12px;
+  font-size: var(--fs-7);
   color: var(--ink-2);
 }
 .auth-status.auth-status-busy {
@@ -194,7 +192,7 @@ code,
 }
 .nav button {
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-6);
   font-weight: 400;
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-none);
@@ -204,8 +202,8 @@ code,
   color: var(--ink-3);
   cursor: pointer;
   transition:
-    color 0.15s,
-    border-color 0.15s;
+    color var(--dur-fast),
+    border-color var(--dur-fast);
   white-space: nowrap;
   min-height: 44px;
   display: inline-flex;
@@ -226,7 +224,7 @@ code,
   width: 7px;
   height: 7px;
   margin-left: var(--space-2);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--warn);
   vertical-align: middle;
 }
@@ -303,12 +301,12 @@ code,
   grid-column: 1 / -1;
 }
 .kpi-lead .kpi-val {
-  font-size: 28px;
+  font-size: var(--fs-15);
   font-weight: 300;
   letter-spacing: -0.02em;
 }
 .kpi-label {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -326,18 +324,18 @@ code,
   white-space: normal;
 }
 .kpi-val {
-  font-size: 22px;
+  font-size: var(--fs-1);
   font-weight: 500;
   white-space: nowrap;
 }
 @container (max-width: 175px) {
   .kpi-val {
-    font-size: 18px;
+    font-size: var(--fs-3);
   }
 }
 @container (max-width: 145px) {
   .kpi-val {
-    font-size: 15px;
+    font-size: var(--fs-11);
   }
 }
 .kpi-val.pos {
@@ -347,7 +345,7 @@ code,
   color: var(--neg);
 }
 .kpi-sub {
-  font-size: 10px;
+  font-size: var(--fs-9);
   color: var(--ink-3);
   margin-top: 2px;
 }
@@ -366,7 +364,7 @@ code,
   min-width: 0;
 }
 .kpi-group-title {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -387,7 +385,7 @@ code,
 }
 .kpi-group-sub {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-9);
   color: var(--ink-3);
   flex-basis: 100%;
 }
@@ -415,11 +413,13 @@ code,
   padding-top: 10px;
   min-width: 0;
 }
-/* Allocation: two matching panels; side by side from laptop width, stacked below. */
+/* Allocation: two matching cards; side by side from laptop width, stacked below. The grid owns the
+   spacing, so the cards drop their own bottom margin. */
 .analytics-allocation-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--space-5) var(--space-4);
+  margin-bottom: var(--space-5);
 }
 .alloc-panel {
   min-width: 0;
@@ -427,18 +427,12 @@ code,
   flex-direction: column;
   gap: var(--space-2);
 }
-.alloc-panel + .alloc-panel {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
+.analytics-allocation-grid > .alloc-panel {
+  margin-bottom: 0;
 }
-@media (min-width: 900px) {
+@media (width >= 1000px) {
   .analytics-allocation-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) 28px;
-  }
-  .alloc-panel + .alloc-panel {
-    border-top: 0;
-    padding-top: 0;
   }
 }
 .alloc-panel-head {
@@ -448,8 +442,8 @@ code,
   gap: 2px var(--space-3);
 }
 .alloc-panel-sub {
-  font-size: 12px;
-  color: var(--ink4);
+  font-size: var(--fs-7);
+  color: var(--ink-3);
 }
 .alloc-controls {
   display: flex;
@@ -483,7 +477,7 @@ code,
 .an-annual {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--fs-7);
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
@@ -495,7 +489,7 @@ code,
   white-space: nowrap;
 }
 .an-annual thead th {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-3);
   border-bottom: 1px solid var(--line);
@@ -518,14 +512,14 @@ code,
 }
 .an-annual-months {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-9);
   font-weight: 400;
   color: var(--ink-3);
 }
 .an-annual-return {
   font-weight: 600;
 }
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .an-annual th,
   .an-annual td {
     padding: var(--space-2) var(--space-1);
@@ -535,7 +529,7 @@ code,
     white-space: normal;
   }
 }
-@media (max-width: 599px) {
+@media (width <= 640px) {
   #an-kpis-risk .kpi-group {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -550,7 +544,7 @@ code,
   margin-bottom: 1rem;
 }
 .card-title {
-  font-size: 11px;
+  font-size: var(--fs-8);
   font-weight: 500;
   color: var(--ink-2);
   margin-bottom: var(--space-2);
@@ -593,8 +587,8 @@ code,
   margin-top: 0.75rem;
   overflow: hidden;
   transition:
-    max-height 0.25s ease,
-    opacity 0.2s ease;
+    max-height var(--dur-base) ease,
+    opacity var(--dur-base) ease;
   max-height: 200000px;
   opacity: 1;
 }
@@ -604,10 +598,10 @@ code,
   margin-top: 0;
 }
 .card-section-head {
-  font-size: 10px;
+  font-size: var(--fs-9);
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--ink-4);
+  color: var(--ink-3);
   text-transform: uppercase;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--line-2);
@@ -619,7 +613,7 @@ code,
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.25s ease;
+  transition: transform var(--dur-base) ease;
   flex-shrink: 0;
 }
 .card-chevron::before {
@@ -649,7 +643,7 @@ details[open] > summary .card-chevron {
   justify-content: space-between;
   padding: 7px 0;
   border-bottom: 1px solid var(--surface-3);
-  font-size: 13px;
+  font-size: var(--fs-6);
   gap: var(--space-4);
   align-items: center;
 }
@@ -678,7 +672,7 @@ details[open] > summary .card-chevron {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--fs-7);
   align-items: baseline;
 }
 .ms-label {
@@ -686,14 +680,6 @@ details[open] > summary .card-chevron {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.ms-val {
-  font-size: 12px;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.ms-status {
-  font-weight: 400;
 }
 
 /* Tables */
@@ -705,7 +691,7 @@ details[open] > summary .card-chevron {
   display: grid;
   padding: 7px 2px;
   border-bottom: 1px solid var(--surface-3);
-  font-size: 12px;
+  font-size: var(--fs-7);
   align-items: center;
   gap: var(--space-3);
   min-width: 0;

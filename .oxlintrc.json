@@ -10,6 +10,28 @@
         "caughtErrors": "none",
         "ignoreRestSiblings": true
       }
+    ],
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "no-explicit-any": "error",
+    "no-console": [
+      "error",
+      {
+        "allow": ["info", "warn", "error"]
+      }
+    ],
+    "require-await": "error",
+    "no-useless-assignment": "error",
+    "typescript/consistent-type-imports": [
+      "error",
+      {
+        "disallowTypeAnnotations": false
+      }
     ]
   },
   "ignorePatterns": [
@@ -18,5 +40,15 @@
     ".yarn/**",
     "test-results/**",
     "playwright-report/**"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "tests/**", "scripts/**", "playwright*.ts"],
+      "rules": {
+        "require-await": "off",
+        "no-console": "off",
+        "no-explicit-any": "off"
+      }
+    }
   ]
 }

@@ -3,8 +3,6 @@
 import { getCollapseState, setCollapseState } from '../cache/db';
 import type { CollapseState } from '../cache/db';
 
-// ── In-memory mirror (authoritative after boot) ──────────────────
-
 let _state: CollapseState = {};
 let _loaded = false;
 let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -34,11 +32,7 @@ export function isCollapsed(key: string): boolean {
   return !!_state[key];
 }
 
-/**
- * Set collapse state for a key and persist (debounced).
- * @param key Unique identifier for the collapsible element
- * @param collapsed true = collapsed, false = expanded (removes from store)
- */
+/** Sets the collapse state for `key` and persists it (debounced). Expanded removes the key. */
 export function setCollapsed(key: string, collapsed: boolean): void {
   if (collapsed) {
     _state[key] = true;
@@ -65,8 +59,6 @@ export function replaceCollapseState(state: CollapseState): void {
   _state = { ...state };
   _schedulePersist();
 }
-
-// ── Debounced IDB persist ────────────────────────────────────────
 
 function _schedulePersist(): void {
   if (_debounceTimer !== null) clearTimeout(_debounceTimer);

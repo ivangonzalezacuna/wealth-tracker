@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
+import { registerBridge } from '../app/bridge';
 import { snapshotParsers } from '../import/snapshotParsers';
 import { fictionalBalanceParser } from '../../tests/fixtures/snapshot-import/balanceParser';
 import type { Account, Settings } from '../types';
@@ -68,8 +69,6 @@ vi.mock('../store/config', () => ({
   getSettings: () => MOCK_SETTINGS,
   isConfigLoaded: () => true,
   getCostBasisMethod: () => 'avgco',
-  getTargetNetWorth: () => null,
-  getTargetDate: () => null,
   getGoals: () => [],
   getAlertSettings: () => ({ driftThresholdPct: 5 }),
   getMonthlyContribBudget: () => MOCK_CONTRIB_BUDGET,
@@ -269,8 +268,8 @@ function setupDOM(): void {
   MOCK_CONTRIB_INTERVAL = 'monthly';
   MOCK_CALIBRATION_INTERVAL = 'monthly';
   document.body.innerHTML = '<div id="settings-content"></div>';
-  (window as any).__hasSyncConflict = () => false;
-  (window as any).__openSyncConflictResolver = vi.fn(async () => {});
+  registerBridge({ hasSyncConflict: () => false });
+  registerBridge({ openSyncConflictResolver: vi.fn(async () => {}) });
 }
 
 describe('statement mapping settings', () => {
@@ -390,7 +389,7 @@ describe('statement mapping settings', () => {
     expect(
       headings
         .find((heading) => heading.textContent === 'FRANKFURTER')!
-        .classList.contains('u-margin-top-1p25rem'),
+        .classList.contains('u-mt-7'),
     ).toBe(true);
     selector.value = TRADE_REPUBLIC_VALUATION;
     selector.dispatchEvent(new Event('change'));
@@ -930,11 +929,8 @@ describe('Property drafts', () => {
 
   it('retains the draft when sync recovery blocks saving', async () => {
     await stage({ ...home, debt: 130000 }, true);
-    const allow = window.__allowSyncWrite;
-    window.__allowSyncWrite = () => false;
-    onTestFinished(() => {
-      window.__allowSyncWrite = allow;
-    });
+    registerBridge({ allowSyncWrite: () => false });
+    onTestFinished(() => registerBridge({ allowSyncWrite: () => true }));
     button('#btn-save-properties').click();
     await vi.waitFor(() =>
       expect(notify).toHaveBeenCalledWith(expect.stringContaining('Resolve sync recovery first'), {
@@ -1100,7 +1096,7 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
 
   it('Save cost-basis button shows busy text during save', async () => {
     const { setSetting } = await import('../store/config');
-    let resolveWrite: (value?: unknown) => void;
+    let resolveWrite: (value?: void) => void;
     (setSetting as ReturnType<typeof vi.fn>).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -1127,7 +1123,7 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
 
   it('Save goal button shows busy text during save', async () => {
     const { setSettings } = await import('../store/config');
-    let resolveWrite: (value?: unknown) => void;
+    let resolveWrite: (value?: void) => void;
     (setSettings as ReturnType<typeof vi.fn>).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -1150,11 +1146,13 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
   });
 
   it('Force resync button shows busy text during resync', async () => {
-    let resolveResync: (value?: unknown) => void;
-    (window as any).__forceFullResync = () =>
-      new Promise((resolve) => {
-        resolveResync = resolve;
-      });
+    let resolveResync: (value?: void) => void;
+    registerBridge({
+      forceFullResync: () =>
+        new Promise((resolve) => {
+          resolveResync = resolve;
+        }),
+    });
 
     const btn = document.getElementById('btn-force-resync') as HTMLButtonElement;
     btn.click();
@@ -1170,11 +1168,13 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
   });
 
   it('Export backup button shows busy text during export', async () => {
-    let resolveExport: (value?: unknown) => void;
-    (window as any).__exportBackup = () =>
-      new Promise((resolve) => {
-        resolveExport = resolve;
-      });
+    let resolveExport: (value?: void) => void;
+    registerBridge({
+      exportBackup: () =>
+        new Promise((resolve) => {
+          resolveExport = resolve;
+        }),
+    });
 
     const btn = document.getElementById('btn-export-backup') as HTMLButtonElement;
     btn.click();
@@ -1192,7 +1192,7 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
   it('second click while card is busy has no effect', async () => {
     const { setSetting } = await import('../store/config');
     (setSetting as ReturnType<typeof vi.fn>).mockClear();
-    let resolveWrite: (value?: unknown) => void;
+    let resolveWrite: (value?: void) => void;
     (setSetting as ReturnType<typeof vi.fn>).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -1233,7 +1233,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { setAccounts } = await import('../store/config');
       (setAccounts as ReturnType<typeof vi.fn>).mockClear();
-      let resolveWrite!: (value?: unknown) => void;
+      let resolveWrite!: (value?: void) => void;
       (setAccounts as ReturnType<typeof vi.fn>).mockImplementationOnce(
         () =>
           new Promise((r) => {
@@ -1282,38 +1282,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
         variant: 'error',
         source: 'accts-msg',
       });
-    });
-
-    it('migrates legacy snapshot keys to current account ids before saving', async () => {
-      const { setAccounts } = await import('../store/config');
-      const { loadSnapshots, saveSnapshots } = await import('../db');
-      (setAccounts as ReturnType<typeof vi.fn>).mockClear();
-      (loadSnapshots as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-        { date: '2026-01', legacy_tr: 1234, cash: 55 },
-      ]);
-      (saveSnapshots as ReturnType<typeof vi.fn>).mockClear();
-
-      const original = { ...MOCK_ACCOUNTS[0] };
-      try {
-        MOCK_ACCOUNTS[0] = {
-          ...MOCK_ACCOUNTS[0],
-          id: 'tr_portfolio',
-          key: 'legacy_tr',
-        } as any;
-        renderSettings();
-
-        const btn = document.getElementById('btn-save-accts') as HTMLButtonElement;
-        stageChanges(btn);
-        btn.click();
-        await tick();
-
-        expect(saveSnapshots as ReturnType<typeof vi.fn>).toHaveBeenCalledWith([
-          { date: '2026-01', tr_portfolio: 1234, cash: 55 },
-        ]);
-        expect(setAccounts as ReturnType<typeof vi.fn>).toHaveBeenCalled();
-      } finally {
-        MOCK_ACCOUNTS[0] = original;
-      }
     });
 
     it('reuses legacy key as id when account id is missing', async () => {
@@ -1455,7 +1423,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { setHoldings } = await import('../store/config');
       (setHoldings as ReturnType<typeof vi.fn>).mockClear();
-      let resolveWrite!: (value?: unknown) => void;
+      let resolveWrite!: (value?: void) => void;
       (setHoldings as ReturnType<typeof vi.fn>).mockImplementationOnce(
         () =>
           new Promise((r) => {
@@ -1528,7 +1496,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { loadTransactions } = await import('../db');
       (loadTransactions as ReturnType<typeof vi.fn>).mockClear();
-      let resolveLoad!: (value?: unknown) => void;
+      let resolveLoad!: (value?: void) => void;
       (loadTransactions as ReturnType<typeof vi.fn>).mockImplementationOnce(
         () =>
           new Promise((r) => {
@@ -1557,7 +1525,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { setSettings } = await import('../store/config');
       (setSettings as ReturnType<typeof vi.fn>).mockClear();
-      let resolveWrite!: (value?: unknown) => void;
+      let resolveWrite!: (value?: void) => void;
       (setSettings as ReturnType<typeof vi.fn>).mockImplementationOnce(
         () =>
           new Promise((r) => {
@@ -1651,7 +1619,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { setSetting } = await import('../store/config');
       (setSetting as ReturnType<typeof vi.fn>).mockClear();
-      let resolveWrite!: (value?: unknown) => void;
+      let resolveWrite!: (value?: void) => void;
       (setSetting as ReturnType<typeof vi.fn>).mockImplementationOnce(
         () =>
           new Promise((r) => {
@@ -1707,7 +1675,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('disables synchronously and prevents double-click', async () => {
       const { setSettings } = await import('../store/config');
       (setSettings as ReturnType<typeof vi.fn>).mockReset();
-      let resolveWrite!: (value?: unknown) => void;
+      let resolveWrite!: (value?: void) => void;
       (setSettings as ReturnType<typeof vi.fn>).mockImplementation(
         () =>
           new Promise((r) => {
@@ -1766,8 +1734,8 @@ describe('Button-disable verification: synchronous disable and double-click prev
   describe('#btn-force-resync (cache card)', () => {
     it('shows conflict-specific copy and action when a sync conflict is pending', async () => {
       const openConflictResolver = vi.fn(async () => {});
-      (window as any).__hasSyncConflict = () => true;
-      (window as any).__openSyncConflictResolver = openConflictResolver;
+      registerBridge({ hasSyncConflict: () => true });
+      registerBridge({ openSyncConflictResolver: openConflictResolver });
 
       renderSettings();
 
@@ -1783,13 +1751,15 @@ describe('Button-disable verification: synchronous disable and double-click prev
 
     it('disables synchronously and prevents double-click', async () => {
       let callCount = 0;
-      let resolveResync!: (value?: unknown) => void;
-      (window as any).__forceFullResync = () => {
-        callCount++;
-        return new Promise((r) => {
-          resolveResync = r;
-        });
-      };
+      let resolveResync!: (value?: void) => void;
+      registerBridge({
+        forceFullResync: () => {
+          callCount++;
+          return new Promise((r) => {
+            resolveResync = r;
+          });
+        },
+      });
 
       const btn = document.getElementById('btn-force-resync') as HTMLButtonElement;
       btn.click();
@@ -1811,7 +1781,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('re-enables and shows error on failure', async () => {
       const { showMsg } = await import('../utils');
       (showMsg as ReturnType<typeof vi.fn>).mockClear();
-      (window as any).__forceFullResync = () => Promise.reject(new Error('Resync failed'));
+      registerBridge({ forceFullResync: () => Promise.reject(new Error('Resync failed')) });
 
       const btn = document.getElementById('btn-force-resync') as HTMLButtonElement;
       btn.click();
@@ -1828,13 +1798,15 @@ describe('Button-disable verification: synchronous disable and double-click prev
   describe('#btn-export-backup (backup card)', () => {
     it('disables synchronously and prevents double-click', async () => {
       let callCount = 0;
-      let resolveExport!: (value?: unknown) => void;
-      (window as any).__exportBackup = () => {
-        callCount++;
-        return new Promise((r) => {
-          resolveExport = r;
-        });
-      };
+      let resolveExport!: (value?: void) => void;
+      registerBridge({
+        exportBackup: () => {
+          callCount++;
+          return new Promise((r) => {
+            resolveExport = r;
+          });
+        },
+      });
 
       const btn = document.getElementById('btn-export-backup') as HTMLButtonElement;
       btn.click();
@@ -1856,7 +1828,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     it('re-enables and shows error on failure', async () => {
       const { showMsg } = await import('../utils');
       (showMsg as ReturnType<typeof vi.fn>).mockClear();
-      (window as any).__exportBackup = () => Promise.reject(new Error('Export failed'));
+      registerBridge({ exportBackup: () => Promise.reject(new Error('Export failed')) });
 
       const btn = document.getElementById('btn-export-backup') as HTMLButtonElement;
       btn.click();
@@ -1873,13 +1845,15 @@ describe('Button-disable verification: synchronous disable and double-click prev
   describe('#btn-restore-backup (backup restore via file input)', () => {
     it('disables synchronously and prevents double-click', async () => {
       let callCount = 0;
-      let resolveRestore!: (value?: unknown) => void;
-      (window as any).__restoreFromBackup = () => {
-        callCount++;
-        return new Promise((r) => {
-          resolveRestore = r;
-        });
-      };
+      let resolveRestore!: (value: 'cancelled' | 'done') => void;
+      registerBridge({
+        restoreFromBackup: () => {
+          callCount++;
+          return new Promise((r) => {
+            resolveRestore = r;
+          });
+        },
+      });
 
       const restoreBtn = document.getElementById('btn-restore-backup') as HTMLButtonElement;
       const fileInput = document.getElementById('backup-file-input') as HTMLInputElement;
@@ -1902,7 +1876,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
       await tick();
       expect(callCount).toBe(1);
 
-      resolveRestore();
+      resolveRestore('done');
       await tick();
       expect(restoreBtn.disabled).toBe(false);
     });

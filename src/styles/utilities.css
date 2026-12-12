@@ -1,0 +1,99 @@
+/* Utilities: single-purpose helpers named by the token scale they use. */
+.u-mt-1 {
+  margin-top: var(--space-1);
+}
+.u-mt-2 {
+  margin-top: var(--space-2);
+}
+.u-mt-3 {
+  margin-top: var(--space-3);
+}
+.u-mt-4 {
+  margin-top: var(--space-4);
+}
+.u-mt-5 {
+  margin-top: var(--space-5);
+}
+.u-mt-7 {
+  margin-top: var(--space-7);
+}
+.u-mb-1 {
+  margin-bottom: var(--space-1);
+}
+.u-mb-3 {
+  margin-bottom: var(--space-3);
+}
+.u-mb-4 {
+  margin-bottom: var(--space-4);
+}
+.u-mb-5 {
+  margin-bottom: var(--space-5);
+}
+.u-mb-7 {
+  margin-bottom: var(--space-7);
+}
+.u-mx-auto {
+  margin-inline: auto;
+}
+
+.u-fs-6 {
+  font-size: var(--fs-6);
+}
+.u-fs-7 {
+  font-size: var(--fs-7);
+}
+.u-fs-8 {
+  font-size: var(--fs-8);
+}
+.u-fs-9 {
+  font-size: var(--fs-9);
+}
+.u-medium {
+  font-weight: 500;
+}
+.u-ink {
+  color: var(--ink);
+}
+.u-ink-2 {
+  color: var(--ink-2);
+}
+.u-ink-3 {
+  color: var(--ink-3);
+}
+.u-center {
+  text-align: center;
+}
+.u-right {
+  text-align: right;
+}
+.u-measure {
+  max-width: 340px;
+}
+.u-semibold {
+  font-weight: 600;
+}
+.u-pos {
+  color: var(--pos);
+}
+/* Cell hooks set by the table renderers */
+[data-align='right'] {
+  text-align: right;
+}
+[data-weight='medium'] {
+  font-weight: 500;
+}
+[data-tone='pos'] {
+  color: var(--pos);
+}
+[data-tone='neg'] {
+  color: var(--neg);
+}
+[data-tone='ink'] {
+  color: var(--ink);
+}
+[data-tone='ink-2'] {
+  color: var(--ink-2);
+}
+[data-tone='ink-3'] {
+  color: var(--ink-3);
+}

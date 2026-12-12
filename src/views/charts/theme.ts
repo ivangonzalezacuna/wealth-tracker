@@ -6,7 +6,6 @@ export interface ChartTokens {
   ink: string;
   ink2: string;
   ink3: string;
-  ink4: string;
   line: string;
   line2: string;
   brand: string;
@@ -27,7 +26,6 @@ const CSS_VARS: Record<Exclude<keyof ChartTokens, 'fontFamily'>, string> = {
   ink: '--ink',
   ink2: '--ink-2',
   ink3: '--ink-3',
-  ink4: '--ink-4',
   line: '--line',
   line2: '--line-2',
   brand: '--brand-chart',
@@ -61,10 +59,10 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
   const axisCommon = {
     axisLine: { show: true, lineStyle: { color: t.line2 } },
     axisTick: { show: false },
-    axisLabel: { color: t.ink4, fontSize: 10, hideOverlap: true },
+    axisLabel: { color: t.ink3, fontSize: 10, hideOverlap: true },
     splitLine: { show: true, lineStyle: { color: t.line } },
     splitArea: { show: false },
-    nameTextStyle: { color: t.ink4 },
+    nameTextStyle: { color: t.ink3 },
   };
   const categoryLike = {
     ...axisCommon,
@@ -75,7 +73,7 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
     color: chartPalette(t),
     backgroundColor: 'transparent',
     textStyle: { fontFamily: t.fontFamily, color: t.ink2 },
-    title: { textStyle: { color: t.ink }, subtextStyle: { color: t.ink4 } },
+    title: { textStyle: { color: t.ink }, subtextStyle: { color: t.ink3 } },
     categoryAxis: categoryLike,
     timeAxis: categoryLike,
     valueAxis: { ...axisCommon, axisLine: { show: false } },
@@ -85,7 +83,7 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
       inactiveColor: t.line2,
       pageIconColor: t.ink2,
       pageIconInactiveColor: t.line2,
-      pageTextStyle: { color: t.ink4 },
+      pageTextStyle: { color: t.ink3 },
       selectorLabel: {
         color: t.ink2,
         borderColor: t.line,
@@ -101,7 +99,7 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
       padding: 10,
       textStyle: { color: t.ink2, fontSize: 12 },
       // ECharts defaults to z-index 9999999; keep the tooltip below the phone dock.
-      extraCssText: 'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:90;',
+      extraCssText: 'border-radius:8px;box-shadow:var(--shadow-md);z-index:var(--z-popover);',
       axisPointer: {
         lineStyle: { color: t.line2 },
         crossStyle: { color: t.line2 },
@@ -114,16 +112,16 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
       label: { backgroundColor: t.ink2, color: t.surface },
     },
     toolbox: {
-      iconStyle: { borderColor: t.ink4 },
+      iconStyle: { borderColor: t.ink3 },
       emphasis: { iconStyle: { borderColor: t.brand, textFill: t.ink2 } },
     },
     dataZoom: {
       borderColor: t.line,
       backgroundColor: 'transparent',
       fillerColor: `${toRgba(t.brand, 0.12)}`,
-      handleStyle: { color: t.surface, borderColor: t.ink4 },
+      handleStyle: { color: t.surface, borderColor: t.ink3 },
       moveHandleStyle: { color: t.line2 },
-      textStyle: { color: t.ink4 },
+      textStyle: { color: t.ink3 },
       dataBackground: {
         lineStyle: { color: t.line2 },
         areaStyle: { color: t.surface3 },
@@ -134,7 +132,7 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
       },
       emphasis: { handleStyle: { borderColor: t.brand } },
     },
-    markLine: { label: { color: t.ink2 }, lineStyle: { color: t.ink4 } },
+    markLine: { label: { color: t.ink2 }, lineStyle: { color: t.ink3 } },
     markPoint: { label: { color: t.ink } },
     line: { symbol: 'circle', symbolSize: 5, smooth: 0.3 },
     bar: { barMaxWidth: 28 },

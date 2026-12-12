@@ -1,3 +1,4 @@
+import { forceFullResync, hasSyncConflict, openSyncConflictResolver } from '../../app/bridge';
 import {
   getAccounts,
   getSettings,
@@ -30,8 +31,6 @@ import {
   withCardGuard,
 } from './shared';
 
-// ── Integrations ──────────────────────────────────────────
-
 export function renderFxIntegrationsCard(settings: Settings): string {
   const enabled = settings.fx_integration_enabled !== '0';
   return `
@@ -39,19 +38,19 @@ export function renderFxIntegrationsCard(settings: Settings): string {
       ${settingsCardHeader('integrations', 'Integrations', 'Statement imports and exchange rates')}
       <div class="card-body">
         ${renderStatementMapping(settings)}
-        <div class="u-margin-top-1p25rem card-section-head">FRANKFURTER</div>
-        <p class="note mb-3">On-demand FX rates for mixed-currency accounts.</p>
+        <div class="u-mt-7 card-section-head">FRANKFURTER</div>
+        <p class="note u-mb-4">On-demand FX rates for mixed-currency accounts.</p>
         <div class="settings-field">
           <label class="settings-field-label" for="fx-integration-enabled">
             Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
           </label>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <div class="inline-actions">
             <input type="checkbox" id="fx-integration-enabled" ${enabled ? 'checked' : ''}>
             <button class="btn btn-primary btn-sm" id="btn-save-fx-integration">Save FX preference</button>
             <span id="fx-int-msg" class="form-msg"></span>
           </div>
         </div>
-        <div class="u-margin-top-1rem card-section-head">STATUS</div>
+        <div class="u-mt-5 card-section-head">STATUS</div>
         <div class="settings-items settings-items-compact" id="fx-status-items">
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Status</span><span id="fx-status-enabled" class="settings-item-value">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Cached rates</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
@@ -349,28 +348,26 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
   });
 }
 
-// ── Cache / Force resync ──────────────────────────────────
-
 export function renderCacheCard(): string {
-  const hasConflict = window.__hasSyncConflict?.() ?? false;
+  const hasConflict = hasSyncConflict();
   return `
     <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
       ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
       <div class="card-body">
-        <p class="note mb-3">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
-        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'} style="margin-bottom:.75rem;color:var(--warn-fg)">Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
-        <div style="display:flex;gap:10px;margin-top:.5rem;align-items:center;flex-wrap:wrap">
+        <p class="note u-mb-4">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
+        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
+        <div class="inline-actions u-mt-3">
           <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
           <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
-        <p class="note mt-3">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
+        <p class="note u-mt-4">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
       </div>
     </div>`;
 }
 
 export function refreshSyncRecoveryControls(): void {
-  const pending = window.__hasSyncConflict?.() ?? false;
+  const pending = hasSyncConflict();
   const button = document.getElementById('btn-resolve-sync-conflict');
   if (button) button.hidden = !pending;
   const note = document.querySelector<HTMLElement>('.js-sync-conflict-note');
@@ -380,8 +377,8 @@ export function refreshSyncRecoveryControls(): void {
 export function attachCacheListeners(root: HTMLElement): void {
   root.querySelector('#btn-resolve-sync-conflict')?.addEventListener('click', async () => {
     try {
-      await window.__openSyncConflictResolver?.();
-    } catch (err: any) {
+      await openSyncConflictResolver();
+    } catch (err) {
       toastResult('resync-msg', 'Could not open the conflict resolver: ' + errorText(err), 'error');
     }
   });
@@ -392,11 +389,11 @@ export function attachCacheListeners(root: HTMLElement): void {
     }
     const btn = root.querySelector('#btn-force-resync') as HTMLButtonElement;
     try {
-      await withCardGuard('cache', btn, () => window.__forceFullResync!(), {
+      await withCardGuard('cache', btn, () => forceFullResync(), {
         busyText: 'Resyncing...',
       });
       toastResult('resync-msg', 'Full resync complete', 'success');
-    } catch (err: any) {
+    } catch (err) {
       toastResult('resync-msg', 'Resync failed: ' + errorText(err), 'error');
     }
   });

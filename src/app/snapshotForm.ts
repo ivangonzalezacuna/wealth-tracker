@@ -1,5 +1,4 @@
 import { app } from './state';
-import { getACCTSList } from '../constants';
 import {
   saveSnapshots,
   upsertSnapshot,
@@ -11,9 +10,10 @@ import {
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
 import {
+  getAccounts,
+  getACCTS,
   getCostBasisMethod,
   getHoldings,
-  getAccounts,
   getSettings,
   saveSnapshotMapping,
 } from '../store/config';
@@ -35,7 +35,7 @@ import { confirmDialog } from '../ui/confirmDialog';
 import { transactionDialog } from '../ui/transactionDialog';
 import { snapshotDialog } from '../ui/snapshotDialog';
 import type { Snapshot, Transaction, PortfolioData } from '../types';
-import { buildAppSecuritySuggestions } from '../securitySuggestions';
+import { buildAppSecuritySuggestions } from './securityData';
 import { getNonBaseCurrencies } from '../model/snapshotFx';
 import { APP_CURRENCY } from '../fx';
 import { prefetchMonthEndRates, type FxPrefetchResult } from '../services/fxRateService';
@@ -50,11 +50,11 @@ import {
   showCacheWriteWarning,
 } from '../main';
 
-// ── Snapshot form ─────────────────────────────────────────
 export function initSnapForm() {
   document.getElementById('btn-add-snap')?.addEventListener('click', () => saveMonthlyUpdate());
 }
 
+// oxlint-disable-next-line require-await -- callers await a Promise<boolean>
 async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   const date = snap.date;
   if (!date) {
@@ -91,12 +91,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   });
 }
 
-/**
- * saveMonthlyUpdate - single orchestrator for the "Monthly update" flow.
- * Saves balances (snapshot) via the existing upsert path.
- * CSV import remains a separate confirm action within the same card.
- * Both paths run under the unified sync lock.
- */
+/** Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate. */
 async function saveMonthlyUpdate(editDate?: string, month?: string) {
   if (!(await ensureWriteAccess('snap-msg'))) return;
 
@@ -127,7 +122,7 @@ async function saveMonthlyUpdate(editDate?: string, month?: string) {
   });
 }
 
-async function prefetchSnapshotFxMonth(
+function prefetchSnapshotFxMonth(
   accounts: ReturnType<typeof getAccounts>,
   yearMonth: string,
 ): Promise<FxPrefetchResult> {
@@ -406,7 +401,7 @@ function prefillSnapFormFromLatest(month?: string): Snapshot | undefined {
   };
   if (!latest) return prefill;
 
-  for (const a of getACCTSList()) {
+  for (const a of getACCTS()) {
     const account = getAccounts().find((account) => (account.id || account.key) === a.key);
     if (account && isAccountClosedInMonth(account, prefill.date)) {
       prefill[a.key] = 0;

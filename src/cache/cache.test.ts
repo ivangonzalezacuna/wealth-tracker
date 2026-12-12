@@ -38,7 +38,6 @@ import {
   getInputsHash,
   setInputsHash,
   setCachedImportMeta,
-  setSyncCursor,
   computeInputsHash,
   holdingsSignature,
 } from './db';
@@ -181,7 +180,6 @@ describe('Cache: aggregate cache with inputsHash', () => {
     await expect(setCachedAggregates({ etfs: {}, totalInv: 1 } as any)).resolves.toBe(true);
     await expect(setInputsHash('h')).resolves.toBe(true);
     await expect(setCachedImportMeta({ last_import: '2026-01-01' })).resolves.toBe(true);
-    await expect(setSyncCursor({} as any)).resolves.toBe(true);
   });
 });
 

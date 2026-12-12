@@ -84,9 +84,7 @@ describe('sortableHeader', () => {
 
     const inactive: SortState = { key: 'cost', dir: 'asc' };
     const html2 = sortableHeader('Name', 'name', inactive);
-    expect(html2).toMatch(
-      /<span class="sort-arrow" style="visibility:hidden">[\u25b2\u25bc]<\/span>/,
-    );
+    expect(html2).toMatch(/<span class="sort-arrow is-inactive">[\u25b2\u25bc]<\/span>/);
   });
 
   it('aria-sort is "none" when inactive', () => {
@@ -115,10 +113,10 @@ describe('sortableHeader', () => {
     expect(sortableHeader('Name', 'name', inactive)).not.toContain('sort-active');
   });
 
-  it('applies text-align:right for right-aligned columns', () => {
+  it('marks right-aligned columns', () => {
     const state: SortState = { key: null, dir: null };
     const html = sortableHeader('Cost', 'cost', state, 'right');
-    expect(html).toContain('text-align:right');
+    expect(html).toContain('data-align="right"');
   });
 
   it('places arrow before label for right-aligned columns', () => {
