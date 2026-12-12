@@ -1,66 +1,82 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { conflictDialog } from './conflictDialog';
+
+const onExport = vi.fn(async () => {});
+
+function open(overrides: Partial<Parameters<typeof conflictDialog>[0]> = {}) {
+  return conflictDialog({
+    localIsEmpty: false,
+    cloudModifiedTime: '2026-12-12T07:41:00.000Z',
+    lastSyncedAt: '2026-12-09T19:05:00.000Z',
+    lastLocalChangeAt: '2026-12-11T21:14:00.000Z',
+    onExport,
+    ...overrides,
+  });
+}
+
+const find = (selector: string) => document.querySelector<HTMLButtonElement>(selector)!;
 
 describe('conflictDialog', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
 
-  afterEach(() => {
-    document.querySelector('.conflict-overlay')?.remove();
+  it('starts with nothing picked and focus on the export action', () => {
+    void open();
+    expect(document.activeElement).toBe(find('.js-export'));
+    expect(find('.js-conflict-ok').disabled).toBe(true);
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
   });
 
-  it('focuses the backup action by default', () => {
-    conflictDialog();
-    const backup = document.querySelector('.js-conflict-backup') as HTMLElement;
-    expect(document.activeElement).toBe(backup);
+  it.each([
+    ['keep-local', 'Keep this device'],
+    ['keep-cloud', 'Keep Drive copy'],
+  ] as const)('highlights %s and returns it on submit', async (choice, label) => {
+    const result = open();
+    find(`.js-conflict-${choice}`).click();
+    expect(find(`.js-conflict-${choice}`).getAttribute('aria-pressed')).toBe('true');
+    expect(find('.js-conflict-ok').textContent).toBe(label);
+    find('.js-conflict-ok').click();
+    expect(await result).toBe(choice);
   });
 
-  it('returns backup when the safe action is clicked', async () => {
-    const p = conflictDialog();
-    (document.querySelector('.js-conflict-backup') as HTMLElement).click();
-    expect(await p).toBe('backup');
+  it('restores an earlier pick', () => {
+    void open({ selected: 'keep-cloud' });
+    expect(find('.js-conflict-ok').textContent).toBe('Keep Drive copy');
   });
 
-  it('returns keep-local when the overwrite action is clicked', async () => {
-    const p = conflictDialog();
-    (document.querySelector('.js-conflict-keep-local') as HTMLElement).click();
-    expect(await p).toBe('keep-local');
+  it('blocks keeping a device with no data', () => {
+    void open({ localIsEmpty: true });
+    expect(find('.js-conflict-keep-local').disabled).toBe(true);
   });
 
-  it('blocks keep-local when this device has no data', async () => {
-    const p = conflictDialog({ localIsEmpty: true });
-    const keepLocal = document.querySelector('.js-conflict-keep-local') as HTMLButtonElement;
-    expect(keepLocal.disabled).toBe(true);
-    expect(document.querySelector('.js-conflict-empty-note')).not.toBeNull();
-    (document.querySelector('.js-conflict-keep-cloud') as HTMLElement).click();
-    expect(await p).toBe('keep-cloud');
-  });
-
-  it('returns keep-cloud when the replace action is clicked', async () => {
-    const p = conflictDialog();
-    (document.querySelector('.js-conflict-keep-cloud') as HTMLElement).click();
-    expect(await p).toBe('keep-cloud');
+  it('stays open after exporting', async () => {
+    void open();
+    find('.js-export').click();
+    await vi.waitFor(() =>
+      expect(find('.js-export-status').textContent).toBe('Backup downloaded.'),
+    );
+    expect(document.querySelector('.conflict-overlay')).not.toBeNull();
   });
 
   it('returns cancel on escape', async () => {
-    const p = conflictDialog();
+    const result = open();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(await p).toBe('cancel');
+    expect(await result).toBe('cancel');
   });
-  it.each(['button', 'backdrop'] as const)(
+
+  it.each(['.js-conflict-cancel', '.conflict-overlay'])(
     'returns cancel on %s and restores focus',
-    async (target) => {
+    async (selector) => {
       const trigger = document.createElement('button');
       document.body.appendChild(trigger);
       trigger.focus();
-      const p = conflictDialog();
-      const selector = target === 'button' ? '.js-conflict-cancel' : '.conflict-overlay';
-      (document.querySelector(selector) as HTMLElement).click();
-      expect(await p).toBe('cancel');
+      const result = open();
+      find(selector).click();
+      expect(await result).toBe('cancel');
       expect(document.querySelector('.conflict-overlay')).toBeNull();
       expect(document.activeElement).toBe(trigger);
       expect(document.body.style.overflow).toBe('');
@@ -68,10 +84,8 @@ describe('conflictDialog', () => {
   );
 
   it('returns cancel when a second dialog replaces the first', async () => {
-    const p1 = conflictDialog();
-    const p2 = conflictDialog();
-    expect(await p1).toBe('cancel');
-    (document.querySelector('.js-conflict-cancel') as HTMLElement).click();
-    expect(await p2).toBe('cancel');
+    const first = open();
+    void open();
+    expect(await first).toBe('cancel');
   });
 });

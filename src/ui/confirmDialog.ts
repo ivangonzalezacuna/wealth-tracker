@@ -4,7 +4,7 @@ import { esc } from '../utils';
 import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
 
 const _dialog = createDialogController(false, {
-  overlaySelector: '.confirm-overlay',
+  overlaySelector: '.confirm-overlay, .choice-overlay',
 });
 
 interface ConfirmOptions {
@@ -13,6 +13,8 @@ interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean; // true => confirm button uses .btn-danger styling
+  warning?: string;
+  sheet?: boolean; // true => bottom sheet on phones instead of a centred box
 }
 
 export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
@@ -20,12 +22,13 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
     _dialog.begin(resolve);
 
     const overlay = document.createElement('div');
-    overlay.className = 'dialog-overlay confirm-overlay';
+    overlay.className = `dialog-overlay ${opts.sheet ? 'choice-overlay' : 'confirm-overlay'}`;
     overlay.innerHTML = `
-      <div class="dialog-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="dialog-card ${opts.sheet ? 'choice-card' : 'confirm-card'}" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
         <div class="dialog-title confirm-title" id="confirm-title">${esc(opts.title)}</div>
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
-        <div class="confirm-actions">
+        ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
+        <div class="${opts.sheet ? 'dialog-actions choice-actions' : 'confirm-actions'}">
           <button class="btn btn-sm btn-ghost js-confirm-cancel">${esc(opts.cancelLabel || 'Cancel')}</button>
           <button class="btn btn-sm ${opts.danger ? 'btn-danger' : 'btn-primary'} js-confirm-ok">${esc(opts.confirmLabel || 'Confirm')}</button>
         </div>
