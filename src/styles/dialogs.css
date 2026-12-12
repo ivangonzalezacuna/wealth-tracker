@@ -830,3 +830,89 @@ textarea.dialog-input {
 .dialog-label-click {
   cursor: pointer;
 }
+
+/* Restore and sync conflict dialogs */
+.choice-card {
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.choice-card .dialog-actions {
+  margin-top: 0;
+}
+.choice-export {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+}
+.dialog-warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--fs-7);
+  line-height: 1.4;
+}
+.restore-columns,
+.restore-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.restore-file {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.restore-file strong {
+  display: block;
+  font-size: var(--fs-6);
+  color: var(--ink);
+}
+.restore-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-6);
+  font-variant-numeric: tabular-nums;
+}
+.restore-table :is(th, td) {
+  padding: var(--space-2) 0;
+  text-align: right;
+}
+.restore-table thead th {
+  font-size: var(--fs-7);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.restore-table tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+.restore-table tbody th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink-2);
+}
+.restore-table .is-changed {
+  font-weight: 700;
+}
+@media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
+  .choice-actions .btn {
+    flex: 1;
+    min-height: 36px;
+  }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  .restore-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

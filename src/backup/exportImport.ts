@@ -168,48 +168,38 @@ export function validateBackup(raw: unknown): BackupFile | null {
   return b as BackupFile;
 }
 
-export function summarizeBackup(b: BackupFile): string {
-  const { accounts, holdings, snapshots, transactions } = b.data;
-  const date = new Date(b.exportedAt);
-  const when = isNaN(date.getTime())
-    ? b.exportedAt
-    : formatEnglishDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
+export interface BackupSummary {
+  accounts: number;
+  holdings: number;
+  snapshots: number;
+  transactions: number;
+  properties: number;
+  latestSnapshot: string;
+}
 
-  // Transaction date range
-  let txRange = '';
-  if (transactions.length > 0) {
-    const dates = transactions.map((t) => t.date).sort();
-    const fmtDate = (iso: string) => {
-      const d = new Date(iso);
-      return isNaN(d.getTime()) ? iso : formatEnglishDate(d, { month: 'short', year: 'numeric' });
-    };
-    txRange = `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])}`;
-  }
-
-  // Last snapshot date
-  let lastSnap = '';
-  if (snapshots.length > 0) {
-    const snapDates = snapshots.map((s) => s.date).sort();
-    const last = snapDates[snapDates.length - 1];
-    const d = new Date(last.length <= 7 ? `${last}-01` : last);
-    lastSnap = isNaN(d.getTime())
-      ? last
-      : formatEnglishDate(d, { month: 'short', year: 'numeric' });
-  }
-
-  const properties = parseProperties(b.data.settings[PROPERTIES_KEY]);
-  const counts = `${accounts.length} accounts · ${holdings.length} holdings · ${snapshots.length} snapshots · ${transactions.length} transactions${properties.length ? ` · ${properties.length} ${properties.length === 1 ? 'property' : 'properties'}` : ''}`;
-  const detailLines = [
-    txRange ? `Transactions: ${txRange}` : '',
-    lastSnap ? `Last snapshot: ${lastSnap}` : '',
-  ].filter(Boolean);
-
-  return [
-    `Backup from ${when}`,
-    counts,
-    ...detailLines,
-    '⚠ This will replace all your current data.',
-  ].join('\n');
+export function summarizeData(
+  data: Pick<
+    BackupFile['data'],
+    'accounts' | 'holdings' | 'settings' | 'snapshots' | 'transactions'
+  >,
+): BackupSummary {
+  const latest = data.snapshots
+    .map((s) => s.date)
+    .sort()
+    .at(-1);
+  return {
+    accounts: data.accounts.length,
+    holdings: data.holdings.length,
+    snapshots: data.snapshots.length,
+    transactions: data.transactions.length,
+    properties: parseProperties(data.settings[PROPERTIES_KEY]).length,
+    latestSnapshot: latest
+      ? formatEnglishDate(new Date(latest.length <= 7 ? `${latest}-01` : latest), {
+          month: 'short',
+          year: 'numeric',
+        })
+      : 'None',
+  };
 }
 
 const BACKUP_REMINDER_DAYS = 30;

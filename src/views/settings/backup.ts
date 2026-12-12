@@ -61,10 +61,12 @@ export function attachBackupListeners(root: HTMLElement): void {
     if (!file) return;
     const btn = root.querySelector('#btn-restore-backup') as HTMLButtonElement;
     try {
-      const result = await withCardGuard('backup', btn, () => restoreFromBackup(file), {
-        busyText: 'Restoring...',
-      });
-      if (result === 'cancelled') {
+      const result = await restoreFromBackup(file, (apply) =>
+        withCardGuard('backup', btn, apply, { busyText: 'Restoring...' }),
+      );
+      if (result === 'busy') {
+        toastResult('backup-msg', 'A sync or save is in progress. Try again.', 'error');
+      } else if (result === 'cancelled') {
         toastResult('backup-msg', 'Restore cancelled.', 'info');
       } else if (result === 'done') {
         toastResult('backup-msg', 'Restore complete.', 'success');

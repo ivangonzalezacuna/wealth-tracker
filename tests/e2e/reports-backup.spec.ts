@@ -99,7 +99,7 @@ test('annual report download and backup restore round-trip work', async ({ page 
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-backup');
   await page.setInputFiles('#backup-file-input', backupPath);
-  await page.click('.js-confirm-ok');
+  await page.click('.js-restore-ok');
   await expectToast(page, 'backup-msg', 'Restore complete.');
 
   await openTab(page, 'tab-log');
