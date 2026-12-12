@@ -177,21 +177,40 @@ export function exportDb(): Uint8Array | null {
   return _db.export();
 }
 
-/** Stage multi-table edits so failed persistence cannot change the live database. */
+const ATOMIC_WRITE_ATTEMPTS = 5;
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
+/**
+ * Stage multi-table edits so failed persistence cannot change the live database. If the live
+ * database changed while the copy was saving, the edit is redone on top of it, so the action
+ * must be safe to run more than once.
+ */
 export async function atomicFinancialWrite(action: (db: Database) => void): Promise<void> {
-  const previous = await getDb();
+  await getDb();
   const SQL = await getSqlJs();
-  const staged = new SQL.Database(previous.export());
-  try {
-    action(staged);
-    validateFinancialData(readFinancialData(staged));
-    await persistDb(staged);
-    _db = staged;
-    previous.close();
-  } catch (error) {
+  for (let attempt = 0; attempt < ATOMIC_WRITE_ATTEMPTS; attempt++) {
+    const previous = _db ?? (await getDb());
+    const base = previous.export();
+    const staged = new SQL.Database(base);
+    try {
+      action(staged);
+      validateFinancialData(readFinancialData(staged));
+      await persistDb(staged);
+    } catch (error) {
+      staged.close();
+      throw error;
+    }
+    if (_db === previous && sameBytes(previous.export(), base)) {
+      _db = staged;
+      previous.close();
+      return;
+    }
     staged.close();
-    throw error;
   }
+  throw new Error('The database kept changing while saving. Try again.');
 }
 
 /**
