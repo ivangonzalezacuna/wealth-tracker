@@ -94,6 +94,7 @@ export function createConflictRecovery(options: RecoveryOptions) {
           const succeeded = await (local ? overwriteCloudWithLocal() : replaceLocalWithCloud());
           if (!succeeded) throw new Error(getSyncError() || 'Sync did not complete. Try again.');
           refreshRequired = true;
+          exported = false;
           await finishRefresh();
         } finally {
           options.setBusy(false);

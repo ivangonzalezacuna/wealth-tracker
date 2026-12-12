@@ -147,6 +147,20 @@ describe('conflict recovery orchestration', () => {
     expect(backup).toHaveBeenCalledOnce();
   });
 
+  it('warns again on a later conflict after one was resolved', async () => {
+    vi.mocked(conflictDialog).mockImplementationOnce(async ({ onExport }) => {
+      await onExport();
+      return 'keep-local';
+    });
+    const { recovery } = setup();
+    await recovery.open();
+    vi.mocked(conflictDialog).mockResolvedValue('keep-local');
+    await recovery.open();
+    const [first, second] = vi.mocked(confirmDialog).mock.calls.map(([opts]) => opts.warning);
+    expect(first).toBeUndefined();
+    expect(second).toBeDefined();
+  });
+
   it('surfaces transfer exceptions without unhandled rejections', async () => {
     const { recovery, failure } = setup();
     vi.mocked(conflictDialog).mockResolvedValue('keep-cloud');

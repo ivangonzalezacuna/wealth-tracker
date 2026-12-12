@@ -105,3 +105,32 @@ test('annual report download and backup restore round-trip work', async ({ page 
   await openTab(page, 'tab-log');
   await expect(snapshotRow(page, month)).toHaveCount(1);
 });
+
+test('the restore sheet dismisses with a downward swipe on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-backup');
+  const download = page.waitForEvent('download');
+  await page.click('#btn-export-backup');
+  await page.setInputFiles('#backup-file-input', (await (await download).path())!);
+  const grip = page.locator('.restore-overlay .sheet-grip');
+  const { x: left, y, width } = (await grip.boundingBox())!;
+  const x = left + width / 2;
+  const touch = (type: string, clientY: number) =>
+    grip.dispatchEvent(type, {
+      pointerType: 'touch',
+      pointerId: 7,
+      isPrimary: true,
+      clientX: x,
+      clientY,
+      bubbles: true,
+      cancelable: true,
+      buttons: type === 'pointerup' ? 0 : 1,
+    });
+  await touch('pointerdown', y);
+  await touch('pointermove', y + 500);
+  await touch('pointerup', y + 500);
+  await expect(page.locator('.restore-overlay')).toHaveCount(0);
+  await expectToast(page, 'backup-msg', 'Restore cancelled.');
+});

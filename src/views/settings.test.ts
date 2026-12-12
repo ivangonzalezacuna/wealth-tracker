@@ -1873,6 +1873,30 @@ describe('Button-disable verification: synchronous disable and double-click prev
       await tick();
       expect(restoreBtn.disabled).toBe(false);
     });
+
+    it('writes nothing when a sync starts while the confirmation is open', async () => {
+      const apply = vi.fn(async () => true as const);
+      registerBridge({
+        restoreFromBackup: async (_file, run) => {
+          setBusy(true);
+          return (await run!(apply)) ? 'done' : 'busy';
+        },
+      });
+
+      const fileInput = document.getElementById('backup-file-input') as HTMLInputElement;
+      Object.defineProperty(fileInput, 'files', {
+        value: [new File(['{}'], 'backup.json', { type: 'application/json' })],
+        writable: true,
+      });
+      fileInput.dispatchEvent(new Event('change'));
+      await tick();
+
+      expect(apply).not.toHaveBeenCalled();
+      expect(notify).toHaveBeenCalledWith('A sync or save is in progress. Try again.', {
+        variant: 'error',
+        source: 'backup-msg',
+      });
+    });
   });
 
   describe('holdings dialog-based add', () => {
