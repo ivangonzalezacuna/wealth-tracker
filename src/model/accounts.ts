@@ -1,3 +1,4 @@
+import { formatEnglishMonth } from '../dateFormat';
 import type { Account, Snapshot } from '../types';
 
 const ACCOUNT_ID_RE = /^[a-z0-9_]{1,30}$/;
@@ -72,7 +73,7 @@ export function validateAccountLifecycle(
           values(snap).some(([, value]) => typeof value === 'number' && value === 0),
         )
       )
-        return `${account.label}: save an explicit zero balance for ${period.closedFromMonth} before closing.`;
+        return `${account.label}: save an explicit zero balance for ${formatEnglishMonth(period.closedFromMonth)} before closing.`;
     }
     for (const snap of snapshots) {
       if (!(account.closedPeriods || []).length) continue;
@@ -80,7 +81,7 @@ export function validateAccountLifecycle(
       if (!isAccountClosedInMonth(account, snap.date)) continue;
       for (const [, value] of values(snap)) {
         if (typeof value !== 'number' || !Number.isFinite(value) || value !== 0)
-          return `${account.label}: ${snap.date} has a nonzero or invalid balance in a closed period.`;
+          return `${account.label}: ${formatEnglishMonth(snap.date)} has a nonzero or invalid balance in a closed period.`;
       }
       for (const [key, value] of Object.entries(snap)) {
         const parts = key.split(':');
@@ -89,7 +90,7 @@ export function validateAccountLifecycle(
           aliases.has((parts[1] || '').toLowerCase()) &&
           (typeof value !== 'number' || !Number.isFinite(value) || value !== 0)
         )
-          return `${account.label}: ${snap.date} still has a nonzero ETF valuation (${parts[2]}).`;
+          return `${account.label}: ${formatEnglishMonth(snap.date)} still has a nonzero ETF valuation (${parts[2]}).`;
       }
     }
     if (

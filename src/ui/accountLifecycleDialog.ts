@@ -129,7 +129,7 @@ export function accountLifecycleDialog(
           boundary?.[account.id || account.key || ''] ??
           (account.key ? boundary?.[account.key] : undefined);
         if (typeof balance === 'number' && Number.isFinite(balance) && balance !== 0)
-          return `${account.label}: ${period.closedFromMonth} still has ${fmtEur2(balance)}. Save an explicit zero balance before closing.`;
+          return `${account.label}: ${fmtMon(period.closedFromMonth)} still has ${fmtEur2(balance)}. Save an explicit zero balance before closing.`;
       }
       const candidate = {
         ...account,
@@ -306,7 +306,7 @@ export function accountLifecycleDialog(
                 )
                 .map(
                   ([key, value]) =>
-                    `${snap.date} · ${key}: ${typeof value === 'number' ? fmtEur2(value) : String(value)}`,
+                    `${fmtMon(month)} · ${key}: ${typeof value === 'number' ? fmtEur2(value) : String(value)}`,
                 );
             })
             .join('; ');
