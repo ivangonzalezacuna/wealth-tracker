@@ -568,69 +568,12 @@ test.describe('on a touch screen', () => {
         cancelable: true,
         buttons: type === 'pointerup' ? 0 : 1,
       });
+    // Stepped: one long jump crashes Playwright's Firefox.
     await touch('pointerdown', y);
-    await touch('pointermove', y + 400);
-    await touch('pointerup', y + 400);
+    await touch('pointermove', y + 100);
+    await touch('pointermove', y + 250);
+    await touch('pointerup', y + 250);
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('#sync-status')).toContainText('Sync paused');
   });
 });
-
-for (const variant of ['styles-only', 'in-page-events', 'small-steps'] as const) {
-  test(`diagnostic ${variant}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await setup(page);
-    await detectConflict(page);
-    const grip = page.locator('.conflict-overlay .sheet-grip');
-    const { x: left, y, width } = (await grip.boundingBox())!;
-    const x = left + width / 2;
-    if (variant === 'styles-only') {
-      await page.locator('.conflict-overlay').evaluate((overlay: HTMLElement) => {
-        const card = overlay.querySelector<HTMLElement>('.dialog-card')!;
-        card.style.animation = 'none';
-        card.style.transform = 'translateY(400px)';
-        overlay.style.backgroundColor = 'color-mix(in srgb, var(--scrim) 20%, transparent)';
-      });
-    } else if (variant === 'in-page-events') {
-      await grip.evaluate(
-        (el, at) => {
-          for (const [type, dy] of [
-            ['pointerdown', 0],
-            ['pointermove', 400],
-            ['pointerup', 400],
-          ] as const)
-            el.dispatchEvent(
-              new PointerEvent(type, {
-                pointerType: 'touch',
-                pointerId: 7,
-                isPrimary: true,
-                clientX: at.x,
-                clientY: at.y + dy,
-                bubbles: true,
-                cancelable: true,
-              }),
-            );
-        },
-        { x, y },
-      );
-    } else {
-      for (const [type, dy] of [
-        ['pointerdown', 0],
-        ['pointermove', 100],
-        ['pointermove', 250],
-        ['pointerup', 250],
-      ] as const)
-        await grip.dispatchEvent(type, {
-          pointerType: 'touch',
-          pointerId: 7,
-          isPrimary: true,
-          clientX: x,
-          clientY: y + dy,
-          bubbles: true,
-          cancelable: true,
-        });
-    }
-    await page.waitForTimeout(500);
-    await page.screenshot();
-  });
-}
