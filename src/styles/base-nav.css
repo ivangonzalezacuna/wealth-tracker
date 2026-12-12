@@ -52,10 +52,6 @@ header h1 {
 .brand-mark--header {
   width: 38px;
 }
-.brand-mark--overlay {
-  width: 52px;
-  margin: 0 auto var(--space-5);
-}
 header #app-sub {
   grid-area: 2 / 1 / 3 / 4;
   margin: 0;

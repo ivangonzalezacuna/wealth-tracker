@@ -783,9 +783,6 @@ textarea.dialog-input {
   .dialog-actions {
   flex-shrink: 0;
 }
-.signin-actions {
-  justify-content: center;
-}
 .dialog-label-click {
   cursor: pointer;
 }

@@ -13,9 +13,9 @@ describe('signinOverlay', () => {
     hideSigninOverlay();
   });
 
-  it('showSigninOverlay appends exactly one #signin-overlay.confirm-overlay to body', () => {
+  it('showSigninOverlay appends exactly one #signin-overlay to body', () => {
     showSigninOverlay(() => {});
-    const overlays = document.querySelectorAll('#signin-overlay.confirm-overlay');
+    const overlays = document.querySelectorAll('#signin-overlay.dialog-overlay');
     expect(overlays.length).toBe(1);
   });
 
