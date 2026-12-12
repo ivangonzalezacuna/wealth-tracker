@@ -5,7 +5,7 @@
 
 const ENV_LABEL: string = import.meta.env.VITE_APP_ENV || 'PRODUCTION';
 
-function isDev(): boolean {
+export function isDevelopment(): boolean {
   return ENV_LABEL === 'DEVELOPMENT';
 }
 
@@ -16,7 +16,7 @@ export function logEnvironment(): void {
 
 /** Inject a visual banner when running in development mode. */
 export function injectEnvBanner(): void {
-  if (!isDev()) return;
+  if (!isDevelopment()) return;
 
   if (!document.title.startsWith('[DEV]')) {
     document.title = `[DEV] ${document.title}`;

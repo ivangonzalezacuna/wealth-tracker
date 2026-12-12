@@ -173,6 +173,17 @@ describe('backupFilename', () => {
     const d = new Date('2026-06-15T10:00:00.000Z');
     expect(backupFilename(d)).toBe('wealth-tracker-backup-2026-06-15.json');
   });
+
+  it('marks development exports in the filename', () => {
+    const d = new Date('2026-06-15T10:00:00.000Z');
+    expect(backupFilename(d, true)).toBe('wealth-tracker-backup-dev-2026-06-15.json');
+  });
+
+  it('records the build inside the file', () => {
+    const { data } = validBackupObj();
+    expect(buildBackup(data).build).toBe('production');
+    expect(buildBackup(data, true).build).toBe('development');
+  });
 });
 
 describe('validateBackup', () => {

@@ -722,7 +722,7 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
     // Data regions still exist (were refreshed)
     expect(document.getElementById('settings-costbasis-fields')).not.toBeNull();
     expect(document.getElementById('settings-goals-tbl')).not.toBeNull();
-    expect(document.getElementById('settings-backup-nudge')).not.toBeNull();
+    expect(document.getElementById('settings-backup-status')).not.toBeNull();
   });
 
   it('refreshSettingsAfterChange does nothing when settings tab is not rendered', () => {
@@ -775,8 +775,8 @@ describe('Data region IDs exist after renderSettings', () => {
     expect(document.getElementById('btn-add-goal')).not.toBeNull();
   });
 
-  it('has #settings-backup-nudge wrapping the backup staleness nudge', () => {
-    const el = document.getElementById('settings-backup-nudge');
+  it('has #settings-backup-status wrapping the backup staleness status', () => {
+    const el = document.getElementById('settings-backup-status');
     expect(el).not.toBeNull();
   });
 });

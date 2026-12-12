@@ -11,6 +11,8 @@ export interface BackupFile {
   schemaVersion: number;
   app: 'wealth-tracker';
   exportedAt: string;
+  /** Absent in files exported before it was recorded. */
+  build?: 'development' | 'production';
   data: {
     accounts: Account[];
     holdings: Holding[];
@@ -95,11 +97,12 @@ export function migrateBackup(b: BackupFile): BackupFile {
   return { ...b, schemaVersion: BACKUP_SCHEMA_VERSION, data };
 }
 
-export function buildBackup(input: BackupFile['data']): BackupFile {
+export function buildBackup(input: BackupFile['data'], development = false): BackupFile {
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     app: 'wealth-tracker',
     exportedAt: new Date().toISOString(),
+    build: development ? 'development' : 'production',
     data: {
       ...input,
       fxRates: input.fxRates ?? [],
@@ -108,8 +111,9 @@ export function buildBackup(input: BackupFile['data']): BackupFile {
   };
 }
 
-export function backupFilename(now: Date = new Date()): string {
-  return `wealth-tracker-backup-${now.toISOString().slice(0, 10)}.json`;
+export function backupFilename(now: Date = new Date(), development = false): string {
+  const prefix = development ? 'wealth-tracker-backup-dev' : 'wealth-tracker-backup';
+  return `${prefix}-${now.toISOString().slice(0, 10)}.json`;
 }
 
 /** Returns null on shape mismatch; unsupported legacy ETF data throws an actionable error. */

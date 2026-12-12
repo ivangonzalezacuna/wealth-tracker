@@ -29,7 +29,7 @@ import {
   type Property,
 } from '../model/properties';
 import { renderConfigHistoryCard } from './settings/history';
-import { backupNudgeHtml, renderBackupCard, attachBackupListeners } from './settings/backup';
+import { backupStatusHtml, renderBackupCard, attachBackupListeners } from './settings/backup';
 import { renderReportCard, attachReportListeners } from './settings/report';
 import {
   renderFxIntegrationsCard,
@@ -374,8 +374,8 @@ function refreshGoalData(): void {
 }
 
 export function refreshBackupData(): void {
-  const el = document.getElementById('settings-backup-nudge');
-  if (el) el.innerHTML = backupNudgeHtml(getSettings());
+  const el = document.getElementById('settings-backup-status');
+  if (el) el.innerHTML = backupStatusHtml(getSettings());
   refreshAttention();
 }
 

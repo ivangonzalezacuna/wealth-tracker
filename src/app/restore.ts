@@ -53,6 +53,7 @@ import { restoreCollapseFromSettings } from '../ui/collapseSync';
 import { confirmDialog } from '../ui/confirmDialog';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
+import { isDevelopment } from '../env';
 import {
   state,
   _conflictRecovery,
@@ -65,20 +66,23 @@ import {
 
 export async function exportBackup(): Promise<void> {
   const fxRates = await loadAllFxRates();
-  const backup = buildBackup({
-    accounts: getAccounts(),
-    holdings: getHoldings(),
-    settings: getSettings(),
-    snapshots: state.snaps,
-    transactions: state.txs,
-    importMeta: state.importMeta,
-    fxRates,
-  });
+  const backup = buildBackup(
+    {
+      accounts: getAccounts(),
+      holdings: getHoldings(),
+      settings: getSettings(),
+      snapshots: state.snaps,
+      transactions: state.txs,
+      importMeta: state.importMeta,
+      fxRates,
+    },
+    isDevelopment(),
+  );
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = backupFilename();
+  a.download = backupFilename(new Date(), isDevelopment());
   document.body.appendChild(a);
   a.click();
   a.remove();
