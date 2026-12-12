@@ -542,30 +542,36 @@ test('a successful CSV push clears its uploading chip when the import releases t
   await expect(page.locator('#sync-status')).toContainText('Synced');
 });
 
-test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page);
-  await detectConflict(page);
-  const dialog = page.getByRole('alertdialog', { name: 'Which copy do you want to keep?' });
-  await expect(dialog).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  const grip = dialog.locator('.sheet-grip');
-  const { x: left, y, width } = (await grip.boundingBox())!;
-  const x = left + width / 2;
-  const touch = (type: string, clientY: number) =>
-    grip.dispatchEvent(type, {
-      pointerType: 'touch',
-      pointerId: 7,
-      isPrimary: true,
-      clientX: x,
-      clientY,
-      bubbles: true,
-      cancelable: true,
-      buttons: type === 'pointerup' ? 0 : 1,
-    });
-  await touch('pointerdown', y);
-  await touch('pointermove', y + 400);
-  await touch('pointerup', y + 400);
-  await expect(dialog).toHaveCount(0);
-  await expect(page.locator('#sync-status')).toContainText('Sync paused');
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await setup(page);
+    await detectConflict(page);
+    const dialog = page.getByRole('alertdialog', { name: 'Which copy do you want to keep?' });
+    await expect(dialog).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    const grip = dialog.locator('.sheet-grip');
+    const { x: left, y, width } = (await grip.boundingBox())!;
+    const x = left + width / 2;
+    const touch = (type: string, clientY: number) =>
+      grip.dispatchEvent(type, {
+        pointerType: 'touch',
+        pointerId: 7,
+        isPrimary: true,
+        clientX: x,
+        clientY,
+        bubbles: true,
+        cancelable: true,
+        buttons: type === 'pointerup' ? 0 : 1,
+      });
+    await touch('pointerdown', y);
+    await touch('pointermove', y + 400);
+    await touch('pointerup', y + 400);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#sync-status')).toContainText('Sync paused');
+  });
 });
