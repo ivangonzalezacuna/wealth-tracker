@@ -150,7 +150,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Download blob reports
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: blob-*
           path: all-blob-reports
