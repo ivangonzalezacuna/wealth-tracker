@@ -95,6 +95,13 @@ export function initHeaderMenu(opts: {
     }
   });
 
+  // The sync line sits above the data line, which can wrap.
+  const dataLine = document.getElementById('app-sub');
+  if (dataLine && typeof ResizeObserver !== 'undefined')
+    new ResizeObserver(() => {
+      dataLine.parentElement?.style.setProperty('--sub-h', `${dataLine.offsetHeight}px`);
+    }).observe(dataLine);
+
   let releaseHistory: (() => void) | undefined;
 
   function close(returnFocus = false): void {
