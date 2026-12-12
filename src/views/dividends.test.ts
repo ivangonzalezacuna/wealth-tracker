@@ -257,6 +257,30 @@ describe('renderDividends', () => {
     expect(annualRow.textContent).toContain('0,00');
   });
 
+  it('counts shares from a split when a later sale needs them', () => {
+    const tx = (id: string, date: string, type: 'BUY' | 'SPLIT' | 'SELL', shares: number) => ({
+      id,
+      date,
+      source: 'trade_republic' as const,
+      type,
+      name: 'ETF',
+      isin: 'X',
+      shares,
+      price: 100,
+      amount: type === 'SPLIT' ? 0 : 100,
+      fee: 0,
+      tax: 0,
+      currency: 'EUR',
+      fxRate: 1,
+    });
+    renderDividends(makePD({ divHist: [], intHist: [] }), [
+      tx('b1', '2025-01-10', 'BUY', 1),
+      tx('p1', '2025-06-10', 'SPLIT', 2),
+      tx('s1', '2026-02-10', 'SELL', 2),
+    ]);
+    expect(document.querySelector('[data-annual-year="2026"]')).not.toBeNull();
+  });
+
   it('renders yearly taxes in positive color when taxes are negative (refund)', () => {
     renderDividends(
       makePD({

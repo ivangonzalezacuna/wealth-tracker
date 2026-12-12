@@ -141,11 +141,12 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   function computeRealizedPnLByYear(txs: Transaction[]): Record<string, number> {
     const method = getCostBasisMethod();
     const txsByYear = txs
-      .filter((tx) => tx.date && (tx.type === 'BUY' || tx.type === 'SELL'))
+      .filter((tx) => tx.date && ['BUY', 'SELL', 'SPLIT'].includes(tx.type))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     if (!txsByYear.length) return {};
 
-    const years = Array.from(new Set(txsByYear.map((tx) => tx.date.slice(0, 4)))).sort();
+    const trades = txsByYear.filter((tx) => tx.type !== 'SPLIT');
+    const years = Array.from(new Set(trades.map((tx) => tx.date.slice(0, 4)))).sort();
     const out: Record<string, number> = {};
     let runningRealized = 0;
     for (const year of years) {
