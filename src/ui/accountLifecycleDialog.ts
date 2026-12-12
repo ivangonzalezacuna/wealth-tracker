@@ -1,8 +1,10 @@
 import type { Account, Snapshot } from '../types';
 import { isAccountOpenNow, validateAccountLifecycle } from '../model/accounts';
 import { currentMonth, esc, fmtEur2, fmtMon } from '../utils';
+import { drillToSnapshot } from '../views/drill';
 import { createDialogController, openDialogShell } from './modalShell';
 import { monthGrid } from './monthGrid';
+import { whenOverlayHistorySettled } from './overlayHistory';
 
 interface AccountLifecycleResult {
   accounts: Account[];
@@ -201,11 +203,21 @@ export function accountLifecycleDialog(
       );
       overlay.querySelector<HTMLButtonElement>('.js-submit')!.disabled = latest === undefined;
     }
-    overlay.querySelectorAll('input[type="hidden"]').forEach((field) => {
-      field.addEventListener('input', updateDates);
+    let picked = correcting ? periods.at(-1)?.closedFromMonth : get('#lifecycle-month');
+    overlay.querySelectorAll<HTMLInputElement>('input[type="hidden"]').forEach((field) => {
+      field.addEventListener('input', () => {
+        picked = field.value || picked;
+        updateDates();
+      });
     });
     updateDates();
-    overlay.querySelector('.js-snapshots')!.addEventListener('click', () => dialog.dismiss(null));
+    overlay.querySelector('.js-snapshots')!.addEventListener('click', (event) => {
+      event.preventDefault();
+      dialog.dismiss(null);
+      const date = opts.snapshots.find((snap) => snap.date.slice(0, 7) === picked)?.date ?? '';
+      // Closing steps history back, which would undo a navigation made any earlier.
+      void whenOverlayHistorySettled().then(() => drillToSnapshot(date));
+    });
     openDialogShell(dialog, {
       overlay,
       onDismiss: () => dialog.dismiss(null),

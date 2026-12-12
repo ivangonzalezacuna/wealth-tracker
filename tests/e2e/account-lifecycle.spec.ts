@@ -232,3 +232,21 @@ test('legacy backup is rejected before confirmation without replacing live histo
     0,
   );
 });
+
+test('Open snapshots shows the month picked in the lifecycle dialog', async ({ page }) => {
+  await restore(page, backup());
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await waitForSyncIdle(page);
+  await page.locator('.js-edit-acct[data-idx="1"]').click();
+  await page.locator('#acctd-lifecycle > summary').click();
+  await page.locator('.js-acctd-lifecycle[data-mode="close"]').click();
+  const picked = page.locator('.lifecycle-months [aria-pressed="true"]');
+  const month = (await picked.getAttribute('data-month'))!;
+  await page.locator('.lifecycle-dialog-overlay .js-snapshots').click();
+  await expect(page.locator('.dialog-overlay:not([hidden])')).toHaveCount(0);
+  await expect(page).toHaveURL(/#log\/snapshots$/);
+  const row = page.locator(`.snap-row-compact[data-date^="${month}"]`);
+  await expect(row).toBeInViewport();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+});
