@@ -14,6 +14,7 @@ import {
 
 let _db: Database | null = null;
 let _sqlPromise: ReturnType<typeof initSqlJs> | null = null;
+let _openPromise: Promise<Database> | null = null;
 
 // Promise chain serializing concurrent IDB writes (see persistDb).
 let _persistChain: Promise<void> = Promise.resolve();
@@ -21,11 +22,16 @@ let _persistChain: Promise<void> = Promise.resolve();
 /** Get (or lazily create) the sql.js SQL engine. */
 function getSqlJs(): ReturnType<typeof initSqlJs> {
   if (!_sqlPromise) {
-    _sqlPromise = initSqlJs({
+    const attempt = initSqlJs({
       // Use Vite-managed asset URL so JS and WASM always resolve from the same package version.
       locateFile: () => sqlWasmBrowserUrl,
       // Use SQLite's native math functions; the legacy sql.js extension functions are deprecated.
       useOldExtensionFunctions: false,
+    });
+    _sqlPromise = attempt;
+    // Don't cache a failed load: the next call tries again.
+    attempt.catch(() => {
+      if (_sqlPromise === attempt) _sqlPromise = null;
     });
   }
   return _sqlPromise;
@@ -85,43 +91,45 @@ function setDbVersion(db: Database, version: number): void {
 
 /**
  * Open (or create) the database. Idempotent - returns the same instance
- * on repeated calls within a session.
+ * on repeated calls within a session; concurrent callers share one open.
  */
-export async function getDb(): Promise<Database> {
-  if (_db) return _db;
+export function getDb(): Promise<Database> {
+  if (_db) return Promise.resolve(_db);
+  _openPromise ??= openDatabase().finally(() => {
+    _openPromise = null;
+  });
+  return _openPromise;
+}
 
+/** Builds the handle locally and publishes it as _db only once it is fully open. */
+async function openDatabase(): Promise<Database> {
   const SQL = await getSqlJs();
   const existing = await idbGet();
+  const db = existing ? new SQL.Database(existing) : new SQL.Database();
 
-  if (existing) {
-    _db = new SQL.Database(existing);
-    // Apply pending migrations
-    const currentVersion = getDbVersion(_db);
-    if (currentVersion > SCHEMA_VERSION) {
-      _db.close();
-      _db = null;
-      throw new Error('This database needs a newer app version. Update before opening it.');
+  try {
+    if (existing) {
+      const currentVersion = getDbVersion(db);
+      if (currentVersion > SCHEMA_VERSION) {
+        throw new Error('This database needs a newer app version. Update before opening it.');
+      }
+      if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
+      validateFinancialData(readFinancialData(db));
+      if (currentVersion < SCHEMA_VERSION) await persistDb(db);
+    } else {
+      for (const stmt of SCHEMA_DDL) {
+        db.run(stmt);
+      }
+      setDbVersion(db, SCHEMA_VERSION);
+      await persistDb(db);
     }
-    try {
-      if (currentVersion < SCHEMA_VERSION) applyMigrations(_db, currentVersion);
-      validateFinancialData(readFinancialData(_db));
-      if (currentVersion < SCHEMA_VERSION) await persistDb();
-    } catch (error) {
-      _db.close();
-      _db = null;
-      throw error;
-    }
-  } else {
-    // Fresh database
-    _db = new SQL.Database();
-    for (const stmt of SCHEMA_DDL) {
-      _db.run(stmt);
-    }
-    setDbVersion(_db, SCHEMA_VERSION);
-    await persistDb();
+  } catch (error) {
+    db.close();
+    throw error;
   }
 
-  return _db;
+  _db = db;
+  return db;
 }
 
 /** Apply migrations from currentVersion+1 up to SCHEMA_VERSION. */
@@ -194,6 +202,8 @@ export async function importDb(
   data: Uint8Array,
   opts: { preserveLocalTransactions?: boolean; preserveLocalConfig?: boolean } = {},
 ): Promise<void> {
+  // Wait for an open in progress so its local rows are merged back; a failed open is ignored.
+  if (_openPromise) await _openPromise.catch(() => undefined);
   const SQL = await getSqlJs();
   const previousDb = _db;
   const preserveLocalTransactions = opts.preserveLocalTransactions !== false;
@@ -348,6 +358,8 @@ function mergeLocalSettings(db: Database, rows: unknown[][]): void {
  * Completely destroy the local database (factory reset).
  */
 export async function destroyDb(): Promise<void> {
+  // Wait for an open in progress so it cannot publish a handle to the deleted data.
+  if (_openPromise) await _openPromise.catch(() => undefined);
   if (_db) {
     _db.close();
     _db = null;
