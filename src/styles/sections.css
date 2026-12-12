@@ -632,7 +632,9 @@ body.signed-out {
     color: var(--ink-3);
   }
   header #auth-bar {
-    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3) + 16px + var(--space-1));
+    bottom: calc(
+      var(--space-4) + var(--foot-h, 68px) + var(--space-3) + var(--sub-h, 16px) + var(--space-1)
+    );
     padding-top: var(--space-3);
     border-top: 1px solid var(--line-2);
     min-height: 0;

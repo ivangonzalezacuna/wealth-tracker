@@ -190,3 +190,25 @@ test.describe('Offline shell behavior', () => {
     await context.setOffline(false);
   });
 });
+
+test.describe('Sidebar foot', () => {
+  test('keeps the sync status clear of a data line that wraps', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await preparePage(page);
+    await gotoApp(page);
+
+    const chip = page.locator('#sync-status');
+    const line = page.locator('#app-sub');
+    await expect(chip).toBeVisible();
+    await line.evaluate((el) => {
+      el.textContent = 'Transactions imported 30 Nov 2026 · 335 snapshots · latest Nov 2026';
+    });
+
+    await expect
+      .poll(async () => {
+        const [a, b] = await Promise.all([chip.boundingBox(), line.boundingBox()]);
+        return b!.y - (a!.y + a!.height);
+      })
+      .toBeGreaterThanOrEqual(0);
+  });
+});
