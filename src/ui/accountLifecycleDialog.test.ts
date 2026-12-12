@@ -64,7 +64,7 @@ describe('account lifecycle review', () => {
       snapshots: [{ date: '2026-09', old: 0, 'position:old:IE00B4L5Y983': 10 }],
     });
     expect(field('#lifecycle-error').textContent).toContain('ETF');
-    expect(field('#lifecycle-error').textContent).toContain('2026-09');
+    expect(field('#lifecycle-error').textContent).toContain('Sep 2026');
     expect(document.querySelector<HTMLButtonElement>('[data-month="2026-10"]')!.disabled).toBe(
       true,
     );
