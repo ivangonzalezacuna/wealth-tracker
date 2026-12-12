@@ -40,4 +40,18 @@ test('every section keeps the same space around its chip row', async ({ page }) 
       expect([Math.round(a.height), Math.round(b.y - a.y - a.height)], tab).toEqual([26, 12]);
     }).toPass({ timeout: 5000 });
   }
+  await openTab(page, 'tab-analytics');
+  for (const [view, content] of [
+    ['Returns', '#an-kpis-l1'],
+    ['Allocation', '#an-allocation-card'],
+    ['Risk', '#an-advanced'],
+    ['Income', '#an-income'],
+  ] as const) {
+    await page.locator('#an-tabs').getByRole('button', { name: view }).click();
+    await expect(async () => {
+      const a = (await page.locator('#an-tabs').boundingBox())!;
+      const b = (await page.locator(content).boundingBox())!;
+      expect(Math.round(b.y - a.y - a.height), view).toBe(12);
+    }).toPass({ timeout: 5000 });
+  }
 });
