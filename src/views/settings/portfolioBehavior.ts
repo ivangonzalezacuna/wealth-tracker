@@ -59,7 +59,7 @@ export function renderPortfolioBehaviorCard(settings: Settings): string {
           <span id="alerts-msg" class="form-msg"></span>
         </div>
         <div class="u-mt-7 card-section-head">REINVESTMENT RULES</div>
-        <p class="note u-mb-4">How you reinvest dividends and sale proceeds. Shown on Overview as reminders.</p>
+        <p class="note u-mb-4">How you reinvest dividends and sale proceeds. Kept here as your own notes.</p>
         <div id="settings-rules-tbl" class="settings-items">
           ${rows}
         </div>
