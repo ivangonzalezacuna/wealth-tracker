@@ -165,7 +165,7 @@ export function appTemplate(): string {
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">Income</button>
     </div>
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
-    <p class="note" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
+    <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
       <div class="card-title">How my total balance changed</div>
       <p class="note">These include money you added or took out, so they are not investment returns.</p>
