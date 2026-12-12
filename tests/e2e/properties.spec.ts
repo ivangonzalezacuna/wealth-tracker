@@ -111,7 +111,7 @@ test('property register persists, backs up and restores without creating financi
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-backup');
   await page.setInputFiles('#backup-file-input', backupPath);
-  await page.click('.js-confirm-ok');
+  await page.click('.js-restore-ok');
   await expectToast(page, 'backup-msg', 'Restore complete.');
   await page.click('#tab-networth');
   await expect(page.locator('#nw-properties')).toBeVisible();

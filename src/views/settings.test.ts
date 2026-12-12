@@ -722,7 +722,7 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
     // Data regions still exist (were refreshed)
     expect(document.getElementById('settings-costbasis-fields')).not.toBeNull();
     expect(document.getElementById('settings-goals-tbl')).not.toBeNull();
-    expect(document.getElementById('settings-backup-nudge')).not.toBeNull();
+    expect(document.getElementById('settings-backup-status')).not.toBeNull();
   });
 
   it('refreshSettingsAfterChange does nothing when settings tab is not rendered', () => {
@@ -775,8 +775,8 @@ describe('Data region IDs exist after renderSettings', () => {
     expect(document.getElementById('btn-add-goal')).not.toBeNull();
   });
 
-  it('has #settings-backup-nudge wrapping the backup staleness nudge', () => {
-    const el = document.getElementById('settings-backup-nudge');
+  it('has #settings-backup-status wrapping the backup staleness status', () => {
+    const el = document.getElementById('settings-backup-status');
     expect(el).not.toBeNull();
   });
 });
@@ -1843,24 +1843,47 @@ describe('Button-disable verification: synchronous disable and double-click prev
   });
 
   describe('#btn-restore-backup (backup restore via file input)', () => {
-    it('disables synchronously and prevents double-click', async () => {
-      let callCount = 0;
-      let resolveRestore!: (value: 'cancelled' | 'done') => void;
+    it('locks the button only while the confirmed restore is written', async () => {
+      let finish!: () => void;
+      let confirm!: () => void;
       registerBridge({
-        restoreFromBackup: () => {
-          callCount++;
-          return new Promise((r) => {
-            resolveRestore = r;
-          });
+        restoreFromBackup: async (_file, run) => {
+          await new Promise<void>((r) => (confirm = r));
+          await run!(() => new Promise((r) => (finish = () => r(true))));
+          return 'done';
         },
       });
 
       const restoreBtn = document.getElementById('btn-restore-backup') as HTMLButtonElement;
       const fileInput = document.getElementById('backup-file-input') as HTMLInputElement;
-      expect(restoreBtn).not.toBeNull();
-      expect(fileInput).not.toBeNull();
+      Object.defineProperty(fileInput, 'files', {
+        value: [new File(['{}'], 'backup.json', { type: 'application/json' })],
+        writable: true,
+      });
+      fileInput.dispatchEvent(new Event('change'));
+      await tick();
+      expect(restoreBtn.disabled).toBe(false);
 
-      // Simulate file selection
+      confirm();
+      await tick();
+      expect(restoreBtn.disabled).toBe(true);
+      expect(restoreBtn.textContent).toBe('Restoring...');
+
+      finish();
+      await tick();
+      expect(restoreBtn.disabled).toBe(false);
+    });
+
+    it('writes nothing when a sync starts while the confirmation is open', async () => {
+      const apply = vi.fn(async () => true as const);
+      registerBridge({
+        restoreFromBackup: async (_file, run) => {
+          setBusy(true);
+          return (await run!(apply)) ? 'done' : 'busy';
+        },
+      });
+
+      const fileInput = document.getElementById('backup-file-input') as HTMLInputElement;
       Object.defineProperty(fileInput, 'files', {
         value: [new File(['{}'], 'backup.json', { type: 'application/json' })],
         writable: true,
@@ -1868,17 +1891,11 @@ describe('Button-disable verification: synchronous disable and double-click prev
       fileInput.dispatchEvent(new Event('change'));
       await tick();
 
-      expect(restoreBtn.disabled).toBe(true);
-      expect(restoreBtn.textContent).toBe('Restoring...');
-
-      // Second file change while busy - card guard prevents
-      fileInput.dispatchEvent(new Event('change'));
-      await tick();
-      expect(callCount).toBe(1);
-
-      resolveRestore('done');
-      await tick();
-      expect(restoreBtn.disabled).toBe(false);
+      expect(apply).not.toHaveBeenCalled();
+      expect(notify).toHaveBeenCalledWith('A sync or save is in progress. Try again.', {
+        variant: 'error',
+        source: 'backup-msg',
+      });
     });
   });
 

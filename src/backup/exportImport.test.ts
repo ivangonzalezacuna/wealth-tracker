@@ -3,7 +3,7 @@ import {
   buildBackup,
   backupFilename,
   validateBackup,
-  summarizeBackup,
+  summarizeData,
   migrateBackup,
   isBackupStale,
   MIGRATIONS,
@@ -95,7 +95,7 @@ describe('buildBackup', () => {
     expect(restored?.data.accounts).toEqual(FIXTURE_DATA.accounts);
     expect(restored?.data.snapshots).toEqual(FIXTURE_DATA.snapshots);
     expect(restored?.data.transactions).toEqual(FIXTURE_DATA.transactions);
-    expect(summarizeBackup(backup)).toContain('1 property');
+    expect(summarizeData(backup.data).properties).toBe(1);
   });
   it('rejects malformed or unsupported property registers before restoring', () => {
     const backup = validBackupObj();
@@ -172,6 +172,17 @@ describe('backupFilename', () => {
   it('returns expected filename for a fixed date', () => {
     const d = new Date('2026-06-15T10:00:00.000Z');
     expect(backupFilename(d)).toBe('wealth-tracker-backup-2026-06-15.json');
+  });
+
+  it('marks development exports in the filename', () => {
+    const d = new Date('2026-06-15T10:00:00.000Z');
+    expect(backupFilename(d, true)).toBe('wealth-tracker-backup-dev-2026-06-15.json');
+  });
+
+  it('records the build inside the file', () => {
+    const { data } = validBackupObj();
+    expect(buildBackup(data).build).toBe('production');
+    expect(buildBackup(data, true).build).toBe('development');
   });
 });
 
@@ -279,43 +290,21 @@ describe('validateBackup', () => {
   });
 });
 
-describe('summarizeBackup', () => {
-  it('contains correct counts and structure', () => {
-    const b = validBackupObj();
-    const summary = summarizeBackup(b);
-    expect(summary).toContain(`${b.data.accounts.length} accounts`);
-    expect(summary).toContain(`${b.data.holdings.length} holdings`);
-    expect(summary).toContain(`${b.data.snapshots.length} snapshots`);
-    expect(summary).toContain(`${b.data.transactions.length} transactions`);
-    expect(summary).toContain('replace all your current data');
-    expect(summary).toContain('Backup from');
-    expect(summary).toContain('Transactions:');
-    expect(summary).toContain('Last snapshot:');
-    expect(summary).toContain('\n');
+describe('summarizeData', () => {
+  it('counts the data and labels the latest snapshot', () => {
+    const { data } = validBackupObj();
+    expect(summarizeData(data)).toMatchObject({
+      accounts: data.accounts.length,
+      holdings: data.holdings.length,
+      snapshots: data.snapshots.length,
+      transactions: data.transactions.length,
+      latestSnapshot: 'Jan 2026',
+    });
   });
 
-  it('renders summary dates in English month labels', () => {
-    const b = validBackupObj();
-    const summary = summarizeBackup(b);
-    expect(summary).toMatch(/Backup from .*Jun.*2026/);
-    expect(summary).toMatch(/Transactions: .*Dec.*2025/);
-    expect(summary).toMatch(/Last snapshot: .*Jan.*2026/);
-  });
-
-  it('handles empty transactions gracefully', () => {
-    const b = validBackupObj();
-    b.data = { ...b.data, transactions: [] };
-    const summary = summarizeBackup(b);
-    expect(summary).toContain('0 transactions');
-    expect(summary).not.toContain('Transactions:');
-  });
-
-  it('handles empty snapshots gracefully', () => {
-    const b = validBackupObj();
-    b.data = { ...b.data, snapshots: [] };
-    const summary = summarizeBackup(b);
-    expect(summary).toContain('0 snapshots');
-    expect(summary).not.toContain('Last snapshot:');
+  it('reports no latest snapshot without snapshots', () => {
+    const { data } = validBackupObj();
+    expect(summarizeData({ ...data, snapshots: [] }).latestSnapshot).toBe('None');
   });
 });
 

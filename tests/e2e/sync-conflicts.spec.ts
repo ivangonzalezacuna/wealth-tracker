@@ -148,6 +148,7 @@ async function snapshots(page: Page) {
 
 async function resolveWith(page: Page, choice: 'local' | 'cloud') {
   await page.click(`.js-conflict-keep-${choice}`);
+  await page.click('.js-conflict-ok');
   await page.click('.js-confirm-ok');
 }
 
@@ -276,6 +277,7 @@ test('keep cloud shows downloading and replaces local data only after confirmati
   const server = await setup(page);
   await detectConflict(page);
   await page.click('.js-conflict-keep-cloud');
+  await page.click('.js-conflict-ok');
   await page.click('.js-confirm-cancel');
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   expect(server.downloads).toBe(0);
@@ -449,7 +451,7 @@ test('backup is available while paused, but restore is blocked without changing 
   await detectConflict(page);
   const before = await snapshots(page);
   const download = page.waitForEvent('download');
-  await page.click('.js-conflict-backup');
+  await page.click('.conflict-overlay .js-export');
   await download;
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   expect(server.uploads).toBe(0);
@@ -544,8 +546,29 @@ test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page);
   await detectConflict(page);
-  await expect(page.getByRole('alertdialog', { name: 'Sync conflict' })).toBeVisible();
+  const dialog = page.getByRole('alertdialog', { name: 'Which copy do you want to keep?' });
+  await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.click('.js-conflict-cancel');
+  // Dispatched inside the page: Playwright's dispatchEvent crashes its Firefox on this drag.
+  await dialog.locator('.sheet-grip').evaluate((grip) => {
+    const { left, top, width } = grip.getBoundingClientRect();
+    for (const [type, dy] of [
+      ['pointerdown', 0],
+      ['pointermove', 400],
+      ['pointerup', 400],
+    ] as const)
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          pointerType: 'touch',
+          pointerId: 7,
+          isPrimary: true,
+          clientX: left + width / 2,
+          clientY: top + dy,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  });
+  await expect(dialog).toHaveCount(0);
   await expect(page.locator('#sync-status')).toContainText('Sync paused');
 });

@@ -1,59 +1,97 @@
-type ConflictResolutionChoice = 'backup' | 'keep-local' | 'keep-cloud' | 'cancel';
-
+import { formatEnglishDateTime } from '../dateFormat';
+import { bindExportButton } from './exportButton';
 import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
 
-const _dialog = createDialogController<ConflictResolutionChoice>('cancel', {
+export type ConflictChoice = 'keep-local' | 'keep-cloud';
+
+interface ConflictDialogOptions {
+  localIsEmpty: boolean;
+  cloudModifiedTime: string;
+  lastSyncedAt: string | null;
+  lastLocalChangeAt: string | null;
+  selected?: ConflictChoice;
+  onExport: () => Promise<void>;
+}
+
+const KEEP_LABELS: Record<ConflictChoice, string> = {
+  'keep-local': 'Keep this device',
+  'keep-cloud': 'Keep Drive copy',
+};
+
+const _dialog = createDialogController<ConflictChoice | 'cancel'>('cancel', {
   overlaySelector: '.conflict-overlay',
 });
 
-export function conflictDialog(
-  opts: { localIsEmpty?: boolean } = {},
-): Promise<ConflictResolutionChoice> {
-  const keepLocalNote = opts.localIsEmpty
-    ? '<div class="conflict-note js-conflict-empty-note">This device has no snapshots, transactions or property entries, so it can\u2019t replace the Drive copy.</div>'
-    : '';
-  return new Promise<ConflictResolutionChoice>((resolve) => {
+const when = (iso: string | null): string => (iso ? formatEnglishDateTime(new Date(iso)) : '');
+
+function choiceCard(choice: ConflictChoice, title: string, lines: string[], disabled = false) {
+  return `<button type="button" class="conflict-choice js-conflict-${choice}" data-choice="${choice}" aria-pressed="false"${disabled ? ' disabled' : ''}>
+    <strong>${title}</strong>${lines.map((line) => `<span>${line}</span>`).join('')}
+  </button>`;
+}
+
+export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictChoice | 'cancel'> {
+  return new Promise((resolve) => {
     _dialog.begin(resolve);
 
+    const since = opts.lastSyncedAt ? ` since the last sync (${when(opts.lastSyncedAt)})` : '';
+    const changed = (iso: string | null) => (iso ? `Changed ${when(iso)}` : 'Change time unknown');
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay conflict-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card conflict-card" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title">
-        <div class="dialog-title conflict-title" id="conflict-title">Sync conflict</div>
-        <div class="conflict-body">Drive changed elsewhere and this device also has local changes.</div>
-        <div class="conflict-note">Sync is paused to avoid silently discarding data. Export a backup first, then choose which copy to keep. Closing this dialog keeps sync paused. Resolve the conflict before saving more changes; select the sync chip to return.</div>
-        <div class="conflict-actions">
-          <button class="btn btn-sm btn-primary js-conflict-backup">Export backup first</button>
-          <button class="btn btn-sm btn-ghost js-conflict-cancel">Cancel</button>
+      <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
+        <div class="dialog-title" id="conflict-title">Which copy do you want to keep?</div>
+        <p class="conflict-body" id="conflict-body">This device and Google Drive both changed${since}. Sync is paused until you choose.</p>
+        <div class="conflict-choices">
+          ${choiceCard(
+            'keep-local',
+            'This device',
+            [
+              changed(opts.lastLocalChangeAt),
+              opts.localIsEmpty ? 'Nothing to upload: no data here' : 'Overwrites the Drive copy',
+            ],
+            opts.localIsEmpty,
+          )}
+          ${choiceCard('keep-cloud', 'Google Drive', [changed(opts.cloudModifiedTime), 'Replaces data on this device'])}
         </div>
-        <div class="conflict-actions conflict-actions-destructive">
-          <button class="btn btn-sm btn-danger js-conflict-keep-local"${opts.localIsEmpty ? ' disabled' : ''}>Keep local and overwrite Drive</button>
-          <button class="btn btn-sm btn-danger js-conflict-keep-cloud">Keep cloud and replace local</button>
-        </div>${keepLocalNote}
+        <div class="choice-export">
+          <button type="button" class="btn btn-sm btn-outline js-export">Export backup</button>
+          <span class="js-export-status" role="status">Keep a safety copy of this device first.</span>
+        </div>
+        <div class="dialog-actions choice-actions">
+          <button type="button" class="btn btn-sm btn-ghost js-conflict-cancel">Decide later</button>
+          <button type="button" class="btn btn-sm btn-primary js-conflict-ok" disabled>Choose a copy</button>
+        </div>
       </div>`;
 
-    (overlay.querySelector('.js-conflict-backup') as HTMLElement).addEventListener('click', () =>
-      dismiss('backup'),
-    );
-    (overlay.querySelector('.js-conflict-keep-local') as HTMLElement).addEventListener(
-      'click',
-      () => dismiss('keep-local'),
-    );
-    (overlay.querySelector('.js-conflict-keep-cloud') as HTMLElement).addEventListener(
-      'click',
-      () => dismiss('keep-cloud'),
-    );
+    const submit = overlay.querySelector<HTMLButtonElement>('.js-conflict-ok')!;
+    const cards = [...overlay.querySelectorAll<HTMLButtonElement>('.conflict-choice')];
+    let selected: ConflictChoice | null = null;
+    const select = (choice: ConflictChoice): void => {
+      selected = choice;
+      for (const card of cards) {
+        card.setAttribute('aria-pressed', String(card.dataset.choice === choice));
+      }
+      submit.disabled = false;
+      submit.textContent = KEEP_LABELS[choice];
+    };
+    for (const card of cards) {
+      card.addEventListener('click', () => select(card.dataset.choice as ConflictChoice));
+    }
+    if (opts.selected) select(opts.selected);
+
+    bindExportButton(overlay, opts.onExport);
     openDialogShell(_dialog, {
       overlay,
-      onDismiss: () => dismiss('cancel'),
-      onCancel: () => dismiss('cancel'),
+      onDismiss: () => _dialog.dismiss('cancel'),
+      onCancel: () => _dialog.dismiss('cancel'),
+      onSubmit: () => {
+        if (selected) _dialog.dismiss(selected);
+      },
       cancelSelector: '.js-conflict-cancel',
+      submitSelector: '.js-conflict-ok',
       focusablesSelector: DIALOG_BUTTON_FOCUSABLES,
-      initialFocusSelector: '.js-conflict-backup',
+      initialFocusSelector: '.js-export',
     });
   });
-}
-
-function dismiss(result: ConflictResolutionChoice): void {
-  _dialog.dismiss(result);
 }

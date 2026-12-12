@@ -8,7 +8,10 @@ export interface AppBridge {
   openSyncConflictResolver(): Promise<void>;
   forceFullResync(): Promise<void>;
   exportBackup(): Promise<void>;
-  restoreFromBackup(file: File): Promise<'cancelled' | 'done'>;
+  restoreFromBackup(
+    file: File,
+    run?: (apply: () => Promise<true>) => Promise<true | undefined>,
+  ): Promise<'cancelled' | 'busy' | 'done'>;
 }
 
 const registered: Partial<AppBridge> = {};
@@ -48,6 +51,5 @@ export function exportBackup(): Promise<void> {
   return required('exportBackup')();
 }
 
-export function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
-  return required('restoreFromBackup')(file);
-}
+export const restoreFromBackup: AppBridge['restoreFromBackup'] = (file, run) =>
+  required('restoreFromBackup')(file, run);

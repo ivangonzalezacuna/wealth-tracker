@@ -32,7 +32,8 @@ import {
   buildBackup,
   backupFilename,
   validateBackup,
-  summarizeBackup,
+  summarizeData,
+  type BackupFile,
   migrateBackup,
 } from '../backup/exportImport';
 import { computePD } from '../portfolio';
@@ -50,9 +51,10 @@ import {
 } from '../cache/db';
 import { replaceCollapseState } from '../ui/collapseState';
 import { restoreCollapseFromSettings } from '../ui/collapseSync';
-import { confirmDialog } from '../ui/confirmDialog';
+import { restoreDialog } from '../ui/restoreDialog';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
+import { isDevelopment } from '../env';
 import {
   state,
   _conflictRecovery,
@@ -65,20 +67,23 @@ import {
 
 export async function exportBackup(): Promise<void> {
   const fxRates = await loadAllFxRates();
-  const backup = buildBackup({
-    accounts: getAccounts(),
-    holdings: getHoldings(),
-    settings: getSettings(),
-    snapshots: state.snaps,
-    transactions: state.txs,
-    importMeta: state.importMeta,
-    fxRates,
-  });
+  const backup = buildBackup(
+    {
+      accounts: getAccounts(),
+      holdings: getHoldings(),
+      settings: getSettings(),
+      snapshots: state.snaps,
+      transactions: state.txs,
+      importMeta: state.importMeta,
+      fxRates,
+    },
+    isDevelopment(),
+  );
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = backupFilename();
+  a.download = backupFilename(new Date(), isDevelopment());
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -141,13 +146,16 @@ registerBridge({
   hasSyncConflict: () => !!getPendingSyncConflict(),
 });
 
-export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done'> {
+type RestoreRunner = (apply: () => Promise<true>) => Promise<true | undefined>;
+
+/** Reads and confirms the file first; `run` then wraps the write in the caller's busy lock. */
+export async function restoreFromBackup(
+  file: File,
+  run: RestoreRunner = (apply) => apply(),
+): Promise<'cancelled' | 'busy' | 'done'> {
   if (!isSignedIn())
     throw new Error('Connect to Google first: select the sync status at the top of the page.');
   if (!allowSyncWrite()) return 'cancelled';
-  // Note: no isSyncBusy() check here - the caller (withCardGuard) already
-  // holds the busy lock, so checking it would always self-deadlock.
-
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
@@ -158,15 +166,28 @@ export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done
   if (!parsed) throw new Error('That file is not a recognized Wealth Tracker backup.');
   const backup = migrateBackup(parsed);
 
-  const ok = await confirmDialog({
-    title: 'Restore from backup?',
-    body: summarizeBackup(backup),
-    confirmLabel: 'Restore',
-    danger: true,
+  const ok = await restoreDialog({
+    fileName: file.name,
+    exportedAt: new Date(backup.exportedAt),
+    device: summarizeData({
+      accounts: getAccounts(),
+      holdings: getHoldings(),
+      settings: getSettings(),
+      snapshots: state.snaps,
+      transactions: state.txs,
+    }),
+    file: summarizeData(backup.data),
+    developmentFile: backup.build === 'development' && !isDevelopment(),
+    onExport: exportBackup,
   });
   if (!ok) return 'cancelled';
   if (!allowSyncWrite()) return 'cancelled';
+  const applied = await run(() => applyBackup(backup));
+  return applied ? 'done' : 'busy';
+}
+registerBridge({ restoreFromBackup });
 
+async function applyBackup(backup: BackupFile): Promise<true> {
   setSyncing(true);
   // Cancel any in-flight pre-restore upload so stale data is never pushed.
   cancelPendingUpload();
@@ -238,13 +259,12 @@ export async function restoreFromBackup(file: File): Promise<'cancelled' | 'done
     ]);
     await setSetting('last_backup_at', new Date().toISOString());
     renderAll();
-    return 'done';
+    return true;
   } finally {
     setSyncing(false);
     app._lastSyncAt = Date.now();
   }
 }
-registerBridge({ restoreFromBackup });
 
 export function setSyncStatus(status: SyncStatus, msg = '') {
   // "ok" with a message (e.g. "Back online") is a state change, not a completed sync.

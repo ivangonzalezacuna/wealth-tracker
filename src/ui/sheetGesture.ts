@@ -3,7 +3,7 @@ import { bindGesture, isPhone, reducedMotion } from './gesture';
 export function bindSheetGesture(overlay: HTMLElement, dismiss: () => void): () => void {
   if (!isPhone()) return () => {};
   const card = overlay.querySelector<HTMLElement>('.dialog-card');
-  if (!card || overlay.matches('.confirm-overlay, .conflict-overlay')) return () => {};
+  if (!card || overlay.matches('.confirm-overlay')) return () => {};
   const grip = document.createElement('div');
   grip.className = 'sheet-grip';
   grip.setAttribute('aria-hidden', 'true');

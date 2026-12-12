@@ -93,7 +93,7 @@ async function restore(page: Page, data: ReturnType<typeof backup>) {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(data)),
   });
-  await page.click('.js-confirm-ok');
+  await page.click('.js-restore-ok');
 }
 
 async function stageLifecycle(page: Page, mode: 'close' | 'reopen', month: string) {
@@ -219,7 +219,7 @@ test('legacy backup is rejected before confirmation without replacing live histo
     buffer: Buffer.from(JSON.stringify(backup(true))),
   });
   await expectToast(page, 'backup-msg', 'Legacy ETF valuations are no longer supported.');
-  await expect(page.locator('.js-confirm-ok')).toHaveCount(0);
+  await expect(page.locator('.js-restore-ok')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('unsupported-backup.png'), fullPage: true });
   await page.reload();
   await gotoApp(page);

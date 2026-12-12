@@ -503,11 +503,11 @@ html {
     gap: var(--space-1);
     width: 100%;
   }
-  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) {
+  .dialog-overlay:not(.confirm-overlay) {
     align-items: flex-end;
     padding: max(48px, calc(env(safe-area-inset-top) + var(--space-6))) 0 0;
   }
-  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) > .dialog-card {
+  .dialog-overlay:not(.confirm-overlay) > .dialog-card {
     max-width: none;
     max-height: 100%;
     margin: 0;
@@ -516,7 +516,7 @@ html {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation: sheet-up var(--dur-base) ease-out;
   }
-  .dialog-overlay:not(.confirm-overlay, .conflict-overlay) > .dialog-card::before {
+  .dialog-overlay:not(.confirm-overlay) > .dialog-card::before {
     content: '';
     flex: none;
     align-self: center;

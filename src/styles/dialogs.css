@@ -78,8 +78,7 @@
 }
 
 /* Confirm dialog overlay */
-.confirm-overlay,
-.conflict-overlay {
+.confirm-overlay {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
@@ -92,11 +91,7 @@
 .confirm-overlay {
   align-items: center;
 }
-.conflict-overlay {
-  align-items: center;
-}
-.confirm-card,
-.conflict-card {
+.confirm-card {
   background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: var(--radius-md);
@@ -134,43 +129,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .confirm-overlay,
-  .conflict-overlay {
+  .confirm-overlay {
     animation: none;
   }
-}
-
-.conflict-card {
-  max-width: 420px;
-}
-.conflict-title {
-  font-weight: 600;
-  font-size: var(--fs-11);
-  color: var(--ink);
-  margin-bottom: var(--space-2);
-}
-.conflict-body,
-.conflict-note {
-  font-size: var(--fs-6);
-  color: var(--ink-2);
-  line-height: 1.4;
-}
-.conflict-note {
-  margin-top: 10px;
-}
-.conflict-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-top: 14px;
-}
-.conflict-actions-destructive {
-  justify-content: stretch;
-}
-.conflict-actions-destructive .btn {
-  flex: 1 1 180px;
-  text-align: center;
 }
 
 /* Environment indicator banner (dev mode only) */
@@ -241,8 +202,7 @@
   overscroll-behavior: none;
   animation: confirm-fade 0.12s ease-out;
 }
-.dialog-overlay.confirm-overlay,
-.dialog-overlay.conflict-overlay {
+.dialog-overlay.confirm-overlay {
   align-items: center;
   padding: 1rem;
 }
@@ -264,8 +224,7 @@
   overscroll-behavior: none;
   position: relative;
 }
-.confirm-card,
-.conflict-card {
+.confirm-card {
   max-height: calc(100dvh - 2rem);
 }
 .dialog-card:focus {
@@ -829,4 +788,137 @@ textarea.dialog-input {
 }
 .dialog-label-click {
   cursor: pointer;
+}
+
+/* Restore and sync conflict dialogs */
+.choice-card {
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.choice-card .dialog-actions {
+  margin-top: 0;
+}
+.choice-export {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+}
+.dialog-warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--fs-7);
+  line-height: 1.4;
+}
+.conflict-body {
+  margin: 0;
+  font-size: var(--fs-6);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.choice-card .confirm-title,
+.choice-card .confirm-body {
+  margin: 0;
+}
+.conflict-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.conflict-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-7);
+  line-height: 1.4;
+  text-align: left;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.conflict-choice strong {
+  font-size: var(--fs-6);
+  color: var(--ink);
+}
+.conflict-choice[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand-weak);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.conflict-choice:focus-visible {
+  outline: 2px solid var(--brand-border);
+  outline-offset: 2px;
+}
+.conflict-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.restore-columns,
+.restore-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.restore-file {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.restore-file strong {
+  display: block;
+  font-size: var(--fs-6);
+  color: var(--ink);
+}
+.restore-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-6);
+  font-variant-numeric: tabular-nums;
+}
+.restore-table :is(th, td) {
+  padding: var(--space-2) 0;
+  text-align: right;
+}
+.restore-table thead th {
+  font-size: var(--fs-7);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.restore-table tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+.restore-table tbody th {
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink-2);
+}
+.restore-table .is-changed {
+  font-weight: 700;
+}
+@media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
+  .choice-actions .btn {
+    flex: 1;
+    min-height: 36px;
+  }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  .restore-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
 }

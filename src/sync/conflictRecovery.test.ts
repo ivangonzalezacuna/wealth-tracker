@@ -130,21 +130,39 @@ describe('conflict recovery orchestration', () => {
     expect(conflictDialog).toHaveBeenCalledTimes(2);
   });
 
-  it('exports a backup and returns to the unresolved choice', async () => {
-    vi.mocked(conflictDialog).mockResolvedValueOnce('backup').mockResolvedValueOnce('cancel');
+  it('warns on the confirmation until a backup was exported', async () => {
+    vi.mocked(confirmDialog).mockResolvedValue(false);
+    vi.mocked(conflictDialog)
+      .mockResolvedValueOnce('keep-local')
+      .mockImplementationOnce(async ({ onExport }) => {
+        await onExport();
+        return 'keep-local';
+      })
+      .mockResolvedValueOnce('cancel');
     const { recovery, backup } = setup();
     await recovery.open();
+    const [first, second] = vi.mocked(confirmDialog).mock.calls.map(([opts]) => opts.warning);
+    expect(first).toBeDefined();
+    expect(second).toBeUndefined();
     expect(backup).toHaveBeenCalledOnce();
-    expect(engine.overwriteCloudWithLocal).not.toHaveBeenCalled();
-    expect(conflictDialog).toHaveBeenCalledTimes(2);
   });
 
-  it('surfaces backup and transfer exceptions without unhandled rejections', async () => {
-    vi.mocked(conflictDialog).mockResolvedValue('backup');
-    const { recovery, backup, failure } = setup();
-    backup.mockRejectedValueOnce(new Error('Backup failed'));
-    await expect(recovery.open()).resolves.toBeUndefined();
-    expect(failure).toHaveBeenLastCalledWith('Backup failed');
+  it('warns again on a later conflict after one was resolved', async () => {
+    vi.mocked(conflictDialog).mockImplementationOnce(async ({ onExport }) => {
+      await onExport();
+      return 'keep-local';
+    });
+    const { recovery } = setup();
+    await recovery.open();
+    vi.mocked(conflictDialog).mockResolvedValue('keep-local');
+    await recovery.open();
+    const [first, second] = vi.mocked(confirmDialog).mock.calls.map(([opts]) => opts.warning);
+    expect(first).toBeUndefined();
+    expect(second).toBeDefined();
+  });
+
+  it('surfaces transfer exceptions without unhandled rejections', async () => {
+    const { recovery, failure } = setup();
     vi.mocked(conflictDialog).mockResolvedValue('keep-cloud');
     vi.mocked(engine.replaceLocalWithCloud).mockRejectedValueOnce(new Error('Import failed'));
     await expect(recovery.open()).resolves.toBeUndefined();

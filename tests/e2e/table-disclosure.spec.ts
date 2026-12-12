@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(chartBackup())),
   });
-  await page.locator('.js-confirm-ok').click();
+  await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
   await waitForSyncIdle(page);
   await page.getByRole('button', { name: 'Dismiss notification' }).click();

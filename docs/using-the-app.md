@@ -144,5 +144,12 @@ cache. Restore asks for confirmation, replaces local data and explicitly replace
 the Drive copy when sync succeeds. Export a backup before destructive recovery.
 The app flags backups older than 30 days.
 
+When this device and Drive both changed, sync pauses and asks which copy to keep.
+Pick one, then confirm. You can export a backup from the same dialog first.
+
+Exports from a build with `VITE_APP_ENV=DEVELOPMENT` are named
+`wealth-tracker-backup-dev-<date>.json`, and restoring one into a production
+build shows a warning.
+
 Old backups containing global ETF valuations are rejected without replacing live
 data. Use an account-linked backup exported after conversion in the previous release.
