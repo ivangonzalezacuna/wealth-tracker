@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { chartBackup } from './fixtures/chartBackup';
+import {
+  ensureCardExpanded,
+  expectToast,
+  gotoApp,
+  openTab,
+  preparePage,
+  waitForSyncIdle,
+} from './helpers';
+
+// Chip row and the first thing under it, per section.
+const rows = [
+  ['tab-portfolio', '#portfolio-subnav', '#subview-holdings'],
+  ['tab-analytics', '#an-tabs', '#an-kpis-l1'],
+  ['tab-settings', '.settings-tabs', '.settings-tabs ~ .settings-group:visible'],
+  ['tab-log', '#log-toolbar', '#log-toolbar ~ :visible'],
+] as const;
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test('every section keeps the same space around its chip row', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-backup');
+  await page.setInputFiles('#backup-file-input', {
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(chartBackup())),
+  });
+  await page.click('.js-restore-ok');
+  await expectToast(page, 'backup-msg', 'Restore complete.');
+  await waitForSyncIdle(page);
+  for (const [tab, chips, content] of rows) {
+    await openTab(page, tab);
+    await expect(async () => {
+      const a = (await page.locator(chips).boundingBox())!;
+      const b = (await page.locator(content).first().boundingBox())!;
+      expect([Math.round(a.height), Math.round(b.y - a.y - a.height)], tab).toEqual([26, 12]);
+    }).toPass({ timeout: 5000 });
+  }
+});

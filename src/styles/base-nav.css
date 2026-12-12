@@ -257,7 +257,7 @@ code,
 
 /* Portfolio sub-navigation */
 .subnav {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 .subview {
   display: none;
@@ -447,7 +447,7 @@ code,
 #analytics .range-toggle {
   flex-wrap: wrap;
 }
-#analytics .btn-sm,
+#analytics .btn-sm:not(#an-tabs > .btn),
 #analytics summary {
   min-height: 24px;
   min-width: 24px;

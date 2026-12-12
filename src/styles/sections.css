@@ -218,7 +218,7 @@
 /* Analytics */
 .range-toggle.an-tabs {
   display: none;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 #an-level2 > .card,
 .an-pair > .card,
