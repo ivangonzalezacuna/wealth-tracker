@@ -305,3 +305,11 @@ test('Settings sub-tabs keep drafts and reselecting returns to the top', async (
   await expect(page.locator('#settings-tab-advanced')).toBeFocused();
   await expect(page).toHaveURL(/#settings\/advanced$/);
 });
+
+test('the privacy page colours the status bar like the chosen theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => localStorage.setItem('wt-theme', 'dark'));
+  await page.goto('/privacy.html');
+  for (const meta of await page.locator('meta[name="theme-color"]').all())
+    await expect(meta).toHaveAttribute('content', '#171d23');
+});

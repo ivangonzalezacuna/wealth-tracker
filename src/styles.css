@@ -4,6 +4,7 @@
 
 @import './styles/fonts.css';
 @import './styles/tokens.css' layer(tokens);
+@import './styles/brand.css' layer(app);
 @import './styles/base-nav.css' layer(app);
 @import './styles/tables.css' layer(app);
 @import './styles/data-charts.css' layer(app);

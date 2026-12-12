@@ -34,20 +34,6 @@ header h1 {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.brand-mark {
-  display: block;
-  flex-shrink: 0;
-  height: auto;
-}
-.brand-mark .bm-a {
-  fill: var(--logo-1);
-}
-.brand-mark .bm-b {
-  fill: var(--logo-2);
-}
-.brand-mark .bm-g {
-  fill: var(--logo-gold);
-}
 .brand-mark--header {
   width: 38px;
 }

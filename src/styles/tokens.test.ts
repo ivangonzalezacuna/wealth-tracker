@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
+import privacyHtml from '../../privacy.html?raw';
 import manifestJson from '../../public/manifest.json?raw';
 import tokensCss from './tokens.css?raw';
 
@@ -62,8 +63,10 @@ describe('design tokens', () => {
     const bg = tokensCss.match(/--bg:\s*light-dark\((#\w+),\s*(#\w+)\)/);
     expect(bg).not.toBeNull();
     const [, light, dark] = bg as RegExpMatchArray;
-    expect(indexHtml).toContain(`media="(prefers-color-scheme: light)" content="${light}"`);
-    expect(indexHtml).toContain(`media="(prefers-color-scheme: dark)" content="${dark}"`);
+    for (const html of [indexHtml, privacyHtml]) {
+      expect(html).toContain(`media="(prefers-color-scheme: light)" content="${light}"`);
+      expect(html).toContain(`media="(prefers-color-scheme: dark)" content="${dark}"`);
+    }
     const manifest = JSON.parse(manifestJson);
     expect(manifest.theme_color).toBe(light);
     expect(manifest.background_color).toBe(light);
