@@ -9,6 +9,7 @@ import {
   syntheticLargeStatementLines,
 } from '../fixtures/snapshot-import/synthetic';
 import {
+  waitForSynced,
   addAccount,
   ensureCardExpanded,
   gotoApp,
@@ -162,7 +163,7 @@ test('keeps imported review after a busy save and retries without losing the dra
   await mapCombined(page);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  await waitForSyncIdle(page);
+  await waitForSynced(page);
   await page.evaluate(async () => {
     const lockModule = '/src/sync/lock.ts';
     const { setBusy } = await (window as unknown as E2EWindow).__wtE2E.load<
@@ -218,6 +219,7 @@ test('keeps imported review after a busy save and retries without losing the dra
     'EUR',
   );
   await page.click('.js-snapd-submit');
+  await waitForSynced(page);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snap-dialog-overlay')).toHaveCount(0);
   await expect(snapshotRow(page, '2024-01')).toBeVisible();

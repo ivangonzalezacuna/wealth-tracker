@@ -8,6 +8,7 @@ import {
   openTab,
   openTransactionDialog,
   preparePage,
+  waitForSynced,
   waitForSyncIdle,
 } from './helpers';
 
@@ -288,15 +289,16 @@ test('sign-out waits for menu history before requesting a reload', async ({ page
   await expect(page.locator('#tab-networth')).toBeVisible();
 });
 
-test('settings rows run Edit and Delete from swipe and long press', async ({ page }, info) => {
+test('settings rows run Edit and Delete from swipe and long press', async ({ page }) => {
   await addAccount(page, { label: 'Swipe account' });
+  await waitForSynced(page);
   const row = page.locator('#settings-accounts-tbl .settings-acct-row').first();
   await row.scrollIntoViewIfNeeded();
   let box = (await row.boundingBox())!;
   await pointer(row, 'pointerdown', 250, box.y + 15);
   await pointer(row, 'pointermove', 100, box.y + 15);
   await pointer(row, 'pointerup', 100, box.y + 15);
-  await capture(page, info, 'settings-swipe');
+  // No screenshot before the tap: WebKit scrolls for it, which closes the row.
   await row.locator('.gesture-row-actions').getByRole('button', { name: 'Edit' }).click();
   await expect(page.locator('.acct-dialog-overlay')).toBeVisible();
   await page.keyboard.press('Escape');

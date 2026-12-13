@@ -1,6 +1,7 @@
 import type { E2EWindow } from './helpers';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import {
+  waitForSynced,
   ensureCardExpanded,
   gotoApp,
   monthOffsetValue,
@@ -235,7 +236,7 @@ for (const theme of ['light', 'dark'] as const) {
         path: info.outputPath('account-snapshot-review.png'),
         animations: 'disabled',
       });
-      await waitForSyncIdle(page);
+      await waitForSynced(page);
       await page.click('.js-snapd-submit');
       await expect(page.locator('#snap-msg')).toContainText('Saved');
       await page.locator(`.snap-row-compact[data-date="${monthOffsetValue(-1)}"]`).click();

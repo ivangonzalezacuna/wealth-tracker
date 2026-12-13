@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { FAKE_ISINS } from '../fixtures/snapshot-import/synthetic';
 import {
+  waitForSynced,
   addAccount,
   addManualTransaction,
   addSnapshot,
@@ -37,6 +38,7 @@ async function addManualEtfs(page: Page, isins: string[], value: string) {
 async function reviewAndSaveSnapshot(page: Page) {
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
+  await waitForSynced(page);
   await page.click('.js-snapd-submit');
   await expect(page.locator('#snap-msg')).toContainText('Saved');
 }
@@ -280,6 +282,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toContainText('replace');
   await expect(page.locator('.snapd-review')).not.toContainText('Copied from');
+  await waitForSynced(page);
   await page.click('.js-snapd-submit');
   await expect(page.locator('#snap-msg')).toContainText('Saved');
   await waitForSyncIdle(page);
@@ -369,7 +372,7 @@ test('deleting the last filtered snapshot clears stale status but preserves sear
   await page.locator('#snap-search').fill('Final filtered');
   await expect(page.locator('#snap-filter-status')).toContainText('1 of 1 snapshots');
   await snapshotRow(page, month).click();
-  await waitForSyncIdle(page);
+  await waitForSynced(page);
   await page.locator('.snap-detail .js-del-snap').click();
   await page.locator('.js-confirm-ok').click();
   await expect(page.locator('#snap-msg')).toContainText('Snapshot deleted.');
@@ -500,6 +503,7 @@ test('transaction create, edit, delete, and bulk delete flows update the ledger'
   await addManualTransaction(page, { date: secondDate, amount: '20', note: 'Second payment' });
   await addManualTransaction(page, { date: thirdDate, amount: '25', note: 'Third payment' });
 
+  await waitForSynced(page);
   await page.click('#btn-start-del-txs');
   await expect(page.locator('#btn-add-tx')).toBeHidden();
   await txRow(page, formatUiDay(secondDate)).locator('.tx-actions-desktop .js-tx-select').check();

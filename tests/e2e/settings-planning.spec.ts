@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  waitForSynced,
   addAccount,
   addGoal,
   addSnapshot,
@@ -112,7 +113,7 @@ test('retirement withdrawal keeps the Fixed amount after typing a % rate and rel
   await page.click('[data-dd-strategy="fixed"]');
   await expect(page.locator('#dd-withdrawal')).toHaveValue(suggested);
   // Ensure the typed % rate has persisted before reloading (the setting write is async).
-  await waitForSyncIdle(page);
+  await waitForSynced(page);
 
   await gotoApp(page);
   await openTab(page, 'tab-networth');
