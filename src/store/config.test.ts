@@ -113,13 +113,13 @@ describe('setSetting UI-only keys', () => {
     vi.clearAllMocks();
   });
 
-  it('backs up the collapse state without auditing it or re-rendering', async () => {
+  it('stores the collapse state without auditing, re-rendering or uploading', async () => {
     hydrateConfigFromCache({ accounts: [], holdings: [], settings: {} });
     const listener = vi.fn();
     onConfigChange(listener);
     await setSetting('ui_collapse_state', '{"card:accounts":true}');
     expect(dbSetSetting).toHaveBeenCalledWith('ui_collapse_state', '{"card:accounts":true}');
-    expect(scheduleUpload).toHaveBeenCalled();
+    expect(scheduleUpload).not.toHaveBeenCalled();
     expect(logConfigChange).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   });
@@ -131,6 +131,7 @@ describe('setSetting UI-only keys', () => {
     await setSetting('costBasisMethod', 'fifo');
     expect(logConfigChange).toHaveBeenCalledWith('Settings', 'costBasisMethod = fifo');
     expect(listener).toHaveBeenCalledWith('settings');
+    expect(scheduleUpload).toHaveBeenCalled();
   });
 });
 

@@ -273,7 +273,7 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
 export async function setSetting(key: string, value: string): Promise<void> {
   const previous = { ..._settings };
   _settings[key] = value;
-  // UI-only keys (collapse state backup) change nothing on screen: no audit entry, no re-render.
+  // UI-only keys (collapse state backup) change nothing on screen: no audit entry, re-render or upload.
   const uiOnly = UI_ONLY_SETTINGS.has(key);
   try {
     await dbSetSetting(key, value);
@@ -282,8 +282,11 @@ export async function setSetting(key: string, value: string): Promise<void> {
       await logConfigChange('Settings', `${key} = ${value}`);
     }
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
-    scheduleUpload();
-    if (_onChange && !uiOnly) _onChange('settings');
+    // UI-only keys reach Drive with the next real change.
+    if (!uiOnly) {
+      scheduleUpload();
+      _onChange?.('settings');
+    }
   } catch (err) {
     _settings = previous;
     throw err;
