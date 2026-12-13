@@ -15,8 +15,10 @@ export interface DriveFile {
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_RETRIES = 3;
 const RETRY_BASE_MS = 500;
+// Drive also reports rate limits as 403, next to permission and storage errors.
+const RATE_LIMIT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded']);
 
-/** Runs a fetch thunk with exponential backoff on 5xx and 429. Other 4xx errors throw at once. */
+/** Runs a fetch thunk with exponential backoff on 5xx and rate limits. Other errors throw at once. */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -50,13 +52,26 @@ class RetryableError extends Error {
   }
 }
 
+async function isRateLimit(res: Response): Promise<boolean> {
+  // Reads a copy, so callers can still read the body of other 403s.
+  const body = await res
+    .clone()
+    .json()
+    .catch(() => null);
+  const errors: unknown = body?.error?.errors;
+  return Array.isArray(errors) && errors.some((e) => RATE_LIMIT_REASONS.has(e?.reason));
+}
+
 /**
  * Checked fetch: throws RetryableError for retryable HTTP statuses so
  * withRetry can distinguish them from permanent failures.
  */
 async function checkedFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
   const res = await fetch(input, init);
-  if (!res.ok && RETRY_STATUSES.has(res.status)) {
+  if (
+    !res.ok &&
+    (RETRY_STATUSES.has(res.status) || (res.status === 403 && (await isRateLimit(res))))
+  ) {
     const body = await res.text().catch(() => '');
     throw new RetryableError(res.status, `Drive API ${res.status}: ${body.slice(0, 200)}`);
   }

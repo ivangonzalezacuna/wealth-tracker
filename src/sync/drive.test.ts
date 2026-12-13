@@ -139,3 +139,37 @@ describe('fetchAccountEmail', () => {
     await expect(fetchAccountEmail()).resolves.toBeNull();
   });
 });
+
+describe('403 responses', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+  });
+
+  const forbidden = (reason: string) =>
+    new Response(JSON.stringify({ error: { errors: [{ reason }] } }), { status: 403 });
+
+  it.each(['rateLimitExceeded', 'userRateLimitExceeded'])('retries %s', async (reason) => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(forbidden(reason))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ files: [] }), { status: 200 }));
+
+    const { findDbFile } = await import('./drive');
+
+    await expect(findDbFile()).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['storageQuotaExceeded', 'insufficientFilePermissions', 'dailyLimitExceeded'])(
+    'fails at once on %s and keeps the reason in the message',
+    async (reason) => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(forbidden(reason));
+
+      const { findDbFile } = await import('./drive');
+
+      await expect(findDbFile()).rejects.toThrow(reason);
+      expect(fetchSpy).toHaveBeenCalledOnce();
+    },
+  );
+});
