@@ -125,7 +125,10 @@ test('quick filters count matching data and scroll without wrapping', async ({ p
 test('saved month details align responsive accounts and historical ETF changes', async ({
   page,
 }, testInfo) => {
+  // Every month up front, so resizing to phone width does not load rows and redraw the panel.
+  await page.evaluate(() => localStorage.setItem('wt:log:snapPageSize', '36'));
   await page.goto('/#log/snapshots');
+  await page.reload();
   const row = page.locator('#snaps-list .snap-row-compact:not(.th)').first();
   await row.focus();
   await row.press('Enter');

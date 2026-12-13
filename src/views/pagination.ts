@@ -54,10 +54,10 @@ export function createPageSizePref(key: string, options: readonly number[]): Pag
   return pref;
 }
 
-/** "Show more" growth per list, dropped once its item count changes. */
+/** Phone growth per list, dropped once its item count changes. */
 const shownMore = new Map<string, { size: number; total: number }>();
 
-/** Rows to render for a list: its page size, or the larger size reached through "Show more". */
+/** Rows to render for a list: its page size, or the larger size reached by scrolling on phones. */
 export function rowsFor(containerId: string, pageSize: number, totalItems: number): number {
   const more = shownMore.get(containerId);
   if (more?.total === totalItems) return Math.max(pageSize, more.size);
@@ -65,14 +65,14 @@ export function rowsFor(containerId: string, pageSize: number, totalItems: numbe
   return pageSize;
 }
 
-/** Collapse every "Show more" list back to its page size; true when any list was grown. */
+/** Collapse every grown list back to its page size; true when any list was grown. */
 export function resetShowMore(): boolean {
   const had = shownMore.size > 0;
   shownMore.clear();
   return had;
 }
 
-/** Phone footer: "Show N more" grows the list in place instead of paging. */
+/** Phone footer: the list grows in place instead of paging. */
 function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): string {
   if (!enabled) return '';
   const shown = Math.min(page * extras.pageSize, extras.totalItems);
@@ -80,11 +80,9 @@ function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): str
     Math.min(...(extras.pageSizeOptions ?? [extras.pageSize])),
     extras.totalItems - shown,
   );
-  return `<span class="page-more">${
-    next > 0
-      ? `<button type="button" class="btn btn-sm btn-outline js-page-more">Show ${next} more</button>`
-      : ''
-  }<span>${next > 0 ? `Showing ${shown} of ${extras.totalItems}` : `End of list · ${shown} of ${extras.totalItems}`}</span></span>`;
+  return next > 0
+    ? `<span class="page-more" data-next="${next}"><span>Showing ${shown} of ${extras.totalItems}</span></span>`
+    : `<span class="page-more"><span>End of list · ${shown} of ${extras.totalItems}</span></span>`;
 }
 
 /** First, last and the neighbours of the current page; 0 marks a gap. */
@@ -101,43 +99,29 @@ export function pageNumbers(page: number, totalPages: number): number[] {
 /** Long enough to read "Loading N more" before the rows appear. */
 const AUTO_LOAD_DELAY_MS = 600;
 
-/** Phones load the next rows when the end of a list scrolls into view. */
+/** Load the next rows when the end of a list is in view. The footer only shows on phones. */
 const autoLoad = new Map<string, IntersectionObserver>();
 
-/** Scrolled when the page has, or when the list sits in a scrolling panel (a dialog) that has. */
-function hasScrolled(from: HTMLElement): boolean {
-  if (scrollY > 0) return true;
-  for (let el = from.parentElement; el; el = el.parentElement) {
-    if (el.scrollTop > 0) return true;
-  }
-  return false;
-}
-
-function watchListEnd(containerId: string, el: HTMLElement): void {
+function watchListEnd(containerId: string, el: HTMLElement, loadMore: () => void): void {
   autoLoad.get(containerId)?.disconnect();
   autoLoad.delete(containerId);
-  const button = el.querySelector<HTMLButtonElement>('.js-page-more');
-  if (!button || typeof IntersectionObserver === 'undefined') return;
-  if (!globalThis.matchMedia?.('(width <= 640px)').matches) return;
+  const footer = el.querySelector<HTMLElement>('.page-more[data-next]');
+  if (!footer || typeof IntersectionObserver === 'undefined') return;
   const observer = new IntersectionObserver(
     (entries) => {
-      // Only after the reader has scrolled, so opening a page never loads more by itself.
-      if (!entries.some((e) => e.isIntersecting) || !hasScrolled(button)) return;
+      if (!entries.some((e) => e.isIntersecting)) return;
       observer.disconnect();
-      const footer = button.parentElement!;
-      const label = footer.querySelector('span');
-      const count = button.textContent!.replace(/\D/g, '');
-      if (label)
-        label.textContent = `Loading ${count} more · ${label.textContent!.replace('Showing ', '')}`;
+      const label = footer.querySelector('span')!;
+      label.textContent = `Loading ${footer.dataset.next} more · ${label.textContent!.replace('Showing ', '')}`;
       footer.classList.add('is-loading');
       setTimeout(() => {
         // The list may have been filtered or re-rendered while waiting.
-        if (button.isConnected) button.click();
+        if (footer.isConnected) loadMore();
       }, AUTO_LOAD_DELAY_MS);
     },
     { rootMargin: '0px 0px 160px 0px' },
   );
-  observer.observe(button);
+  observer.observe(footer);
   autoLoad.set(containerId, observer);
 }
 
@@ -197,14 +181,13 @@ export function renderPagination(
     ? `${rangeHtml}${sizeHtml}${navHtml}${moreHtml(page, extras, showSizes)}`
     : navHtml;
   el.classList.toggle('pagination-more', !!extras && showSizes);
-  el.querySelector('.js-page-more')?.addEventListener('click', () => {
+  watchListEnd(containerId, el, () => {
     shownMore.set(containerId, {
       size: page * extras!.pageSize + Math.min(...sizes),
       total: extras!.totalItems,
     });
     onPageChange(1);
   });
-  watchListEnd(containerId, el);
   for (const button of el.querySelectorAll<HTMLElement>('.js-page-n')) {
     button.addEventListener('click', () => {
       const next = Number(button.dataset.page);
