@@ -278,7 +278,7 @@ describe('renderNW', () => {
     expect(opt.dataZoom).toBeUndefined();
   });
 
-  it('adds note markers and tooltip note text in net-worth history chart', () => {
+  it('shows notes in the net-worth history tooltip only, without chart markers', () => {
     const snaps = [
       makeSnap('2026-01-01', 1000, 500),
       { ...makeSnap('2026-02-01', 1100, 550), notes: 'bonus <b>payment</b>' },
@@ -286,8 +286,7 @@ describe('renderNW', () => {
     renderNW(snaps);
     const opt = chartFor('c-nw-hist')!.option as AnyRec;
     const total = opt.series[0];
-    expect(total.markPoint.data).toHaveLength(1);
-    expect(total.markPoint.data[0].coord[1]).toBe(1650);
+    expect(total.markPoint).toBeUndefined();
     const t1 = total.data[1][0];
     const html = opt.tooltip.formatter([
       { axisValue: t1, axisType: 'xAxis.time', seriesName: 'Total net worth', value: [t1, 1650] },

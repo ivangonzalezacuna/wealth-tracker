@@ -755,16 +755,6 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
           lineStyle: { width: 2.5, color: t.brand },
           itemStyle: { color: t.brand },
           emphasis: { focus: 'series' },
-          markPoint: {
-            symbol: 'circle',
-            symbolSize: 7,
-            itemStyle: { color: t.brand, borderColor: t.surface, borderWidth: 1.5 },
-            label: { show: false },
-            data: snaps
-              .map((sn, i) => ({ sn, t: times[i] }))
-              .filter(({ t: time }) => notes.get(time))
-              .map(({ sn, t: time }) => ({ name: 'Note', coord: [time, snapTotal(sn)] })),
-          },
         },
         ...(chartA.length > 1 ? chartA : []).map((a) => ({
           name: a.label,
