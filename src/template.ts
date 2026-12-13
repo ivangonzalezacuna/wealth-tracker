@@ -16,7 +16,7 @@ export function appTemplate(): string {
   <div id="auth-bar">
     <span id="auth-status" class="auth-status"></span>
     <button type="button" id="sync-status" class="status-pill sync-chip" hidden></button>
-    <button id="btn-signin-global" class="btn btn-primary btn-sm" style="display:none">Sign in</button>
+    <button id="btn-signin-global" class="btn btn-primary btn-sm" hidden>Sign in</button>
   </div>
 </header>
 

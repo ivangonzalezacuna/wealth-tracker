@@ -966,7 +966,7 @@ function updateAuthUI(signedIn: boolean) {
   if (setUp) {
     prompt?.style.setProperty('display', 'none');
     content?.style.setProperty('display', 'block');
-    signinGlobal?.style.setProperty('display', 'none');
+    signinGlobal?.toggleAttribute('hidden', true);
     // The sync chip and the menu's account section say it; no extra text needed.
     // When not connected, the chip offers to connect.
     setAuthStatus('');
@@ -975,12 +975,12 @@ function updateAuthUI(signedIn: boolean) {
       // Read-only mode: show data but block writes. The chip says "Read-only".
       prompt?.style.setProperty('display', 'none');
       content?.style.setProperty('display', 'block');
-      signinGlobal?.style.setProperty('display', 'inline-block');
+      signinGlobal?.toggleAttribute('hidden', false);
       setAuthStatus('');
     } else {
       prompt?.style.setProperty('display', 'block');
       content?.style.setProperty('display', 'none');
-      signinGlobal?.style.setProperty('display', 'inline-block');
+      signinGlobal?.toggleAttribute('hidden', false);
       setAuthStatus('Not signed in');
     }
   }
