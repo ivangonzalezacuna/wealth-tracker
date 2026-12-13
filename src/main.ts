@@ -966,7 +966,7 @@ function updateAuthUI(signedIn: boolean) {
   if (setUp) {
     prompt?.style.setProperty('display', 'none');
     content?.style.setProperty('display', 'block');
-    signinGlobal?.style.setProperty('display', 'none');
+    signinGlobal?.toggleAttribute('hidden', true);
     // The sync chip and the menu's account section say it; no extra text needed.
     // When not connected, the chip offers to connect.
     setAuthStatus('');
@@ -975,12 +975,12 @@ function updateAuthUI(signedIn: boolean) {
       // Read-only mode: show data but block writes. The chip says "Read-only".
       prompt?.style.setProperty('display', 'none');
       content?.style.setProperty('display', 'block');
-      signinGlobal?.style.setProperty('display', 'inline-block');
+      signinGlobal?.toggleAttribute('hidden', false);
       setAuthStatus('');
     } else {
       prompt?.style.setProperty('display', 'block');
       content?.style.setProperty('display', 'none');
-      signinGlobal?.style.setProperty('display', 'inline-block');
+      signinGlobal?.toggleAttribute('hidden', false);
       setAuthStatus('Not signed in');
     }
   }
@@ -1260,7 +1260,7 @@ function pageSubText(section: string): string {
   const first = state.snaps[0];
   const latest = state.snaps[state.snaps.length - 1];
   if (section === 'networth')
-    return latest ? `Month-end snapshot, ${fmtMon(latest.date)}` : 'No snapshots yet';
+    return latest ? `Net worth at end of ${fmtMon(latest.date)}` : 'No snapshots yet';
   if (section === 'analytics')
     return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
   if (section === 'settings')
@@ -1273,14 +1273,14 @@ function pageSubText(section: string): string {
       return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
     const dates = state.txs.map((t) => t.date).sort();
     return dates.length
-      ? `${dates.length} transactions · ${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
+      ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
       : 'No transactions yet';
   }
   // Declared here: boot can call this before module-level constants exist.
   const portfolio: Record<string, string> = {
     holdings: 'Holdings across all accounts',
-    contributions: 'Money moved into investments and pensions',
-    dividends: 'Income from holdings and savings',
+    contributions: 'Into investments and pensions',
+    dividends: 'Dividends and interest',
   };
   return portfolio[app._portfolioSubview] ?? '';
 }

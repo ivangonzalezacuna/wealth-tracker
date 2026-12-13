@@ -285,7 +285,7 @@ export const SETTINGS_TABS: ReadonlyArray<{
   {
     view: 'planning',
     label: 'Planning',
-    desc: 'Contributions, assumptions, goals',
+    desc: 'Plans, assumptions and goals',
     panel: 'settings-group-tracking',
   },
   {

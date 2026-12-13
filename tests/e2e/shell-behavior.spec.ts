@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gotoApp, preparePage } from './helpers';
+import { gotoApp, importCsvFixture, preparePage } from './helpers';
 
 // ── Theme persistence ────────────────────────────────────────────────────────
 
@@ -210,5 +210,30 @@ test.describe('Sidebar foot', () => {
         return b!.y - (a!.y + a!.height);
       })
       .toBeGreaterThanOrEqual(0);
+  });
+});
+
+test.describe('Phone header', () => {
+  test.use({ viewport: { width: 360, height: 760 } });
+
+  test('after sign-out the status word offers sign-in, with no header button', async ({ page }) => {
+    await preparePage(page);
+    // Seed the session on the first load only, so signing out stays signed out.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) {
+        localStorage.removeItem('gtoken');
+        localStorage.removeItem('ggranted');
+      } else sessionStorage.setItem('seeded', '1');
+    });
+    await gotoApp(page);
+    await importCsvFixture(page);
+    await page.click('#tab-log');
+    await page.click('[data-logview="transactions"]');
+    await expect(page.locator('#page-sub')).toHaveText(/^\d{2} \w{3} \d{4} to \d{2} \w{3} \d{4}$/);
+    await page.click('#btn-header-menu');
+    await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
+
+    await expect(page.locator('#sync-sub')).toHaveText('Sign in');
+    await expect(page.locator('#btn-signin-global')).toBeHidden();
   });
 });

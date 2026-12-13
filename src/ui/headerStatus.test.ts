@@ -54,7 +54,11 @@ describe('syncChipView', () => {
   it('offline cannot be acted on, read-only offers to sign in', () => {
     expect(view({ status: 'offline' })).toMatchObject({ label: 'Offline', action: null });
     expect(view({ status: 'offline', busy: true })).toMatchObject({ label: 'Offline' });
-    expect(view({ status: 'cached' })).toMatchObject({ label: 'Read-only', action: 'sync' });
+    expect(view({ status: 'cached' })).toMatchObject({
+      label: 'Read-only',
+      short: 'Sign in',
+      action: 'sync',
+    });
     expect(view({ status: 'cached' })!.card?.button).toBe('Sign in');
   });
   it('pending changes without a token say that Google sign-in comes first', () => {
@@ -65,7 +69,7 @@ describe('syncChipView', () => {
   });
   it('offline and failed states mention changes that are not in Drive yet', () => {
     expect(view({ status: 'offline', pending: true })).toMatchObject({
-      label: 'Offline \u00b7 not synced',
+      label: 'Not synced',
       action: null,
     });
     expect(view({ status: 'offline', pending: true })!.title).toContain('not in Google Drive yet');
@@ -80,7 +84,7 @@ describe('syncChipView', () => {
       action: 'sync',
     });
     expect(view({ status: 'pending' })).toMatchObject({
-      label: 'Changes pending',
+      label: 'Not synced',
       tone: 'warn',
       action: 'sync',
     });
@@ -97,11 +101,11 @@ describe('syncChipView', () => {
     });
   });
   it.each([
-    ['pending', 'Changes pending'],
-    ['checking', 'Checking Drive'],
+    ['pending', 'Not synced'],
+    ['checking', 'Checking'],
     ['uploading', 'Uploading'],
     ['downloading', 'Downloading'],
-    ['refreshing', 'Updating local data'],
+    ['refreshing', 'Updating'],
   ] as const)('explains the %s phase', (status, label) => {
     const result = view({ status })!;
     expect(result.label).toContain(label);
@@ -120,9 +124,9 @@ describe('renderSyncChip', () => {
     const card = document.getElementById('header-menu-sync')!;
     renderSyncChip(el, view({ status: 'pending' })!);
     expect(word.hidden).toBe(false);
-    expect(word.textContent).toBe('Changes pending');
+    expect(word.textContent).toBe('Not synced');
     expect(document.querySelector('.header-menu-badge')).not.toBeNull();
-    expect(card.textContent).toContain('Changes not synced');
+    expect(card.textContent).toContain('Not synced');
     expect(card.querySelector('#btn-sync-card')?.textContent).toBe('Sync now');
     renderSyncChip(el, view({ lastOkAt: NOW })!);
     expect(word.hidden).toBe(true);

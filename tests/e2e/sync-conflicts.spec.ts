@@ -230,7 +230,7 @@ test('keep local explains checking and uploading until the operation really comp
   server.checking = checking.promise;
   server.uploading = uploading.promise;
   await resolveWith(page, 'local');
-  await expect(page.locator('#sync-status')).toContainText('Checking Drive');
+  await expect(page.locator('#sync-status')).toContainText('Checking');
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'true');
   checking.resolve();
   await expect(page.locator('#sync-status')).toContainText('Uploading');
@@ -404,7 +404,7 @@ test('a blocked Settings save reopens recovery and preserves its draft through r
   await expect(page.locator('#set-contrib-budget')).toHaveValue('12345');
   await page.click('#btn-save-contributions');
   await expect(page.locator('.toast-host')).toContainText('Contributions saved');
-  await expect(page.locator('#sync-status')).toContainText('Changes pending');
+  await expect(page.locator('#sync-status')).toContainText('Not synced');
 });
 
 test('a blocked snapshot save and Escape keep the editing draft intact', async ({ page }) => {
@@ -512,9 +512,9 @@ test('queued uploads show pending, detect conflict, and stay paused across focus
       )
     ).scheduleUpload();
   });
-  await expect(page.locator('#sync-status')).toContainText('Changes pending');
+  await expect(page.locator('#sync-status')).toContainText('Not synced');
   await page.clock.fastForward(5_000);
-  await expect(page.locator('#sync-status')).toContainText('Checking Drive');
+  await expect(page.locator('#sync-status')).toContainText('Checking');
   checking.resolve();
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   await page.click('.js-conflict-cancel');
