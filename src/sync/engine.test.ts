@@ -577,3 +577,25 @@ describe('sync engine pending changes', () => {
     errSpy.mockRestore();
   });
 });
+
+describe('sync engine without local changes', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  it('does not upload over a Drive copy that moved on', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(meta.getDriveVersion).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValue('2026-01-03T00:00:00.000Z');
+
+    const { pushToCloud } = await import('./engine');
+
+    await expect(pushToCloud()).resolves.toBe(true);
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+    expect(meta.setDriveVersion).not.toHaveBeenCalled();
+  });
+});

@@ -279,6 +279,18 @@ export async function pushToCloud(
       });
     }
 
+    // Nothing to send and Drive moved on: uploading would undo another device's changes.
+    if (
+      !opts.skipConflictCheck &&
+      cloudTime &&
+      storedVersion !== cloudTime &&
+      !_uploadRequested &&
+      !hasUnsyncedLocalChanges(localChangeTime, localTime)
+    ) {
+      setStatus('done');
+      return true;
+    }
+
     const data = exportDb();
     if (!data) {
       throw new Error('The local database could not be exported for sync.');

@@ -665,23 +665,10 @@ function initOnlineListeners() {
       setSyncStatus(state.cacheLoaded ? 'cached' : '');
       return;
     }
-    setSyncStatus('checking');
-    // Push local DB immediately before any pull/resync path, so reconnect
-    // never downloads cloud state on top of local offline writes.
-    let pushed: boolean;
-    try {
-      pushed = await pushToCloud();
-    } catch (err) {
-      if (handleSyncConflict(err)) return;
-      throw err;
-    }
-    if (!pushed) {
-      // Retry soon and avoid a pull until push succeeds, preventing overwrite.
-      scheduleUpload();
-      return;
-    }
-    // Trigger a guarded background resync if conditions are met.
-    autoResyncIfNeeded();
+    // Pulls before pushing: this device may be behind Drive after being offline.
+    await syncInBackground();
+    // Retry unsent changes soon.
+    if (hasPendingChanges() && !getPendingSyncConflict()) scheduleUpload();
   });
   window.addEventListener('offline', () => {
     state.offline = true;
