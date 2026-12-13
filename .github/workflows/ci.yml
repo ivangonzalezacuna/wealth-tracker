@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -69,6 +69,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
       options: --ipc=host --init
     timeout-minutes: 15
+    env:
+      COREPACK_HOME: /tmp/corepack
     strategy:
       fail-fast: false
       matrix:
@@ -83,10 +85,9 @@ jobs:
 
       - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
         env:
-          # Firefox needs a writable home directory in containers.
-          HOME: /root
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
-        run: yarn playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=blob
+        # Firefox needs a writable HOME. Set here, as a step env it also reaches the runner's Docker.
+        run: HOME=/root yarn playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=blob,github
 
       - name: Upload blob report
         if: always()
@@ -112,6 +113,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
       options: --ipc=host --init
     timeout-minutes: 15
+    env:
+      COREPACK_HOME: /tmp/corepack
     strategy:
       fail-fast: false
       matrix:
@@ -124,9 +127,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Verify production PDF worker, CSP, and offline import
-        env:
-          HOME: /root
-        run: yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
+        run: HOME=/root yarn playwright test --config playwright.pdf-production.config.ts --project=${{ matrix.browser }}
 
       - name: Upload production test results
         if: failure()
