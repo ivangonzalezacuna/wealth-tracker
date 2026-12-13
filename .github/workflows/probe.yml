@@ -1,0 +1,15 @@
+name: Temporary probe
+on:
+  push:
+    branches: [tmp/gesture-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host --init
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: HOME=/root yarn playwright test zz-probe --project=webkit --repeat-each=20 --retries=0 --reporter=line
