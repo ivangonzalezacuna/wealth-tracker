@@ -271,7 +271,8 @@
     column-gap: var(--space-4);
     align-items: start;
   }
-  #an-level2 > .an-heatmap-card,
+  #an-level2 > .an-contrib-card,
+  #an-level2 > .an-returns-card,
   #an-level2 > .analytics-allocation-grid {
     grid-column: 1 / -1;
   }
@@ -293,9 +294,6 @@
   #an-content:not([data-tab='allocation']) #an-allocation-card {
     display: none;
   }
-}
-#an-annual-table {
-  overflow-x: auto;
 }
 #an-kpis-l1.kpi-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1891,11 +1889,4 @@ body.signed-out {
   align-items: center;
   gap: var(--space-3);
   margin-left: auto;
-}
-.heatmap-pager {
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-  font-size: var(--fs-7);
-  color: var(--ink-2);
 }

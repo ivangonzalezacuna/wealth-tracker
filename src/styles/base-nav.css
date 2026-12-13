@@ -452,62 +452,184 @@ code,
   min-height: 24px;
   min-width: 24px;
 }
-#an-annual-table {
-  overflow-x: auto;
+/* Shrinks text to its box: --len characters, --glyph em each. */
+.ret-cell,
+.ret-tile,
+.ret-total,
+.ret-stats > div {
+  container-type: inline-size;
 }
-.an-annual {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-7);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-}
-.an-annual th,
-.an-annual td {
-  padding: var(--space-2);
-  text-align: left;
-  vertical-align: middle;
+.ret-fit {
+  --glyph: 0.66;
+
+  display: block;
   white-space: nowrap;
+  font-size: min(1em, calc(100cqi / (var(--len) * var(--glyph))));
 }
-.an-annual thead th {
-  font-size: var(--fs-8);
-  font-weight: 500;
+.ret-stat-value .ret-fit {
+  --glyph: 0.58;
+}
+.ret-row {
+  display: grid;
+  grid-template-columns: 2.6rem repeat(12, minmax(0, 1fr)) 3.6rem;
+  gap: 2px;
+  align-items: center;
+  width: 100%;
+}
+.ret-head {
+  font-size: var(--fs-9);
   color: var(--ink-3);
-  border-bottom: 1px solid var(--line);
+  text-align: center;
 }
-.an-annual tbody th {
-  font-weight: 500;
+.ret-year {
+  min-height: 30px;
+  padding: 1px 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-8);
   color: var(--ink);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
-.an-annual tbody tr + tr > * {
-  border-top: 1px solid var(--line);
+.ret-year:hover {
+  background: var(--surface-2);
 }
-.an-annual .num {
+.ret-name {
+  text-align: left;
+}
+.ret-total {
   text-align: right;
 }
-.an-annual .pos {
-  color: var(--pos);
-}
-.an-annual .neg {
-  color: var(--neg);
-}
-.an-annual-months {
+.ret-coverage {
   display: block;
   font-size: var(--fs-9);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.ret-title {
+  display: flex;
+  align-items: center;
+}
+.ret-legend {
+  display: flex;
+  flex: 0 0 30%;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  margin-right: var(--space-2);
+  font-size: var(--fs-9);
   font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--ink-3);
 }
-.an-annual-return {
+.card-locked .ret-legend {
+  visibility: hidden;
+}
+.ret-gradient {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--neg),
+    color-mix(in srgb, var(--neg) 14%, var(--surface)),
+    color-mix(in srgb, var(--pos) 14%, var(--surface)),
+    var(--pos)
+  );
+}
+.ret-year .ret-total {
   font-weight: 600;
 }
-@media (width <= 480px) {
-  .an-annual th,
-  .an-annual td {
-    padding: var(--space-2) var(--space-1);
+.ret-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-9);
+}
+.returns-dialog-overlay .ret-note {
+  flex: 1;
+  align-self: center;
+  margin: 0;
+  text-align: left;
+}
+.ret-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.returns-dialog-overlay .dialog-card {
+  max-width: 460px;
+}
+.ret-stats {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+.ret-stats > :last-child {
+  text-align: right;
+}
+.ret-stat-label {
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.ret-stat-value {
+  font-size: var(--fs-5);
+  font-weight: 500;
+}
+.ret-tiles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.ret-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-8);
+}
+.ret-none {
+  background: var(--surface-2);
+}
+.ret-pos,
+.ret-neg {
+  background: color-mix(in srgb, var(--tint) var(--mix), var(--surface));
+}
+.ret-pos {
+  --tint: var(--pos);
+}
+.ret-neg {
+  --tint: var(--neg);
+}
+.ret-s1 {
+  --mix: 14%;
+}
+.ret-s2 {
+  --mix: 28%;
+}
+.ret-s3 {
+  --mix: 44%;
+}
+.ret-s4 {
+  --mix: 100%;
+  color: var(--on-solid);
+}
+@media (width <= 640px) {
+  .ret-row {
+    grid-template-columns: 2.2rem repeat(12, minmax(0, 1fr)) 3.2rem;
   }
-  .an-annual thead th,
-  .an-annual-months {
-    white-space: normal;
+  .ret-year .ret-cell {
+    height: 22px;
+    font-size: 0;
   }
 }
 @media (width <= 640px) {

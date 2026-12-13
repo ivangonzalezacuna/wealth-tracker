@@ -486,8 +486,7 @@ html {
   .note,
   .kpi-sub,
   .kpi-group-sub,
-  .hold-inline-meta,
-  .an-annual-months {
+  .hold-inline-meta {
     font-size: var(--fs-8);
   }
   .pagination-more > :not(.page-more) {

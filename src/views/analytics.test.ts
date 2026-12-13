@@ -226,58 +226,29 @@ describe('renderAnalytics', () => {
     expect(contrib.series[1].data.map((d: { value: number }) => d.value)).toEqual([200]);
   });
 
-  const heatmapYears = () =>
-    (chartFor('c-an-heatmap')!.option as Record<string, any>).yAxis[0].data as string[];
+  const yearRows = () => [...document.querySelectorAll<HTMLElement>('.ret-year')];
 
-  it('pages the latest heatmap data after replacing history', () => {
-    renderAnalytics(makePd(), monthlySnaps(2015, 1, 120), []);
-    document.getElementById('an-heatmap-prev')!.click();
-    expect(heatmapYears()).toEqual(['2015', '2016', '2017', '2018', '2019']);
-    renderAnalytics(makePd(), monthlySnaps(2023, 1, 40), []);
-    expect(heatmapYears()).toEqual(['2023', '2024', '2025', '2026']);
-    expect(document.getElementById('an-heatmap-pager')!.style.display).toBe('none');
-  });
-
-  it('shows five years per heatmap page and pages through long histories', () => {
+  it('shows the latest ten years and pages through longer histories', () => {
     renderAnalytics(makePd(), monthlySnaps(1986, 1, 40 * 12), []);
-    const prev = document.getElementById('an-heatmap-prev') as HTMLButtonElement;
-    const next = document.getElementById('an-heatmap-next') as HTMLButtonElement;
-    const label = document.getElementById('an-heatmap-page-label')!;
-    expect(document.getElementById('an-heatmap-pager')!.style.display).toBe('flex');
-    expect(heatmapYears()).toEqual(['2021', '2022', '2023', '2024', '2025']);
-    expect(label.textContent).toBe('2021\u20132025');
-    expect(next.disabled).toBe(true);
-    for (let i = 0; i < 7; i++) prev.click();
-    expect(heatmapYears()).toEqual(['1986', '1987', '1988', '1989', '1990']);
-    expect(prev.disabled).toBe(true);
-    next.click();
-    expect(heatmapYears()[0]).toBe('1991');
+    expect(yearRows().map((r) => r.dataset.year)[0]).toBe('2025');
+    expect(yearRows()).toHaveLength(10);
+    document.querySelector<HTMLElement>('#an-returns-pagination .js-page-next')!.click();
+    expect(yearRows()[0].dataset.year).toBe('2015');
   });
 
-  it('pages the annual returns table together with the heatmap', () => {
-    renderAnalytics(makePd(), monthlySnaps(1986, 1, 40 * 12), []);
-    const tableYears = () =>
-      [...document.querySelectorAll('#an-annual-table tbody tr')].map((tr) =>
-        tr.querySelector('th')!.textContent!.slice(0, 4),
-      );
-    expect(tableYears()).toEqual(['2025', '2024', '2023', '2022', '2021']);
-    document.getElementById('an-heatmap-prev')!.click();
-    expect(tableYears()).toEqual(['2020', '2019', '2018', '2017', '2016']);
-    for (let i = 0; i < 6; i++) document.getElementById('an-heatmap-prev')!.click();
-    expect(tableYears()).toEqual(['1990', '1989', '1988', '1987', '1986']);
-    // 1986 starts in January, so its first return is February.
-    expect(
-      document.querySelector('#an-annual-table tbody tr:last-child th')!.textContent,
-    ).toContain('11 of 12 months');
-    document.getElementById('an-heatmap-next')!.click();
-    expect(tableYears()[0]).toBe('1995');
-  });
-
-  it('hides the annual returns table while the heatmap is still locked', () => {
+  it('keeps the returns heatmap locked below 24 months', () => {
     renderAnalytics(makePd(), monthlySnaps(2024, 1, 14), []);
-    expect(document.getElementById('an-annual-table-card')!.style.display).toBe('none');
-    expect(document.querySelectorAll('#an-annual-table tbody tr')).toHaveLength(0);
-    expect(document.getElementById('an-heatmap')!.textContent).not.toBe('');
+    expect(yearRows()).toHaveLength(0);
+    expect(document.getElementById('an-returns')!.textContent).toContain('unlocks after 24');
+  });
+
+  it('marks partial years and says how many months they cover', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-01') });
+    renderAnalytics(makePd(), monthlySnaps(2024, 1, 30), []);
+    vi.useRealTimers();
+    const [latest] = yearRows();
+    expect(latest.querySelector('.ret-coverage')!.textContent).toBe('6 mo');
+    expect(latest.getAttribute('aria-label')).toContain('6 of 12 months');
   });
 
   it('shows annual return, market gain and net contributions per year', () => {
@@ -302,32 +273,18 @@ describe('renderAnalytics', () => {
       fxRate: 1,
     };
     renderAnalytics(makePd(), withDeposit, [deposit]);
-    const rows = [...document.querySelectorAll('#an-annual-table tbody tr')];
-    expect(rows.map((tr) => tr.querySelector('th')!.textContent!.slice(0, 4))).toEqual([
-      '2026',
-      '2025',
-      '2024',
-      '2023',
-    ]);
-    const row2024 = rows[2].querySelectorAll('td');
-    expect(row2024[0].textContent).toMatch(/^\+\d+\.\d%$/);
-    expect(row2024[0].classList.contains('pos')).toBe(true);
-    expect(row2024[1].textContent).toContain('120');
-    expect(row2024[2].textContent).toContain('500');
-    expect(rows[2].querySelector('th')!.textContent).toBe('2024');
-    expect(rows[0].querySelector('th')!.textContent).toContain('4 of 12 months');
-  });
-
-  it('renders monthly cells and compounded year totals in the heatmap chart', () => {
-    renderAnalytics(makePd(), monthlySnaps(2023, 1, 40), []);
-    const opt = chartFor('c-an-heatmap')!.option as Record<string, any>;
-    const cells = opt.series[0].data as { value: number[] }[];
-    // Feb 2023 is the first month with a return (Jan 2023 is the starting value).
-    expect(cells[0].value.slice(0, 2)).toEqual([1, 0]);
-    expect(cells[0].value[3]).toBeCloseTo(10 / 1000);
-    expect(opt.yAxis[1].data[0]).toMatch(/^\+\d+\.\d%\*$/);
-    expect(opt.visualMap.min).toBe(-1);
-    expect(document.getElementById('c-an-heatmap-wrap')!.style.display).toBe('');
+    expect(yearRows().map((r) => r.dataset.year)).toEqual(['2026', '2025', '2024', '2023']);
+    yearRows()[2].click();
+    const stats = [...document.querySelectorAll('.ret-stat-value')];
+    expect(stats[0].textContent).toMatch(/^\+\d+\.\d%$/);
+    expect((stats[0] as HTMLElement).dataset.tone).toBe('pos');
+    expect(stats[1].textContent).toContain('120');
+    expect(stats[2].textContent).toContain('500');
+    expect(document.querySelectorAll('.ret-tile')).toHaveLength(12);
+    document.querySelector<HTMLButtonElement>('.js-ret-next')!.click();
+    expect(document.getElementById('returns-dialog-title')!.textContent).toBe('2025');
+    document.querySelector<HTMLButtonElement>('.js-ret-close')!.click();
+    expect(document.querySelector('.returns-dialog-overlay')).toBeNull();
   });
 
   it('keeps risk readiness separate from the heatmap count gate', () => {
@@ -338,7 +295,7 @@ describe('renderAnalytics', () => {
     const withGap = monthlySnaps(2023, 1, 40).filter((_, index) => index !== 10);
     renderAnalytics(makePd(), withGap, []);
     expect(document.getElementById('an-kpis-risk')!.style.display).toBe('none');
-    expect(chartFor('c-an-heatmap')).toBeDefined();
+    expect(document.querySelector('.ret-year')).not.toBeNull();
     expect(document.getElementById('an-risk-metrics-note')!.textContent).toContain('gap period');
   });
 
@@ -377,7 +334,7 @@ describe('renderAnalytics', () => {
     expect(document.querySelector('#an-kpis-l1 .kpi-val')!.textContent).toBe('200,00 €');
     expect(document.querySelector('#an-kpis-l2 .row-val')!.textContent).toBe('20%');
     renderAnalytics(makePd(), monthlySnaps(2023, 1, 40), []);
-    expect(document.getElementById('an-annual-table')!.textContent).not.toContain(' pp');
+    expect(document.getElementById('an-returns')!.textContent).not.toContain(' pp');
   });
 
   it('renders drawdown with a zero ceiling, distinct percent ticks and a trough marker', () => {
@@ -528,24 +485,6 @@ describe('renderAnalytics', () => {
     expect(legend).toContain('Liquid');
   });
 
-  it('renders annual returns table once the heatmap has enough monthly returns', () => {
-    const snaps = monthlySnaps(2024, 1, 25);
-    renderAnalytics(makePd(), snaps, []);
-    const card = document.getElementById('an-annual-table-card');
-    const table = document.getElementById('an-annual-table');
-    expect(card?.style.display).not.toBe('none');
-    // Table should contain at least one year row
-    expect(table?.querySelector('tbody tr')).not.toBeNull();
-  });
-
-  it('labels partial-year annual returns with their month count', () => {
-    renderAnalytics(makePd(), monthlySnaps(2024, 1, 30), []);
-    const table = document.getElementById('an-annual-table')!;
-    expect(table.textContent).not.toContain('*');
-    expect(table.textContent).toContain('11 of 12 months');
-    expect(table.textContent).toContain('6 of 12 months');
-  });
-
   it('uses external deposit and withdrawal flows for TWR', () => {
     const snaps = [
       makeSnap('2024-01', 1000, 0),
@@ -625,11 +564,10 @@ describe('renderAnalytics', () => {
   it('keeps heatmap locked before 24 months and shows long-horizon guidance', () => {
     const snaps = monthlySnaps(2024, 1, 14);
     renderAnalytics(makePd(), snaps, []);
-    expect(document.getElementById('an-heatmap')?.textContent).toContain(
+    expect(document.getElementById('an-returns')?.textContent).toContain(
       'Heatmap unlocks after 24 months in a row',
     );
-    expect(chartFor('c-an-heatmap')).toBeUndefined();
-    expect(document.getElementById('c-an-heatmap-wrap')!.style.display).toBe('none');
+    expect(document.querySelector('.ret-year')).toBeNull();
   });
 
   it('hides the level-2 section (including annual table card) when fewer than 2 snapshots exist', () => {

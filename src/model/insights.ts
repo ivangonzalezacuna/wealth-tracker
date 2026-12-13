@@ -448,41 +448,6 @@ export function calmarRatio(cagrVal: number, maxDD: number): number | null {
   return cagrVal / Math.abs(maxDD);
 }
 
-/** Value-weighted monthly return for the heatmap. */
-interface WeightedMonthReturn {
-  year: number;
-  month: number;
-  return: number;
-  startValue: number;
-  /** return * (startValue / maxStartValue) - drives color intensity. */
-  weightedReturn: number;
-}
-
-/**
- * Value-weighted monthly returns for the heatmap: the cell shows the raw return, its intensity
- * scales with start value, so the same percentage looks stronger on more capital.
- */
-export function weightedMonthlyReturns(
-  monthlyReturns: MonthlyReturnPoint[],
-): WeightedMonthReturn[] {
-  if (monthlyReturns.length === 0) return [];
-  const maxStartValue = Math.max(...monthlyReturns.map((m) => m.startValue));
-  return monthlyReturns
-    .map((m) => {
-      const d = parseYearMonth(m.date);
-      if (!d) return null;
-      const weight = maxStartValue > 0 ? m.startValue / maxStartValue : 1;
-      return {
-        year: d.year,
-        month: d.month,
-        return: m.return,
-        startValue: m.startValue,
-        weightedReturn: m.return * weight,
-      };
-    })
-    .filter((x): x is WeightedMonthReturn => x !== null);
-}
-
 /** Aggregated dividend/income analytics derived from transactions. */
 interface DividendMetrics {
   trailing12m: number;

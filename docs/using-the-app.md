@@ -109,7 +109,9 @@ their timing. Both require complete balances and cash-flow records.
 Account allocation uses snapshot balances; holding allocation uses purchase
 costs, so their totals differ. Risk summaries require at least 24 valid monthly
 investment-return periods with no skipped gaps or missing valuations, normally
-25 snapshots. The return heatmap has its own history-count gate.
+25 snapshots. The return heatmap has its own history-count gate. It shows the
+latest ten years; selecting a year opens its return, market gain, net added and
+months (a bottom sheet on phones). Cell colour follows the monthly percentage.
 
 Recorded income follows the latest transaction month rather than today's date.
 Amounts are summed without separately deducting tax; gross/net treatment depends
