@@ -519,7 +519,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           name: 'Market movement',
           type: 'bar',
           stack: 'contrib',
-          // Per-bar sign colour; the series colour (legend swatch) stays the positive one.
+          // Per-bar sign colour; the series colour leads the split legend swatch.
           itemStyle: { color: t.pos },
           data: points.map((p) => ({
             value: p.market,

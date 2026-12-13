@@ -16,9 +16,24 @@ interface SeriesLike {
   color?: unknown;
   itemStyle?: { color?: unknown };
   lineStyle?: { color?: unknown; type?: unknown };
+  data?: unknown[];
 }
 
 const colorOf = (c: unknown): string | null => (typeof c === 'string' && c ? c : null);
+
+/** Bars coloured one by one (gain / loss) get a diagonally split swatch when both colours show. */
+function swatchColor(s: SeriesLike, color: string): string {
+  if (s.type !== 'bar') return color;
+  const used = new Set(
+    (s.data ?? []).map(
+      (d) => colorOf((d as { itemStyle?: { color?: unknown } } | null)?.itemStyle?.color) ?? color,
+    ),
+  );
+  const [first = color, second] = [...used].sort(
+    (a, b) => Number(b === color) - Number(a === color),
+  );
+  return second ? `linear-gradient(135deg, ${first} 50%, ${second} 50%)` : first;
+}
 
 /** Legend entries (order of `legend.data`, else series order) with each series' colour. */
 export function legendItems(option: ChartOption, t: ChartTokens): LegendItem[] {
@@ -30,13 +45,14 @@ export function legendItems(option: ChartOption, t: ChartTokens): LegendItem[] {
     if (!s.name || byName.has(s.name) || isHelperSeries(s.id)) return;
     const line = s.type === 'line';
     const dash = s.lineStyle?.type;
+    const color =
+      colorOf(s.lineStyle?.color) ??
+      colorOf(s.itemStyle?.color) ??
+      colorOf(s.color) ??
+      palette[i % palette.length];
     byName.set(s.name, {
       name: s.name,
-      color:
-        colorOf(s.lineStyle?.color) ??
-        colorOf(s.itemStyle?.color) ??
-        colorOf(s.color) ??
-        palette[i % palette.length],
+      color: swatchColor(s, color),
       kind: line ? (dash != null && dash !== 'solid' ? 'dashed' : 'line') : 'box',
     });
   });
