@@ -54,6 +54,12 @@ export function axisTooltip(opts: {
   note?: (axisValue: unknown) => string | null | undefined;
   /** Skip rows whose value is 0 (e.g. stacked series with no data that month). */
   hideZero?: boolean;
+  /** Series shown first, set apart from the rest, with the note directly under it. */
+  lead?: string;
+  /** Order of the rows after the lead; rows with value 0 are dropped. */
+  sort?: (a: number, b: number) => number;
+  /** Escaped one-line summary under the rows. */
+  footnote?: (axisValue: unknown) => string | null | undefined;
   /** Drill-down affordance shown under the rows (see `drillHint`). */
   hint?: TooltipHint;
 }) {
@@ -67,26 +73,33 @@ export function axisTooltip(opts: {
       first.axisType === 'xAxis.time' || typeof first.axisValue === 'number'
         ? monthLabel(first.axisValue)
         : esc(String(first.axisValueLabel ?? first.axisValue ?? ''));
-    const rows = params
-      .filter(
-        (p) =>
-          p.value != null && !Number.isNaN(rawValue(p)) && !(opts.hideZero && rawValue(p) === 0),
-      )
-      .map(
-        (p) =>
-          `<div class="ec-tt-row">${typeof p.marker === 'string' ? p.marker : ''}<span class="ec-tt-name">${esc(
-            p.seriesName ?? '',
-          )}</span><span class="ec-tt-val">${esc(opts.value(rawValue(p), p.seriesName ?? ''))}</span></div>`,
-      )
-      .join('');
+    const shown = params.filter(
+      (p) => p.value != null && !Number.isNaN(rawValue(p)) && !(opts.hideZero && rawValue(p) === 0),
+    );
+    const row = (p: AxisParam, cls = '', marker = p.marker) =>
+      `<div class="ec-tt-row${cls}">${typeof marker === 'string' ? marker : ''}<span class="ec-tt-name">${esc(
+        p.seriesName ?? '',
+      )}</span><span class="ec-tt-val">${esc(opts.value(rawValue(p), p.seriesName ?? ''))}</span></div>`;
+    const lead = shown.find((p) => p.seriesName === opts.lead);
+    let rest = shown.filter((p) => p !== lead);
+    const { sort } = opts;
+    if (sort) {
+      rest = rest.filter((p) => rawValue(p) !== 0).sort((a, b) => sort(rawValue(a), rawValue(b)));
+    }
+    const rows = rest.map((p) => row(p)).join('');
     const values = params.map(rawValue).filter((n) => !Number.isNaN(n));
     const f = opts.footer?.(values);
     const foot = f
       ? `<div class="ec-tt-row ec-tt-foot"><span class="ec-tt-name">${esc(f.label)}</span><span class="ec-tt-val">${esc(f.value)}</span></div>`
       : '';
     const noteText = opts.note?.(first.axisValue);
-    const note = noteText ? `<div class="ec-tt-note">${esc(noteText)}</div>` : '';
-    return `<div class="ec-tt"><div class="ec-tt-title">${title}</div>${rows}${foot}${note}${tooltipHint(opts.hint)}</div>`;
+    const note = noteText
+      ? `<div class="ec-tt-note${lead ? ' is-lead' : ''}">${esc(noteText)}</div>`
+      : '';
+    const footnoteText = opts.footnote?.(first.axisValue);
+    const footnote = footnoteText ? `<div class="ec-tt-note">${esc(footnoteText)}</div>` : '';
+    const body = lead ? `${row(lead, ' ec-tt-lead', '')}${note}${rows}` : `${rows}${foot}${note}`;
+    return `<div class="ec-tt"><div class="ec-tt-title">${title}</div>${body}${footnote}${tooltipHint(opts.hint)}</div>`;
   };
 }
 

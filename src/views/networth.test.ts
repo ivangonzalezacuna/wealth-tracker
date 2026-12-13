@@ -51,16 +51,16 @@ const MOCK_ACCOUNTS: any[] = [
 const mockSettings: Record<string, string> = {};
 
 vi.mock('../store/config', () => ({
-  getAccounts: () => MOCK_ACCOUNTS,
+  getAccounts: vi.fn(() => MOCK_ACCOUNTS),
   getHoldings: () => [],
   getMonthlyContribBudget: () => 500,
   getContributionBudgetAmount: () => 500,
   getContributionInterval: () => 'monthly',
   isConfigLoaded: () => true,
-  getACCTS: () => [
+  getACCTS: vi.fn(() => [
     { key: 'acct1', label: 'Trade Republic', color: '#111111' },
     { key: 'acct2', label: 'Savings', color: '#222222' },
-  ],
+  ]),
   getGoals: vi.fn(() => []),
   getSettings: () => ({ ...mockSettings }),
   getNumberSetting: (key: string, defaultVal: number) =>
@@ -278,7 +278,7 @@ describe('renderNW', () => {
     expect(opt.dataZoom).toBeUndefined();
   });
 
-  it('adds note markers and tooltip note text in net-worth history chart', () => {
+  it('shows notes in the net-worth history tooltip only, without chart markers', () => {
     const snaps = [
       makeSnap('2026-01-01', 1000, 500),
       { ...makeSnap('2026-02-01', 1100, 550), notes: 'bonus <b>payment</b>' },
@@ -286,19 +286,66 @@ describe('renderNW', () => {
     renderNW(snaps);
     const opt = chartFor('c-nw-hist')!.option as AnyRec;
     const total = opt.series[0];
-    expect(total.markPoint.data).toHaveLength(1);
-    expect(total.markPoint.data[0].coord[1]).toBe(1650);
+    expect(total.markPoint).toBeUndefined();
     const t1 = total.data[1][0];
     const html = opt.tooltip.formatter([
       { axisValue: t1, axisType: 'xAxis.time', seriesName: 'Total net worth', value: [t1, 1650] },
     ]);
-    expect(html).toContain('Note: bonus &lt;b&gt;payment&lt;/b&gt;');
+    expect(html).toContain('bonus &lt;b&gt;payment&lt;/b&gt;');
     const t0 = total.data[0][0];
     expect(
       opt.tooltip.formatter([
         { axisValue: t0, axisType: 'xAxis.time', seriesName: 'Total net worth', value: [t0, 1500] },
       ]),
-    ).not.toContain('Note:');
+    ).not.toContain('ec-tt-note');
+  });
+
+  it('sorts the history tooltip and summarises closed and empty accounts', () => {
+    const ids = ['big', 'small', 'gone', 'a', 'b', 'c'];
+    const accounts = vi.mocked(configStore.getAccounts);
+    const chartAccounts = vi.mocked(configStore.getACCTS);
+    const [defaultAccounts, defaultChartAccounts] = [accounts(), chartAccounts()];
+    accounts.mockReturnValue(
+      ids.map((id) => ({
+        id,
+        label: id,
+        closedPeriods: id === 'gone' ? [{ closedFromMonth: '2026-02' }] : undefined,
+      })),
+    );
+    chartAccounts.mockReturnValue(ids.map((id) => ({ key: id, label: id, color: '#000' })));
+    const snap = (date: string, ...values: number[]) => ({
+      date,
+      ...Object.fromEntries(ids.map((id, i) => [id, values[i]])),
+    });
+    renderNW([
+      snap('2026-01', 100, 50, 10, 5, 5, 0),
+      snap('2026-02', 100, 200, 0, 0, 5, 0),
+      snap('2026-03', 100, 200, 0, 0, 0, 0),
+      snap('2026-04', 100, 0, 0, 0, 0, 0),
+    ]);
+    const opt = chartFor('c-nw-hist')!.option as AnyRec;
+    const tip = (i: number) => {
+      const time = opt.series[0].data[i][0];
+      return opt.tooltip.formatter(
+        opt.series.map((s: AnyRec) => ({
+          axisValue: time,
+          axisType: 'xAxis.time',
+          seriesName: s.name,
+          value: s.data[i],
+        })),
+      ) as string;
+    };
+    const names = (html: string) => [...html.matchAll(/ec-tt-name">([^<]*)</g)].map((m) => m[1]);
+
+    expect(names(tip(1))).toEqual(['Total net worth', 'small', 'big', 'b']);
+    expect(tip(1)).toContain('Closed this month: gone · a at 0 €');
+    expect(tip(2)).toContain('a, b at 0 €');
+    expect(tip(2)).not.toContain('Closed this month');
+    // "c" never held money, so it is not reported as empty.
+    expect(tip(3)).toContain('3 accounts at 0 €');
+
+    accounts.mockReturnValue(defaultAccounts);
+    chartAccounts.mockReturnValue(defaultChartAccounts);
   });
 
   it('reuses chart instances on re-render', () => {
