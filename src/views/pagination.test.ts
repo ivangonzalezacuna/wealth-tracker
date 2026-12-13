@@ -1,10 +1,30 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderPagination, resetShowMore, rowsFor } from './pagination';
 
+/** Like the browser, observing reports the current state: here, in view. */
+function stubListEndInView(): void {
+  vi.useFakeTimers();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(private readonly cb: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.cb([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    },
+  );
+}
+
 describe('renderPagination', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
   let container: HTMLElement;
 
   beforeEach(() => {
@@ -105,7 +125,7 @@ describe('renderPagination', () => {
     expect(container.innerHTML).toBe('');
   });
 
-  it('grows the list with "Show more" without saving the page size', () => {
+  it('grows the list when its end is in view, without saving the page size', () => {
     const onPage = vi.fn();
     const onSize = vi.fn();
     const extras = {
@@ -114,8 +134,11 @@ describe('renderPagination', () => {
       pageSizeOptions: [10, 25, 50],
       onPageSizeChange: onSize,
     };
+    stubListEndInView();
     renderPagination('test-pagination', 1, 4, onPage, extras);
-    (container.querySelector('.js-page-more') as HTMLButtonElement).click();
+    expect(container.querySelector('button.js-page-more')).toBeNull();
+    expect(container.textContent).toContain('Loading 10 more · 10 of 40');
+    vi.advanceTimersByTime(1000);
     expect(onSize).not.toHaveBeenCalled();
     expect(onPage).toHaveBeenCalledWith(1);
     expect(rowsFor('test-pagination', 10, 40)).toBe(20);
@@ -134,94 +157,16 @@ describe('renderPagination', () => {
   });
 
   it('resetShowMore collapses grown lists', () => {
+    stubListEndInView();
     renderPagination('test-pagination', 1, 4, vi.fn(), {
       totalItems: 40,
       pageSize: 10,
       pageSizeOptions: [10, 25, 50],
       onPageSizeChange: vi.fn(),
     });
-    (container.querySelector('.js-page-more') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(1000);
     expect(resetShowMore()).toBe(true);
     expect(rowsFor('test-pagination', 10, 40)).toBe(10);
     expect(resetShowMore()).toBe(false);
-  });
-
-  it('auto-loads on phones when a scrolling panel around the list has scrolled', () => {
-    vi.useFakeTimers();
-    let trigger: (entries: { isIntersecting: boolean }[]) => void = () => {};
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(cb: typeof trigger) {
-          trigger = cb;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const panel = document.createElement('div');
-    panel.append(container);
-    document.body.append(panel);
-    const onPage = vi.fn();
-    renderPagination('test-pagination', 1, 4, onPage, {
-      totalItems: 40,
-      pageSize: 10,
-      pageSizeOptions: [10, 25, 50],
-      onPageSizeChange: vi.fn(),
-    });
-    trigger([{ isIntersecting: true }]);
-    vi.advanceTimersByTime(1000);
-    expect(onPage).not.toHaveBeenCalled();
-    renderPagination('test-pagination', 1, 4, onPage, {
-      totalItems: 40,
-      pageSize: 10,
-      pageSizeOptions: [10, 25, 50],
-      onPageSizeChange: vi.fn(),
-    });
-    panel.scrollTop = 120;
-    trigger([{ isIntersecting: true }]);
-    vi.advanceTimersByTime(1000);
-    expect(onPage).toHaveBeenCalledWith(1);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  it('auto-loads a list that was already in view before the first scroll', () => {
-    vi.useFakeTimers();
-    let trigger: (entries: { isIntersecting: boolean }[]) => void = () => {};
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(cb: typeof trigger) {
-          trigger = cb;
-        }
-        // Like the browser, observing reports the current state.
-        observe() {
-          trigger([{ isIntersecting: true }]);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const panel = document.createElement('div');
-    panel.append(container);
-    document.body.append(panel);
-    const onPage = vi.fn();
-    renderPagination('test-pagination', 1, 4, onPage, {
-      totalItems: 40,
-      pageSize: 10,
-      pageSizeOptions: [10, 25, 50],
-      onPageSizeChange: vi.fn(),
-    });
-    vi.advanceTimersByTime(1000);
-    expect(onPage).not.toHaveBeenCalled();
-    panel.scrollTop = 20;
-    panel.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(1000);
-    expect(onPage).toHaveBeenCalledExactlyOnceWith(1);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 });
