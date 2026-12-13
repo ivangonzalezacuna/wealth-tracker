@@ -21,7 +21,7 @@ import {
   setSettings,
 } from '../store/config';
 import { annualizeContrib } from '../model/contributions';
-import { isAccountOpenNow } from '../model/accounts';
+import { isAccountClosedInMonth, isAccountOpenNow } from '../model/accounts';
 import { cagrPerAccount } from '../model/insights';
 import {
   formatMonthsEta,
@@ -728,13 +728,12 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
       tooltip: {
         trigger: 'axis',
         confine: true,
-        order: 'seriesAsc',
         formatter: axisTooltip({
           value: (v) => fmtEur2(v),
-          note: (axisValue) => {
-            const note = notes.get(Number(axisValue));
-            return note ? `Note: ${note}` : null;
-          },
+          lead: totalName,
+          sort: (a, b) => b - a,
+          note: (axisValue) => notes.get(Number(axisValue)),
+          footnote: (axisValue) => _quietAccounts(snaps, chartA, Number(axisValue)),
           hint: drillHint({ touch }, 'open this snapshot'),
         }),
       },
@@ -775,6 +774,30 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
       drill: { resolve: (v) => nearestMonth(v, months), select: drillToSnapshot },
     },
   );
+}
+
+/** Accounts the history tooltip leaves out: closed that month, or open but back at 0. */
+function _quietAccounts(snaps: Snapshot[], chartA: ChartAccount[], time: number): string | null {
+  const i = snaps.findIndex((sn) => monthToTime(sn.date) === time);
+  if (i < 0) return null;
+  const month = snaps[i].date.slice(0, 7);
+  const accounts = new Map(getAccounts().map((a) => [a.id, a]));
+  const closed: string[] = [];
+  const empty: string[] = [];
+  for (const { key, label } of chartA) {
+    const account = accounts.get(key);
+    if (account && isAccountClosedInMonth(account, month)) {
+      if (account.closedPeriods?.some((p) => p.closedFromMonth === month)) closed.push(label);
+    } else if (!snaps[i][key] && snaps.slice(0, i).some((sn) => sn[key])) {
+      empty.push(label);
+    }
+  }
+  const parts: string[] = [];
+  if (closed.length) parts.push(`Closed this month: ${closed.join(', ')}`);
+  if (empty.length) {
+    parts.push(`${empty.length > 2 ? `${empty.length} accounts` : empty.join(', ')} at 0 €`);
+  }
+  return parts.join(' · ') || null;
 }
 
 // ── Combined planning card (Forecast + Retirement drawdown) ──
