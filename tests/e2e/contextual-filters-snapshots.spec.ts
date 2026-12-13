@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
 import {
+  waitForSynced,
   ensureCardExpanded,
   gotoApp,
   openTab,
@@ -129,6 +130,9 @@ test('saved month details align responsive accounts and historical ETF changes',
   await page.evaluate(() => localStorage.setItem('wt:log:snapPageSize', '36'));
   await page.goto('/#log/snapshots');
   await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
+  // A pending upload redraws the list when it finishes, which closes the opened sections.
+  await waitForSynced(page);
   const row = page.locator('#snaps-list .snap-row-compact:not(.th)').first();
   await row.focus();
   await row.press('Enter');
@@ -164,14 +168,13 @@ test('saved month details align responsive accounts and historical ETF changes',
       await chooseTheme(page, theme);
       await page.keyboard.press('Escape');
     }
-    if (
-      !(await detail
-        .locator('.snap-detail-positions')
-        .evaluate((el) => (el as HTMLDetailsElement).open))
-    ) {
-      await detail.locator('.snap-detail-positions > summary').press('Enter');
-    }
-    await expect(detail.locator('.snap-position-table')).toBeVisible();
+    // A theme change can redraw the panel a moment later and close the section again.
+    await expect(async () => {
+      const section = detail.locator('.snap-detail-positions');
+      if (!(await section.evaluate((el) => (el as HTMLDetailsElement).open)))
+        await section.locator('summary').press('Enter');
+      await expect(detail.locator('.snap-position-table')).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 1000 });
       const geometry = await detail.evaluate((panel) => {

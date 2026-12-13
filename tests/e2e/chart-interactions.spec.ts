@@ -1,7 +1,14 @@
 import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
-import { ensureCardExpanded, gotoApp, openTab, preparePage, chooseTheme } from './helpers';
+import {
+  waitForSyncIdle,
+  ensureCardExpanded,
+  gotoApp,
+  openTab,
+  preparePage,
+  chooseTheme,
+} from './helpers';
 
 type Win = { start: number; end: number; startValue?: number; endValue?: number };
 
@@ -18,6 +25,7 @@ test.beforeEach(async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(chartBackup())),
   });
+  await waitForSyncIdle(page);
   await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
   await page.getByRole('button', { name: 'Dismiss notification' }).click();
@@ -293,9 +301,14 @@ test('contribution batch saves persist all three values across reload', async ({
 
 test('clicking a history point opens that snapshot in the log', async ({ page }) => {
   await openTab(page, 'tab-networth');
-  const pt = await pointAt(page, 'c-nw-hist', -2);
-  await page.mouse.click(pt.x, pt.y);
-  await expect(page.locator('#log-tab-snapshots')).toHaveAttribute('aria-selected', 'true');
+  // The chart can still be laying out, so aim again if the click missed the point.
+  await expect(async () => {
+    const pt = await pointAt(page, 'c-nw-hist', -2);
+    await page.mouse.click(pt.x, pt.y);
+    await expect(page.locator('#log-tab-snapshots')).toHaveAttribute('aria-selected', 'true', {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
   const row = page.locator('#snaps-list .snap-row-compact[data-date="2025-05"]');
   await expect(row).toHaveAttribute('aria-expanded', 'true');
   await expect(row).toBeInViewport();

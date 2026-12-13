@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(chartBackup())),
   });
+  await waitForSyncIdle(page);
   await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
   await waitForSyncIdle(page);

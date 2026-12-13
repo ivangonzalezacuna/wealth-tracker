@@ -187,7 +187,8 @@ test('snapshot dialog shows currency-specific placeholder for non-EUR accounts',
           notes.getBoundingClientRect().top >= field.getBoundingClientRect().bottom,
       };
     });
-    expect(monthLayout.gap).toBeCloseTo(3, 2);
+    // WebKit rounds to subpixels, so the gap is checked to the nearest pixel.
+    expect(monthLayout.gap).toBeCloseTo(3, 0);
     expect(monthLayout).toMatchObject({
       aligned: true,
       errorHidden: true,

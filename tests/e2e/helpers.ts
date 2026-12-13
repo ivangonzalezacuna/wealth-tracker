@@ -127,6 +127,26 @@ export async function waitForSyncIdle(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Waits until nothing is left to upload. A local write arms a delayed Drive push (5 s), and while
+ * that push runs, saving and deleting are refused. Only for tests where uploads can succeed.
+ */
+export async function waitForSynced(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const { load } = (window as unknown as E2EWindow).__wtE2E;
+          const engine = await load<typeof import('../../src/sync/engine')>('/src/sync/engine.ts');
+          const lock = await load<typeof import('../../src/sync/lock')>('/src/sync/lock.ts');
+          return !(await engine.hasPendingLocalChanges()) && !engine.isSyncing() && !lock.isBusy();
+        }),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  await waitForSyncIdle(page);
+}
+
 export async function openTab(page: Page, tabId: string): Promise<void> {
   await page.click(`#${tabId}`);
 }
@@ -151,12 +171,15 @@ export async function saveSettings(page: Page, section: string, message: string)
 export async function ensureCardExpanded(page: Page, cardId: string): Promise<void> {
   const card = page.locator(`#${cardId}`);
   await expect(card).toBeAttached();
-  const panelId = await card.evaluate((el) => {
-    const panel = el.closest<HTMLElement>('[role="tabpanel"]');
-    return panel?.hidden ? panel.id : null;
-  });
-  if (panelId) await page.click(`[role="tab"][aria-controls="${panelId}"]`);
-  await expect(card).toBeVisible();
+  // The route can still be settling right after a load, so select the sub-tab until it sticks.
+  await expect(async () => {
+    const panelId = await card.evaluate((el) => {
+      const panel = el.closest<HTMLElement>('[role="tabpanel"]');
+      return panel?.hidden ? panel.id : null;
+    });
+    if (panelId) await page.click(`[role="tab"][aria-controls="${panelId}"]`);
+    await expect(card).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   const isCollapsed = await card.evaluate((el) => el.classList.contains('collapsed'));
   if (isCollapsed) {
     await card.locator('.js-card-toggle').click();
