@@ -19,12 +19,20 @@ vi.mock('./drive', () => ({
   downloadDbFile: vi.fn(async () => null),
   uploadDbFile: vi.fn(async () => '2026-01-01T00:00:00.000Z'),
   getCloudModifiedTime: vi.fn(async () => null),
+  findDbFile: vi.fn(async () => null),
 }));
 
+const driveFile = (modifiedTime: string) => ({
+  id: 'file-1',
+  name: 'wealth-tracker.db',
+  modifiedTime,
+});
+
 describe('sync engine conflict handling', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.resetAllMocks();
+    vi.mocked((await import('./drive')).findDbFile).mockResolvedValue(null);
   });
   afterEach(async () => {
     (await import('./engine')).cancelPendingUpload();
@@ -64,6 +72,7 @@ describe('sync engine conflict handling', () => {
   it('pauses ordinary pulls and pushes until the pending conflict is explicitly resolved', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03'));
     vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01');
     vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-02');
     vi.mocked(drive.getCloudModifiedTime).mockResolvedValue('2026-01-03');
@@ -85,6 +94,7 @@ describe('sync engine conflict handling', () => {
   it('retains the conflict after upload or replacement failure', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03'));
     vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01');
     vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-02');
     vi.mocked(drive.getCloudModifiedTime).mockResolvedValue('2026-01-03');
@@ -186,10 +196,10 @@ describe('sync engine conflict handling', () => {
     vi.useFakeTimers();
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('9999-01-03'));
     vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('9999-01-01');
     vi.mocked(meta.getDriveVersion).mockResolvedValue('9999-01-01');
     vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-01');
-    vi.mocked(drive.getCloudModifiedTime).mockResolvedValue('9999-01-03');
     const engine = await import('./engine');
     engine.scheduleUpload();
     await expect(engine.pushToCloud()).rejects.toBeInstanceOf(engine.SyncConflictError);
@@ -315,6 +325,7 @@ describe('sync engine conflict handling', () => {
   it('throws when cloud changed since last sync and local has unsynced changes on push', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03T00:00:00.000Z'));
     (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       '2026-01-01T00:00:00.000Z',
     );
@@ -323,9 +334,6 @@ describe('sync engine conflict handling', () => {
     );
     (meta.getDriveVersion as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       '2026-01-01T00:00:00.000Z',
-    );
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-      '2026-01-03T00:00:00.000Z',
     );
 
     const { pushToCloud, SyncConflictError, getPendingSyncConflict } = await import('./engine');
@@ -343,6 +351,7 @@ describe('sync engine conflict handling', () => {
   it('does not clear unsynced-local marker when a newer edit happens during upload', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-01T00:00:00.000Z'));
     (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       '2026-01-01T00:00:00.000Z',
     );
@@ -350,9 +359,6 @@ describe('sync engine conflict handling', () => {
       .mockResolvedValueOnce('2026-01-02T00:00:00.000Z')
       .mockResolvedValueOnce('9999-01-01T00:00:00.000Z');
     (meta.getDriveVersion as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-      '2026-01-01T00:00:00.000Z',
-    );
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       '2026-01-01T00:00:00.000Z',
     );
 
@@ -371,6 +377,7 @@ describe('sync engine conflict handling', () => {
   it('allows explicit keep-local resolution to overwrite Drive', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03T00:00:00.000Z'));
     (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(
       '2026-01-01T00:00:00.000Z',
     );
@@ -379,9 +386,6 @@ describe('sync engine conflict handling', () => {
     );
     (meta.getDriveVersion as ReturnType<typeof vi.fn>).mockResolvedValue(
       '2026-01-01T00:00:00.000Z',
-    );
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValue(
-      '2026-01-03T00:00:00.000Z',
     );
 
     const { overwriteCloudWithLocal } = await import('./engine');
@@ -398,6 +402,7 @@ describe('sync engine conflict handling', () => {
     const DRIVE_ACTUAL_TIME = '2026-01-01T00:00:05.000Z'; // server-assigned time
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile(DRIVE_ACTUAL_TIME));
 
     // State after first successful push: everything stamped with Drive's actual time
     (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(DRIVE_ACTUAL_TIME);
@@ -407,7 +412,6 @@ describe('sync engine conflict handling', () => {
       '2026-01-01T00:00:10.000Z',
     );
     // Cloud still at the time of our last upload (no external changes)
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValue(DRIVE_ACTUAL_TIME);
 
     const { pushToCloud } = await import('./engine');
 
@@ -456,12 +460,10 @@ describe('sync engine conflict handling', () => {
   it('never overwrites a Drive copy this device has not synced with', async () => {
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2025-12-01T00:00:00.000Z'));
     (meta.getLastLocalChangeTimestamp as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce('2026-01-03T00:00:00.000Z')
       .mockResolvedValueOnce('2026-01-03T00:00:00.000Z');
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce('2025-12-01T00:00:00.000Z')
-      .mockResolvedValueOnce('2025-12-01T00:00:00.000Z');
 
     const { pushToCloud, overwriteCloudWithLocal, SyncConflictError } = await import('./engine');
 
@@ -473,10 +475,11 @@ describe('sync engine conflict handling', () => {
   });
 });
 describe('sync engine pending changes', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
     vi.useRealTimers();
+    vi.mocked((await import('./drive')).findDbFile).mockResolvedValue(null);
   });
 
   it('scheduleUpload marks changes pending and notifies listeners', async () => {
@@ -498,9 +501,7 @@ describe('sync engine pending changes', () => {
     vi.useFakeTimers();
     const drive = await import('./drive');
     const { NeedsAuthError } = await import('../auth/errors');
-    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new NeedsAuthError(),
-    );
+    (drive.findDbFile as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new NeedsAuthError());
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { scheduleUpload, cancelPendingUpload, pushToCloud, hasPendingChanges } =
       await import('./engine');
@@ -575,5 +576,28 @@ describe('sync engine pending changes', () => {
     await expect(pullFromCloud()).rejects.toBeInstanceOf(NeedsAuthError);
     expect(errSpy).not.toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+});
+
+describe('sync engine without local changes', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    vi.mocked((await import('./drive')).findDbFile).mockResolvedValue(null);
+  });
+
+  it('does not upload over a Drive copy that moved on', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03T00:00:00.000Z'));
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(meta.getDriveVersion).mockResolvedValue('2026-01-01T00:00:00.000Z');
+
+    const { pushToCloud } = await import('./engine');
+
+    await expect(pushToCloud()).resolves.toBe(true);
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+    expect(meta.setDriveVersion).not.toHaveBeenCalled();
   });
 });

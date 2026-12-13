@@ -10,7 +10,7 @@ import {
   getLastLocalChangeTimestamp,
   setLastLocalChangeTimestamp,
 } from '../db/repositories/meta';
-import { downloadDbFile, uploadDbFile, getCloudModifiedTime } from './drive';
+import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
 
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -261,7 +261,8 @@ export async function pushToCloud(
     const localTime = await getLastSyncTimestamp();
     const localChangeTime = await getLastLocalChangeTimestamp();
     const storedVersion = await getDriveVersion();
-    const cloudTime = await getCloudModifiedTime();
+    const cloudFile = await findDbFile();
+    const cloudTime = cloudFile?.modifiedTime ?? null;
     const neverSynced = !storedVersion && !localTime;
     if (
       !opts.skipConflictCheck &&
@@ -279,6 +280,18 @@ export async function pushToCloud(
       });
     }
 
+    // Nothing to send and Drive moved on: uploading would undo another device's changes.
+    if (
+      !opts.skipConflictCheck &&
+      cloudTime &&
+      storedVersion !== cloudTime &&
+      !_uploadRequested &&
+      !hasUnsyncedLocalChanges(localChangeTime, localTime)
+    ) {
+      setStatus('done');
+      return true;
+    }
+
     const data = exportDb();
     if (!data) {
       throw new Error('The local database could not be exported for sync.');
@@ -286,7 +299,7 @@ export async function pushToCloud(
 
     const generation = _changeGeneration;
     setStatus('uploading');
-    const modifiedTime = await uploadDbFile(data);
+    const modifiedTime = await uploadDbFile(data, cloudFile);
     await finalizeSuccessfulSync(modifiedTime, syncStartedAt, generation);
     return true;
   } catch (err) {

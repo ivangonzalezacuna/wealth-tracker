@@ -12,17 +12,6 @@ describe('uploadDbFile', () => {
   it('requests modifiedTime in the fields parameter when updating an existing file', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
-      // findDbFile call
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            files: [
-              { id: 'file-1', name: 'wealth-tracker.db', modifiedTime: '2026-01-01T00:00:00.000Z' },
-            ],
-          }),
-          { status: 200 },
-        ),
-      )
       // PATCH upload call
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ id: 'file-1', modifiedTime: '2026-01-01T00:00:05.000Z' }), {
@@ -31,9 +20,13 @@ describe('uploadDbFile', () => {
       );
 
     const { uploadDbFile } = await import('./drive');
-    const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]));
+    const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]), {
+      id: 'file-1',
+      name: 'wealth-tracker.db',
+      modifiedTime: '2026-01-01T00:00:00.000Z',
+    });
 
-    const patchCall = fetchSpy.mock.calls[1];
+    const patchCall = fetchSpy.mock.calls[0];
     expect(patchCall[0]).toContain('fields=');
     expect(patchCall[0]).toContain('modifiedTime');
     // Must return the server-assigned time, not a client fallback
@@ -43,8 +36,6 @@ describe('uploadDbFile', () => {
   it('requests modifiedTime in the fields parameter when creating a new file', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
-      // findDbFile call - no existing file
-      .mockResolvedValueOnce(new Response(JSON.stringify({ files: [] }), { status: 200 }))
       // POST multipart upload call
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ id: 'file-new', modifiedTime: '2026-01-01T00:00:07.000Z' }), {
@@ -53,9 +44,9 @@ describe('uploadDbFile', () => {
       );
 
     const { uploadDbFile } = await import('./drive');
-    const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]));
+    const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]), null);
 
-    const postCall = fetchSpy.mock.calls[1];
+    const postCall = fetchSpy.mock.calls[0];
     expect(postCall[0]).toContain('fields=');
     expect(postCall[0]).toContain('modifiedTime');
     expect(modifiedTime).toBe('2026-01-01T00:00:07.000Z');
@@ -147,4 +138,38 @@ describe('fetchAccountEmail', () => {
     const { fetchAccountEmail } = await import('./drive');
     await expect(fetchAccountEmail()).resolves.toBeNull();
   });
+});
+
+describe('403 responses', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+  });
+
+  const forbidden = (reason: string) =>
+    new Response(JSON.stringify({ error: { errors: [{ reason }] } }), { status: 403 });
+
+  it.each(['rateLimitExceeded', 'userRateLimitExceeded'])('retries %s', async (reason) => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(forbidden(reason))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ files: [] }), { status: 200 }));
+
+    const { findDbFile } = await import('./drive');
+
+    await expect(findDbFile()).resolves.toBeNull();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['storageQuotaExceeded', 'insufficientFilePermissions', 'dailyLimitExceeded'])(
+    'fails at once on %s and keeps the reason in the message',
+    async (reason) => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(forbidden(reason));
+
+      const { findDbFile } = await import('./drive');
+
+      await expect(findDbFile()).rejects.toThrow(reason);
+      expect(fetchSpy).toHaveBeenCalledOnce();
+    },
+  );
 });
