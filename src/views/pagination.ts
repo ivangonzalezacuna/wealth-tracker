@@ -102,7 +102,7 @@ export function pageNumbers(page: number, totalPages: number): number[] {
 const AUTO_LOAD_DELAY_MS = 600;
 
 /** Phones load the next rows when the end of a list scrolls into view. */
-const autoLoad = new Map<string, IntersectionObserver>();
+const autoLoad = new Map<string, () => void>();
 
 /** Scrolled when the page has, or when the list sits in a scrolling panel (a dialog) that has. */
 function hasScrolled(from: HTMLElement): boolean {
@@ -114,15 +114,29 @@ function hasScrolled(from: HTMLElement): boolean {
 }
 
 function watchListEnd(containerId: string, el: HTMLElement): void {
-  autoLoad.get(containerId)?.disconnect();
+  autoLoad.get(containerId)?.();
   autoLoad.delete(containerId);
   const button = el.querySelector<HTMLButtonElement>('.js-page-more');
   if (!button || typeof IntersectionObserver === 'undefined') return;
   if (!globalThis.matchMedia?.('(width <= 640px)').matches) return;
+  const stop = new AbortController();
   const observer = new IntersectionObserver(
     (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
       // Only after the reader has scrolled, so opening a page never loads more by itself.
-      if (!entries.some((e) => e.isIntersecting) || !hasScrolled(button)) return;
+      if (!hasScrolled(button)) {
+        // A short list is in view from the start and reports only once, so ask again on scroll.
+        addEventListener(
+          'scroll',
+          () => {
+            observer.unobserve(button);
+            observer.observe(button);
+          },
+          { once: true, capture: true, passive: true, signal: stop.signal },
+        );
+        return;
+      }
+      stop.abort();
       observer.disconnect();
       const footer = button.parentElement!;
       const label = footer.querySelector('span');
@@ -138,7 +152,10 @@ function watchListEnd(containerId: string, el: HTMLElement): void {
     { rootMargin: '0px 0px 160px 0px' },
   );
   observer.observe(button);
-  autoLoad.set(containerId, observer);
+  autoLoad.set(containerId, () => {
+    stop.abort();
+    observer.disconnect();
+  });
 }
 
 /** Prev/next controls. Hidden at one page, unless a page-size selector is asked for and items exceed the smallest size. */

@@ -186,4 +186,42 @@ describe('renderPagination', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
+
+  it('auto-loads a list that was already in view before the first scroll', () => {
+    vi.useFakeTimers();
+    let trigger: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof trigger) {
+          trigger = cb;
+        }
+        // Like the browser, observing reports the current state.
+        observe() {
+          trigger([{ isIntersecting: true }]);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const panel = document.createElement('div');
+    panel.append(container);
+    document.body.append(panel);
+    const onPage = vi.fn();
+    renderPagination('test-pagination', 1, 4, onPage, {
+      totalItems: 40,
+      pageSize: 10,
+      pageSizeOptions: [10, 25, 50],
+      onPageSizeChange: vi.fn(),
+    });
+    vi.advanceTimersByTime(1000);
+    expect(onPage).not.toHaveBeenCalled();
+    panel.scrollTop = 20;
+    panel.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(1000);
+    expect(onPage).toHaveBeenCalledExactlyOnceWith(1);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 });
