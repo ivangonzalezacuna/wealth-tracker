@@ -1,4 +1,5 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
+import { renderReturns } from './returns';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
@@ -31,11 +32,8 @@ import {
   sortinoRatio,
   calmarRatio,
   rollingAnnualizedReturnFromMonthlyReturns,
-  annualReturnsFromMonthlyReturns,
-  weightedMonthlyReturns,
   dividendMetrics,
   type MonthlyGrowthPoint,
-  type InvestmentReturnPoint,
   buildInvestmentPerformanceData,
   lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
@@ -60,9 +58,6 @@ import type { Snapshot, PortfolioData, Transaction, Holding } from '../types';
 
 let _lastSnaps: Snapshot[] = [];
 let _lastPd: PortfolioData | null = null;
-
-// Page 0 contains the most recent heatmap years.
-let _heatmapPage = 0;
 
 // Allocation panels: account grouping, holding dimension (null = auto) and inactive filter.
 let _acctGroupDim: 'acct' | 'country' | 'type' | 'group' = 'acct';
@@ -302,11 +297,7 @@ export function renderAnalytics(
       insightEl.textContent = `In your investment accounts, deposits minus withdrawals were ${fmtEurNeg(added, 0)} and market movement was ${fmtEurNeg(market, 0)}.`;
     }
 
-    // Heatmap
-    // Heatmap + annual returns table (paged together)
-    _heatmapPage = 0;
-    _renderReturnsPage(perfData.monthlyReturns);
-    _attachHeatmapPager(perfData.monthlyReturns);
+    renderReturns(perfData.monthlyReturns);
 
     // Allocation donuts
     _renderAllocationDonuts(holdings, pd);
@@ -543,299 +534,6 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
       xAxisType: 'category',
     },
   );
-}
-
-// Monthly return heatmap
-
-/** Years per page: older years are reached with the pager, so 40 years stay readable. */
-const HEATMAP_PAGE_SIZE = 5;
-const HEATMAP_MIN_MONTHS = 24;
-const HEATMAP_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/** Heatmap and annual table share the pager: both show the years of the current page. */
-function _renderReturnsPage(monthlyReturns: InvestmentReturnPoint[]): void {
-  _renderAnnualTable(monthlyReturns, _renderHeatmap(monthlyReturns));
-}
-
-/** Render the current heatmap page; returns its years, or null while the heatmap is locked. */
-function _renderHeatmap(
-  monthlyReturns: { date: string; startValue: number; return: number }[],
-): number[] | null {
-  const heatmapEl = document.getElementById('an-heatmap');
-  const noteEl = document.getElementById('an-heatmap-note');
-  const footerEl = document.getElementById('an-heatmap-footer');
-  const pagerEl = document.getElementById('an-heatmap-pager');
-  const wrap = document.getElementById('c-an-heatmap-wrap');
-  if (!heatmapEl || !wrap) return null;
-
-  const weighted = weightedMonthlyReturns(monthlyReturns);
-  const card = wrap.closest('.card');
-  card?.classList.remove('card-locked');
-  const locked = (message: string) => {
-    card?.classList.add('card-locked');
-    heatmapEl.innerHTML = `<p class="note">${message}</p>`;
-    heatmapEl.style.display = '';
-    if (noteEl) noteEl.style.display = 'none';
-    if (pagerEl) pagerEl.style.display = 'none';
-    if (footerEl) footerEl.textContent = '';
-    wrap.style.display = 'none';
-    disposeChart('c-an-heatmap');
-  };
-  if (weighted.length === 0) {
-    locked('Add more consecutive monthly investment snapshots to see the return heatmap.');
-    return null;
-  }
-  if (weighted.length < HEATMAP_MIN_MONTHS) {
-    locked(`Heatmap unlocks after 24 months in a row. You have ${weighted.length}.`);
-    return null;
-  }
-
-  heatmapEl.innerHTML = '';
-  heatmapEl.style.display = 'none';
-  if (noteEl) {
-    noteEl.textContent =
-      'Green months gained, red months lost. Stronger color means a bigger effect on your money.';
-    noteEl.style.display = '';
-  }
-  if (footerEl)
-    footerEl.textContent =
-      'Blank = unknown, not 0%. Year totals compound available returns; * = partial year.';
-
-  // One colour scale across every page so the same return looks the same on all pages.
-  const maxAbs = Math.max(...weighted.map((m) => Math.abs(m.weightedReturn)), 0.001);
-  const allYears = Array.from(new Set(weighted.map((m) => m.year))).sort((a, b) => a - b);
-  const totalPages = Math.max(1, Math.ceil(allYears.length / HEATMAP_PAGE_SIZE));
-  _heatmapPage = Math.min(Math.max(_heatmapPage, 0), totalPages - 1);
-  const end = allYears.length - _heatmapPage * HEATMAP_PAGE_SIZE;
-  const years = allYears.slice(Math.max(0, end - HEATMAP_PAGE_SIZE), end);
-
-  const prevBtn = document.getElementById('an-heatmap-prev') as HTMLButtonElement | null;
-  const nextBtn = document.getElementById('an-heatmap-next') as HTMLButtonElement | null;
-  const pageLabelEl = document.getElementById('an-heatmap-page-label');
-  if (pagerEl) pagerEl.style.display = totalPages > 1 ? 'flex' : 'none';
-  if (pageLabelEl)
-    pageLabelEl.textContent =
-      years.length === 1 ? String(years[0]) : `${years[0]}\u2013${years[years.length - 1]}`;
-  if (prevBtn) prevBtn.disabled = _heatmapPage >= totalPages - 1;
-  if (nextBtn) nextBtn.disabled = _heatmapPage <= 0;
-
-  const annual = new Map(
-    annualReturnsFromMonthlyReturns(monthlyReturns).map((a) => [a.year, a] as const),
-  );
-  const cells = weighted.filter((m) => years.includes(m.year));
-  const pct = (r: number, digits = 1) => `${r > 0 ? '+' : ''}${(r * 100).toFixed(digits)}%`;
-  const yearTotal = (y: number) => {
-    const a = annual.get(y);
-    return a ? `${pct(a.return)}${a.isPartial ? '*' : ''}` : '-';
-  };
-
-  wrap.style.display = '';
-  const rowH = wrap.clientWidth > 0 && wrap.clientWidth < 480 ? 26 : 30;
-  // Inline !important beats the fixed chart heights of the small-screen media queries.
-  wrap.style.setProperty('height', `${years.length * rowH + 76}px`, 'important');
-
-  renderChart(
-    'c-an-heatmap',
-    ({ tokens: t, compact, width }) => {
-      const gridLeft = compact ? 34 : 44;
-      const gridRight = compact ? 50 : 64;
-      // Very narrow phones: cells are too small for numbers; colour + tooltip carry the value.
-      const showLabels = !width || (width - gridLeft - gridRight) / 12 >= 18;
-      const yearLabelGap = 6;
-      return {
-        tooltip: {
-          trigger: 'item',
-          confine: true,
-          formatter: (p: unknown) => {
-            const [mo, row] = (p as { value: number[] }).value;
-            const year = years[row];
-            const m = cells.find((w) => w.year === year && w.month === mo + 1);
-            if (!m) return '';
-            return `<div class="ec-tt-title">${HEATMAP_MONTHS[mo]} ${year}</div>${pct(m.return, 2)}<div class="u-ink-3">Start value ${fmtEur2(m.startValue)}</div>`;
-          },
-        },
-        grid: { left: gridLeft, right: gridRight, top: 22, bottom: 40 },
-        // Header for the year-total column, on the same row as the month labels.
-        graphic: width
-          ? [
-              {
-                type: 'text',
-                left: width - gridRight + yearLabelGap,
-                top: 4,
-                silent: true,
-                style: {
-                  text: 'Year',
-                  fill: t.ink3,
-                  fontSize: 11,
-                  fontFamily: t.fontFamily,
-                },
-              },
-            ]
-          : [],
-        xAxis: {
-          type: 'category',
-          position: 'top',
-          data: HEATMAP_MONTHS.map((m) => (compact ? m[0] : m)),
-          splitArea: { show: false },
-          axisLine: { show: false },
-          axisTick: { show: false },
-          axisLabel: { color: t.ink3, fontSize: 11, interval: 0 },
-        },
-        yAxis: [
-          {
-            type: 'category',
-            data: years.map(String),
-            axisLine: { show: false },
-            axisTick: { show: false },
-            axisLabel: { color: t.ink2, fontWeight: 500, fontSize: compact ? 10 : 12 },
-          },
-          {
-            type: 'category',
-            position: 'right',
-            data: years.map(yearTotal),
-            axisLine: { show: false },
-            axisTick: { show: false },
-            axisLabel: {
-              fontSize: compact ? 10 : 11,
-              fontWeight: 600,
-              margin: yearLabelGap,
-              color: (_v?: string | number, i?: number) =>
-                (annual.get(years[i ?? 0])?.return ?? 0) >= 0 ? t.pos : t.neg,
-            },
-          },
-        ],
-        visualMap: {
-          type: 'continuous',
-          seriesIndex: 0,
-          dimension: 2,
-          min: -1,
-          max: 1,
-          calculable: false,
-          orient: 'horizontal',
-          left: 'center',
-          bottom: 4,
-          itemWidth: 10,
-          itemHeight: compact ? 140 : 200,
-          text: [pct(maxAbs), pct(-maxAbs)],
-          textStyle: { color: t.ink3, fontSize: 10 },
-          inRange: { color: [t.neg, toRgba(t.neg, 0.12), t.line, toRgba(t.pos, 0.12), t.pos] },
-        },
-        series: [
-          {
-            type: 'heatmap',
-            name: 'Monthly return',
-            itemStyle: { borderColor: t.surface, borderWidth: 2, borderRadius: 4 },
-            emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 1 } },
-            label: {
-              show: showLabels,
-              fontSize: compact ? 8 : 10,
-              fontWeight: 500,
-              formatter: (p: unknown) => {
-                const r = ((p as { value: number[] }).value[3] ?? 0) * 100;
-                return compact ? r.toFixed(Math.abs(r) >= 10 ? 0 : 1) : pct(r / 100);
-              },
-            },
-            data: cells.map((m) => {
-              const v = m.weightedReturn / maxAbs;
-              return {
-                value: [m.month - 1, years.indexOf(m.year), v, m.return],
-                label: { color: Math.abs(v) > 0.72 ? ON_FILL_COLOR : t.ink },
-              };
-            }),
-          },
-        ],
-      };
-    },
-    { toolbox: false },
-  );
-  return years;
-}
-
-function _attachHeatmapPager(monthlyReturns: InvestmentReturnPoint[]): void {
-  const prevBtn = document.getElementById('an-heatmap-prev');
-  const nextBtn = document.getElementById('an-heatmap-next');
-  if (prevBtn) {
-    prevBtn.onclick = () => {
-      _heatmapPage++;
-      _renderReturnsPage(monthlyReturns);
-    };
-  }
-  if (nextBtn) {
-    nextBtn.onclick = () => {
-      _heatmapPage = Math.max(0, _heatmapPage - 1);
-      _renderReturnsPage(monthlyReturns);
-    };
-  }
-}
-
-// Annual returns table
-
-/** Annual summary for the heatmap page's years: return, market gain, net contributions, months covered. */
-function _renderAnnualTable(monthlyReturns: InvestmentReturnPoint[], years: number[] | null): void {
-  const el = document.getElementById('an-annual-table');
-  const card = document.getElementById('an-annual-table-card');
-  if (!el || !card) return;
-  if (!years || years.length === 0) {
-    card.style.display = 'none';
-    el.innerHTML = '';
-    return;
-  }
-  card.style.display = '';
-
-  const money = new Map<number, { market: number; flows: number }>();
-  for (const p of monthlyReturns) {
-    const year = Number(p.date.slice(0, 4));
-    const m = money.get(year) ?? { market: 0, flows: 0 };
-    m.market += p.endValue - p.startValue - p.externalFlow;
-    m.flows += p.externalFlow;
-    money.set(year, m);
-  }
-  const rows = annualReturnsFromMonthlyReturns(monthlyReturns)
-    .filter((row) => years.includes(row.year))
-    .reverse();
-  const tone = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
-  const pct = (r: number) =>
-    `${r > 0 ? '+' : r < 0 ? '\u2212' : ''}${Math.abs(r * 100).toFixed(1)}%`;
-
-  const body = rows
-    .map((row) => {
-      const m = money.get(row.year) ?? { market: 0, flows: 0 };
-      const months = row.isPartial
-        ? `<span class="an-annual-months">${row.monthsCount} of 12 months</span>`
-        : '';
-      return `<tr>
-        <th scope="row">${row.year}${months}</th>
-        <td class="an-annual-return ${tone(row.return)}">${pct(row.return)}</td>
-        <td class="num ${tone(m.market)}">${esc(fmtEurSigned(m.market, 2))}</td>
-        <td class="num">${esc(fmtEurSigned(m.flows, 2))}</td>
-      </tr>`;
-    })
-    .join('');
-
-  el.innerHTML = `<table class="an-annual">
-    <thead>
-      <tr>
-        <th scope="col">Year</th>
-        <th scope="col">Return${infoTip('Cash-flow-adjusted return compounded from the available months of that year.')}</th>
-        <th scope="col" class="num">Market gain${infoTip('Change in investment value that is not explained by deposits or withdrawals: price moves, dividends and interest kept in the accounts.')}</th>
-        <th scope="col" class="num">Net added${infoTip('Recorded deposits minus withdrawals into investment accounts during the year.')}</th>
-      </tr>
-    </thead>
-    <tbody>${body}</tbody>
-  </table>`;
 }
 
 // Allocation donuts

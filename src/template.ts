@@ -180,23 +180,10 @@ export function appTemplate(): string {
         <p class="note an-insight" id="an-insight-gain"></p>
       </div>
 
-      <div class="card an-annual-card" id="an-annual-table-card" data-an-panel="returns">
-        <div class="card-title">Annual investment returns</div>
-        <div id="an-annual-table"></div>
-        <p class="note">Years with fewer than 12 months of data are not directly comparable with full years.</p>
-      </div>
-
-      <div class="card an-heatmap-card" data-an-panel="returns">
-        <div class="card-title">Monthly investment return heatmap</div>
-        <div id="an-heatmap-note" class="note" style="display:none"></div>
-        <div id="an-heatmap-pager" class="heatmap-pager" style="display:none">
-          <button class="btn btn-sm btn-ghost" id="an-heatmap-prev" aria-label="Older heatmap years">&#8249;</button>
-          <span class="heatmap-page-label" id="an-heatmap-page-label"></span>
-          <button class="btn btn-sm btn-ghost" id="an-heatmap-next" aria-label="Newer heatmap years">&#8250;</button>
-        </div>
-        <div id="an-heatmap"></div>
-        <div class="chart-wrap" id="c-an-heatmap-wrap" style="display:none"><div id="c-an-heatmap" class="chart-host" role="img" aria-label="Monthly investment return heatmap"></div></div>
-        <p class="note" id="an-heatmap-footer"></p>
+      <div class="card an-returns-card" data-an-panel="returns">
+        <div class="card-title ret-title">Investment returns<span class="ret-legend" id="an-returns-legend" role="img" aria-label="Colour key: red months lost, green months gained, a stronger colour means a bigger percentage">Loss<span class="ret-gradient"></span>Gain</span><span class="info-tip" data-tip="Cash-flow-adjusted monthly returns. The year total compounds the available months. Tap a year for details." data-tip-variant="" aria-label="Cash-flow-adjusted monthly returns. The year total compounds the available months. Tap a year for details." tabindex="0">?</span></div>
+        <div id="an-returns"></div>
+        <div id="an-returns-pagination" class="pagination"></div>
       </div>
 
       <div class="analytics-allocation-grid" id="an-allocation-card">
