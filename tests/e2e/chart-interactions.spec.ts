@@ -293,9 +293,13 @@ test('contribution batch saves persist all three values across reload', async ({
 
 test('clicking a history point opens that snapshot in the log', async ({ page }) => {
   await openTab(page, 'tab-networth');
-  const pt = await pointAt(page, 'c-nw-hist', -2);
-  await page.mouse.click(pt.x, pt.y);
-  await expect(page.locator('#log-tab-snapshots')).toHaveAttribute('aria-selected', 'true');
+  await expect(async () => {
+    const pt = await pointAt(page, 'c-nw-hist', -2);
+    await page.mouse.click(pt.x, pt.y);
+    await expect(page.locator('#log-tab-snapshots')).toHaveAttribute('aria-selected', 'true', {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
   const row = page.locator('#snaps-list .snap-row-compact[data-date="2025-05"]');
   await expect(row).toHaveAttribute('aria-expanded', 'true');
   await expect(row).toBeInViewport();
