@@ -1,0 +1,48 @@
+name: Flaky test check
+
+# Runs selected e2e tests many times without retries, to show whether a test is flaky.
+# Start it from the Actions tab, or add the flaky-check label to a pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: Test title or file pattern (regular expression)
+        required: true
+      repeat:
+        description: Runs per test
+        default: '20'
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    name: Repeat (${{ matrix.browser }})
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'flaky-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Same image as the CI e2e jobs. Keep the tag in step with @playwright/test in yarn.lock.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host --init
+    env:
+      COREPACK_HOME: /tmp/corepack
+      CI: 'true'
+      # The tests that failed most often, used when a label starts the run.
+      GREP: ${{ inputs.grep || 'settings rows run Edit|snapshot create, edit, delete|new account flows|currency-specific placeholder|clicking a history point|Fixed amount|transaction create, edit' }}
+      REPEAT: ${{ inputs.repeat || '10' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up workspace
+        uses: ./.github/actions/setup
+
+      - name: Repeat tests
+        run: HOME=/root yarn playwright test --project=${{ matrix.browser }} --grep "$GREP" --repeat-each="$REPEAT" --retries=0 --reporter=line,github

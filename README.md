@@ -128,6 +128,7 @@ yarn test          # Vitest unit/DOM tests
 yarn test:coverage # Vitest with a coverage report
 yarn build:e2e     # Production build for the E2E server (dist-e2e)
 yarn test:e2e      # Playwright: Chromium, Firefox and WebKit, against build:e2e
+yarn test:e2e:repeat <pattern>  # Run matching E2E tests 20 times without retries (flaky check)
 yarn test:visual   # Local screenshot comparison for refactors
 yarn build
 ```
