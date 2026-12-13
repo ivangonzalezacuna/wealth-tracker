@@ -6,7 +6,7 @@ const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 const DB_FILENAME = 'wealth-tracker.db';
 
-interface DriveFile {
+export interface DriveFile {
   id: string;
   name: string;
   modifiedTime: string;
@@ -116,10 +116,8 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
   });
 }
 
-/** Uploads the DB to AppData with one multipart request, creating the file on first upload. */
-export async function uploadDbFile(data: Uint8Array): Promise<string> {
-  const existing = await findDbFile();
-
+/** Uploads the DB over `existing`, the result of findDbFile, or creates the file when null. */
+export function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Promise<string> {
   if (existing) {
     // Update existing file (PATCH with media)
     return withRetry(async () => {
