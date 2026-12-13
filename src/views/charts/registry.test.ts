@@ -696,3 +696,27 @@ describe('dataViewTable', () => {
     ]);
   });
 });
+
+describe('legend swatch of per-bar colours', () => {
+  const tokens = {} as Parameters<typeof legendItems>[1];
+  const swatch = (...colors: string[]) =>
+    legendItems(
+      {
+        series: [
+          {
+            name: 'Market',
+            type: 'bar',
+            itemStyle: { color: 'green' },
+            data: colors.map((color) => ({ value: 1, itemStyle: { color } })),
+          },
+        ],
+      } as unknown as ChartOption,
+      tokens,
+    )[0].color;
+
+  it('splits only when both colours are on the chart, series colour first', () => {
+    expect(swatch('red', 'green')).toBe('linear-gradient(135deg, green 50%, red 50%)');
+    expect(swatch('green', 'green')).toBe('green');
+    expect(swatch('red')).toBe('red');
+  });
+});
