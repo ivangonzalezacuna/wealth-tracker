@@ -227,6 +227,9 @@ test.describe('Phone header', () => {
     });
     await gotoApp(page);
     await importCsvFixture(page);
+    await page.click('#tab-log');
+    await page.click('[data-logview="transactions"]');
+    await expect(page.locator('#page-sub')).toHaveText(/^\d{2} \w{3} \d{4} to \d{2} \w{3} \d{4}$/);
     await page.click('#btn-header-menu');
     await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
 

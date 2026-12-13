@@ -1273,7 +1273,7 @@ function pageSubText(section: string): string {
       return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
     const dates = state.txs.map((t) => t.date).sort();
     return dates.length
-      ? `${dates.length} transactions · ${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
+      ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
       : 'No transactions yet';
   }
   // Declared here: boot can call this before module-level constants exist.
