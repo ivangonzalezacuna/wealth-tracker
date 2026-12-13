@@ -233,7 +233,7 @@ test.describe('Phone header', () => {
     await page.click('#btn-header-menu');
     await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
 
-    await expect(page.locator('#sync-sub')).toHaveText('Read-only');
+    await expect(page.locator('#sync-sub')).toHaveText('Sign in');
     await expect(page.locator('#btn-signin-global')).toBeHidden();
   });
 });

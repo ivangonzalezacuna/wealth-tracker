@@ -25,6 +25,8 @@ interface SyncChipView {
   tone: 'ok' | 'info' | 'warn' | 'err';
   icon: 'spinner' | SyncIconName;
   label: string;
+  /** Word under the page title on phones, when it differs from the chip's label. */
+  short?: string;
   title: string;
   action: SyncChipAction;
   busy: boolean;
@@ -105,7 +107,7 @@ function cardFor(v: SyncChipView, input: SyncChipInput): SyncCard {
       };
     case 'pending':
       return {
-        heading: 'Changes not synced',
+        heading: 'Not synced',
         detail:
           input.signedIn === false
             ? 'Saved on this device. Sign in with Google to send them to Drive.'
@@ -129,7 +131,11 @@ function cardFor(v: SyncChipView, input: SyncChipInput): SyncCard {
         button: null,
       };
     case 'cached':
-      return { heading: 'Read-only', detail: 'Sign in to sync and edit.', button: 'Sign in' };
+      return {
+        heading: 'Signed out',
+        detail: 'Showing saved data, read-only. Sign in to sync and edit.',
+        button: 'Sign in',
+      };
     case 'local':
       return {
         heading: 'Not connected',
@@ -158,14 +164,13 @@ function baseView(input: SyncChipInput): SyncChipView | null {
   });
   if (status === 'loading')
     return syncing('Loading\u2026', 'Loading app data and checking sync status');
-  if (status === 'checking')
-    return syncing('Checking Drive\u2026', 'Checking Google Drive for changes');
+  if (status === 'checking') return syncing('Checking\u2026', 'Checking Google Drive for changes');
   if (status === 'uploading')
     return syncing('Uploading\u2026', 'Uploading local data to Google Drive');
   if (status === 'downloading')
     return syncing('Downloading\u2026', 'Downloading the Google Drive copy');
   if (status === 'refreshing')
-    return syncing('Updating local data\u2026', 'Updating local views and saved cache');
+    return syncing('Updating\u2026', 'Updating local views and saved cache');
   if (status === 'syncing' || (busy && status !== 'offline' && status !== 'cached'))
     return syncing('Syncing\u2026', 'Syncing local data with Google Drive');
   switch (status) {
@@ -197,7 +202,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'warn',
         icon: 'offline',
-        label: input.pending ? 'Offline \u00b7 not synced' : 'Offline',
+        label: input.pending ? 'Not synced' : 'Offline',
         title: input.pending
           ? 'Offline: changes saved on this device are not in Google Drive yet. They sync once you are back online.'
           : 'Offline: showing data saved on this device. Changes sync when you are back online.',
@@ -209,6 +214,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
         tone: 'info',
         icon: 'cloud-off',
         label: 'Read-only',
+        short: 'Sign in',
         title: 'Showing data saved on this device. Select to sign in, sync and edit.',
         action: 'sync',
         busy: false,
@@ -226,7 +232,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'warn',
         icon: 'upload',
-        label: 'Changes pending',
+        label: 'Not synced',
         title:
           'Changes are saved on this device and waiting to upload to Google Drive. Select to sync now.',
         action: 'sync',
@@ -299,7 +305,7 @@ function renderPhoneStatus(view: SyncChipView | null): void {
   const word = document.getElementById('sync-sub') as HTMLButtonElement | null;
   if (word) {
     word.hidden = quiet;
-    word.textContent = view?.label ?? '';
+    word.textContent = view?.short ?? view?.label ?? '';
     word.dataset.tone = tone;
     word.title = view?.title ?? '';
     word.disabled = !view?.action;
