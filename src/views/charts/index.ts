@@ -27,5 +27,6 @@ export {
   horizonMonths,
   horizonLabel,
 } from './format';
+export { periodView } from './periods';
 export { toRgba, type ChartTokens } from './theme';
 export { monthTimeAxis, axisTooltip, tooltipHint, drillHint } from './options';

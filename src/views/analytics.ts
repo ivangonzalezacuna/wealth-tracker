@@ -46,6 +46,7 @@ import {
   axisTooltip,
   disposeChart,
   drillHint,
+  periodView,
   fmtEurCompact,
   fmtPctAxis,
   monthTimeAxis,
@@ -483,7 +484,13 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   }
   if (card) card.style.display = '';
 
-  const months = points.map((p) => fmtMon(p.month));
+  const view = periodView(
+    'c-an-contrib',
+    points.map((p) => p.month),
+    () => _renderContribChart(points),
+  );
+  const contributed = view.sum(points.map((p) => p.contributed));
+  const market = view.sum(points.map((p) => p.market));
 
   renderChart(
     'c-an-contrib',
@@ -494,6 +501,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
         confine: true,
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
+          title: view.title,
           value: (v, name) => (name === 'Contributed' ? fmtEur2(v) : fmtEurSigned(v, 2)),
           footer: (vals) => ({
             label: 'Total',
@@ -504,14 +512,15 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           }),
         }),
       },
-      xAxis: { type: 'category', data: months, axisTick: { show: false } },
+      xAxis: { type: 'category', data: view.labels, axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: [
         {
           name: 'Contributed',
           type: 'bar',
           stack: 'contrib',
-          data: points.map((p) => p.contributed),
+          barMaxWidth: 28,
+          data: contributed,
           itemStyle: { color: t.brand },
           emphasis: { focus: 'series' },
         },
@@ -521,18 +530,16 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           stack: 'contrib',
           // Per-bar sign colour; the series colour leads the split legend swatch.
           itemStyle: { color: t.pos },
-          data: points.map((p) => ({
-            value: p.market,
-            itemStyle: { color: p.market >= 0 ? t.pos : t.neg },
+          barMaxWidth: 28,
+          data: market.map((value) => ({
+            value,
+            itemStyle: { color: value >= 0 ? t.pos : t.neg },
           })),
           emphasis: { focus: 'series' },
         },
       ],
     }),
-    {
-      zoom: true,
-      xAxisType: 'category',
-    },
+    view.opts,
   );
 }
 
@@ -1065,17 +1072,25 @@ function _renderIncomeAnalytics(
     { result: false },
   );
 
-  _renderIncomeChart(metrics.monthlyBreakdown);
+  _renderIncomeChart(metrics.monthlyBreakdown, metrics.asOfMonth ?? undefined);
 }
 
-function _renderIncomeChart(monthlyBreakdown: { month: string; amount: number }[]): void {
+function _renderIncomeChart(
+  monthlyBreakdown: { month: string; amount: number }[],
+  asOfMonth?: string,
+): void {
   if (!document.getElementById('c-an-income')) return;
   if (monthlyBreakdown.length === 0) {
     disposeChart('c-an-income');
     return;
   }
-  const months = monthlyBreakdown.map((p) => fmtMon(p.month));
-  const n = months.length;
+  const view = periodView(
+    'c-an-income',
+    monthlyBreakdown.map((p) => p.month),
+    () => _renderIncomeChart(monthlyBreakdown, asOfMonth),
+    asOfMonth,
+  );
+  const amounts = view.sum(monthlyBreakdown.map((p) => p.amount));
 
   renderChart(
     'c-an-income',
@@ -1085,29 +1100,28 @@ function _renderIncomeChart(monthlyBreakdown: { month: string; amount: number }[
         confine: true,
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
+          title: view.title,
           value: (v) => fmtEur2(v),
-          hint: drillHint({ touch }, "see this month's transactions"),
+          footnote: view.average(amounts),
+          hint: drillHint({ touch }, `see this ${view.period}'s transactions`),
         }),
       },
-      xAxis: { type: 'category', data: months, axisTick: { show: false } },
+      xAxis: { type: 'category', data: view.labels, axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: [
         {
           name: 'Income',
           type: 'bar',
-          data: monthlyBreakdown.map((p) => p.amount),
+          data: amounts,
           itemStyle: { color: t.pos, borderRadius: [3, 3, 0, 0] },
           barMaxWidth: 28,
         },
       ],
     }),
     {
-      zoom: n > 12,
-      xAxisType: 'category',
-      // Opens on the last year; zoom out (slider / pinch) for the full history.
-      window: n > 12 ? { startValue: n - 12, endValue: n - 1 } : undefined,
+      ...view.opts,
       drill: {
-        resolve: (v) => monthlyBreakdown[Math.round(v)]?.month ?? null,
+        resolve: view.search,
         select: (month) => drillToTransactions(month),
       },
     },

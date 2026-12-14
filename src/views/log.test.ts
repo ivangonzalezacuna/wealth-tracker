@@ -1227,6 +1227,11 @@ describe('chart drill-down targets', () => {
     expect(status.hidden).toBe(false);
     expect(status.textContent).toContain('From chart');
     expect(status.textContent).toContain('1 of 3 transactions');
+
+    showTransactions({ search: '2026-Q1' });
+    expect(document.getElementById('tx-ledger-list')!.textContent).toContain('JanBuy');
+    showTransactions({ search: '2026-Q2' });
+    expect(document.getElementById('tx-ledger-list')!.textContent).not.toContain('JanBuy');
   });
 
   it('shows type chips with counts and clears all filters from the status line', () => {

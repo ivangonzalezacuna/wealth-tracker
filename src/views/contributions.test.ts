@@ -181,8 +181,8 @@ describe('renderDCA', () => {
     expect(chartInstances.filter((c) => c.dom.id === 'c-dca-bar')).toHaveLength(1);
   });
 
-  it('DCA bars open on the last 12 months of the full axis', () => {
-    const months = Array.from({ length: 20 }, (_, i) => {
+  it('DCA bars open on the last 24 months of the full axis', () => {
+    const months = Array.from({ length: 30 }, (_, i) => {
       const y = 2024 + Math.floor(i / 12);
       const m = (i % 12) + 1;
       return `${y}-${String(m).padStart(2, '0')}`;
@@ -196,9 +196,9 @@ describe('renderDCA', () => {
     renderDCA(makePD({ months, monthly, monthlyBy, totalInv: 2000 }));
     const chart = chartFor('c-dca-bar')!;
     const opt = chart.option as AnyRec;
-    expect(opt.xAxis.data).toHaveLength(20);
+    expect(opt.xAxis.data).toHaveLength(30);
     expect(opt.graphic).toBeUndefined();
-    expect(opt.dataZoom[0]).toMatchObject({ startValue: 8, endValue: 19 });
+    expect(opt.dataZoom[0]).toMatchObject({ startValue: 6, endValue: 29 });
   });
 
   it('bar tooltip skips zero rows and only totals multiple ETFs', () => {

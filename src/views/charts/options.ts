@@ -56,6 +56,8 @@ export function axisTooltip(opts: {
   lead?: string;
   /** Order of the rows after the lead; rows with value 0 are dropped. */
   sort?: (a: number, b: number) => number;
+  /** Heading for a category label, when it should say more than the axis does. */
+  title?: (axisLabel: string) => string;
   /** Escaped one-line summary under the rows. */
   footnote?: (axisValue: unknown) => string | null | undefined;
   /** Drill-down affordance shown under the rows (see `drillHint`). */
@@ -70,7 +72,7 @@ export function axisTooltip(opts: {
     const title =
       first.axisType === 'xAxis.time' || typeof first.axisValue === 'number'
         ? monthLabel(first.axisValue)
-        : esc(String(first.axisValueLabel ?? first.axisValue ?? ''));
+        : esc((opts.title ?? String)(String(first.axisValueLabel ?? first.axisValue ?? '')));
     const shown = params.filter((p) => p.value != null && !Number.isNaN(rawValue(p)));
     const row = (p: AxisParam, cls = '', marker = p.marker) =>
       `<div class="ec-tt-row${cls}">${typeof marker === 'string' ? marker : ''}<span class="ec-tt-name">${esc(
