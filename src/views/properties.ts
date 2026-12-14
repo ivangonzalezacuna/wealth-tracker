@@ -18,7 +18,7 @@ function propertyRows(properties: Property[]): string {
           ? estimateMortgagePayoff(property.debt, property.debtDate, property.mortgageTerms)
           : null;
       return `<article class="property-item">
-      <div class="property-heading"><h3 class="property-title">${esc(property.label)}</h3><span class="property-meta">${esc(property.use)} · ${esc(String(Number(property.share.toFixed(4))))}% owned</span></div>
+      <div class="property-heading"><h3 class="property-title">${esc(property.label)}</h3><span class="property-meta">${esc(property.use)} · ${property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 })}% owned</span></div>
       <div class="row"><span class="row-label">Value of your share</span><span class="row-val">${fmtEur2((property.value * property.share) / 100)}</span></div>
       <div class="row"><span class="row-label">Your remaining mortgage</span><span class="row-val">${property.mortgage === 'unknown' ? 'Not known yet' : fmtEur2(property.debt ?? 0)}</span></div>
       <div class="row property-equity"><span class="row-label">Your equity</span><span class="row-val ${equity !== null && equity < 0 ? 'neg' : ''}">${equity === null ? 'Not calculated yet' : fmtEur2(equity)}</span></div>

@@ -1,5 +1,6 @@
 /** Profile-driven CSV parser: an ImportProfile (plain data) turns any bank's export into Transactions. */
 
+import { shiftMonth } from '../model/monthCalendar';
 import { localToday } from '../utils';
 import { builtInProfiles } from './profiles/index';
 import type {
@@ -428,11 +429,6 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
     const interestByMonth: Record<string, Transaction> = {};
     const taxRowsByMonth: Record<string, Transaction[]> = {};
     const rest: Transaction[] = [];
-    const shiftMonth = (month: string, offset: number): string => {
-      const [y, m] = month.split('-').map(Number);
-      const d = new Date(y, m - 1 + offset, 1);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    };
 
     for (const tx of filtered) {
       if (tx.type === 'INTEREST') {

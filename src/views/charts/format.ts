@@ -4,21 +4,21 @@ const COMPACT = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-/** Compact euro axis label: `950 €`, `1.2k €`, `120k €`, `1.3M €`; U+2212 for negatives. */
+/** Compact euro axis label: `950 €`, `1,2k €`, `120k €`, `1,3M €`; U+2212 for negatives. */
 export function fmtEurCompact(value: number): string {
   const n = Number(value);
   if (!isFinite(n)) return '–';
   if (n === 0) return '0\u00A0€';
-  const body = COMPACT.format(Math.abs(n)).replace('K', 'k');
+  const body = COMPACT.format(Math.abs(n)).replace('K', 'k').replace('.', ',');
   return `${n < 0 ? '\u2212' : ''}${body}\u00A0€`;
 }
 
-/** Axis percent label without decimals for whole values: `-12%`, `4.5%`. */
+/** Axis percent label without decimals for whole values: `-12%`, `4,5%`. */
 export function fmtPctAxis(value: number): string {
   const n = Number(value);
   if (!isFinite(n)) return '–';
   const r = Math.round(n * 10) / 10;
-  const body = Math.abs(r) % 1 === 0 ? Math.abs(r).toFixed(0) : Math.abs(r).toFixed(1);
+  const body = Math.abs(r).toLocaleString('de-DE', { maximumFractionDigits: 1 });
   return `${r < 0 ? '\u2212' : ''}${body}%`;
 }
 

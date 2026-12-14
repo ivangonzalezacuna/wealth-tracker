@@ -273,7 +273,7 @@ describe('renderAnalytics', () => {
     expect(yearRows().map((r) => r.dataset.year)).toEqual(['2026', '2025', '2024', '2023']);
     yearRows()[2].click();
     const stats = [...document.querySelectorAll('.ret-stat-value')];
-    expect(stats[0].textContent).toMatch(/^\+\d+\.\d%$/);
+    expect(stats[0].textContent).toMatch(/^\+\d+,\d%$/);
     expect((stats[0] as HTMLElement).dataset.tone).toBe('pos');
     expect(stats[1].textContent).toContain('120');
     expect(stats[2].textContent).toContain('500');
@@ -358,7 +358,7 @@ describe('renderAnalytics', () => {
       const labels = values.map(format);
       expect(new Set(labels).size).toBe(values.length);
     }
-    expect(format(-1.5)).toBe('\u22121.5%');
+    expect(format(-1.5)).toBe('\u22121,5%');
   });
 
   it('renders contribution and allocation charts with native legends and data view', () => {

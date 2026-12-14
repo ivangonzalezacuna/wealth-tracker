@@ -73,6 +73,7 @@ import {
   showMsg,
   reinjectPendingMsg,
   withButtonGuard,
+  plural,
 } from './utils';
 import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
@@ -1368,7 +1369,7 @@ function valuation() {
   if (!later) return { pd: state.pd, note: '' };
   return {
     pd: computePD(through, { method: getCostBasisMethod() }),
-    note: `${later} ${later === 1 ? 'transaction' : 'transactions'} after ${fmtMon(month!)} will count from the next snapshot.`,
+    note: `${plural(later, 'transaction')} after ${fmtMon(month!)} will count from the next snapshot.`,
   };
 }
 

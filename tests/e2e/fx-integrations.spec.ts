@@ -284,10 +284,10 @@ test('transaction dialog shows FX rate hint for non-EUR currency when integratio
   await page.locator('#txd-currency').dispatchEvent('input');
 
   const hintEl = page.locator('#txd-fxrate-hint');
-  await expect(hintEl).toContainText('1 USD = 0.9200 EUR');
+  await expect(hintEl).toContainText('1 USD = 0,9200 EUR');
   await expect(hintEl).toBeVisible();
   const rateInput = page.locator('#txd-fxrate');
-  await expect(rateInput).toHaveValue('0.92');
+  await expect(rateInput).toHaveValue('0,92');
   await rateInput.fill('0.95');
   await expect(rateInput).toHaveValue('0.95');
 

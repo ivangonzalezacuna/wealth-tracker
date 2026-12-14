@@ -11,7 +11,7 @@ import {
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
-import { currentMonth, fmtEur2, fmtMon, safeColor, esc } from '../utils';
+import { currentMonth, fmtEur2, fmtMon, safeColor, esc, fmtFixed } from '../utils';
 import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
@@ -1302,7 +1302,7 @@ function _updateFxHint(
     hintEl.style.display = 'none';
     return;
   }
-  hintEl.textContent = `≈ ${fmtEur2(val * rate)} EUR · rate: 1 ${currency} = ${rate.toFixed(4)} EUR`;
+  hintEl.textContent = `≈ ${fmtEur2(val * rate)} EUR · rate: 1 ${currency} = ${fmtFixed(rate, 4)} EUR`;
   hintEl.style.display = '';
 }
 

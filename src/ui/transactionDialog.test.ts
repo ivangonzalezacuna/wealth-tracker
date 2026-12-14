@@ -488,9 +488,9 @@ describe('transactionDialog', () => {
 
     const rateInput = document.querySelector('#txd-fxrate') as HTMLInputElement;
     const hintEl = document.querySelector('#txd-fxrate-hint') as HTMLElement;
-    expect(rateInput.value).toBe('0.9234');
+    expect(rateInput.value).toBe('0,9234');
     expect(hintEl.style.display).not.toBe('none');
-    expect(hintEl.textContent).toContain('1 USD = 0.9234 EUR');
+    expect(hintEl.textContent).toContain('1 USD = 0,9234 EUR');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
@@ -518,7 +518,7 @@ describe('transactionDialog', () => {
     // User's value must be preserved
     expect(rateInput.value).toBe('1.05');
     const hintEl = document.querySelector('#txd-fxrate-hint') as HTMLElement;
-    expect(hintEl.textContent).toContain('0.9234');
+    expect(hintEl.textContent).toContain('0,9234');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 

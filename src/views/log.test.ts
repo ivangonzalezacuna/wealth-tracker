@@ -254,7 +254,7 @@ describe('renderLog', () => {
     expect(detail.querySelectorAll('.snap-position-group')).toHaveLength(0);
     expect(detail.querySelector('.snap-position-change')!.classList.contains('pos')).toBe(true);
     expect(detail.textContent).toContain('+10,00');
-    expect(detail.textContent).toContain('+10.00%');
+    expect(detail.textContent).toContain('+10,00%');
     expect(snaps[1].acct_2).toBe(0);
   });
 
@@ -286,7 +286,7 @@ describe('renderLog', () => {
       'Percentage unavailable',
     );
     expect(changes[1]).toContain('-100,00');
-    expect(changes[1]).toContain('-100.00%');
+    expect(changes[1]).toContain('-100,00%');
     expect(cells[1].classList.contains('neg')).toBe(true);
     expect(changes[2]).toBe('Not recorded');
   });
@@ -733,8 +733,8 @@ describe('snapshot list regressions', () => {
     const accounts = document.querySelectorAll('.snap-detail-account');
     expect(accounts).toHaveLength(2);
     expect(accounts[0].querySelector('.hold-dot')).not.toBeNull();
-    expect(accounts[0].querySelector('.snap-detail-share')?.textContent).toBe('99.99%');
-    expect(accounts[1].querySelector('.snap-detail-share')?.textContent).toBe('0.01%');
+    expect(accounts[0].querySelector('.snap-detail-share')?.textContent).toBe('99,99%');
+    expect(accounts[1].querySelector('.snap-detail-share')?.textContent).toBe('0,01%');
   });
 
   it.each([

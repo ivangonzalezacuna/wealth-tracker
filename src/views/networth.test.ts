@@ -526,7 +526,7 @@ describe('renderNW', () => {
         axisValue: optimistic.data[1][0],
       },
     ]);
-    expect(tooltip).toContain('+3.5 pp/yr');
+    expect(tooltip).toContain('+3,5 pp/yr');
     expect(tooltip).toContain('+350');
   });
 

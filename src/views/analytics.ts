@@ -1,8 +1,9 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
-import { extractSnapEtfValues, valuedPositions } from './portfolio';
+import { valuedPositions } from './portfolio';
+import { aggregatePositionValues } from '../model/snapshotPositions';
 import { shiftMonth, monthRange } from '../model/monthCalendar';
-import { holdingColor } from '../utils';
+import { holdingColor, fmtFixed, plural } from '../utils';
 import {
   snapTotal,
   fmtEur2,
@@ -40,6 +41,7 @@ import {
   type MonthlyStep,
   buildInvestmentPerformanceData,
   toMonthlySteps,
+  monthsBetween,
   lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
   monthEndDate,
@@ -118,17 +120,6 @@ function _getAccountGroupSlices(
     .sort((a, b) => b.value - a.value);
 }
 
-// Month diff helper
-
-function _monthsDiff(a: string, b: string): number {
-  const pa = a.split('-');
-  const pb = b.split('-');
-  if (pa.length < 2 || pb.length < 2) return 0;
-  return (
-    (parseInt(pb[0], 10) - parseInt(pa[0], 10)) * 12 + (parseInt(pb[1], 10) - parseInt(pa[1], 10))
-  );
-}
-
 // Main render
 
 export function renderAnalytics(
@@ -149,11 +140,11 @@ export function renderAnalytics(
   }
 
   showNote('an-asof-note', asOfNote);
-  const missing = _monthsDiff(snaps[0].date, snaps[snaps.length - 1].date) + 1 - snaps.length;
+  const missing = monthsBetween(snaps[0].date, snaps[snaps.length - 1].date) + 1 - snaps.length;
   showNote(
     'an-gap-warn',
     missing > 0
-      ? `${missing === 1 ? '1 month has' : `${missing} months have`} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${missing === 1 ? 'it' : 'them'} in Log data, under Snapshots.`
+      ? `${plural(missing, 'month')} ${missing === 1 ? 'has' : 'have'} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${missing === 1 ? 'it' : 'them'} in Log data, under Snapshots.`
       : '',
   );
   const accounts = getAccounts();
@@ -165,7 +156,7 @@ export function renderAnalytics(
   const firstTotal = snapTotal(snaps[0]);
   const firstDate = snaps[0]?.date || '';
   const latestDate = s.date || '';
-  const monthsSpan = _monthsDiff(firstDate, latestDate);
+  const monthsSpan = monthsBetween(firstDate, latestDate);
 
   const perfData = buildInvestmentPerformanceData(snaps, txs, accounts);
   const investmentReturnCount = perfData.monthlyReturns.length;
@@ -184,7 +175,7 @@ export function renderAnalytics(
       : null;
   const positions = valuedPositions(
     Object.values(pd?.etfs ?? {}).filter((e) => !e.exited && e.shares >= 1e-6),
-    extractSnapEtfValues(s),
+    aggregatePositionValues(s),
   );
   const perPosition = positions.valued.length > 0;
   const gainVal = perPosition ? positions.value - positions.cost : absoluteGainVal;
@@ -225,7 +216,7 @@ export function renderAnalytics(
       valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
       sub:
         twrVal !== null
-          ? `${monthlySteps.length} ${monthlySteps.length === 1 ? 'month' : 'months'}, not annualized${monthlySteps.length < 24 ? ' (early data)' : ''}`
+          ? `${plural(monthlySteps.length, 'month')}, not annualized${monthlySteps.length < 24 ? ' (early data)' : ''}`
           : 'insufficient investment history',
     })}
     ${kpiTile({
@@ -275,7 +266,7 @@ export function renderAnalytics(
         valueClass: cagrVal === null ? '' : cagrVal >= 0 ? 'pos' : 'neg',
         sub:
           cagrVal !== null
-            ? `${monthsSpan} months${monthsSpan < 24 ? ' (early data)' : ''}`
+            ? `${plural(monthsSpan, 'month')}${monthsSpan < 24 ? ' (early data)' : ''}`
             : `${monthsSpan}/12 months recorded`,
       },
       ...(yoyAbs !== null
@@ -384,22 +375,22 @@ export function renderAnalytics(
           [
             {
               label: `Calmar ratio${infoTip('Yearly return compared with your biggest fall. Higher is better.')}`,
-              value: calmar !== null ? calmar.toFixed(2) : '-',
+              value: calmar !== null ? fmtFixed(calmar, 2) : '-',
               valueClass: calmar === null ? '' : calmar >= 0 ? 'pos' : 'neg',
               sub: calmar !== null ? 'return vs biggest fall' : 'needs more data',
             },
             {
               label: `Sharpe ratio${infoTip('Return earned for the risk taken, compared with a very safe investment. Below 0 means the safe one did better.')}`,
-              value: sharpe !== null ? sharpe.toFixed(2) : '-',
+              value: sharpe !== null ? fmtFixed(sharpe, 2) : '-',
               valueClass: '',
               sub:
                 sharpe !== null
-                  ? `safe rate ${(riskFreeRate * 100).toFixed(2)}%`
+                  ? `safe rate ${fmtFixed(riskFreeRate * 100, 2)}%`
                   : 'needs more data',
             },
             {
               label: `Sortino ratio${infoTip('Like the Sharpe ratio, but only counts swings downward.')}`,
-              value: sortino !== null ? sortino.toFixed(2) : '-',
+              value: sortino !== null ? fmtFixed(sortino, 2) : '-',
               valueClass: '',
               sub: sortino !== null ? 'downward swings only' : 'needs more data',
             },
@@ -930,7 +921,7 @@ function _renderDrawdownChart(
     (p) => p.drawdown * 100,
     steps,
   );
-  const pct = (v: number) => `${v.toFixed(1)}%`;
+  const pct = (v: number) => `${fmtFixed(v, 1)}%`;
   const hasDrawdown = series.some((p) => p.drawdown < 0);
 
   renderChart(
@@ -1025,7 +1016,7 @@ function _renderRollingCagrChart(monthlyReturns: MonthlyStep[]): void {
     monthlyReturns,
     short,
   );
-  const pct = (v: number) => `${v.toFixed(1)}%`;
+  const pct = (v: number) => `${fmtFixed(v, 1)}%`;
 
   renderChart(
     'c-an-rolling-cagr',

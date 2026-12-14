@@ -25,7 +25,7 @@ import { parsePositionKey } from '../model/snapshotPositions';
 import { isAccountClosedInMonth } from '../model/accounts';
 import { computePD } from '../portfolio';
 import { accountCurrencyList } from '../model/accountSuggestions';
-import { fmtMon, showMsg, currentMonth, fmtDay } from '../utils';
+import { fmtMon, showMsg, currentMonth, fmtDay, plural } from '../utils';
 import { lastLoggableMonth, monthRange } from '../model/monthCalendar';
 import {
   setCachedSnapshots,
@@ -211,7 +211,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
     summaryItems.join(', ') +
     (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
   const ok = await confirmDialog({
-    title: `Delete ${selectedDates.length} snapshots?`,
+    title: `Delete ${plural(selectedDates.length, 'snapshot')}?`,
     body: `This cannot be undone. Selected months: ${summary}.`,
     confirmLabel: 'Delete',
     danger: true,
@@ -238,7 +238,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    onlineMessage: `${selectedDates.length} snapshots deleted.`,
+    onlineMessage: `${plural(selectedDates.length, 'snapshot')} deleted.`,
     offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
   });
 }
@@ -400,7 +400,7 @@ export async function delTransactionsBulk(
   }
   const nextPd = computePdOrThrow(candidate);
   const ok = await confirmDialog({
-    title: `Delete ${uniqueIds.length} transactions?`,
+    title: `Delete ${plural(uniqueIds.length, 'transaction')}?`,
     body: `This cannot be undone. Selected transactions: ${summary}.`,
     confirmLabel: 'Delete',
     danger: true,
@@ -418,7 +418,7 @@ export async function delTransactionsBulk(
       scheduleUpload();
       renderAll();
     },
-    onlineMessage: `${uniqueIds.length} transactions deleted.`,
+    onlineMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
     offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
   });
 }

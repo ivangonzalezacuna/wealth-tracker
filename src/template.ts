@@ -236,7 +236,7 @@ export function appTemplate(): string {
 
       <div class="card" id="an-income" data-an-panel="income" style="display:none">
         <h2 class="card-title">What income did I get?</h2>
-        <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
+        <p class="note analytics-scope-note">Dividends and interest, net, after tax withheld, up to your latest transaction.</p>
         <div id="an-kpis-income"></div>
         <div class="card-title-row"><div class="card-title">Income</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="Group income by" style="display:none"></div></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
@@ -287,7 +287,7 @@ export function appTemplate(): string {
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
-          <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, source…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
+          <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, date, amount…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
           </div>

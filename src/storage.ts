@@ -1,3 +1,4 @@
+import { fmtFixed } from './utils';
 import { X_ICON } from './views/icons';
 /** Warns on startup when browser storage is nearly full, so the user can back up first. */
 
@@ -34,7 +35,7 @@ export async function checkStorageQuota(): Promise<void> {
 function _injectBanner(usage: number, quota: number, ratio: number): void {
   if (document.getElementById(STORAGE_BANNER_ID)) return;
 
-  const usedMB = (usage / 1024 / 1024).toFixed(1);
+  const usedMB = fmtFixed(usage / 1024 / 1024, 1);
   const totalMB = (quota / 1024 / 1024).toFixed(0);
   const pct = Math.round(ratio * 100);
 

@@ -429,7 +429,7 @@ function renderPropertyRow(property: Property, idx: number): string {
     <div class="settings-item-header">
       <span class="settings-item-copy">
         <span class="settings-item-title">${esc(property.label)}</span>
-        <span class="settings-item-meta">${esc(property.use)} · ${esc(String(Number(property.share.toFixed(4))))}% owned</span>
+        <span class="settings-item-meta">${esc(property.use)} · ${property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 })}% owned</span>
       </span>
       ${settingsItemFacts([`<span class="${equity !== null && equity < 0 ? 'neg' : ''}">${equity === null ? 'Mortgage unknown' : `${fmtEur2(equity)} equity`}</span>`], draftBadge(property))}
       ${rowActionsHtml(property, idx, 'property', 'property', esc(property.label))}

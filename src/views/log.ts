@@ -278,7 +278,17 @@ function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transacti
   if (txSource && skip !== 'source') filtered = filtered.filter((t) => sourceOf(t) === txSource);
   if (txSearch) {
     filtered = filtered.filter((t) =>
-      [t.date, quarterKey(t.date), t.name, t.isin, t.source, t.type]
+      [
+        t.date,
+        fmtDay(t.date),
+        t.date.split('-').reverse().join('.'),
+        quarterKey(t.date),
+        t.name,
+        t.isin,
+        t.source,
+        t.type,
+      ]
+        .concat(fmtEur2(t.amount), String(t.amount).replace('.', ','))
         .join(' ')
         .toLowerCase()
         .includes(txSearch),
@@ -832,7 +842,7 @@ export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   parts.push(
     field('Amount', fmtTxMoney(tx.amount || 0, tx.currency), (tx.amount || 0) < 0 ? 'neg' : 'pos'),
   );
-  if (tx.shares) parts.push(field('Shares', esc(String(tx.shares))));
+  if (tx.shares) parts.push(field('Shares', fmtShares(tx.shares)));
   if (tx.price) parts.push(field('Price', fmtTxMoney(tx.price, tx.currency)));
   if (tx.fee) parts.push(field('Fee', fmtTxMoney(tx.fee, tx.currency)));
   if (tx.tax) parts.push(field('Tax', fmtTxMoney(tx.tax, tx.currency)));

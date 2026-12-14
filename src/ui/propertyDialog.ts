@@ -76,7 +76,7 @@ export function propertyDialog(options: {
               <div class="dialog-optional-body">
                 <div class="dialog-row">
                   <div class="dialog-field"><label class="dialog-label" for="property-rate">Annual interest (%)${infoTip('Use your loan interest rate, not an APR that includes fees.')}</label>
-                    <input id="property-rate" class="form-input dialog-input" type="text" inputmode="decimal" placeholder="e.g. 3.5" value="${formatNumberInput(existing?.mortgageTerms?.annualRate, 'decimal')}" aria-describedby="property-rate-err">
+                    <input id="property-rate" class="form-input dialog-input" type="text" inputmode="decimal" placeholder="e.g. 3,5" value="${formatNumberInput(existing?.mortgageTerms?.annualRate, 'decimal')}" aria-describedby="property-rate-err">
                     <span class="dialog-error" id="property-rate-err"></span></div>
                   <div class="dialog-field"><label class="dialog-label" for="property-payment">My monthly payment (EUR)${infoTip('Enter principal and interest only, without taxes, insurance or fees. Use the same share as for your mortgage debt.')}</label>
                     <input id="property-payment" class="form-input dialog-input" type="text" inputmode="decimal" placeholder="e.g. 900" value="${formatNumberInput(existing?.mortgageTerms?.monthlyPayment, 'money')}" aria-describedby="property-payment-err">

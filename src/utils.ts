@@ -60,21 +60,23 @@ export function fmtPctSigned(n: number, d = 1): string {
   return sign + abs + '%';
 }
 
+/** de-DE with exactly `decimals` decimals. */
+export const fmtFixed = (n: number, decimals: number): string =>
+  n.toLocaleString('de-DE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+
 /** Unsigned percentage. One decimal only when needed; `decimals` is 2 for fixed or 'auto' for minimal. */
 export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
-  if (decimals === 'auto') {
-    const r2 = Math.round(n * 100) / 100;
-    const r1 = Math.round(n * 10) / 10;
-    if (r2 % 1 !== 0 && r2 !== r1) return r2.toFixed(2) + '%';
-    if (r1 % 1 !== 0) return r1.toFixed(1) + '%';
-    return Math.round(n).toFixed(0) + '%';
-  }
-  if (decimals === 2) {
-    const rounded = Math.round(n * 100) / 100;
-    return rounded.toFixed(2) + '%';
-  }
-  const rounded = Math.round(n * 10) / 10;
-  return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
+  const digits = decimals === 1 ? 1 : 2;
+  // `|| 0` keeps a tiny negative from showing as -0%.
+  const rounded = Math.round(n * 10 ** digits) / 10 ** digits || 0;
+  const min = decimals === 2 ? 2 : 0;
+  return (
+    rounded.toLocaleString('de-DE', { minimumFractionDigits: min, maximumFractionDigits: digits }) +
+    '%'
+  );
 }
 
 /** Share count, de-DE, up to 4 decimals. Non-finite shows an en dash; tiny amounts show `<0,0001`. Display only. */

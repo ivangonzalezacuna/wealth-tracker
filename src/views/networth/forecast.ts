@@ -1,6 +1,6 @@
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { parseGoalAmount } from '../../model/goals';
-import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc } from '../../utils';
+import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc, fmtFixed } from '../../utils';
 import { readGoalPalette } from '../../theme';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
 import { INTERVAL_LABELS } from '../../model/contributions';
@@ -180,7 +180,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const showRetirement = retirementTime > today && retirementTime <= horizonEnd;
   const scenarioByLabel = new Map(scenarioPoints.map((x) => [x.scenario.label, x.scenario]));
   const fmtDelta = (scenario: ForecastScenario) =>
-    `${scenario.returnDeltaPct >= 0 ? '+' : ''}${scenario.returnDeltaPct.toFixed(1)} pp/yr, ${fmtEurSigned(scenario.contribDeltaAmt, 0)}/mo`;
+    `${scenario.returnDeltaPct >= 0 ? '+' : ''}${fmtFixed(scenario.returnDeltaPct, 1)} pp/yr, ${fmtEurSigned(scenario.contribDeltaAmt, 0)}/mo`;
 
   const answerHtml = (months: number): string => {
     const idx = Math.max(0, Math.min(months, baselinePoints.length - 1));

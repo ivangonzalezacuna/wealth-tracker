@@ -1,5 +1,5 @@
 import { DEFAULT_ITEM_COLOR } from '../colors';
-import { holdingColor } from '../utils';
+import { holdingColor, plural } from '../utils';
 import {
   fmtEur,
   fmtEur2,
@@ -72,7 +72,7 @@ import {
  * Extract per-ETF market values from a snapshot.
  * Values are summed across investment accounts for each ISIN.
  */
-export function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
+function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
   return aggregatePositionValues(snap);
 }
 
@@ -887,12 +887,12 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     kpiTile(
       feeDrag !== null
         ? {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Already reflected in their price. Holdings without a TER are left out.')}`,
+            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Already reflected in their price. Holdings without a TER are left out.')}`,
             value: fmtEur2(feeDrag.annualCost),
             sub: `${fmtPctVal(feeDrag.costPct * 100)}/yr · in fund prices${feeDrag.coveredCount < openCount ? ' (partial)' : ''}`,
           }
         : {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Add TER values to your holdings in Settings to see it.')}`,
+            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Add TER values to your holdings in Settings to see it.')}`,
             value: '-',
             sub: 'add TER in Settings',
           },
@@ -1135,7 +1135,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     // Fold the €0 rows only when there are several; a single one reads fine inline.
     const foldZero = unfunded.length > 1 && funded.length > 0;
     const zeroRows = foldZero
-      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${unfunded.length} holdings get ${fmtEur2(0)} this period</summary>${unfunded.map(rowHtml).join('')}</details>`
+      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${plural(unfunded.length, 'holding')} ${unfunded.length === 1 ? 'gets' : 'get'} ${fmtEur2(0)} this period</summary>${unfunded.map(rowHtml).join('')}</details>`
       : unfunded.map(rowHtml).join('');
 
     const disclaimer = `What-if for new contributions only: routing the suggested amounts for ${periodLabel} with a ${fmtEur(monthlyBudget)}/mo budget. It assumes no selling and no market movement, so actual results will vary. It is not buy or sell advice.${legacyScopeNote}`;

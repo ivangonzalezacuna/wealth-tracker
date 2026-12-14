@@ -154,16 +154,16 @@ describe('chart formatters', () => {
   it('formats compact euros without duplicate thousands ticks', () => {
     expect(fmtEurCompact(0)).toBe('0\u00A0€');
     expect(fmtEurCompact(950)).toBe('950\u00A0€');
-    expect(fmtEurCompact(1200)).toBe('1.2k\u00A0€');
-    expect(fmtEurCompact(1400)).toBe('1.4k\u00A0€');
+    expect(fmtEurCompact(1200)).toBe('1,2k\u00A0€');
+    expect(fmtEurCompact(1400)).toBe('1,4k\u00A0€');
     expect(fmtEurCompact(120000)).toBe('120k\u00A0€');
-    expect(fmtEurCompact(1_250_000)).toBe('1.3M\u00A0€');
-    expect(fmtEurCompact(-3400)).toBe('\u22123.4k\u00A0€');
+    expect(fmtEurCompact(1_250_000)).toBe('1,3M\u00A0€');
+    expect(fmtEurCompact(-3400)).toBe('\u22123,4k\u00A0€');
   });
 
   it('formats axis percentages', () => {
     expect(fmtPctAxis(-12)).toBe('\u221212%');
-    expect(fmtPctAxis(4.54)).toBe('4.5%');
+    expect(fmtPctAxis(4.54)).toBe('4,5%');
   });
 
   it('converts months to UTC timestamps and back', () => {

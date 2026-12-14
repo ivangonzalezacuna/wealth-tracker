@@ -156,10 +156,10 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
               <div class="dialog-row dialog-row-center">
                 <div class="dialog-field">
                   <label class="dialog-label" for="holdd-ter">
-                    TER (%)${infoTip('What the fund charges per year, for example 0.20 for 0.20%.')}
+                    TER (%)${infoTip('What the fund charges per year, for example 0,20 for 0,20%.')}
                   </label>
                   <input type="text" inputmode="decimal" id="holdd-ter" class="form-input dialog-input"
-                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0.20">
+                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0,20">
               <span class="dialog-error" id="holdd-ter-err"></span>
                 </div>
                 <div class="dialog-field">

@@ -7,7 +7,7 @@ import { ACCOUNT_TYPES } from './accountTypes';
 import { aggregatePositionValues } from './snapshotPositions';
 import { buildInvestmentPerformanceData, xirr } from './insights';
 import { formatEnglishDay, formatEnglishMonth } from '../dateFormat';
-import { esc } from '../utils';
+import { esc, plural } from '../utils';
 
 type Method = 'avgco' | 'fifo' | 'lifo' | 'hifo';
 
@@ -166,7 +166,10 @@ export function buildAnnualReport(
     issues.push(`opening balance is from ${formatEnglishMonth(opening.date.slice(0, 7))}`);
   const yearOver = today > `${year}-12`;
   if (closing && yearOver && now.asOf !== `${year}-12`) issues.push('no December snapshot');
-  if (now.missingRate) issues.push(`${now.missingRate} entries without exchange rate are left out`);
+  if (now.missingRate)
+    issues.push(
+      `${plural(now.missingRate, 'entry', 'entries')} without exchange rate ${now.missingRate === 1 ? 'is' : 'are'} left out`,
+    );
   const status = issues.length ? 'Incomplete' : yearOver ? 'Final' : 'Year to date';
 
   const map = Object.fromEntries(holdings.map((h) => [h.isin, h]));
@@ -386,7 +389,7 @@ ${stat('Return, money-weighted', pct(report.mwr))}
     money(h.value),
     `${signed(h.value === null ? null : h.value - h.cost)} · ${share(h.value, held)}`,
   ];
-  const holdingTotal = `<div class="item total"><div><b>${report.holdings.length} holdings</b><span>cost ${money(report.holdings.reduce((t, h) => t + h.cost, 0))}</span></div><div class="num"><b>${money(held || null)}</b><span>${signed(held ? report.holdings.reduce((t, h) => t + (h.value === null ? 0 : h.value - h.cost), 0) : null)}</span></div></div>`;
+  const holdingTotal = `<div class="item total"><div><b>${plural(report.holdings.length, 'holding')}</b><span>cost ${money(report.holdings.reduce((t, h) => t + h.cost, 0))}</span></div><div class="num"><b>${money(held || null)}</b><span>${signed(held ? report.holdings.reduce((t, h) => t + (h.value === null ? 0 : h.value - h.cost), 0) : null)}</span></div></div>`;
   const shown = report.holdings.slice(0, SHOWN_HOLDINGS);
   const folded = report.holdings.slice(SHOWN_HOLDINGS);
   const holdings = report.holdings.length

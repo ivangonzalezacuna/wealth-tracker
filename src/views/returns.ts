@@ -5,7 +5,7 @@ import {
   DIALOG_BUTTON_FOCUSABLES,
   openDialogShell,
 } from '../ui/modalShell';
-import { esc, fmtEurSigned } from '../utils';
+import { esc, fmtEurSigned, fmtFixed } from '../utils';
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 
@@ -31,8 +31,8 @@ let page = 1;
 let years: YearReturns[] = [];
 
 function pct(r: number): string {
-  const size = Math.abs(r * 100).toFixed(1);
-  return `${size === '0.0' ? '' : r > 0 ? '+' : '−'}${size}%`;
+  const size = fmtFixed(Math.abs(r * 100), 1);
+  return `${size === '0,0' ? '' : r > 0 ? '+' : '−'}${size}%`;
 }
 const fit = (text: string) =>
   `<span class="ret-fit" style="--len:${text.length}">${esc(text)}</span>`;
