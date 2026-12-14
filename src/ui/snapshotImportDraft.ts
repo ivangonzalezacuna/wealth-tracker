@@ -1,3 +1,4 @@
+import { formatNumberInput } from '../number';
 import type { SnapshotProposal } from '../import/snapshotDraft';
 import type { SnapshotStatement } from '../import/snapshotStatement';
 import { getSnapshotParser } from '../import/snapshotParsers';
@@ -128,7 +129,7 @@ export function createSnapshotImportDraft(
           currency: input.dataset.pdfCurrency,
           date: input.dataset.pdfDate,
           created,
-          applied: String(value.value),
+          applied: formatNumberInput(value.value, 'money'),
           isin: value.isin || '',
           oldDescription: input.getAttribute('aria-description'),
         });
@@ -139,7 +140,7 @@ export function createSnapshotImportDraft(
           beforeCurrency: prior?.beforeCurrency ?? currency(input),
           value: value.value,
         });
-        input.value = String(value.value);
+        input.value = formatNumberInput(value.value, 'money');
         input.dataset.pdfCurrency = 'EUR';
         input.dataset.pdfDate = statement.date;
         input.setAttribute(
