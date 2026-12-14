@@ -1,3 +1,4 @@
+import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 import { normalizeSnapshotReview, type SnapshotReviewResult } from '../model/snapshotFx';
 import { isValidISIN, normalizeISIN } from '../model/isin';
@@ -221,6 +222,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         target.removeAttribute('aria-description');
       }
       fieldStatus.refresh(target);
+      _markUnreadable(overlay, target);
       updateCrossAccountCues();
       const acctKey = target.dataset.acctKey || target.dataset.accountKey || '';
       if (acctKey) _updateRecon(acctKey);
@@ -360,11 +362,15 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       let unconverted = false;
       let filled = 0;
       let copied = 0;
+      let unreadable = 0;
       for (const field of fields) {
         const status = field.dataset.fieldStatus;
         if (status === 'copied') copied++;
         const value = field.value.trim() ? parseAmountStrict(field.value) : NaN;
-        if (!Number.isFinite(value)) continue;
+        if (!Number.isFinite(value)) {
+          if (field.value.trim()) unreadable++;
+          continue;
+        }
         if (status !== 'copied') filled++;
         const currency = eur || field.dataset.pdfCurrency ? 'EUR' : fieldCurrency(field);
         const rate = currency === 'EUR' ? 1 : fxRates[currency];
@@ -380,10 +386,12 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
             fields.reduce((sum, f) => sum + (Number(opts.prefill![f.dataset.accountKey!]) || 0), 0)
           : null;
       const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';
-      live.innerHTML = `<span class="note">Net worth after saving</span>
-        <strong class="snapd-live-total">${unconverted ? '-' : fmtEur2(total)}</strong>
+      const noTotal = unconverted || unreadable > 0;
+      live.classList.toggle('is-invalid', unreadable > 0);
+      live.innerHTML = `<span class="note">${unreadable ? `Fix ${unreadable} field${unreadable === 1 ? '' : 's'} to see the total` : 'Net worth after saving'}</span>
+        <strong class="snapd-live-total">${noTotal ? '-' : fmtEur2(total)}</strong>
         ${unconverted ? '<span class="note">Converted to EUR in Review.</span>' : ''}
-        ${delta === null || unconverted ? '' : `<span class="${tone}">${delta > 0 ? '+' : ''}${fmtEur2(delta)} vs ${esc(fmtMon(from!))}</span>`}
+        ${delta === null || noTotal ? '' : `<span class="${tone}">${delta > 0 ? '+' : ''}${fmtEur2(delta)} vs ${esc(fmtMon(from!))}</span>`}
         <progress max="${fields.length || 1}" value="${filled}" aria-hidden="true"></progress>
         <span class="note">${filled} of ${fields.length} reviewed</span>
         ${copied ? `<span class="snapd-live-copied">${copied} copied value${copied === 1 ? '' : 's'} to check</span>` : ''}`;
@@ -410,7 +418,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         const value = parseAmountStrict(field.value);
         if (!Number.isFinite(value)) continue;
         const rate = fxRates[fieldCurrency(field)];
-        field.value = String(toEur ? value * rate : value / rate);
+        field.value = formatNumberInput(toEur ? value * rate : value / rate, 'money');
       }
     };
     const triggerFxPrefetch = (yearMonth: string): void => {
@@ -451,7 +459,11 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       const month = monthInput?.value || '';
       const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
       (overlay.querySelector('#snapd-month-note') as HTMLElement).textContent =
-        `Month-end balances as of ${month}-${end}.`;
+        `Month-end balances as of ${month}-${end}.${
+          mode !== 'edit' && opts.existingMonths?.includes(month)
+            ? ' This month is already saved, saving replaces it.'
+            : ''
+        }`;
     };
     monthInput?.addEventListener('change', () => {
       const modeInput = overlay.querySelector('#snapd-eur') as HTMLInputElement | null;
@@ -611,7 +623,7 @@ function _renderAccountFields(
               data-currency="${esc(acct.currency)}"
               class="form-input dialog-input"
               aria-describedby="snapd-acc-${esc(acct.key)}-err${acct.showEtfBreakdown ? ` snapd-etf-${esc(acct.key)}-err` : ''}"
-              value="${typeof value === 'number' || typeof value === 'string' ? esc(String(value)) : ''}"
+              value="${esc(prefillText(value))}"
               placeholder="${acct.currency !== 'EUR' ? `total value in ${esc(acct.currency)}` : 'total value'}">
             ${acct.currency !== 'EUR' ? `<span id="snapd-acc-${esc(acct.key)}-fx" class="note snapd-fx-hint" style="display:none" aria-live="polite"></span>` : ''}
             <span class="dialog-error dialog-error-compact" id="snapd-acc-${esc(acct.key)}-err"></span>
@@ -705,7 +717,7 @@ function _renderEtfBreakdown(
                data-position-account="${esc(acctKey)}"
                aria-label="${esc(`${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · ${pos.isin} · `)}${esc(getName(pos.isin, pos.name, pos.shortName))} ETF value"
                class="form-input form-input-sm snap-etf-input"
-               value="${typeof value === 'number' || typeof value === 'string' ? esc(String(value)) : ''}"
+               value="${esc(prefillText(value))}"
                placeholder="Value">
         <button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove ETF ${esc(pos.isin)}">Remove</button>
       </div>`;
@@ -727,7 +739,7 @@ function _renderEtfBreakdown(
         <div class="snap-etf-recon" id="snapd-etf-recon-${esc(acctKey)}" style="display:none">
           <span class="snap-etf-recon-alloc">Allocated: <b>-</b></span>
           <span class="snap-etf-recon-sep">&middot;</span>
-          <span class="snap-etf-recon-remain">Unexplained remainder (cash or unrecorded positions): <b>-</b></span>
+          <span class="snap-etf-recon-remain">Not in recorded ETFs (cash or other): <b>-</b></span>
         </div>
         <span class="dialog-error dialog-error-compact" id="snapd-etf-${esc(acctKey)}-err" role="alert" tabindex="-1"></span>
       </div>
@@ -736,7 +748,7 @@ function _renderEtfBreakdown(
 
 function _renderManualEtfFields(acctKey: string, isin = '', value?: Snapshot[string]): string {
   const accountLabel = `${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · `;
-  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other ETF ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other ETF value" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${typeof value === 'number' ? esc(String(value)) : ''}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other ETF">Remove</button>`;
+  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other ETF ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other ETF value" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other ETF">Remove</button>`;
 }
 
 async function _submit(): Promise<void> {
@@ -848,7 +860,12 @@ async function _submit(): Promise<void> {
     const totalRaw = totalInput?.value.trim() || '';
     const totalVal = parseAmountStrict(totalRaw);
     if (totalRaw === '' || !Number.isFinite(totalVal)) {
-      setErr(`snapd-acc-${acct.key}`, 'Enter an explicit finite balance (0 is allowed).');
+      setErr(
+        `snapd-acc-${acct.key}`,
+        numberError(totalRaw) === UNCLEAR_NUMBER
+          ? UNCLEAR_NUMBER
+          : 'Enter an explicit finite balance (0 is allowed).',
+      );
       valid = false;
     }
     if (closed && totalVal !== 0) {
@@ -1096,16 +1113,23 @@ function _validateLifecycleSnapshot(
   return null;
 }
 
-/** Reject partial numbers and ambiguous grouping. */
-function parseAmountStrict(raw: string): number {
-  const value = raw.trim();
-  if (/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(value)) {
-    return Number(value.replace(',', '.'));
-  }
-  if (/^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(value)) return Number(value.replaceAll(',', ''));
-  if (/^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(value))
-    return Number(value.replaceAll('.', '').replace(',', '.'));
-  return NaN;
+const parseAmountStrict = (raw: string): number => parseNumberInput(raw, 'money');
+
+/** Stored values are numbers; a restored draft already holds the typed text. */
+function prefillText(value: unknown): string {
+  if (typeof value === 'number') return formatNumberInput(value, 'money');
+  return typeof value === 'string' ? value : '';
+}
+
+/** Flags a balance that cannot be read while it is typed, not only on Review. */
+function _markUnreadable(overlay: HTMLElement, input: HTMLInputElement): void {
+  const key = input.dataset.accountKey;
+  if (!key) return;
+  const raw = input.value.trim();
+  const bad = /\d$|^[a-z]/i.test(raw) && Number.isNaN(parseAmountStrict(raw));
+  input.setAttribute('aria-invalid', String(bad));
+  const error = overlay.querySelector(`#snapd-acc-${key}-err`);
+  if (error) error.textContent = bad ? numberError(raw) : '';
 }
 
 function _updateRecon(acctKey: string): void {

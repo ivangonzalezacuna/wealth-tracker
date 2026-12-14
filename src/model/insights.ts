@@ -456,6 +456,7 @@ interface DividendMetrics {
   yoyGrowth: number | null;
   monthlyBreakdown: { month: string; amount: number }[];
   dividendCagr: number | null;
+  dividendCagrYears: { from: number; to: number } | null;
   asOfMonth: string | null;
 }
 
@@ -508,20 +509,24 @@ export function dividendMetrics(
           .reduce((s, m) => s + m.amount, 0);
   const yoyGrowth = prior12m > 0 ? (trailing12m - prior12m) / prior12m : null;
 
-  // Dividend CAGR from annual totals
+  // Income growth per year, between full calendar years only. A first year
+  // that starts after March, or a last one without December, is left out.
   const byYear = new Map<number, number>();
   for (const m of monthlyBreakdown) {
     const year = parseInt(m.month.substring(0, 4), 10);
     byYear.set(year, (byYear.get(year) || 0) + m.amount);
   }
-  const yearEntries = Array.from(byYear.entries()).sort((a, b) => a[0] - b[0]);
   let dividendCagr: number | null = null;
-  if (yearEntries.length >= 2) {
-    const firstAnnual = yearEntries[0][1];
-    const lastAnnual = yearEntries[yearEntries.length - 1][1];
-    const yearsSpan = yearEntries[yearEntries.length - 1][0] - yearEntries[0][0];
-    if (firstAnnual > 0 && yearsSpan >= 1) {
-      dividendCagr = Math.pow(lastAnnual / firstAnnual, 1 / yearsSpan) - 1;
+  let dividendCagrYears: { from: number; to: number } | null = null;
+  if (asOfMonth) {
+    const start = datedMonths[0];
+    const from = Number(start.slice(0, 4)) + (start.slice(5) <= '03' ? 0 : 1);
+    const to = Number(asOfMonth.slice(0, 4)) - (asOfMonth.slice(5) === '12' ? 0 : 1);
+    const firstAnnual = byYear.get(from) || 0;
+    const lastAnnual = byYear.get(to) || 0;
+    if (to > from && firstAnnual > 0) {
+      dividendCagr = Math.pow(lastAnnual / firstAnnual, 1 / (to - from)) - 1;
+      dividendCagrYears = { from, to };
     }
   }
 
@@ -532,6 +537,7 @@ export function dividendMetrics(
     yoyGrowth,
     monthlyBreakdown,
     dividendCagr,
+    dividendCagrYears,
     asOfMonth,
   };
 }
@@ -667,51 +673,4 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     }
   }
   return (lo + hi) / 2;
-}
-
-// Per-account CAGR
-
-interface AccountCagrResult {
-  accountId: string;
-  label: string;
-  cagrValue: number | null;
-  monthsSpan: number;
-}
-
-/**
- * Compute CAGR for each account separately, using per-account snapshot values.
- * Only accounts with at least 12 months of non-zero values are included.
- */
-export function cagrPerAccount(snaps: Snapshot[], accounts: Account[]): AccountCagrResult[] {
-  if (snaps.length < 2) return [];
-  const results: AccountCagrResult[] = [];
-
-  for (const acct of accounts) {
-    const key = acct.id || acct.key || '';
-    if (!key) continue;
-
-    // Collect non-zero snapshot values for this account
-    const values = snaps
-      .map((s) => ({ date: s.date, value: (s[key] as number) || 0 }))
-      .filter((s) => s.value > 0);
-
-    if (values.length < 2) continue;
-
-    const first = values[0];
-    const last = values[values.length - 1];
-    const firstIdx = _yearMonthToIndex(first.date);
-    const lastIdx = _yearMonthToIndex(last.date);
-    if (firstIdx === null || lastIdx === null) continue;
-    const months = lastIdx - firstIdx;
-    if (months < 12) continue;
-
-    results.push({
-      accountId: key,
-      label: acct.label || `${acct.moneyType} ${acct.institution}`.trim() || key,
-      cagrValue: cagr(first.value, last.value, months),
-      monthsSpan: months,
-    });
-  }
-
-  return results;
 }

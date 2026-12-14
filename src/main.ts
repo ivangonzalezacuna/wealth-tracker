@@ -66,7 +66,15 @@ import {
   refreshSyncRecoveryControls,
 } from './views/settings';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
-import { fmtDay, fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
+import {
+  currentMonth,
+  fmtDay,
+  fmtMon,
+  showMsg,
+  reinjectPendingMsg,
+  withButtonGuard,
+} from './utils';
+import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
@@ -583,7 +591,6 @@ export function showSection(id: string, btn: Element | null) {
   const title = document.getElementById('page-title');
   const tabLabel = document.querySelector(`.nav button[data-section="${id}"] span`)?.textContent;
   if (title && tabLabel) title.textContent = tabLabel;
-  updatePageSub();
   if (_dirty.has(id)) {
     _dirty.delete(id);
     renderSection(id);
@@ -592,6 +599,7 @@ export function showSection(id: string, btn: Element | null) {
   } // settings reflects live config; always repaint
   if (id === 'portfolio') showPortfolioSubview(app._portfolioSubview);
   if (id === 'log') applyLogView(app._logView);
+  updatePageSub(); // last: some lines read what was just rendered
   replaceRoute(navHash(id, sectionSubview(id)));
   if (isMobileLayout() && !alreadyActive) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1259,8 +1267,15 @@ function updatePageSub(): void {
 function pageSubText(section: string): string {
   const first = state.snaps[0];
   const latest = state.snaps[state.snaps.length - 1];
-  if (section === 'networth')
-    return latest ? `Net worth at end of ${fmtMon(latest.date)}` : 'No snapshots yet';
+  if (section === 'networth') {
+    if (!latest) return 'No snapshots yet';
+    // Month ends that have passed since the latest snapshot and are not saved yet.
+    const missing =
+      latest.date < currentMonth() ? monthsBetween(latest.date, currentMonth()) - 1 : 0;
+    return missing >= 2
+      ? `${fmtMon(latest.date)} · ${missing} months old`
+      : `Net worth at end of ${fmtMon(latest.date)}`;
+  }
   if (section === 'analytics')
     return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
   if (section === 'settings')
@@ -1304,7 +1319,6 @@ function updateSub() {
   }
   const el = document.getElementById('app-sub');
   if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : APP_SUBTITLE;
-  updatePageSub();
 }
 
 // Portfolio sub-view helpers
@@ -1471,6 +1485,7 @@ export function renderAll(changed?: ConfigChangeKind) {
   for (const s of ALL_SECTIONS) _dirty.add(s);
   _dirty.delete(app._activeSection);
   renderSection(app._activeSection, changed);
+  updatePageSub();
   applyReadOnlyMode();
   // Re-inject transient feedback message if still within its display window
   reinjectPendingMsg();

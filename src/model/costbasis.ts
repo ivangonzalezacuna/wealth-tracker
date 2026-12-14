@@ -14,6 +14,19 @@ function validSplitRatio(rawRatio: number, tx: Transaction): number | null {
   return ratio;
 }
 
+/** A sale of more shares than are held on its date. */
+export class OversellError extends Error {
+  constructor(
+    readonly tx: Transaction,
+    readonly sold: number,
+    readonly available: number,
+  ) {
+    super(
+      `Oversell detected (${tx.isin || 'UNKNOWN'} ${tx.date}): tried to sell ${sold.toFixed(8)} shares, only ${available.toFixed(8)} available.`,
+    );
+  }
+}
+
 /**
  * Average-cost basis engine.
  * Processes date-sorted canonical transactions for a single ISIN.
@@ -48,9 +61,7 @@ function computeAvgCost(txs: Transaction[]): CostBasisResult {
       const sharesSold = Math.abs(tx.shares || 0);
       if (sharesSold <= 0) continue;
       if (sharesSold > shares + ZERO_THRESHOLD) {
-        throw new Error(
-          `Oversell detected (${tx.isin || 'UNKNOWN'} ${tx.date}): tried to sell ${sharesSold.toFixed(8)} shares, only ${shares.toFixed(8)} available.`,
-        );
+        throw new OversellError(tx, sharesSold, shares);
       }
       if (shares <= ZERO_THRESHOLD) continue;
 
@@ -122,9 +133,7 @@ function computeLotBased(
       if (sharesSold <= 0) continue;
       const availableShares = lots.reduce((sum, lot) => sum + lot.shares, 0);
       if (sharesSold > availableShares + ZERO_THRESHOLD) {
-        throw new Error(
-          `Oversell detected (${tx.isin || 'UNKNOWN'} ${tx.date}): tried to sell ${sharesSold.toFixed(8)} shares, only ${availableShares.toFixed(8)} available.`,
-        );
+        throw new OversellError(tx, sharesSold, availableShares);
       }
 
       const proceeds = Math.abs(toBase(tx.amount, tx.currency, tx.fxRate)) - fee;

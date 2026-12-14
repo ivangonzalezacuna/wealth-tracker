@@ -1,3 +1,4 @@
+import { formatNumberInput, parseNumberInput } from '../../number';
 import { X_ICON } from '../icons';
 import { getSettings, setSettings, getAlertSettings } from '../../store/config';
 import { showMsg, esc } from '../../utils';
@@ -44,13 +45,11 @@ export function renderPortfolioBehaviorCard(settings: Settings): string {
             ${infoTip('A badge appears on the Portfolio tab when max drift exceeds this threshold. Status colors in the drift table also use this threshold (2x for high drift).')}
           </label>
           <input
-            type="number"
+            type="text"
+            inputmode="decimal"
             id="alert-drift-threshold"
             class="form-input form-input-sm input-narrow"
-            value="${threshold}"
-            min="1"
-            max="20"
-            step="0.01"
+            value="${formatNumberInput(threshold, 'decimal')}"
             placeholder="5"
           />
         </div>
@@ -145,7 +144,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
   root.querySelector('#btn-save-alerts')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-alerts') as HTMLButtonElement;
     const input = root.querySelector('#alert-drift-threshold') as HTMLInputElement;
-    const value = parseFloat(input.value);
+    const value = parseNumberInput(input.value, 'decimal');
 
     if (isNaN(value) || value < 1 || value > 20) {
       showMsg('alerts-msg', 'Threshold must be between 1 and 20', false);

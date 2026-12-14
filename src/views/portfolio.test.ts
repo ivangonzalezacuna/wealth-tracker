@@ -500,7 +500,7 @@ describe('renderPortfolio', () => {
 
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('Account value (snapshot)');
-    expect(summary).toContain('Unexplained remainder');
+    expect(summary).toContain('Not in recorded ETFs');
     expect(summary).toContain('1.600,00');
     expect(summary).toContain('400,00');
     expect(summary).toContain('Unrealized gain (positions)');
@@ -511,7 +511,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).not.toContain('Account value (snapshot)');
-    expect(summary).not.toContain('Unexplained remainder');
+    expect(summary).not.toContain('Not in recorded ETFs');
     expect(summary).toContain('Unrealized gain');
     expect(summary).not.toContain('Unrealized gain (positions)');
   });
@@ -520,7 +520,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [{ date: '2026-06', acct1: 1200, 'position:acct1:IE00B4L5Y983': 0 }]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('Unrealized gain (positions)');
-    expect(summary).toContain('Unexplained remainder');
+    expect(summary).toContain('Not in recorded ETFs');
   });
 
   it('hides Account value row when it equals Market value (no unallocated cash)', () => {
@@ -528,7 +528,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).not.toContain('Account value (snapshot)');
-    expect(summary).not.toContain('Unexplained remainder');
+    expect(summary).not.toContain('Not in recorded ETFs');
   });
 
   it('uses cost-basis fee-drag valuation when ETF snapshot coverage is partial', () => {

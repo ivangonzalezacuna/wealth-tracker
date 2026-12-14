@@ -70,5 +70,5 @@ test('holdings CRUD works and contribution/calculation settings persist', async 
   await expect(page.locator('#set-calibration-interval')).toHaveValue('monthly');
   await ensureCardExpanded(page, 'settings-card-calc-assumptions');
   await expect(page.locator('#set-cost-basis-method')).toHaveValue('fifo');
-  await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3.25');
+  await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3,25');
 });

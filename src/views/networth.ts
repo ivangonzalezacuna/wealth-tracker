@@ -1,3 +1,6 @@
+import { formatNumberInput, parseNumberInput } from '../number';
+import { shortAccountType } from '../model/accountTypes';
+import { parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
   fmtEur,
@@ -8,6 +11,7 @@ import {
   fmtPctVal,
   esc,
   safeColor,
+  currentMonth,
 } from '../utils';
 import {
   getAccounts,
@@ -22,7 +26,6 @@ import {
 } from '../store/config';
 import { annualizeContrib } from '../model/contributions';
 import { isAccountClosedInMonth, isAccountOpenNow } from '../model/accounts';
-import { cagrPerAccount } from '../model/insights';
 import {
   formatMonthsEta,
   forecastMultiAccountSeries,
@@ -322,22 +325,23 @@ function _renderMilestonesSection(
   liquidTotal: number,
   target: number,
   accountInputs: AccountForecastInput[],
+  firstMet: (amount: number) => string | null,
 ): string {
   const valid = [...milestones]
     .filter((ms) => {
-      const amt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+      const amt = parseGoalAmount(ms.targetAmount);
       return isFinite(amt) && amt > 0 && amt < target;
     })
     .sort((a, b) => {
-      const na = parseFloat(a.targetAmount.replace(/\./g, '').replace(',', '.'));
-      const nb = parseFloat(b.targetAmount.replace(/\./g, '').replace(',', '.'));
+      const na = parseGoalAmount(a.targetAmount);
+      const nb = parseGoalAmount(b.targetAmount);
       return na - nb;
     });
   if (valid.length === 0) return '';
 
   const items = valid
     .map((ms) => {
-      const msAmt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+      const msAmt = parseGoalAmount(ms.targetAmount);
       const reached = liquidTotal >= msAmt;
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
       let status: string;
@@ -362,10 +366,11 @@ function _renderMilestonesSection(
           status = `<span class="note">No ETA</span>`;
         }
       }
+      const metIn = reached ? firstMet(msAmt) : null;
       return `<li class="goal-ms${reached ? ' is-reached' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
-        <span class="goal-ms-status">${status}${validDate && reached ? ` · ${fmtMon(validDate)}` : ''}</span>
+        <span class="goal-ms-status">${status}${metIn ? ` · ${fmtMon(metIn)}` : ''}</span>
       </li>`;
     })
     .join('');
@@ -385,10 +390,15 @@ function _renderGoalCards(): void {
   const liquidAccounts = accounts.filter(
     (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= currentYear : false),
   );
-  const liquidTotal = liquidAccounts.reduce((sum, a) => sum + ((s[a.id || ''] as number) || 0), 0);
+  const liquidIn = (snap: Snapshot): number =>
+    liquidAccounts.reduce((sum, a) => sum + ((snap[a.id || ''] as number) || 0), 0);
+  const liquidTotal = liquidIn(s);
   const allTotal = snapTotal(s);
   const lockedTotal = allTotal - liquidTotal;
   const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
+  // The first month end at which today's liquid accounts held the amount.
+  const firstMet = (amount: number): string | null =>
+    snaps.find((snap) => liquidIn(snap) >= amount)?.date ?? null;
 
   const goalEl = document.getElementById('nw-goal');
   if (!goalEl) return;
@@ -398,14 +408,21 @@ function _renderGoalCards(): void {
     return;
   }
 
-  // One block per goal; skip reached or invalid goals.
+  // One block per goal; skip invalid ones.
   const panels: string[] = [];
 
   for (const goal of goals) {
-    const rawNW = (goal.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-    const target = parseFloat(rawNW);
+    const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
-    if (liquidTotal >= target) continue;
+    if (liquidTotal >= target) {
+      const met = firstMet(target);
+      panels.push(`<section class="goal-block">
+        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : 'Goal'}</h3><strong class="pos">Reached</strong></div>
+        <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
+        <p class="note">${fmtEur(target)} goal${met ? ` · first met ${fmtMon(met)}` : ''} · now ${fmtEur(liquidTotal)}</p>
+      </section>`);
+      continue;
+    }
 
     const pctComplete = Math.min(100, Math.round((liquidTotal / target) * 100));
     const remaining = Math.max(0, target - liquidTotal);
@@ -425,7 +442,7 @@ function _renderGoalCards(): void {
         isOnTrack = etaDateStr <= validTargetDate;
         etaText = isOnTrack
           ? `<span class="pos">On track for ${fmtMon(validTargetDate)}</span> (ETA ${etaFormatted}, ${etaDateFmt})`
-          : `<span class="neg">Behind schedule</span> (ETA ${etaFormatted}, ${etaDateFmt}; target was ${fmtMon(validTargetDate)})`;
+          : `<span class="neg">Behind schedule</span> (ETA ${etaFormatted}, ${etaDateFmt}; target ${validTargetDate < currentMonth() ? 'was ' : ''}${fmtMon(validTargetDate)})`;
       } else {
         etaText = `ETA ${etaFormatted} (${etaDateFmt})`;
       }
@@ -447,7 +464,7 @@ function _renderGoalCards(): void {
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
     const ticks = (goal.milestones ?? [])
       .map((ms) => {
-        const msAmt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+        const msAmt = parseGoalAmount(ms.targetAmount);
         if (!isFinite(msAmt) || msAmt <= 0 || msAmt >= target) return '';
         const msPos = Math.min(100, (msAmt / target) * 100);
         return `<span class="goal-tick${liquidTotal >= msAmt ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
@@ -460,7 +477,7 @@ function _renderGoalCards(): void {
       </div>
       <p class="note">${fmtEur(liquidTotal)} of ${fmtEur(target)} · ${fmtEur(remaining)} to go</p>
       ${etaLine}
-      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs)}
+      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs, firstMet)}
     </section>`);
   }
 
@@ -536,9 +553,6 @@ export function renderNW(snaps: Snapshot[]): void {
   const activeA = ACCTS.filter((a) => ((s[a.key] as number) || 0) > 0);
   const accounts = getAccounts();
   nw._lastAccounts = accounts;
-
-  // Per-account CAGR map (keyed by accountId)
-  const acctCagrMap = new Map(cagrPerAccount(snaps, accounts).map((r) => [r.accountId, r]));
 
   // Currency map for non-EUR indicator in per-account KPIs
   const acctCurrencyMap = new Map(
@@ -616,29 +630,28 @@ export function renderNW(snaps: Snapshot[]): void {
   );
 
   const accountById = new Map(getAccounts().map((x) => [x.id, x]));
+  const yearAgoMonth = `${Number(s.date.slice(0, 4)) - 1}${s.date.slice(4)}`;
+  const yearBefore = snaps.find((snap) => snap.date === yearAgoMonth);
   let det = bkA
     .map((a) => {
       const val = (s[a.key] as number) || 0;
-      const acctCagr = acctCagrMap.get(a.key);
       const currency = acctCurrencyMap.get(a.key) || 'EUR';
       const account = accountById.get(a.key);
       const share = fmtPctVal(total > 0 ? (val / total) * 100 : 0);
       const meta = account?.locked
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
-        : [account?.moneyType, account?.institution].filter(Boolean).map((v) => esc(v!));
+        : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
+            .filter(Boolean)
+            .map((v) => esc(v!));
       if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
-      const hasGrowth = !!acctCagr && acctCagr.cagrValue !== null;
-      const growthPct = hasGrowth ? fmtPctVal(Math.abs(acctCagr!.cagrValue! * 100)) : '';
-      const growthUp = hasGrowth && acctCagr!.cagrValue! >= 0;
-      const growthLabel = hasGrowth
-        ? `Balance ${growthUp ? 'up' : 'down'} ${growthPct} a year, deposits included`
-        : '';
-      const growthHtml = hasGrowth
-        ? ` · <span class="${growthUp ? 'pos' : 'neg'}" title="${growthLabel}">${growthUp ? '+' : '-'}${growthPct} / yr</span>`
+      const before = (yearBefore?.[a.key] as number) || 0;
+      const change = val - before;
+      const changeHtml = before
+        ? ` · <span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
         : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${growthHtml}</span></div>
+        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${changeHtml}</span></div>
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
@@ -646,7 +659,7 @@ export function renderNW(snaps: Snapshot[]): void {
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)
-    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Yearly growth of each balance, shown after 12 months. It includes money you added or took out, so it is not your investment return.')}`;
+    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Change in each balance since the same month a year earlier. It includes money you added or took out, so it is not your investment return.')}`;
 
   // Goal progress cards (one per named goal)
   _renderGoalCards();
@@ -832,7 +845,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       <div id="nw-dd-panel" role="tabpanel"></div>
       <div class="proj-inflation">
         <label for="nw-forecast-inflation">Inflation adjustment</label>
-        <input id="nw-forecast-inflation" class="planning-input" type="number" inputmode="decimal" min="0" max="20" step="0.1"
+        <input id="nw-forecast-inflation" class="planning-input" type="text" inputmode="decimal"
                aria-label="Annual inflation rate for real-return projection">
         <span class="proj-unit">%/yr</span>${infoTip(inflTip)}
       </div>
@@ -842,7 +855,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     // Shared inflation input: on change, update state and re-render the active tab
     const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
     inflInput.addEventListener('change', () => {
-      const v = parseFloat(inflInput.value);
+      const v = parseNumberInput(inflInput.value, 'decimal');
       nw._inflationRate = isFinite(v) && v >= 0 ? Math.min(v, 20) : 0;
       void setSetting('nw_inflation_rate', String(nw._inflationRate));
       _renderGoalCards();
@@ -865,7 +878,8 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     btn.setAttribute('aria-selected', String(active));
   });
   const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
-  if (document.activeElement !== inflInput) inflInput.value = String(nw._inflationRate);
+  if (document.activeElement !== inflInput)
+    inflInput.value = formatNumberInput(nw._inflationRate, 'decimal');
   const tip = el.querySelector<HTMLElement>('.proj-inflation .info-tip');
   if (tip) {
     tip.dataset.tip = inflTip;

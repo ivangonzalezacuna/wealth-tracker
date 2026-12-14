@@ -1,3 +1,5 @@
+import { formatNumberInput, parseNumberInput } from '../../number';
+import { parseGoalAmount } from '../../model/goals';
 import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc } from '../../utils';
 import { readGoalPalette } from '../../theme';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
@@ -120,8 +122,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   getGoals().forEach((g, gi) => {
     const dl = (g.targetDate || '').trim();
     if (!/^\d{4}-\d{2}$/.test(dl)) return;
-    const rawNW = (g.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-    const targetNW = parseFloat(rawNW);
+    const targetNW = parseGoalAmount(g.targetNetWorth);
     // Skip goals already reached
     if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
     const time = monthToTime(dl);
@@ -208,8 +209,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             .map(
               (scenario) => `
                 <span class="forecast-scenario-label"><i class="proj-swatch is-${scenario.id}"></i>${esc(scenario.label)}</span>
-                <input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="number" inputmode="decimal" min="-30" max="30" step="0.1" value="${scenario.returnDeltaPct}" aria-label="${esc(scenario.label)} return change, percentage points per year">
-                <input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="number" inputmode="decimal" min="-5000" max="5000" step="10" value="${scenario.contribDeltaAmt}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`,
+                <input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">
+                <input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`,
             )
             .join('')}
         </div>
@@ -453,13 +454,13 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
         `nw-scn-${scenario.id}-contrib`,
       ) as HTMLInputElement | null;
       retInput?.addEventListener('change', () => {
-        const parsed = parseFloat(retInput.value);
+        const parsed = parseNumberInput(retInput.value, 'decimal');
         scenario.returnDeltaPct = _clampScenarioReturnDelta(parsed);
         _saveScenarioToStorage(scenario);
         _renderForecastChart(nw._lastSnaps, nw._lastAccounts);
       });
       contribInput?.addEventListener('change', () => {
-        const parsed = parseFloat(contribInput.value);
+        const parsed = parseNumberInput(contribInput.value, 'money');
         scenario.contribDeltaAmt = _clampScenarioContributionDelta(parsed);
         _saveScenarioToStorage(scenario);
         _renderForecastChart(nw._lastSnaps, nw._lastAccounts);

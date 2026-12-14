@@ -196,7 +196,8 @@ vi.mock('../model/holdings', () => ({
   validateHoldings: () => [],
 }));
 
-vi.mock('../model/goals', () => ({
+vi.mock('../model/goals', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../model/goals')>()),
   validateGoalLabels: () => null,
 }));
 
@@ -234,7 +235,8 @@ vi.mock('../ui/propertyDialog', () => ({
   propertyDialog: vi.fn(async () => false),
 }));
 
-vi.mock('../model/accountTypes', () => ({
+vi.mock('../model/accountTypes', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../model/accountTypes')>()),
   ACCOUNT_TYPES: [
     { value: 'investment', label: 'Investment' },
     { value: 'cash', label: 'Cash' },

@@ -20,7 +20,7 @@ test('drift alert threshold saves and persists', async ({ page }) => {
   await gotoApp(page);
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-portfolio-behavior');
-  await expect(page.locator('#alert-drift-threshold')).toHaveValue('3.5');
+  await expect(page.locator('#alert-drift-threshold')).toHaveValue('3,5');
 });
 
 test('reinvestment rules CRUD works', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { setSettings, getGoals } from '../../store/config';
-import { validateGoalLabels } from '../../model/goals';
+import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
 import { showMsg, esc, fmtEur } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
 import { formatEnglishMonth } from '../../dateFormat';
@@ -28,7 +28,7 @@ import { settingsItemFacts } from './accounts';
 /** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
 
 function _fmtGoalNW(raw: string): string {
-  const n = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
+  const n = parseGoalAmount(raw);
   return isFinite(n) ? fmtEur(n) : `\u20AC${raw}`;
 }
 

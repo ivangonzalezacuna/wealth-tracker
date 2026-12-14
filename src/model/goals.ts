@@ -1,4 +1,16 @@
+import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import type { GoalMilestone, NamedGoal } from '../types';
+
+/** Goal and milestone amounts are stored as typed; NaN when unreadable. */
+export function parseGoalAmount(raw: string | undefined): number {
+  return parseNumberInput(raw || '', 'money');
+}
+
+/** The pre-fill and saved form of an amount; unreadable text is kept for the user to fix. */
+export function normalizeGoalAmount(raw: string): string {
+  const value = parseGoalAmount(raw);
+  return Number.isFinite(value) ? formatNumberInput(value, 'money') : raw;
+}
 
 export function validateGoalLabels(goals: NamedGoal[]): string | null {
   const seen = new Set<string>();
@@ -26,12 +38,15 @@ export function validateMilestones(
   goalTargetNetWorth: string,
   goalTargetDate?: string,
 ): string | null {
-  const target = parseFloat((goalTargetNetWorth || '').replace(/\./g, '').replace(',', '.'));
+  const target = parseGoalAmount(goalTargetNetWorth);
   const seen = new Set<number>();
   const hasGoalDate = Boolean(goalTargetDate?.trim());
   for (let i = 0; i < milestones.length; i++) {
-    const raw = (milestones[i].targetAmount || '').replace(/\./g, '').replace(',', '.');
-    const amount = parseFloat(raw);
+    const raw = milestones[i].targetAmount || '';
+    const amount = parseGoalAmount(raw);
+    if (numberError(raw) === UNCLEAR_NUMBER && Number.isNaN(amount)) {
+      return `Milestone ${i + 1}: ${UNCLEAR_NUMBER}`;
+    }
     if (!isFinite(amount) || amount <= 0) {
       return `Milestone ${i + 1}: amount must be a positive number.`;
     }

@@ -483,6 +483,18 @@ describe('snapshotDialog', () => {
     expect(await p).toBeNull();
   });
 
+  it('flags an unreadable balance while typing and withholds the total', async () => {
+    void snapshotDialog({ accounts, holdings, configHoldings });
+    const input = document.querySelector<HTMLInputElement>('[data-account-key="cash"]')!;
+    input.value = '1,500';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.querySelector('.snapd-live-total')!.textContent).toBe('-');
+    input.value = '1500';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+  });
+
   it('validates required date field', async () => {
     const p = snapshotDialog(baseOpts());
     setField('snapd-date', '');
@@ -738,8 +750,8 @@ describe('snapshotDialog', () => {
       setField('snapd-acc-cash', raw);
       setField('snapd-acc-broker', '1000');
       getSubmit()!.click();
-      expect(document.querySelector('#snapd-acc-cash-err')!.textContent).toContain(
-        'explicit finite',
+      expect(document.querySelector('#snapd-acc-cash-err')!.textContent).toMatch(
+        /explicit finite|Not clear/,
       );
       expect(document.querySelector('.snapd-review')!.hasAttribute('hidden')).toBe(true);
       getCancel()!.click();

@@ -252,7 +252,10 @@ export function renderAnalytics(
         value: ytdVal !== null ? fmtPctNeg(ytdVal * 100) : '-',
         valueClass: ytdVal === null ? '' : ytdVal >= 0 ? 'pos' : 'neg',
         sub:
-          ytdVal !== null ? `since Jan ${new Date().getFullYear()}` : 'needs prior-year snapshot',
+          ytdVal !== null
+            ? // January, or the first month when the data starts later.
+              `since ${fmtMon([snaps[0].date, `${snaps[snaps.length - 1].date.slice(0, 4)}-01`].sort()[1])}`
+            : 'needs prior-year snapshot',
       },
       {
         label: `Growth per year (CAGR)${infoTip('Compound annual growth of total net worth, including deposits and withdrawals. Short histories can produce unusually large rates.')}`,
@@ -1061,10 +1064,10 @@ function _renderIncomeAnalytics(
       ...(metrics.dividendCagr !== null
         ? [
             {
-              label: `Income growth per year${infoTip('Annualized change between first and latest recorded calendar-year income totals. Either year may be partial, materially distorting the rate. This is not a forecast.')}`,
+              label: `Income growth per year${infoTip('Compares full calendar years only. This is not a forecast.')}`,
               value: fmtPctNeg(metrics.dividendCagr * 100),
               valueClass: metrics.dividendCagr >= 0 ? 'pos' : 'neg',
-              sub: 'annual income growth rate',
+              sub: `full years ${metrics.dividendCagrYears!.from} to ${metrics.dividendCagrYears!.to}`,
             },
           ]
         : []),

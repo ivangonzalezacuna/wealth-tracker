@@ -1,3 +1,4 @@
+import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
  * Promise-based add/edit account modal. All fields visible at once with inline validation.
@@ -172,8 +173,9 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 <label class="dialog-label" for="acctd-extra-contrib">
                   Extra contribution (€)${infoTip('Additional contribution per execution (employer match, state subsidy, etc.).')}
                 </label>
-                <input type="number" id="acctd-extra-contrib" class="form-input dialog-input"
-                  value="${esc(String(existing?.extraContrib ?? 0))}" min="0" step="1" placeholder="0">
+                <input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input dialog-input"
+                  value="${esc(formatNumberInput(existing?.extraContrib ?? 0, 'money'))}" placeholder="0">
+                <span class="dialog-error" id="acctd-extra-contrib-err"></span>
               </div>
             </div>
           </div>
@@ -186,8 +188,8 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   <label class="dialog-label" for="acctd-return">
                     Annual return (%/yr)${infoTip("Used for this account's slice of the 5-year forecast. Cash/savings are typically 0% unless they earn interest.")}
                   </label>
-                  <input type="number" id="acctd-return" class="form-input dialog-input"
-                    value="${esc(String(existing?.annualReturnPct ?? 0))}" min="-100" max="100" step="0.1" placeholder="0">
+                  <input type="text" id="acctd-return" class="form-input dialog-input"
+                    value="${esc(formatNumberInput(existing?.annualReturnPct ?? 0, 'decimal'))}" placeholder="0">
                   <span class="dialog-error" id="acctd-return-err"></span>
                 </div>
               </div>
@@ -197,8 +199,9 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                     <label class="dialog-label" for="acctd-contrib">
                       Contribution (€)${infoTip('How much moves into this account each time, at the interval below. Amounts are in EUR.')}
                     </label>
-                    <input type="number" id="acctd-contrib" class="form-input dialog-input"
-                      value="${esc(String(existing?.contribAmount ?? 0))}" min="0" step="1" placeholder="0">
+                    <input type="text" inputmode="decimal" id="acctd-contrib" class="form-input dialog-input"
+                      value="${esc(formatNumberInput(existing?.contribAmount ?? 0, 'money'))}" placeholder="0">
+                <span class="dialog-error" id="acctd-contrib-err"></span>
                   </div>
                   <div class="dialog-field">
                     <label class="dialog-label" for="acctd-interval">Interval</label>
@@ -368,13 +371,14 @@ function _submit(): void {
     }
   }
 
-  const returnPct = returnRaw !== '' ? parseFloat(returnRaw) : 0;
-  if (returnRaw !== '' && isNaN(returnPct)) {
-    setErr('acctd-return', 'Must be a number.');
-    valid = false;
-  } else if (returnPct < -100) {
-    setErr('acctd-return', 'Cannot be below −100%.');
-    valid = false;
+  const returnPct = returnRaw !== '' ? parseNumberInput(returnRaw, 'decimal') : 0;
+  for (const [id, error] of [
+    ['acctd-return', numberFieldError(returnRaw, 'decimal', -100, 100)],
+    ['acctd-contrib', isPrimary ? '' : numberFieldError(contribRaw, 'money', 0)],
+    ['acctd-extra-contrib', isLocked ? numberFieldError(extraContribRaw, 'money', 0) : ''],
+  ]) {
+    setErr(id, error);
+    if (error) valid = false;
   }
 
   if (!valid) {
@@ -395,11 +399,11 @@ function _submit(): void {
     isPrimaryInvestment: isPrimary,
     order: existing?.order,
     annualReturnPct: isNaN(returnPct) ? 0 : returnPct,
-    contribAmount: isPrimary ? 0 : parseFloat(contribRaw) || 0,
+    contribAmount: isPrimary ? 0 : parseNumberInput(contribRaw, 'money') || 0,
     contribInterval: isPrimary ? 'monthly' : ((intervalVal || 'monthly') as ContribInterval),
     locked: isLocked,
     lockedUntil: isLocked ? lockedUntilVal : '',
-    extraContrib: isLocked ? parseFloat(extraContribRaw) || 0 : 0,
+    extraContrib: isLocked ? parseNumberInput(extraContribRaw, 'money') || 0 : 0,
     currency: currencyVal,
     closedPeriods: existing?.closedPeriods?.map((period) => ({ ...period })),
   };

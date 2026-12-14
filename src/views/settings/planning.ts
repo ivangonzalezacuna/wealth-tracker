@@ -1,3 +1,4 @@
+import { formatNumberInput, numberFieldError, parseNumberInput } from '../../number';
 import {
   setSettings,
   setSetting,
@@ -70,8 +71,8 @@ export function renderContributionsCard(_settings: Settings): string {
           <label class="form-label" for="set-contrib-budget">
             Contribution amount (€)${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
-          <input type="number" id="set-contrib-budget" class="form-input"
-            value="${esc(String(getContributionBudgetAmount() || ''))}" min="0" step="1" placeholder="e.g. 500">
+          <input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
+            value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">
         </div>
         <div class="u-mt-4 form-group">
           <label class="form-label" for="set-contribution-interval">
@@ -101,8 +102,14 @@ export function attachContributionsListeners(root: HTMLElement): void {
   );
   root.querySelector('#btn-save-contributions')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-contributions') as HTMLButtonElement;
-    const budget =
+    const budgetRaw =
       (root.querySelector('#set-contrib-budget') as HTMLInputElement | null)?.value || '';
+    const budgetError = numberFieldError(budgetRaw, 'money', 0);
+    if (budgetError) {
+      showMsg('contributions-msg', budgetError, false);
+      return;
+    }
+    const budget = budgetRaw.trim() ? String(parseNumberInput(budgetRaw, 'money')) : '';
     const contributionInterval =
       (root.querySelector('#set-contribution-interval') as HTMLSelectElement | null)?.value ||
       'monthly';
@@ -152,13 +159,11 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
           </label>
           <input
-            type="number"
+            type="text"
+            inputmode="decimal"
             id="analytics-risk-free-rate"
             class="form-input form-input-sm input-narrow"
-            value="${riskFreeRate}"
-            min="0"
-            max="20"
-            step="0.01"
+            value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
           />
         </div>
@@ -196,7 +201,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
   root.querySelector('#btn-save-analytics')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-analytics') as HTMLButtonElement;
     const rfrInput = root.querySelector('#analytics-risk-free-rate') as HTMLInputElement;
-    const rfrValue = parseFloat(rfrInput.value);
+    const rfrValue = parseNumberInput(rfrInput.value, 'decimal');
 
     if (isNaN(rfrValue) || rfrValue < 0 || rfrValue > 20) {
       showMsg('analytics-msg', 'Risk-free rate must be between 0 and 20', false);

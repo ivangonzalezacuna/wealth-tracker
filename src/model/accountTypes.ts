@@ -11,6 +11,12 @@ export const ACCOUNT_TYPES: { value: string; label: string }[] = [
   { value: 'cash', label: 'Cash' },
 ];
 
+/** The type's name without its long form: "AVD (Altersvorsorgedepot)" -> "AVD". */
+export function shortAccountType(type: string): string {
+  const label = ACCOUNT_TYPES.find((t) => t.value === type)?.label || type;
+  return label.replace(/\s*\(.*\)$/, '');
+}
+
 export const ASSET_CLASSES: { value: string; label: string }[] = [
   { value: 'equity', label: 'Equity' },
   { value: 'bond', label: 'Bond' },

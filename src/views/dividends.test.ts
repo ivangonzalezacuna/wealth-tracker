@@ -213,7 +213,7 @@ describe('renderDividends', () => {
       },
     ]);
     expect(document.getElementById('div-annual')!.textContent).toContain('Year');
-    expect(document.getElementById('div-annual')!.textContent).toContain('Net benefits');
+    expect(document.getElementById('div-annual')!.textContent).toContain('Net income');
     expect(document.getElementById('div-annual')!.textContent).toContain('Tax withheld');
     const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
     expect(annualRow.hasAttribute('aria-expanded')).toBe(false);
@@ -299,7 +299,7 @@ describe('renderDividends', () => {
       }),
     );
     const annualRow = document.querySelector('[data-annual-year="2026"]') as HTMLElement;
-    const taxesCell = annualRow.querySelectorAll<HTMLElement>('.annual-cell-val')[3];
+    const taxesCell = annualRow.querySelectorAll<HTMLElement>('.annual-cell-val')[2];
     expect(taxesCell.style.color).toBe('var(--pos)');
   });
 
