@@ -185,7 +185,7 @@ test('snapshot rows support long press and swipe actions too', async ({ page }) 
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page.locator('.snap-detail')).toBeVisible();
-  await expect(page.locator('.snap-detail-actions')).toBeHidden();
+  await expect(page.locator('.snap-detail-actions')).toBeVisible();
   await row.click();
   const box = (await row.boundingBox())!;
   await pointer(row, 'pointerdown', 120, box.y + 15);

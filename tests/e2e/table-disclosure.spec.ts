@@ -57,7 +57,7 @@ for (const table of tables) {
       await expect(row).toHaveAttribute('aria-expanded', 'true');
       await expect(detail).toBeVisible();
       if (table.name === 'snapshots') {
-        await expect(detail.locator('.snap-detail-actions')).toBeVisible({ visible: width > 640 });
+        await expect(detail.locator('.snap-detail-actions')).toBeVisible();
       }
       await row.press('Space');
       await expect(row).toHaveAttribute('aria-expanded', 'false');

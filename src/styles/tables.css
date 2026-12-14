@@ -492,6 +492,9 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
+:is(.snap-detail, .tx-detail) > .snap-detail-actions {
+  justify-content: flex-end;
+}
 .snap-detail > div {
   min-width: 0;
   max-width: 100%;
@@ -707,8 +710,7 @@
 }
 #tx-ledger-list .tx-row > :is(.tx-row-title, .tx-row-sub),
 #import-preview-list .tx-row > :is(.tx-row-title, .tx-row-sub),
-.tx-month-head,
-.tx-detail > .tx-detail-actions {
+.tx-month-head {
   display: none;
 }
 
