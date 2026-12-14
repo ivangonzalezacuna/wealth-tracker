@@ -126,10 +126,7 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   }
 
   const years = Object.keys(byYear).sort().reverse();
-  renderYearChart(
-    [...years].reverse(),
-    (y) => byYear[y].netDiv + byYear[y].netInt + byYear[y].realizedPnL,
-  );
+  renderYearChart([...years].reverse(), (y) => byYear[y].netDiv + byYear[y].netInt);
   const target = document.getElementById('div-annual');
   if (!target) return;
   if (!years.length) {
@@ -169,15 +166,19 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   const rows = pageYears
     .map((y) => {
       const r = byYear[y];
-      const benefitsNet = r.netDiv + r.netInt + r.realizedPnL;
+      const incomeNet = r.netDiv + r.netInt;
+      const sales =
+        Math.abs(r.realizedPnL) > 1e-9
+          ? `<span class="annual-sales">Sales ${r.realizedPnL < 0 ? 'loss' : 'gain'} ${fmtEur2(r.realizedPnL)}</span>`
+          : '';
       const taxesPaid = r.divTax + r.intTax;
       const taxesPaidColor =
         taxesPaid > 0 ? 'var(--neg)' : taxesPaid < 0 ? 'var(--pos)' : 'var(--ink-3)';
       const cell = (label: string, value: number, color = ''): string =>
         `<div class="annual-cell"><span class="annual-cell-label">${label}</span><span class="annual-cell-val"${color ? ` style="color:${color}"` : ''}>${Math.abs(value) > 1e-9 ? fmtEur2(value) : '-'}</span></div>`;
       return `<div class="tbl-row annual-row" role="row" data-annual-year="${y}">
-        <div class="annual-head"><span class="annual-year">${y}</span><span class="annual-net" style="color:${benefitsNet >= 0 ? 'var(--pos)' : 'var(--neg)'}">${fmtEur2(benefitsNet)}</span></div>
-        <div class="annual-split">${cell('Dividends', r.netDiv)}${cell('Savings', r.netInt)}${cell('Sales', r.realizedPnL)}${cell('Tax withheld', taxesPaid, taxesPaidColor)}</div>
+        <div class="annual-head"><span class="annual-year">${y}${sales}</span><span class="annual-net" style="color:${incomeNet >= 0 ? 'var(--pos)' : 'var(--neg)'}">${fmtEur2(incomeNet)}</span></div>
+        <div class="annual-split">${cell('Dividends', r.netDiv)}${cell('Savings', r.netInt)}${cell('Tax withheld', taxesPaid, taxesPaidColor)}</div>
       </div>`;
     })
     .join('');
@@ -185,7 +186,7 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
     <div id="div-annual-table">
       <div class="tbl-row th annual-row" role="row">
         <div>Year${infoTip('Tax withheld is the dividend and savings tax imported during the year, a refund shows as a negative amount. A personal tracking signal, not tax filing guidance.')}</div>
-        <div class="u-right">Net benefits${infoTip('Net dividends + net savings interest + realized profit/loss from sells for the year. A personal tracking total, not a tax calculation.')}</div>
+        <div class="u-right">Net income${infoTip('Net dividends + net savings interest for the year. Sales gains and losses, shown next to the year, are not counted. A personal tracking total, not a tax calculation.')}</div>
       </div>
       ${rows}
     </div>

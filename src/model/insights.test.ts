@@ -496,6 +496,26 @@ describe('maxDrawdown', () => {
   });
 });
 
+describe('dividendMetrics income growth per year', () => {
+  const div = (date: string, amount: number) => ({ type: 'DIVIDEND', date, amount });
+
+  it('compares full calendar years only', () => {
+    const m = dividendMetrics(
+      [div('2022-07-01', 5), div('2023-06-01', 100), div('2024-06-01', 121), div('2025-02-01', 1)],
+      0,
+      0,
+    );
+    expect(m.dividendCagrYears).toEqual({ from: 2023, to: 2024 });
+    expect(m.dividendCagr).toBeCloseTo(0.21, 8);
+  });
+
+  it('is absent with fewer than two full years', () => {
+    const m = dividendMetrics([div('2024-06-01', 100), div('2025-12-01', 200)], 0, 0);
+    expect(m.dividendCagr).toBeNull();
+    expect(m.dividendCagrYears).toBeNull();
+  });
+});
+
 describe('monthsBetween', () => {
   it('returns 1 for consecutive months', () => {
     expect(monthsBetween('2026-01', '2026-02')).toBe(1);

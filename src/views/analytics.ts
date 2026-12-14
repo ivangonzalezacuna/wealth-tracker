@@ -1064,10 +1064,10 @@ function _renderIncomeAnalytics(
       ...(metrics.dividendCagr !== null
         ? [
             {
-              label: `Income growth per year${infoTip('Annualized change between first and latest recorded calendar-year income totals. Either year may be partial, materially distorting the rate. This is not a forecast.')}`,
+              label: `Income growth per year${infoTip('Compares full calendar years only. This is not a forecast.')}`,
               value: fmtPctNeg(metrics.dividendCagr * 100),
               valueClass: metrics.dividendCagr >= 0 ? 'pos' : 'neg',
-              sub: 'annual income growth rate',
+              sub: `full years ${metrics.dividendCagrYears!.from} to ${metrics.dividendCagrYears!.to}`,
             },
           ]
         : []),
