@@ -407,13 +407,21 @@ function _renderGoalCards(): void {
     return;
   }
 
-  // One block per goal; skip reached or invalid goals.
+  // One block per goal; skip invalid ones.
   const panels: string[] = [];
 
   for (const goal of goals) {
     const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
-    if (liquidTotal >= target) continue;
+    if (liquidTotal >= target) {
+      const met = firstMet(target);
+      panels.push(`<section class="goal-block">
+        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : 'Goal'}</h3><strong class="pos">Reached</strong></div>
+        <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
+        <p class="note">${fmtEur(target)} goal${met ? ` · first met ${fmtMon(met)}` : ''} · now ${fmtEur(liquidTotal)}</p>
+      </section>`);
+      continue;
+    }
 
     const pctComplete = Math.min(100, Math.round((liquidTotal / target) * 100));
     const remaining = Math.max(0, target - liquidTotal);
