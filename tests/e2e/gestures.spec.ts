@@ -57,6 +57,8 @@ test('compact transaction rows keep readable metadata and a separate bulk select
     await expect(row.getByRole('cell', { name: 'Interest', exact: true })).toBeVisible();
     await expect(row.locator('.tx-row-sub')).not.toContainText('Interest');
     await expect(row).toHaveCSS('min-height', '44px');
+    await expect(row.locator('.tx-row-title')).toHaveCSS('padding-top', '0px');
+    await expect(row.locator('.tx-row-title')).toHaveCSS('font-size', '13px');
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

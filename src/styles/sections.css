@@ -1667,6 +1667,7 @@ body.signed-out {
    secondary, 13px value on the right, 44px rows on phone */
 #port-table .hold-row:not(.th) .hold-name,
 .tx-row:not(.th) [data-ledger-label='Name'],
+.tx-row:not(.th) .tx-row-title,
 .snap-row-compact:not(.th) > :first-child {
   font-size: var(--fs-6);
   font-weight: 500;

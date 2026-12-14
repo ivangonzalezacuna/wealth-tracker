@@ -796,6 +796,7 @@
   :is(#tx-ledger-list, #import-preview-list) .tx-row > .tx-row-title {
     grid-area: name;
     display: block;
+    padding: 0;
     overflow: hidden;
     font-weight: 500;
     text-overflow: ellipsis;
