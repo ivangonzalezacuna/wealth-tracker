@@ -72,7 +72,7 @@ import {
  * Extract per-ETF market values from a snapshot.
  * Values are summed across investment accounts for each ISIN.
  */
-function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
+export function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
   return aggregatePositionValues(snap);
 }
 
@@ -734,6 +734,19 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   return panel;
 }
 
+/** Held positions that have a value in the snapshot, with what they are worth and what they cost. */
+export function valuedPositions<T extends { isin: string; cost: number }>(
+  held: T[],
+  values: Record<string, number>,
+): { valued: T[]; value: number; cost: number } {
+  const valued = held.filter((e) => values[e.isin] !== undefined);
+  return {
+    valued,
+    value: valued.reduce((sum, e) => sum + (values[e.isin] || 0), 0),
+    cost: valued.reduce((sum, e) => sum + e.cost, 0),
+  };
+}
+
 /**
  * Renders the Portfolio tab: KPI row, holdings table, cost-basis donut/bar,
  * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
@@ -788,9 +801,11 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     .filter((e): e is EtfPosition => !!e)
     .concat(Object.values(pd.etfs).filter((e) => !ISIN_ORDER.includes(e.isin)));
   const { held } = splitHoldings(allEtfs as (EtfPosition & { [key: string]: unknown })[]);
-  const heldWithMarket = held.filter((e) => snapEtfValues[e.isin] !== undefined);
-  const marketValueKnown = heldWithMarket.reduce((sum, e) => sum + (snapEtfValues[e.isin] || 0), 0);
-  const costKnown = heldWithMarket.reduce((sum, e) => sum + e.cost, 0);
+  const {
+    valued: heldWithMarket,
+    value: marketValueKnown,
+    cost: costKnown,
+  } = valuedPositions(held, snapEtfValues);
   const hasValuationOnly = holdingRows(pd, latSnap).some((row) => row.kind === 'valuation');
   const hasKnownPositionValues = !hasValuationOnly && heldWithMarket.length > 0;
   const hasPartialPositionValues = heldWithMarket.length > 0 && heldWithMarket.length < held.length;

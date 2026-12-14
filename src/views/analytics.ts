@@ -1,5 +1,6 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
+import { extractSnapEtfValues, valuedPositions } from './portfolio';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
@@ -180,7 +181,15 @@ export function renderAnalytics(
   // Level 1 KPIs
   const totalReturnVal = totalReturn(firstTotal, total);
   const absoluteGainVal =
-    pd && latestInvestmentValue !== null ? absoluteGain(latestInvestmentValue, pd.totalInv) : null;
+    pd && pd.totalInv > 0 && latestInvestmentValue !== null
+      ? absoluteGain(latestInvestmentValue, pd.totalInv)
+      : null;
+  const positions = valuedPositions(
+    Object.values(pd?.etfs ?? {}).filter((e) => !e.exited && e.shares >= 1e-6),
+    extractSnapEtfValues(s),
+  );
+  const perPosition = positions.valued.length > 0;
+  const gainVal = perPosition ? positions.value - positions.cost : absoluteGainVal;
   const ytdVal = ytdReturn(snaps);
   const cagrVal = cagr(firstTotal, total, monthsSpan);
   const yoyData = findYoYSnapshot(snaps);
@@ -231,12 +240,14 @@ export function renderAnalytics(
           : 'needs external cash flows and terminal value',
     })}
     ${kpiTile({
-      label: `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
-      value: absoluteGainVal !== null ? fmtEurNeg(absoluteGainVal, 2) : '-',
-      valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
+      label: perPosition
+        ? `Unrealized gain${infoTip('Current value of your ETFs minus their purchase cost. Cash in the accounts is not counted.')}`
+        : `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
+      value: gainVal !== null ? fmtEurNeg(gainVal, 2) : '-',
+      valueClass: gainVal === null ? '' : gainVal >= 0 ? 'pos' : 'neg',
       sub:
-        absoluteGainVal !== null
-          ? `purchase cost ${fmtEur2(pd!.totalInv)}`
+        gainVal !== null
+          ? `purchase cost ${fmtEur2(perPosition ? positions.cost : pd!.totalInv)}`
           : 'import transactions to calculate',
     })}
   `;
