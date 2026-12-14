@@ -1,6 +1,12 @@
+import { numberError, UNCLEAR_NUMBER } from '../number';
 import { esc } from '../utils';
 import type { GoalMilestone, NamedGoal } from '../types';
-import { normalizeGoalLabel, validateMilestones } from '../model/goals';
+import {
+  normalizeGoalAmount,
+  parseGoalAmount,
+  normalizeGoalLabel,
+  validateMilestones,
+} from '../model/goals';
 import {
   createDialogController,
   DIALOG_INPUT_FOCUSABLES,
@@ -45,7 +51,7 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
           <div class="ms-field">
             <span class="ms-field-label">Amount (€)</span>
             <input class="form-input dialog-input ms-amount" type="text" inputmode="decimal"
-              value="${esc(m.targetAmount)}" placeholder="e.g. 250 000"
+              value="${esc(normalizeGoalAmount(m.targetAmount))}" placeholder="e.g. 250000"
               aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">
           </div>
           <div class="ms-field ms-date-field">
@@ -124,7 +130,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               <label class="dialog-label" for="goald-target">
                 Target net worth (€)${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
               </label>
-              <input id="goald-target" class="form-input dialog-input" type="text" inputmode="decimal" value="${esc(existing?.targetNetWorth || '')}" placeholder="e.g. 500000" aria-describedby="goald-target-err">
+              <input id="goald-target" class="form-input dialog-input" type="text" inputmode="decimal" value="${esc(normalizeGoalAmount(existing?.targetNetWorth || ''))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">
               <span class="dialog-error dialog-error-compact" id="goald-target-err"></span>
             </div>
             <div class="dialog-field goal-date-field">
@@ -281,6 +287,13 @@ function _submit(msList: HTMLElement): void {
   }
   if (!targetNetWorth) {
     setErr('goald-target', 'Target net worth is required.');
+  } else if (!(parseGoalAmount(targetNetWorth) > 0)) {
+    setErr(
+      'goald-target',
+      numberError(targetNetWorth) === UNCLEAR_NUMBER
+        ? UNCLEAR_NUMBER
+        : 'Target must be a positive number.',
+    );
   }
 
   _syncMilestonesFromDom(msList);
@@ -307,9 +320,15 @@ function _submit(msList: HTMLElement): void {
 
   _dismiss({
     label,
-    targetNetWorth,
+    targetNetWorth: normalizeGoalAmount(targetNetWorth),
     targetDate,
-    milestones: filledMilestones.length > 0 ? filledMilestones : undefined,
+    milestones:
+      filledMilestones.length > 0
+        ? filledMilestones.map((m) => ({
+            ...m,
+            targetAmount: normalizeGoalAmount(m.targetAmount),
+          }))
+        : undefined,
   });
 }
 

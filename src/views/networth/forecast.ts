@@ -1,3 +1,4 @@
+import { parseGoalAmount } from '../../model/goals';
 import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc } from '../../utils';
 import { readGoalPalette } from '../../theme';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
@@ -120,8 +121,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   getGoals().forEach((g, gi) => {
     const dl = (g.targetDate || '').trim();
     if (!/^\d{4}-\d{2}$/.test(dl)) return;
-    const rawNW = (g.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-    const targetNW = parseFloat(rawNW);
+    const targetNW = parseGoalAmount(g.targetNetWorth);
     // Skip goals already reached
     if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
     const time = monthToTime(dl);

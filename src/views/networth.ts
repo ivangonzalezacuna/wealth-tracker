@@ -1,3 +1,4 @@
+import { parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
   fmtEur,
@@ -325,19 +326,19 @@ function _renderMilestonesSection(
 ): string {
   const valid = [...milestones]
     .filter((ms) => {
-      const amt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+      const amt = parseGoalAmount(ms.targetAmount);
       return isFinite(amt) && amt > 0 && amt < target;
     })
     .sort((a, b) => {
-      const na = parseFloat(a.targetAmount.replace(/\./g, '').replace(',', '.'));
-      const nb = parseFloat(b.targetAmount.replace(/\./g, '').replace(',', '.'));
+      const na = parseGoalAmount(a.targetAmount);
+      const nb = parseGoalAmount(b.targetAmount);
       return na - nb;
     });
   if (valid.length === 0) return '';
 
   const items = valid
     .map((ms) => {
-      const msAmt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+      const msAmt = parseGoalAmount(ms.targetAmount);
       const reached = liquidTotal >= msAmt;
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
       let status: string;
@@ -402,8 +403,7 @@ function _renderGoalCards(): void {
   const panels: string[] = [];
 
   for (const goal of goals) {
-    const rawNW = (goal.targetNetWorth || '').replace(/\./g, '').replace(',', '.');
-    const target = parseFloat(rawNW);
+    const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
     if (liquidTotal >= target) continue;
 
@@ -447,7 +447,7 @@ function _renderGoalCards(): void {
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
     const ticks = (goal.milestones ?? [])
       .map((ms) => {
-        const msAmt = parseFloat((ms.targetAmount || '').replace(/\./g, '').replace(',', '.'));
+        const msAmt = parseGoalAmount(ms.targetAmount);
         if (!isFinite(msAmt) || msAmt <= 0 || msAmt >= target) return '';
         const msPos = Math.min(100, (msAmt / target) * 100);
         return `<span class="goal-tick${liquidTotal >= msAmt ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
