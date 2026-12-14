@@ -40,6 +40,9 @@ export function renderReportCard(): string {
     </div>`;
 }
 
+/** Kept across Settings redraws. */
+let selectedYear = '';
+
 export function attachReportListeners(root: HTMLElement): void {
   let yearsLoaded = false;
   let loading: Promise<void> | undefined;
@@ -56,7 +59,8 @@ export function attachReportListeners(root: HTMLElement): void {
     yearEl.disabled = true;
     btn.disabled = true;
     btn.dataset.reportReady = 'false';
-    showMsg('report-msg', 'Loading report years...', true);
+    // Not showMsg: it repeats its text on the next frame, after a fast load has cleared it.
+    root.querySelector('#report-msg')!.textContent = 'Loading report years...';
     loading = (async () => {
       try {
         const [txs, snaps] = await Promise.all([loadTransactions(), loadSnapshots()]);
@@ -72,6 +76,7 @@ export function attachReportListeners(root: HTMLElement): void {
           return;
         }
         yearEl.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join('');
+        if (years.includes(Number(selectedYear))) yearEl.value = selectedYear;
         yearEl.disabled = false;
         btn.dataset.reportReady = 'true';
         btn.disabled = isBusy();
@@ -91,6 +96,8 @@ export function attachReportListeners(root: HTMLElement): void {
     })();
     return loading;
   };
+
+  yearEl.addEventListener('change', () => (selectedYear = yearEl.value));
 
   card.querySelector('.js-card-toggle')?.addEventListener('click', () => {
     if (!card.classList.contains('collapsed')) void ensureYearsLoaded();
