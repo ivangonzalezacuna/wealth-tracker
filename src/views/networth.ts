@@ -10,6 +10,7 @@ import {
   fmtPctVal,
   esc,
   safeColor,
+  currentMonth,
 } from '../utils';
 import {
   getAccounts,
@@ -324,6 +325,7 @@ function _renderMilestonesSection(
   liquidTotal: number,
   target: number,
   accountInputs: AccountForecastInput[],
+  firstMet: (amount: number) => string | null,
 ): string {
   const valid = [...milestones]
     .filter((ms) => {
@@ -364,10 +366,11 @@ function _renderMilestonesSection(
           status = `<span class="note">No ETA</span>`;
         }
       }
+      const metIn = reached ? firstMet(msAmt) : null;
       return `<li class="goal-ms${reached ? ' is-reached' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
-        <span class="goal-ms-status">${status}${validDate && reached ? ` · ${fmtMon(validDate)}` : ''}</span>
+        <span class="goal-ms-status">${status}${metIn ? ` · ${fmtMon(metIn)}` : ''}</span>
       </li>`;
     })
     .join('');
@@ -387,10 +390,15 @@ function _renderGoalCards(): void {
   const liquidAccounts = accounts.filter(
     (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= currentYear : false),
   );
-  const liquidTotal = liquidAccounts.reduce((sum, a) => sum + ((s[a.id || ''] as number) || 0), 0);
+  const liquidIn = (snap: Snapshot): number =>
+    liquidAccounts.reduce((sum, a) => sum + ((snap[a.id || ''] as number) || 0), 0);
+  const liquidTotal = liquidIn(s);
   const allTotal = snapTotal(s);
   const lockedTotal = allTotal - liquidTotal;
   const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
+  // The first month end at which today's liquid accounts held the amount.
+  const firstMet = (amount: number): string | null =>
+    snaps.find((snap) => liquidIn(snap) >= amount)?.date ?? null;
 
   const goalEl = document.getElementById('nw-goal');
   if (!goalEl) return;
@@ -426,7 +434,7 @@ function _renderGoalCards(): void {
         isOnTrack = etaDateStr <= validTargetDate;
         etaText = isOnTrack
           ? `<span class="pos">On track for ${fmtMon(validTargetDate)}</span> (ETA ${etaFormatted}, ${etaDateFmt})`
-          : `<span class="neg">Behind schedule</span> (ETA ${etaFormatted}, ${etaDateFmt}; target was ${fmtMon(validTargetDate)})`;
+          : `<span class="neg">Behind schedule</span> (ETA ${etaFormatted}, ${etaDateFmt}; target ${validTargetDate < currentMonth() ? 'was ' : ''}${fmtMon(validTargetDate)})`;
       } else {
         etaText = `ETA ${etaFormatted} (${etaDateFmt})`;
       }
@@ -461,7 +469,7 @@ function _renderGoalCards(): void {
       </div>
       <p class="note">${fmtEur(liquidTotal)} of ${fmtEur(target)} · ${fmtEur(remaining)} to go</p>
       ${etaLine}
-      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs)}
+      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs, firstMet)}
     </section>`);
   }
 
