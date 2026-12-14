@@ -39,6 +39,7 @@
 }
 .proj-stat-label {
   display: inline-flex;
+  min-height: 15px; /* the info tip's height, so tiles with and without it match */
   align-items: center;
   gap: var(--space-1);
   font-size: var(--fs-8);
