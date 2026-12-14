@@ -458,10 +458,7 @@ function _renderGoalCards(): void {
     }
 
     const title = goal.label ? esc(goal.label) : 'Goal';
-    const etaTipText =
-      'Estimated dates assume your current return and contribution settings.' +
-      (nw._inflationRate > 0 ? ' Dates are in nominal terms; inflation is not factored in.' : '');
-    const etaLine = `<p class="note goal-eta">${etaText}${infoTip(etaTipText)}</p>`;
+    const etaLine = `<p class="note goal-eta">${etaText}</p>`;
     const pct = fmtPctVal(Math.min(100, (liquidTotal / target) * 100));
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
     const ticks = (goal.milestones ?? [])
@@ -488,11 +485,23 @@ function _renderGoalCards(): void {
     return;
   }
 
-  const lockedFoot =
+  const monthly = Math.round(accountInputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
+  const assumption =
+    monthly > 0
+      ? `your planned ${fmtEur(monthly)} a month and expected returns`
+      : 'your expected returns and no monthly contributions';
+  const nominal = nw._inflationRate > 0 ? ' Dates ignore inflation.' : '';
+  const foot = [
+    goals.some((g) => parseGoalAmount(g.targetNetWorth) > liquidTotal)
+      ? `Estimates assume ${assumption}.${nominal}`
+      : '',
     lockedTotal > 0
-      ? `<p class="note goal-foot">Locked accounts (${fmtEur(lockedTotal)}) are not counted until their unlock year.</p>`
-      : '';
-  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">Goals</div>${panels.join('')}${lockedFoot}</div>`;
+      ? `Locked accounts (${fmtEur(lockedTotal)}) are not counted until their unlock year.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">Goals</div>${panels.join('')}${foot ? `<p class="note goal-foot">${foot}</p>` : ''}</div>`;
   attachInfoTips(goalEl);
 }
 
