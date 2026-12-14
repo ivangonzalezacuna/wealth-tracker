@@ -735,7 +735,7 @@ function _renderEtfBreakdown(
         <div class="snap-etf-recon" id="snapd-etf-recon-${esc(acctKey)}" style="display:none">
           <span class="snap-etf-recon-alloc">Allocated: <b>-</b></span>
           <span class="snap-etf-recon-sep">&middot;</span>
-          <span class="snap-etf-recon-remain">Unexplained remainder (cash or unrecorded positions): <b>-</b></span>
+          <span class="snap-etf-recon-remain">Not in recorded ETFs (cash or other): <b>-</b></span>
         </div>
         <span class="dialog-error dialog-error-compact" id="snapd-etf-${esc(acctKey)}-err" role="alert" tabindex="-1"></span>
       </div>

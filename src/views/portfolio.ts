@@ -937,7 +937,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
   const cashRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
       ? summaryRow(
-          `Unexplained remainder ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}`,
+          `Not in recorded ETFs ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}`,
           fmtEurNeg(cashUnallocated, 2),
           cashUnallocated < 0 ? 'neg' : '',
         )
