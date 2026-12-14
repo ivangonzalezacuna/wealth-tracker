@@ -20,7 +20,7 @@
     "test:visual": "playwright test -c playwright.visual.config.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24",
     "@types/sql.js": "^1.16.1",
     "@vitest/coverage-v8": "^5.1.2",
