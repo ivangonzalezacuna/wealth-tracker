@@ -113,7 +113,7 @@ import {
 import { initTabIndicators } from './ui/tabIndicator';
 import { pushRoute, replaceRoute } from './ui/overlayHistory';
 import { addFirstAccount } from './views/settings/accounts';
-import { initDraftBar } from './views/settings/draftBar';
+import { draftChipIds, initDraftBar } from './views/settings/draftBar';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
 import { attachScrollHint } from './ui/scrollHint';
 import { refreshAttention, setAttentionSource } from './ui/attention';
@@ -1527,6 +1527,7 @@ export function renderAll(changed?: ConfigChangeKind) {
 }
 
 setAttentionSource(() => ({
+  draftChipIds: draftChipIds(),
   maxDrift: getMaxDrift(valuation().pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
   snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,

@@ -1,5 +1,6 @@
 import { isBusy } from '../../sync/lock';
 import { plural } from '../../utils';
+import { refreshAttention } from '../../ui/attention';
 
 const LIST_NOUNS: Record<string, [string, string?]> = {
   accounts: ['account'],
@@ -20,13 +21,24 @@ function changes(save: HTMLButtonElement): { count: number; label: string } {
   const noun = LIST_NOUNS[card?.dataset.cardKey ?? ''];
   if (!noun) {
     const name = (save.getAttribute('aria-label') ?? '').replace(/^Save\s+/i, '');
-    return { count: 1, label: name };
+    return { count: 1, label: name.charAt(0).toUpperCase() + name.slice(1) };
   }
   const count =
     card!.querySelectorAll('.settings-item-new, .settings-item-edited, .settings-item-removed')
       .length || 1;
   return { count, label: plural(count, ...noun) };
 }
+
+/** The Settings sub-tabs that hold a draft, for the attention dots. */
+export const draftChipIds = (): string[] => [
+  ...new Set(
+    dirtySaves().flatMap(
+      (save) => save.closest('.settings-group')?.getAttribute('aria-labelledby') ?? [],
+    ),
+  ),
+];
+
+let _marked = '';
 
 /** One summary of every card's unsaved draft, with Save and Discard for all of them. */
 export function renderDraftBar(): void {
@@ -37,9 +49,11 @@ export function renderDraftBar(): void {
   const total = drafts.reduce((sum, d) => sum + d.count, 0);
   bar.querySelector('b')!.textContent = plural(total, 'unsaved change');
   bar.querySelector('.note')!.textContent = drafts.map((d) => d.label).join(' · ');
+  const marked = draftChipIds().join();
+  if (marked === _marked) return;
+  _marked = marked;
+  refreshAttention();
 }
-
-export const hasSettingsDrafts = (): boolean => dirtySaves().length > 0;
 
 const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
 
@@ -79,6 +93,6 @@ export function initDraftBar(): void {
     }
   });
   window.addEventListener('beforeunload', (e) => {
-    if (hasSettingsDrafts()) e.preventDefault();
+    if (dirtySaves().length) e.preventDefault();
   });
 }

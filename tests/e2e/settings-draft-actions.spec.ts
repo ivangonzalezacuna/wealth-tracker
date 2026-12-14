@@ -162,9 +162,11 @@ test('one bar sums the drafts of every card and saves them all', async ({ page }
   await expect(bar).toContainText('1 unsaved change');
   await expect(bar).toContainText('1 account');
   await openTab(page, 'tab-networth');
+  await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(1);
   await openTab(page, 'tab-settings');
   await expect(bar).toContainText('1 account');
   await bar.getByRole('button', { name: 'Save all' }).click();
   await expect(bar).toBeHidden();
+  await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
   await expect(page.locator('#settings-card-accounts')).toContainText('Giro');
 });

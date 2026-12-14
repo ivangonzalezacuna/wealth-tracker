@@ -8,7 +8,7 @@ import { attachInfoTips, hideInfoTip } from './infoTip';
 type AttentionLevel = 'warn' | 'alert';
 
 interface AttentionItem {
-  id: 'drift' | 'backup' | 'snapshot';
+  id: 'drift' | 'backup' | 'snapshot' | 'drafts';
   level: AttentionLevel;
   /** Main navigation tab that leads to the item. */
   tabId: string;
@@ -29,6 +29,8 @@ export interface AttentionInput {
   /** Snapshot dates; omit when the user cannot edit. */
   snapshotDates?: string[];
   now?: Date;
+  /** Settings sub-tab chips that hold unsaved changes. */
+  draftChipIds?: string[];
 }
 
 function driftAttention(
@@ -90,6 +92,16 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       text: `${dueLabel(due)} not logged yet`,
     });
   }
+  for (const chipId of input.draftChipIds ?? []) {
+    items.push({
+      id: 'drafts',
+      level: 'warn',
+      tabId: 'tab-settings',
+      chipId,
+      cardId: '',
+      text: 'Unsaved changes',
+    });
+  }
   return items;
 }
 
@@ -126,7 +138,7 @@ function clear(root: Document): void {
 
 function markWithDot(el: HTMLElement, items: AttentionItem[]): void {
   const level: AttentionLevel = items.some((i) => i.level === 'alert') ? 'alert' : 'warn';
-  const text = items.map((i) => i.text).join('. ');
+  const text = [...new Set(items.map((i) => i.text))].join('. ');
   const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
   el.dataset.attnLabel = el.getAttribute('aria-label') ?? NO_LABEL;
   el.setAttribute('aria-label', `${name}, needs attention: ${text}`);
