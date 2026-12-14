@@ -1,3 +1,4 @@
+import { formatNumberInput, parseNumberInput } from '../number';
 import { parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
@@ -832,7 +833,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       <div id="nw-dd-panel" role="tabpanel"></div>
       <div class="proj-inflation">
         <label for="nw-forecast-inflation">Inflation adjustment</label>
-        <input id="nw-forecast-inflation" class="planning-input" type="number" inputmode="decimal" min="0" max="20" step="0.1"
+        <input id="nw-forecast-inflation" class="planning-input" type="text" inputmode="decimal"
                aria-label="Annual inflation rate for real-return projection">
         <span class="proj-unit">%/yr</span>${infoTip(inflTip)}
       </div>
@@ -842,7 +843,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     // Shared inflation input: on change, update state and re-render the active tab
     const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
     inflInput.addEventListener('change', () => {
-      const v = parseFloat(inflInput.value);
+      const v = parseNumberInput(inflInput.value, 'decimal');
       nw._inflationRate = isFinite(v) && v >= 0 ? Math.min(v, 20) : 0;
       void setSetting('nw_inflation_rate', String(nw._inflationRate));
       _renderGoalCards();
@@ -865,7 +866,8 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     btn.setAttribute('aria-selected', String(active));
   });
   const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
-  if (document.activeElement !== inflInput) inflInput.value = String(nw._inflationRate);
+  if (document.activeElement !== inflInput)
+    inflInput.value = formatNumberInput(nw._inflationRate, 'decimal');
   const tip = el.querySelector<HTMLElement>('.proj-inflation .info-tip');
   if (tip) {
     tip.dataset.tip = inflTip;

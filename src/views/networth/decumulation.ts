@@ -1,3 +1,4 @@
+import { formatNumberInput, parseNumberInput } from '../../number';
 import { nw } from './state';
 import { fmtEur, fmtEur2, fmtMon, esc } from '../../utils';
 import {
@@ -313,9 +314,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const isPct = dd.strategy === 'pct';
   const withdrawalLabel = isPct ? 'Withdrawal rate' : 'Monthly withdrawal';
   const withdrawalUnit = isPct ? '%/yr' : '€/mo';
-  const withdrawalStep = isPct ? '0.1' : '100';
-  const withdrawalMin = isPct ? '0.1' : '0';
-  const withdrawalMax = isPct ? '100' : '';
 
   // Warn when within ±20% of break-even, in this zone, €/month changes cause nonlinear outcomes.
   const nearBreakEven =
@@ -369,8 +367,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <div class="proj-field">
           <label class="planning-label" for="dd-withdrawal">${withdrawalLabel} <span class="proj-unit">${withdrawalUnit}</span></label>
           <div class="proj-input-row">
-            <input id="dd-withdrawal" class="planning-input" type="number" inputmode="decimal"
-                   min="${withdrawalMin}"${withdrawalMax ? ` max="${withdrawalMax}"` : ''} step="${withdrawalStep}" value="${withdrawal}"
+            <input id="dd-withdrawal" class="planning-input" type="text" inputmode="decimal"
+                   value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}"
                    aria-label="${withdrawalLabel} (${withdrawalUnit})">
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', 'Reset to suggested (4% of balance)') : ''}
           </div>
@@ -378,8 +376,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <div class="proj-field">
           <label class="planning-label" for="dd-return">Return in retirement <span class="proj-unit">%/yr</span></label>
           <div class="proj-input-row">
-            <input id="dd-return" class="planning-input" type="number" inputmode="decimal"
-                   min="0" max="20" step="0.1" value="${dd.returnPct}"
+            <input id="dd-return" class="planning-input" type="text" inputmode="decimal"
+                   value="${formatNumberInput(dd.returnPct, 'decimal')}"
                    aria-label="Expected annual return in retirement (%/yr)">
             ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
           </div>
@@ -429,7 +427,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
 
   const rerender = () => _renderDecumulationCard(snaps, accounts);
   const saveManualWithdrawal = (value: string): boolean => {
-    const v = parseFloat(value);
+    const v = parseNumberInput(value, isPct ? 'decimal' : 'money');
     if (!isFinite(v) || v <= 0 || (isPct && v > 100)) return false;
     withdrawalInput?.removeAttribute('aria-invalid');
     nw._ddManualWithdrawal[dd.strategy] = v;
@@ -465,7 +463,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   });
 
   returnInput?.addEventListener('change', () => {
-    const v = parseFloat(returnInput.value);
+    const v = parseNumberInput(returnInput.value, 'decimal');
     if (isFinite(v) && v >= 0) {
       returnInput.removeAttribute('aria-invalid');
       dd.returnPct = Math.min(v, 20);

@@ -109,7 +109,7 @@ test('retirement withdrawal keeps the Fixed amount after typing a % rate and rel
       await page.locator('#dd-withdrawal').press('Enter');
       return page.locator('#dd-withdrawal').inputValue();
     })
-    .toBe('3.5');
+    .toBe('3,5');
   await page.click('[data-dd-strategy="fixed"]');
   await expect(page.locator('#dd-withdrawal')).toHaveValue(suggested);
   // Ensure the typed % rate has persisted before reloading (the setting write is async).
@@ -121,5 +121,5 @@ test('retirement withdrawal keeps the Fixed amount after typing a % rate and rel
   await expect(page.locator('[data-dd-strategy="fixed"]')).toHaveClass(/active/);
   await expect(page.locator('#dd-withdrawal')).toHaveValue(suggested);
   await page.click('[data-dd-strategy="pct"]');
-  await expect(page.locator('#dd-withdrawal')).toHaveValue('3.5');
+  await expect(page.locator('#dd-withdrawal')).toHaveValue('3,5');
 });

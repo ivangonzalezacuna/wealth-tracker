@@ -142,7 +142,7 @@ for (const theme of ['light', 'dark']) {
       await ensureCardExpanded(page, 'settings-card-accounts');
       await expect(page.locator('.settings-acct-row')).toHaveCount(count);
       await ensureCardExpanded(page, 'settings-card-calc-assumptions');
-      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3.25');
+      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3,25');
       await expect(page.locator('#set-cost-basis-method')).toHaveValue(method);
       await expect(page.locator('#btn-save-analytics')).toBeHidden();
     });

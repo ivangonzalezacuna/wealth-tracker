@@ -70,7 +70,7 @@ test('property register persists, backs up and restores without creating financi
   await ensureCardExpanded(page, 'settings-card-properties');
   await page.getByRole('button', { name: 'Edit property Shared home', exact: true }).click();
   await payoffSummary.click();
-  await expect(page.locator('#property-rate')).toHaveValue('3.5');
+  await expect(page.locator('#property-rate')).toHaveValue('3,5');
   await expect(page.locator('#property-payment')).toHaveValue('900');
   await page.fill('#property-debt', '130000');
   await page.fill('#property-debt-date', '2020-12-31');

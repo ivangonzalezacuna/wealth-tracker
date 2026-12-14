@@ -62,3 +62,17 @@ export function formatNumberInput(value: number | undefined | null, kind: Number
 export function numberError(raw: string): string {
   return /^[-+−]?[\d.,\s€]*\d[\d.,\s€]*$/.test(raw.trim()) ? UNCLEAR_NUMBER : 'Must be a number.';
 }
+
+/** Message for a text field that holds a number, or '' when it is empty or acceptable. */
+export function numberFieldError(
+  raw: string,
+  kind: NumberKind,
+  min = -Infinity,
+  max = Infinity,
+): string {
+  if (!raw.trim()) return '';
+  const value = parseNumberInput(raw, kind);
+  if (Number.isNaN(value)) return numberError(raw);
+  if (value < min) return `Must be at least ${formatNumberInput(min, 'decimal')}.`;
+  return value > max ? `Must be at most ${formatNumberInput(max, 'decimal')}.` : '';
+}

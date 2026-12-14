@@ -754,7 +754,7 @@ describe('renderNW', () => {
     );
     expect((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value).toBe(suggested);
     (ddEl.querySelector('[data-dd-strategy="pct"]') as HTMLElement).click();
-    expect((document.getElementById('dd-withdrawal') as HTMLInputElement).value).toBe('3.5');
+    expect((document.getElementById('dd-withdrawal') as HTMLInputElement).value).toBe('3,5');
   });
 
   it('a typed amount survives date changes and reloads; reset returns to the suggestion', () => {

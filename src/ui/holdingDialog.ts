@@ -1,3 +1,4 @@
+import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
  * Promise-based add/edit holding modal. All fields visible at once with inline validation.
@@ -132,8 +133,9 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
               <label class="dialog-label" for="holdd-target-pct">
                 Target (%)${infoTip('Strategic allocation target for this holding as a percentage of the total portfolio.')}
               </label>
-              <input type="number" id="holdd-target-pct" class="form-input dialog-input"
-                value="${esc(String(existing?.targetPct ?? ''))}" min="0" max="100" step="0.1" placeholder="e.g. 60">
+              <input type="text" inputmode="decimal" id="holdd-target-pct" class="form-input dialog-input"
+                value="${esc(formatNumberInput(existing?.targetPct, 'decimal'))}" placeholder="e.g. 60">
+              <span class="dialog-error" id="holdd-target-pct-err"></span>
             </div>
             <div class="dialog-field">
               <div class="dialog-check">
@@ -154,8 +156,9 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                   <label class="dialog-label" for="holdd-ter">
                     TER (%)${infoTip('What the fund charges per year, for example 0.20 for 0.20%.')}
                   </label>
-                  <input type="number" id="holdd-ter" class="form-input dialog-input"
-                    value="${esc(String(existing?.ter ?? ''))}" min="0" step="0.01" max="5" placeholder="e.g. 0.20">
+                  <input type="text" inputmode="decimal" id="holdd-ter" class="form-input dialog-input"
+                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0.20">
+              <span class="dialog-error" id="holdd-ter-err"></span>
                 </div>
                 <div class="dialog-field">
                   <div class="dialog-check">
@@ -257,6 +260,14 @@ function _submit(): void {
     valid = false;
   }
 
+  for (const [id, error] of [
+    ['holdd-target-pct', numberFieldError(targetPctRaw, 'decimal', 0, 100)],
+    ['holdd-ter', numberFieldError(terRaw, 'decimal', 0, 5)],
+  ]) {
+    setErr(id, error);
+    if (error) valid = false;
+  }
+
   if (!valid) {
     focusFirstInvalid(overlay);
     return;
@@ -270,12 +281,12 @@ function _submit(): void {
     color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || DEFAULT_ITEM_COLOR,
     acc: isAcc,
     active: isActive,
-    targetPct: targetPctRaw !== '' ? parseFloat(targetPctRaw) || 0 : undefined,
+    targetPct: targetPctRaw !== '' ? parseNumberInput(targetPctRaw, 'decimal') || 0 : undefined,
     assetClass: assetClassVal,
     region: regionVal,
     foldInto: existing?.foldInto || '',
     order: existing?.order ?? _activeOrder,
-    ter: terRaw !== '' ? parseFloat(terRaw) || 0 : undefined,
+    ter: terRaw !== '' ? parseNumberInput(terRaw, 'decimal') || 0 : undefined,
     ...(notesVal.trim() ? { notes: notesVal.trim() } : {}),
   };
 

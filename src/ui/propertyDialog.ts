@@ -1,3 +1,4 @@
+import { formatNumberInput, numberFieldError, parseNumberInput, type NumberKind } from '../number';
 import { esc, fmtEur2, fmtMon } from '../utils';
 import {
   estimateMortgagePayoff,
@@ -47,11 +48,11 @@ export function propertyDialog(options: {
           </div>
           <div class="dialog-subhead">Property value</div>
             <div class="dialog-field"><label class="dialog-label" for="property-value">Whole-property estimate (EUR)${infoTip('Enter the value of the whole property, even if you only own part. If building, count only the land and work already completed, not the finished-house value.')}</label>
-              <input id="property-value" class="form-input dialog-input" type="number" inputmode="decimal" min="0" max="${MAX_PROPERTY_AMOUNT}" step="0.01" required value="${existing?.value ?? ''}" placeholder="e.g. 420000" aria-describedby="property-value-err">
+              <input id="property-value" class="form-input dialog-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.value, 'money')}" placeholder="e.g. 420000" aria-describedby="property-value-err">
               <span class="dialog-error" id="property-value-err"></span></div>
             <div class="dialog-row">
               <div class="dialog-field"><label class="dialog-label" for="property-share">Your ownership (%)${infoTip('Enter 100 if you own all of it, 50 for half, or your agreed ownership share. Your mortgage debt share can be different.')}</label>
-                <input id="property-share" class="form-input dialog-input" type="number" inputmode="decimal" min="0.000001" max="100" step="any" required value="${existing?.share ?? 100}" aria-describedby="property-share-err">
+                <input id="property-share" class="form-input dialog-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.share ?? 100, 'decimal')}" aria-describedby="property-share-err">
                 <span class="dialog-error" id="property-share-err"></span></div>
               <div class="dialog-field"><label class="dialog-label" for="property-value-date">Date of this estimate</label>
                 <input id="property-value-date" class="form-input dialog-input" type="date" min="1900-01-01" max="${today}" required value="${esc(existing?.valueDate ?? today)}" aria-describedby="property-value-date-err">
@@ -66,7 +67,7 @@ export function propertyDialog(options: {
               </select></div>
             <div id="property-debt-fields" class="dialog-row">
               <div class="dialog-field dialog-field-wide"><label class="dialog-label" for="property-debt">My remaining mortgage debt (EUR)${infoTip('Use your share of the outstanding principal, excluding future interest. For example, enter EUR 140,000 for half of a EUR 280,000 balance. This tracking split does not change your liability to the lender.')}</label>
-                <input id="property-debt" class="form-input dialog-input" type="number" inputmode="decimal" min="0" max="${MAX_PROPERTY_AMOUNT}" step="0.01" value="${existing?.debt ?? ''}" aria-describedby="property-debt-err">
+                <input id="property-debt" class="form-input dialog-input" type="text" inputmode="decimal" value="${formatNumberInput(existing?.debt, 'money')}" aria-describedby="property-debt-err">
                 <span class="dialog-error" id="property-debt-err"></span></div>
               <div class="dialog-field dialog-field-wide"><label class="dialog-label" for="property-debt-date">Date on the mortgage statement</label>
                 <input id="property-debt-date" class="form-input dialog-input" type="date" min="1900-01-01" max="${today}" value="${esc(existing?.debtDate ?? today)}" aria-describedby="property-debt-date-err">
@@ -76,10 +77,10 @@ export function propertyDialog(options: {
               <div class="dialog-optional-body">
                 <div class="dialog-row">
                   <div class="dialog-field"><label class="dialog-label" for="property-rate">Annual interest (%)${infoTip('Use your loan interest rate, not an APR that includes fees.')}</label>
-                    <input id="property-rate" class="form-input dialog-input" type="number" inputmode="decimal" min="0" max="${MAX_MORTGAGE_RATE}" step="any" placeholder="e.g. 3.5" value="${existing?.mortgageTerms?.annualRate ?? ''}" aria-describedby="property-rate-err">
+                    <input id="property-rate" class="form-input dialog-input" type="text" inputmode="decimal" placeholder="e.g. 3.5" value="${formatNumberInput(existing?.mortgageTerms?.annualRate, 'decimal')}" aria-describedby="property-rate-err">
                     <span class="dialog-error" id="property-rate-err"></span></div>
                   <div class="dialog-field"><label class="dialog-label" for="property-payment">My monthly payment (EUR)${infoTip('Enter principal and interest only, without taxes, insurance or fees. Use the same share as for your mortgage debt.')}</label>
-                    <input id="property-payment" class="form-input dialog-input" type="number" inputmode="decimal" min="0.01" max="${MAX_PROPERTY_AMOUNT}" step="0.01" placeholder="e.g. 900" value="${existing?.mortgageTerms?.monthlyPayment ?? ''}" aria-describedby="property-payment-err">
+                    <input id="property-payment" class="form-input dialog-input" type="text" inputmode="decimal" placeholder="e.g. 900" value="${formatNumberInput(existing?.mortgageTerms?.monthlyPayment, 'money')}" aria-describedby="property-payment-err">
                     <span class="dialog-error" id="property-payment-err"></span></div>
                 </div>
                 <p class="note" id="property-payoff-result" aria-live="polite"></p>
@@ -106,17 +107,31 @@ export function propertyDialog(options: {
     mortgage.value = existing?.mortgage ?? 'unknown';
     const mortgageTerms = () =>
       !payoff.hidden && rate.value && payment.value
-        ? { annualRate: rate.valueAsNumber, monthlyPayment: payment.valueAsNumber }
+        ? { annualRate: amount('rate'), monthlyPayment: amount('payment') }
         : undefined;
+    const numeric = {
+      value: ['money', 0, MAX_PROPERTY_AMOUNT],
+      share: ['decimal', 0.000001, 100],
+      debt: ['money', 0, MAX_PROPERTY_AMOUNT],
+      rate: ['decimal', 0, MAX_MORTGAGE_RATE],
+      payment: ['money', 0.01, MAX_PROPERTY_AMOUNT],
+    } satisfies Record<string, [NumberKind, number, number]>;
+    const amount = (field: keyof typeof numeric) =>
+      parseNumberInput(input(field).value, numeric[field][0]);
+    const checkNumbers = () => {
+      for (const [field, [kind, min, max]] of Object.entries(numeric)) {
+        input(field).setCustomValidity(numberFieldError(input(field).value, kind, min, max));
+      }
+    };
     const read = (): Property => ({
       id,
       label: input('name').value.trim(),
       use: overlay.querySelector<HTMLSelectElement>('#property-use')!.value as PropertyUse,
-      value: input('value').valueAsNumber,
-      share: input('share').valueAsNumber,
+      value: amount('value'),
+      share: amount('share'),
       valueDate: input('value-date').value,
       mortgage: mortgage.value as Property['mortgage'],
-      debt: mortgage.value === 'known' ? debt.valueAsNumber : null,
+      debt: mortgage.value === 'known' ? amount('debt') : null,
       debtDate: mortgage.value === 'known' ? debtDate.value : null,
       mortgageTerms: mortgageTerms(),
     });
@@ -127,14 +142,15 @@ export function propertyDialog(options: {
         field.disabled = !known;
         field.required = known;
       }
-      payoff.hidden = !known || debt.valueAsNumber === 0;
+      payoff.hidden = !known || amount('debt') === 0;
       rate.disabled = payment.disabled = payoff.hidden;
-      rate.required = !payoff.hidden && (Boolean(payment.value) || payment.validity.badInput);
-      payment.required = !payoff.hidden && (Boolean(rate.value) || rate.validity.badInput);
+      rate.required = !payoff.hidden && Boolean(payment.value);
+      payment.required = !payoff.hidden && Boolean(rate.value);
+      checkNumbers();
       const terms = mortgageTerms();
       const result =
         terms && [debt, debtDate, rate, payment].every((field) => field.validity.valid)
-          ? estimateMortgagePayoff(debt.valueAsNumber, debtDate.value, terms)
+          ? estimateMortgagePayoff(amount('debt'), debtDate.value, terms)
           : null;
       payoffResult.textContent = !result
         ? ''
@@ -187,6 +203,7 @@ export function propertyDialog(options: {
       const error = overlay.querySelector<HTMLElement>('#property-error')!;
       error.textContent = '';
       let valid = true;
+      checkNumbers();
       form.querySelectorAll('input').forEach((field) => {
         const message = field.disabled || field.checkValidity() ? '' : field.validationMessage;
         setErr(field.id, message);

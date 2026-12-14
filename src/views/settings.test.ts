@@ -196,7 +196,8 @@ vi.mock('../model/holdings', () => ({
   validateHoldings: () => [],
 }));
 
-vi.mock('../model/goals', () => ({
+vi.mock('../model/goals', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../model/goals')>()),
   validateGoalLabels: () => null,
 }));
 
