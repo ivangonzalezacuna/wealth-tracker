@@ -1183,7 +1183,7 @@ function renderTxList(txs: Transaction[]): void {
   const showSelection = !_readOnly && !!_lastOnBulkDelTxs && _txBulkMode;
   const pageStart = (page - 1) * txRows;
   const byDate = !_txTableState.sort.key || _txTableState.sort.key === 'date';
-  let prevDate = '';
+  let prevMonth = '';
   _txByKey = new Map();
 
   listEl.innerHTML = `
@@ -1231,13 +1231,14 @@ function renderTxList(txs: Transaction[]): void {
             ${actionBtns}
           </div>`;
         const bodyCells = renderTableRow(restCols, tx);
-        // Sorted by date, phones group rows under their day, so the row line omits it.
-        const dayHead =
-          byDate && tx.date && tx.date !== prevDate
-            ? `<div class="tx-month-head" aria-hidden="true">${fmtDay(tx.date)}</div>`
+        // Sorted by date, phones group rows under their month, so the row line omits the year.
+        const month = tx.date.slice(0, 7);
+        const monthHead =
+          byDate && month && month !== prevMonth
+            ? `<div class="tx-month-head" aria-hidden="true">${fmtMon(month)}</div>`
             : '';
-        prevDate = tx.date;
-        const day = byDate ? '' : fmtDay(tx.date);
+        prevMonth = month;
+        const day = byDate ? fmtDay(tx.date).replace(/ \d{4}$/, '') : fmtDay(tx.date);
         const sub = [
           day,
           tx.name ? txTypeLabel(tx.type || '-') : '',
@@ -1249,7 +1250,7 @@ function renderTxList(txs: Transaction[]): void {
         const title = tx.name
           ? ''
           : `<span class="tx-row-title" role="cell">${esc(txTypeLabel(tx.type || '-'))}</span>`;
-        return `${dayHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
+        return `${monthHead}<div class="tbl-row tx-row" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}"         data-txkey="${esc(key)}">
           <div class="tx-card-header">${headerCells}${sourceChip}${mobileActionsCell}</div>
           ${bodyCells}${title}
           <div role="cell" class="tx-row-sub">${sub}</div>

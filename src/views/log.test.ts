@@ -542,6 +542,25 @@ describe('renderLog', () => {
     expect(row.querySelector('.tx-row-sub')?.textContent).toContain('Manual');
   });
 
+  it('groups date-sorted rows under one month header and keeps the day on each row', () => {
+    renderLog({
+      txs: [
+        makeTx(11n, { date: '2026-03-20' }),
+        makeTx(12n, { date: '2026-03-02' }),
+        makeTx(13n, { date: '2026-02-10' }),
+      ],
+      snaps: [],
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    const list = document.getElementById('tx-ledger-list')!;
+    const heads = [...list.querySelectorAll('.tx-month-head')].map((el) => el.textContent);
+    expect([...heads].sort()).toEqual(['Feb 2026', 'Mar 2026']);
+    const subs = [...list.querySelectorAll('.tx-row-sub')].map((el) => el.textContent);
+    expect(subs.map((sub) => sub?.split(' · ')[0]).sort()).toEqual(['02 Mar', '10 Feb', '20 Mar']);
+  });
+
   it('shows tax alongside ledger interest amounts when present', () => {
     renderLog({
       txs: [
