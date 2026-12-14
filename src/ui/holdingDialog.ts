@@ -23,6 +23,8 @@ import { attachSecurityAutocomplete } from './securityAutocomplete';
 
 interface HoldingDialogOptions {
   existing?: Holding;
+  /** Preselected for a new item. */
+  color?: string;
   suggestions?: SecuritySuggestions;
   /** Order index to assign to a new holding. */
   order?: number;
@@ -184,9 +186,9 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                   <label class="dialog-label" for="holdd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="holdd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="holdd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { getHoldings, setHoldings } from '../../store/config';
+import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
-import { showMsg, esc, fmtPctNeg } from '../../utils';
+import { showMsg, esc, fmtPctNeg, holdingColor } from '../../utils';
 import type { Holding } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { holdingDialog } from '../../ui/holdingDialog';
@@ -29,7 +30,7 @@ import {
   createEditableListController,
 } from './editableList';
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
-import { randomColor, parseHoldingName, subtractMonths } from './helpers';
+import { parseHoldingName, subtractMonths } from './helpers';
 
 /** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
 
@@ -105,7 +106,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const statusBadge = h.active
     ? '<span class="badge b-active">Active</span>'
     : '<span class="badge b-closed">Closed</span>';
-  const color = h.color || 'var(--ink-3)';
+  const color = holdingColor(h.color, i);
   const name = esc(h.shortName) || esc(h.isin) || 'New holding';
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)
@@ -186,6 +187,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
         controller.items().map((h) => h.isin),
       ),
       order,
+      color: nextColor(controller.items().map((h) => h.color)),
       existingIsins: controller.items().map((h) => h.isin),
     });
     if (!draft) return;
@@ -255,7 +257,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
               isin,
               shortName: parsed.shortName,
               name,
-              color: randomColor(),
+              color: nextColor(holds.map((h) => h.color)),
               acc: parsed.acc,
               active: isActive,
               assetClass: parsed.assetClass,

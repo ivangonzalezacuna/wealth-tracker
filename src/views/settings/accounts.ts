@@ -6,6 +6,7 @@ import {
   retireAccountIdsSafely,
   getContributionBudgetAmount,
 } from '../../store/config';
+import { DEFAULT_ITEM_COLOR, nextColor } from '../../colors';
 import { saveCard } from './draftBar';
 import { loadSnapshots } from '../../db';
 import {
@@ -229,7 +230,7 @@ function renderAccountRow(a: Account, i: number): string {
   const typeLabel = esc(
     ACCOUNT_TYPES.find((t) => t.value === a.moneyType)?.label || a.moneyType || '',
   );
-  const color = a.color || 'var(--ink-3)';
+  const color = a.color || DEFAULT_ITEM_COLOR;
   const sub = [
     a.institution ? esc(a.institution) : '',
     typeLabel,
@@ -380,6 +381,7 @@ export function attachAccountListeners(root: HTMLElement): void {
     _firstSetup = null;
     const draft = await accountDialog({
       existingLabels: controller.items().map((a) => a.label),
+      color: nextColor(controller.items().map((a) => a.color)),
       ...accountDialogSuggestions(controller.items()),
       onRestore: setup?.restore,
     });

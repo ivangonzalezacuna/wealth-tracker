@@ -90,7 +90,7 @@ import {
 } from './settings/shared';
 import { attachColorPickerSync, attachCardCollapseListeners } from './settings/helpers';
 import type { CardKey } from './settings/shared';
-export { generateId, randomColor, parseHoldingName, subtractMonths } from './settings/helpers';
+export { generateId, parseHoldingName, subtractMonths } from './settings/helpers';
 export {
   setListDraftState,
   bindDraftActions,

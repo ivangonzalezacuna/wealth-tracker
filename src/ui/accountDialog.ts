@@ -32,6 +32,8 @@ import { normalizeCountry } from '../model/countryCurrency';
 
 interface AccountDialogOptions {
   existing?: Account;
+  /** Preselected for a new item. */
+  color?: string;
   /** Suggestions for the institution autocomplete. */
   institutionSuggestions?: string[];
   /** Country of each known institution (only when unambiguous), filled when one is picked. */
@@ -224,9 +226,9 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   <label class="dialog-label" for="acctd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="acctd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="acctd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>
