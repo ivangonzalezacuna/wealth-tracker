@@ -341,8 +341,10 @@ function _submit(): void {
   const generatedId = `manual|${Date.now()}|${Math.random().toString(36).slice(2, 8)}`;
   const parsedAmount = amountVisible ? _parseNum(amountRaw, 'money') : 0;
   const parsedTax = taxVisible ? _parseNum(taxRaw, 'money') : 0;
+  // A typed tax is a charge, stored negative. A refund being edited keeps the sign as typed.
+  const chargedTax = (existing?.tax ?? 0) > 0 ? parsedTax : -Math.abs(parsedTax) || 0;
   const canonicalTax =
-    typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : parsedTax;
+    typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : chargedTax;
   const sign = AMOUNT_SIGN[typeVal];
   const canonicalAmount =
     typeVal === TxType.TAX ? canonicalTax : sign ? sign * Math.abs(parsedAmount) : parsedAmount;

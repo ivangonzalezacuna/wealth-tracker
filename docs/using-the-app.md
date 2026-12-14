@@ -107,7 +107,8 @@ Standalone fees with an ISIN belong to that holding; fees without one remain
 portfolio-level. Imported taxes/refunds are informational cash-flow history,
 not jurisdiction-aware tax reporting or filing guidance.
 Tax amounts are read as cash flows: negative means paid, positive means
-refunded. Use the same sign when you enter tax by hand.
+refunded. A tax you type on a buy, sell or dividend is saved as paid; when you edit
+a refund, the sign is kept as you type it.
 
 Yearly income is net dividends plus net savings interest. Sales gains and
 losses appear next to the year and are not part of the total. A restored backup

@@ -270,6 +270,14 @@ describe('transactionDialog', () => {
     expect(tx!.fxRate).toBeCloseTo(0.9);
   });
 
+  it('stores a typed tax as a charge', async () => {
+    const p = transactionDialog();
+    fillRequired();
+    setField('txd-tax', '10');
+    getSubmit()!.click();
+    expect((await p)!.tax).toBe(-10);
+  });
+
   it('canonicalizes TAX transactions so tax falls back to amount when tax is empty', async () => {
     const p = transactionDialog();
     setField('txd-date', '2024-06-01');
