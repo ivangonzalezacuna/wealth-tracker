@@ -350,12 +350,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
                     </div>`
                   : ''
               }
-            </div>
-            ${
-              nearBreakEven
-                ? `<p class="proj-warn" role="note">Close to break-even: small changes here make a big difference over 40 years.</p>`
-                : ''
-            }`
+            </div>`
           : ''
       }
       <div class="proj-controls">
@@ -391,6 +386,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}
         </div>
       </div>
+      ${
+        nearBreakEven
+          ? `<p class="proj-warn" role="note">Close to break-even: small changes here make a big difference over 40 years.</p>`
+          : ''
+      }
       ${
         liquid > 0 && withdrawal > 0
           ? `${balanceLine}

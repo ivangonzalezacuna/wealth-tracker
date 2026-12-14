@@ -247,11 +247,13 @@ function renderDCAChart(
   const months = pd.months;
   const n = months.length;
   const values = ordSyms.map((sym) => months.map((mo) => (pd.monthlyBy[mo] || {})[sym] || 0));
-  // Only the topmost non-zero segment of each stack gets rounded corners.
-  const topIdx = months.map((_, j) => {
-    for (let i = ordSyms.length - 1; i >= 0; i--) if (values[i][j] > 0) return i;
-    return -1;
-  });
+  // Each bar stacks its own ETFs, the largest at the bottom.
+  const ranked = months.map((_, j) =>
+    ordSyms
+      .map((_, i) => i)
+      .filter((i) => values[i][j] > 0)
+      .sort((a, b) => values[b][j] - values[a][j]),
+  );
 
   renderChart(
     'c-dca-bar',
@@ -263,7 +265,7 @@ function renderDCAChart(
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
           value: (v) => fmtEur2(v),
-          hideZero: true,
+          sort: (a, b) => b - a,
           footer: (vals) =>
             vals.filter((v) => v > 0).length > 1
               ? { label: 'Total', value: fmtEur2(vals.reduce((s, v) => s + v, 0)) }
@@ -273,22 +275,30 @@ function renderDCAChart(
       },
       xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
-      series: ordSyms.map((sym, i) => {
-        const fallback = [...readSeriesPalette().slice(0, 5), t.ink3];
-        const color = META[sym]?.color ? safeColor(META[sym].color) : fallback[i % fallback.length];
-        return {
-          name: ISIN[sym] || sym,
-          type: 'bar' as const,
-          stack: 'dca',
-          barMaxWidth: 28,
-          itemStyle: { color },
-          emphasis: { focus: 'series' as const },
-          data: values[i].map((v, j) => ({
-            value: v,
-            itemStyle: { borderRadius: topIdx[j] === i ? [3, 3, 0, 0] : 0 },
-          })),
-        };
-      }),
+      series: ordSyms.flatMap((_, rank) =>
+        ordSyms.map((sym, i) => {
+          const fallback = [...readSeriesPalette().slice(0, 5), t.ink3];
+          const color = META[sym]?.color
+            ? safeColor(META[sym].color)
+            : fallback[i % fallback.length];
+          return {
+            name: ISIN[sym] || sym,
+            type: 'bar' as const,
+            stack: 'dca',
+            barMaxWidth: 28,
+            itemStyle: { color },
+            // One series per ETF and position; the legend groups them by name.
+            data: ranked.map((order, j) =>
+              order[rank] === i
+                ? {
+                    value: values[i][j],
+                    itemStyle: { borderRadius: rank === order.length - 1 ? [3, 3, 0, 0] : 0 },
+                  }
+                : null,
+            ),
+          };
+        }),
+      ),
     }),
     {
       zoom: true,

@@ -159,6 +159,20 @@ describe('renderDCA', () => {
     expect(opt.series[0].data[0].itemStyle.borderRadius).toEqual([3, 3, 0, 0]);
   });
 
+  it('DCA bars stack the largest purchase of each month at the bottom', () => {
+    const pd = makePD();
+    pd.monthlyBy = {
+      '2025-01': { IWDA: 80, VWCE: 20 },
+      '2025-02': { IWDA: 50, VWCE: 100 },
+    };
+    renderDCA(pd);
+    const { series } = chartFor('c-dca-bar')!.option as AnyRec;
+    const stack = (month: number) =>
+      series.filter((x: AnyRec) => x.data[month]).map((x: AnyRec) => x.name);
+    expect(stack(0)).toEqual(['IWDA', 'VWCE']);
+    expect(stack(1)).toEqual(['VWCE', 'IWDA']);
+  });
+
   it('reuses the bar chart instance on re-render', () => {
     renderDCA(makePD());
     const chart = chartFor('c-dca-bar');
@@ -199,9 +213,10 @@ describe('renderDCA', () => {
     expect(html).not.toContain('Total');
     const both = fmt([
       { seriesName: 'IWDA', value: 100, axisValue: 'Jan 25', axisValueLabel: 'Jan 25' },
-      { seriesName: 'VWCE', value: 50, axisValue: 'Jan 25', axisValueLabel: 'Jan 25' },
+      { seriesName: 'VWCE', value: 150, axisValue: 'Jan 25', axisValueLabel: 'Jan 25' },
     ]);
     expect(both).toContain('Total');
+    expect(both.indexOf('VWCE')).toBeLessThan(both.indexOf('IWDA'));
   });
 
   it('projection chart renders actual and projected series', () => {
