@@ -22,7 +22,7 @@ import { accountSuggestions } from '../../model/accountSuggestions';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { notify } from '../../ui/toast';
 import { accountDialog } from '../../ui/accountDialog';
-import { ACCOUNT_TYPES } from '../../model/accountTypes';
+import { ACCOUNT_TYPES, shortAccountType } from '../../model/accountTypes';
 import { ss } from './state';
 import {
   settingsCardHeader,
@@ -61,10 +61,7 @@ function accountTypeKey(a: Account): string {
 }
 
 function accountTypeChipLabel(type: string): string {
-  if (type === 'other') return 'Other';
-  const label = ACCOUNT_TYPES.find((t) => t.value === type)?.label || type;
-  // "AVD (Altersvorsorgedepot)" -> "AVD": chips stay short.
-  return label.replace(/\s*\(.*\)$/, '');
+  return type === 'other' ? 'Other' : shortAccountType(type);
 }
 
 /** Account types in use, in the canonical ACCOUNT_TYPES order (unknown types last). */

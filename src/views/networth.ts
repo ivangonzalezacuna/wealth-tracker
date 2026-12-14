@@ -1,4 +1,5 @@
 import { formatNumberInput, parseNumberInput } from '../number';
+import { shortAccountType } from '../model/accountTypes';
 import { parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
@@ -639,7 +640,9 @@ export function renderNW(snaps: Snapshot[]): void {
       const share = fmtPctVal(total > 0 ? (val / total) * 100 : 0);
       const meta = account?.locked
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
-        : [account?.moneyType, account?.institution].filter(Boolean).map((v) => esc(v!));
+        : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
+            .filter(Boolean)
+            .map((v) => esc(v!));
       if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
       const before = (yearBefore?.[a.key] as number) || 0;
       const change = val - before;
