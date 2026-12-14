@@ -12,6 +12,8 @@ vi.mock('./engine', () => ({
   isSyncing: vi.fn(() => false),
   overwriteCloudWithLocal: vi.fn(async () => true),
   replaceLocalWithCloud: vi.fn(async () => true),
+  summarizeCloudCopy: vi.fn(),
+  summarizeLocalCopy: vi.fn(),
 }));
 vi.mock('../ui/conflictDialog', () => ({ conflictDialog: vi.fn() }));
 vi.mock('../ui/confirmDialog', () => ({ confirmDialog: vi.fn(async () => true) }));
@@ -35,6 +37,8 @@ describe('conflict recovery orchestration', () => {
       lastLocalChangeAt: '2026-01-02',
     });
     vi.mocked(conflictDialog).mockResolvedValue('cancel');
+    vi.mocked(engine.summarizeCloudCopy).mockResolvedValue(null);
+    vi.mocked(engine.summarizeLocalCopy).mockResolvedValue(null);
   });
 
   function setup() {

@@ -1,4 +1,6 @@
-import { formatEnglishDateTime } from '../dateFormat';
+import { formatEnglishDateTime, formatEnglishMonth } from '../dateFormat';
+import type { DbSummary } from '../db';
+import { fmtEur2, plural } from '../utils';
 import { bindExportButton } from './exportButton';
 import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
 
@@ -11,6 +13,7 @@ interface ConflictDialogOptions {
   lastLocalChangeAt: string | null;
   selected?: ConflictChoice;
   onExport: () => Promise<void>;
+  summaries: Record<'local' | 'cloud', Promise<DbSummary | null>>;
 }
 
 const KEEP_LABELS: Record<ConflictChoice, string> = {
@@ -24,9 +27,17 @@ const _dialog = createDialogController<ConflictChoice | 'cancel'>('cancel', {
 
 const when = (iso: string | null): string => (iso ? formatEnglishDateTime(new Date(iso)) : '');
 
+function summaryHtml({ month, netWorth, snapshots, transactions }: DbSummary): string {
+  const counts = `${plural(snapshots, 'snapshot')} · ${plural(transactions, 'transaction')}`;
+  const total = month
+    ? `<b>${fmtEur2(netWorth)}</b><span>Net worth ${formatEnglishMonth(month)}</span>`
+    : '';
+  return `${total}<span>${counts}</span>`;
+}
+
 function choiceCard(choice: ConflictChoice, title: string, lines: string[], disabled = false) {
   return `<button type="button" class="conflict-choice js-conflict-${choice}" data-choice="${choice}" aria-pressed="false"${disabled ? ' disabled' : ''}>
-    <strong>${title}</strong>${lines.map((line) => `<span>${line}</span>`).join('')}
+    <strong>${title}</strong><span class="conflict-summary"></span>${lines.map((line) => `<span>${line}</span>`).join('')}
   </button>`;
 }
 
@@ -79,6 +90,15 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
       card.addEventListener('click', () => select(card.dataset.choice as ConflictChoice));
     }
     if (opts.selected) select(opts.selected);
+
+    const show = async (choice: ConflictChoice, summary: Promise<DbSummary | null>) => {
+      const data = await summary;
+      const slot = overlay.querySelector(`.js-conflict-${choice} .conflict-summary`)!;
+      if (data) slot.innerHTML = summaryHtml(data);
+      else if (choice === 'keep-cloud') slot.textContent = 'Could not read this copy';
+    };
+    void show('keep-local', opts.summaries.local);
+    void show('keep-cloud', opts.summaries.cloud);
 
     bindExportButton(overlay, opts.onExport);
     openDialogShell(_dialog, {

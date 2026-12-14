@@ -64,4 +64,5 @@ export {
   recordFxNormalize,
 } from './repositories/fxTelemetry';
 
-export { getDb, persistDb, exportDb, importDb, destroyDb } from './connection';
+export { getDb, persistDb, exportDb, importDb, destroyDb, summarizeDb } from './connection';
+export type { DbSummary } from './connection';

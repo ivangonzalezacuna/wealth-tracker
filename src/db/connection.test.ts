@@ -81,6 +81,7 @@ let destroyDb: typeof import('../db').destroyDb;
 let getDb: typeof import('../db').getDb;
 let persistDb: typeof import('../db').persistDb;
 let exportDb: typeof import('../db').exportDb;
+let summarizeDb: typeof import('../db').summarizeDb;
 let importDb: typeof import('../db').importDb;
 let saveAccounts: typeof import('../db').saveAccounts;
 let saveHoldings: typeof import('../db').saveHoldings;
@@ -100,6 +101,7 @@ describe('db importDb local-preservation merge', () => {
     getDb = db.getDb;
     persistDb = db.persistDb;
     exportDb = db.exportDb;
+    summarizeDb = db.summarizeDb;
     importDb = db.importDb;
     saveAccounts = db.saveAccounts;
     saveHoldings = db.saveHoldings;
@@ -121,6 +123,21 @@ describe('db importDb local-preservation merge', () => {
 
   afterEach(async () => {
     await destroyDb();
+  });
+
+  it('sums a database copy over its own accounts, not the ones loaded here', async () => {
+    const db = await getDb();
+    db.run('INSERT INTO accounts (id, money_type, label) VALUES (?, ?, ?)', ['drive', 'cash', 'D']);
+    db.run('INSERT INTO snapshots (date, values_json) VALUES (?, ?)', [
+      '2026-01',
+      '{"drive":5000}',
+    ]);
+    expect(await summarizeDb(exportDb()!)).toEqual({
+      month: '2026-01',
+      netWorth: 5000,
+      snapshots: 1,
+      transactions: 0,
+    });
   });
 
   it('persists and transports a property register without creating financial data', async () => {

@@ -1,6 +1,6 @@
 /** Two-way sync of the local database with Drive AppData. A conflict pauses sync until the user picks. */
 
-import { exportDb, importDb } from '../db/connection';
+import { exportDb, importDb, summarizeDb, type DbSummary } from '../db/connection';
 import { NeedsAuthError } from '../auth/errors';
 import {
   setLastSyncTimestamp,
@@ -370,6 +370,16 @@ export function cancelPendingUpload(): void {
     clearTimeout(_uploadTimer);
     _uploadTimer = null;
   }
+}
+
+export async function summarizeCloudCopy(): Promise<DbSummary | null> {
+  const result = await downloadDbFile();
+  return result && summarizeDb(result.data);
+}
+
+export function summarizeLocalCopy(): Promise<DbSummary | null> {
+  const data = exportDb();
+  return data ? summarizeDb(data) : Promise.resolve(null);
 }
 
 export function overwriteCloudWithLocal(): Promise<boolean> {

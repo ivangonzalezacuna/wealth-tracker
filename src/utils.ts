@@ -5,8 +5,10 @@ import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
 export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
 
-export function snapTotal(s: Snapshot): number {
-  const accts: Array<{ key?: string; id?: string }> = getACCTS();
+export function snapTotal(
+  s: Snapshot,
+  accts: Array<{ key?: string; id?: string }> = getACCTS(),
+): number {
   return accts.reduce((sum: number, a) => {
     const k = a.key ?? a.id ?? '';
     if (!k) console.warn('[snapTotal] account with no key or id will be skipped');

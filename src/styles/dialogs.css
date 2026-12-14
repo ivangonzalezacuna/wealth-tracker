@@ -866,6 +866,17 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   font-size: var(--fs-6);
   color: var(--ink);
 }
+.conflict-summary {
+  display: flex;
+  flex-direction: column;
+}
+.conflict-summary:empty {
+  display: none;
+}
+.conflict-summary b {
+  font-size: var(--fs-3);
+  color: var(--ink);
+}
 .conflict-choice[aria-pressed='true'] {
   border-color: var(--brand);
   background: var(--brand-weak);
