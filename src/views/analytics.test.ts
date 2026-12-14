@@ -293,6 +293,9 @@ describe('renderAnalytics', () => {
     renderAnalytics(makePd(), withGap, []);
     expect(document.getElementById('an-kpis-risk')!.style.display).toBe('');
     expect(document.querySelector('.ret-year')).not.toBeNull();
+    expect(document.getElementById('an-gap-warn')!.textContent).toContain(
+      '1 month has no snapshot',
+    );
   });
 
   it('notes missing deposits only when purchases exist without any deposit or withdrawal', () => {

@@ -148,6 +148,13 @@ export function renderAnalytics(
   }
 
   showNote('an-asof-note', asOfNote);
+  const missing = _monthsDiff(snaps[0].date, snaps[snaps.length - 1].date) + 1 - snaps.length;
+  showNote(
+    'an-gap-warn',
+    missing > 0
+      ? `${missing === 1 ? '1 month has' : `${missing} months have`} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${missing === 1 ? 'it' : 'them'} in Log data, under Snapshots.`
+      : '',
+  );
   const accounts = getAccounts();
   const holdings = getHoldings();
   const riskFreeRate = getNumberSetting('riskFreeRate', 2) / 100;

@@ -159,6 +159,7 @@ export function appTemplate(): string {
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
 
+    <p class="status-bar status-warn" id="an-gap-warn" role="note" hidden></p>
     <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="Analytics view">
       <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">Returns</button>
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="allocation" aria-pressed="false">Allocation</button>
