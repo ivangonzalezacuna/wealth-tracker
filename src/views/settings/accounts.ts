@@ -6,6 +6,7 @@ import {
   retireAccountIdsSafely,
   getContributionBudgetAmount,
 } from '../../store/config';
+import { saveCard } from './draftBar';
 import { loadSnapshots } from '../../db';
 import {
   validatePrimaryInvestment,
@@ -309,6 +310,18 @@ async function toggleAccountRemoval(
   controller.toggleRemoval(idx);
 }
 
+interface FirstSetup {
+  restore: () => void;
+  saved: () => void;
+}
+let _firstSetup: FirstSetup | null = null;
+
+/** Opens the add dialog as step 1 of a new user's setup: the account is saved right away. */
+export function addFirstAccount(setup: FirstSetup): void {
+  _firstSetup = setup;
+  document.getElementById('btn-add-acct')?.click();
+}
+
 export function attachAccountListeners(root: HTMLElement): void {
   const controller = createEditableListController<Account>({
     getItems: () => ss._accounts ?? [],
@@ -363,13 +376,18 @@ export function attachAccountListeners(root: HTMLElement): void {
   });
   bindSearchClear(root.querySelector<HTMLElement>('.settings-acct-filter-bar'));
   root.querySelector('#btn-add-acct')?.addEventListener('click', async () => {
+    const setup = _firstSetup;
+    _firstSetup = null;
     const draft = await accountDialog({
       existingLabels: controller.items().map((a) => a.label),
       ...accountDialogSuggestions(controller.items()),
+      onRestore: setup?.restore,
     });
     if (!draft) return;
     draft.order = controller.items().length + 1;
     controller.previewAdd(draft);
+    const save = document.getElementById('btn-save-accts') as HTMLButtonElement | null;
+    if (setup && save && (await saveCard(save))) setup.saved();
   });
 
   root.querySelector('#settings-accounts-tbl')?.addEventListener('click', async (e) => {

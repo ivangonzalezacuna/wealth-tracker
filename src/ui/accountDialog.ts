@@ -47,6 +47,8 @@ interface AccountDialogOptions {
   existingLabels?: string[];
   onLifecycle?: (mode: AccountLifecycleOptions['mode']) => void;
   onRemove?: () => void;
+  /** Set on a new user's first account; offers restoring a backup instead. */
+  onRestore?: () => void;
 }
 
 let _activeExisting: Account | undefined = undefined;
@@ -99,6 +101,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       <div class="dialog-card acct-dialog-card">
         <div class="dialog-header">
           <div class="dialog-title" id="acct-dialog-title">${esc(title)}</div>
+          ${opts.onRestore ? '<p class="note">Step 1 of 2: add an account, then your first snapshot. Already have a backup? <button type="button" class="btn-link js-acctd-restore">Restore it instead</button></p>' : ''}
         </div>
         <div class="dialog-fields">
           <div class="dialog-row">
@@ -294,6 +297,10 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       onRemove: existing ? opts.onRemove : undefined,
     });
     attachInfoTips(overlay);
+    overlay.querySelector('.js-acctd-restore')?.addEventListener('click', () => {
+      _dismiss(null);
+      opts.onRestore?.();
+    });
     bindColorInputs(overlay, 'acctd-color', 'acctd-color-hex');
     overlay.querySelectorAll<HTMLButtonElement>('.js-acctd-lifecycle').forEach((button) => {
       button.addEventListener('click', () => {

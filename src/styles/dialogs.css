@@ -965,3 +965,13 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   margin-right: auto;
   text-decoration: none;
 }
+
+.acct-dialog-card .btn-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--brand);
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -111,6 +111,7 @@ import {
 } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
 import { pushRoute, replaceRoute } from './ui/overlayHistory';
+import { addFirstAccount } from './views/settings/accounts';
 import { initDraftBar } from './views/settings/draftBar';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
 import { attachScrollHint } from './ui/scrollHint';
@@ -477,16 +478,26 @@ function initNav() {
   document.getElementById('btn-signin-screen')?.addEventListener('click', () => {
     document.getElementById('btn-signin-global')?.click();
   });
-  document.querySelector('[data-add-snapshot]')?.addEventListener('click', () => {
+  const addSnapshot = () => {
     showSection('log', document.querySelector('.nav button[data-section="log"]'));
     document.getElementById('btn-add-snap')?.click();
-  });
-  document.querySelector('[data-restore]')?.addEventListener('click', () => {
+  };
+  const restore = () => {
     showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
     document.getElementById('settings-tab-advanced')?.click();
     const header = document.getElementById('settings-heading-backup');
     if (header?.getAttribute('aria-expanded') === 'false') header.click();
     header?.scrollIntoView({ block: 'start' });
+  };
+  document.querySelector('[data-add-snapshot]')?.addEventListener('click', addSnapshot);
+  document.querySelector('[data-restore]')?.addEventListener('click', restore);
+  document.querySelectorAll('[data-first-snapshot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (getAccounts().length) return addSnapshot();
+      showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
+      document.getElementById('settings-tab-portfolio')?.click();
+      addFirstAccount({ restore, saved: addSnapshot });
+    });
   });
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -933,6 +933,12 @@ body.signed-out {
     flex: 1 1 0;
     max-width: none;
   }
+  /* The setup banner takes the space beside the title. */
+  body:has(#setup-banner[style*='block']) #log-content .log-toolbar-actions {
+    position: static;
+    justify-content: flex-end;
+    margin-bottom: var(--space-3);
+  }
 }
 
 /* Mid widths: the rail takes room, so strips and tables give some back. */

@@ -43,6 +43,15 @@ export const hasSettingsDrafts = (): boolean => dirtySaves().length > 0;
 
 const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
 
+/** Clicks a card's Save and waits. False when the draft is still there afterwards. */
+export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
+  save.click();
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  } while (!settled());
+  return !dirtySaves().some((b) => b.id === save.id);
+}
+
 /** Brings a card that could not be saved into view, on whichever Settings tab it is. */
 function reveal(saveId: string): void {
   const card = document.getElementById(saveId)?.closest('.card');
@@ -58,11 +67,7 @@ async function saveAll(): Promise<void> {
     const save = dirtySaves().find((b) => !tried.has(b.id));
     if (!save) return;
     tried.add(save.id);
-    save.click();
-    do {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    } while (!settled());
-    if (dirtySaves().some((b) => b.id === save.id)) return reveal(save.id);
+    if (!(await saveCard(save))) return reveal(save.id);
   }
 }
 

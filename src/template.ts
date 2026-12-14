@@ -44,7 +44,7 @@ export function appTemplate(): string {
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">Log your first month</div>
     <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
-    <div class="empty-actions"><button class="btn btn-primary" data-goto="log">Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
+    <div class="empty-actions"><button class="btn btn-primary" data-first-snapshot>Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
   </div></div></div>
   <div id="nw-content" style="display:none">
     <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>+ Add snapshot</button>
@@ -155,7 +155,7 @@ export function appTemplate(): string {
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
     <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 recorded months plus deposit/withdrawal history.</p>
-    <button class="btn btn-primary" data-goto="log">Add first snapshot</button>
+    <button class="btn btn-primary" data-first-snapshot>Add first snapshot</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
 
