@@ -110,7 +110,7 @@ import {
   touchInput,
 } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
-import { replaceRoute } from './ui/overlayHistory';
+import { pushRoute, replaceRoute } from './ui/overlayHistory';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
 import { attachScrollHint } from './ui/scrollHint';
 import { refreshAttention, setAttentionSource } from './ui/attention';
@@ -587,6 +587,8 @@ export function showSection(id: string, btn: Element | null) {
   btn?.classList.add('active');
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
+  // A tab picked in the app adds a Back step; one that came from the URL is already in it.
+  if (app._activeSection && parseNavHash(location.hash).section !== id) pushRoute(navHash(id));
   app._activeSection = id;
   const title = document.getElementById('page-title');
   const tabLabel = document.querySelector(`.nav button[data-section="${id}"] span`)?.textContent;
