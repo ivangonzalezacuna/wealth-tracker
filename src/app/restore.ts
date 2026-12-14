@@ -233,8 +233,9 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     markLocalChange();
     if (!(await overwriteCloudWithLocal())) scheduleUpload();
 
-    state.snaps = snapshots;
-    state.txs = transactions;
+    // The same order a reload would give, whatever order the file has.
+    state.snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
+    state.txs = await loadTransactions();
     state.importMeta = importMeta;
     state.pd = transactions.length
       ? computePD(transactions, { method: getCostBasisMethod() })
