@@ -28,6 +28,8 @@ function setField(id: string, value: string) {
 function fillRequired() {
   setField('txd-date', '2024-06-01');
   setField('txd-name', 'Test Fund');
+  setField('txd-shares', '1');
+  setField('txd-amount', '100');
 }
 
 const suggestions: SecuritySuggestions = {
@@ -162,6 +164,8 @@ describe('transactionDialog', () => {
       name.dispatchEvent(new Event(event));
       expect(error.textContent).toBe('Name is required.');
       name.value = 'Corrected Fund';
+      setField('txd-shares', '1');
+      setField('txd-amount', '100');
       name.dispatchEvent(new Event(event));
       expect(error.textContent).toBe('');
       expect(name.hasAttribute('aria-invalid')).toBe(false);
@@ -192,6 +196,29 @@ describe('transactionDialog', () => {
     await pending;
   });
 
+  it('stores a typed buy as money going out', async () => {
+    const result = transactionDialog();
+    fillRequired();
+    setField('txd-shares', '1');
+    setField('txd-amount', '100');
+    getSubmit()!.click();
+    expect((await result)!.amount).toBe(-100);
+  });
+
+  it.each([
+    ['', '100'],
+    ['1', '0'],
+    ['1', '-5'],
+  ])('refuses a buy with shares %j and amount %j', (shares, amount) => {
+    transactionDialog();
+    fillRequired();
+    setField('txd-shares', shares);
+    setField('txd-amount', amount);
+    getSubmit()!.click();
+    expect(document.querySelector('[aria-invalid="true"]')).not.toBeNull();
+    getCancel()!.click();
+  });
+
   it('submits with valid fields and resolves a Transaction', async () => {
     const p = transactionDialog();
     fillRequired();
@@ -201,7 +228,7 @@ describe('transactionDialog', () => {
     expect(tx).not.toBeNull();
     expect(tx!.date).toBe('2024-06-01');
     expect(tx!.name).toBe('Test Fund');
-    expect(tx!.amount).toBeCloseTo(100.5);
+    expect(tx!.amount).toBeCloseTo(-100.5);
     expect(tx!.source).toBe('manual');
   });
 
@@ -236,7 +263,7 @@ describe('transactionDialog', () => {
     getSubmit()!.click();
     const tx = await p;
     expect(tx).not.toBeNull();
-    expect(tx!.amount).toBeCloseTo(100);
+    expect(tx!.amount).toBeCloseTo(-100);
     expect(tx!.fee).toBeCloseTo(2);
     expect(tx!.tax).toBeCloseTo(-1);
     expect(tx!.currency).toBe('USD');

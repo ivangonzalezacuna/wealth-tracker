@@ -55,7 +55,7 @@ test('csv import flow supports preview exclusion before confirm', async ({ page 
 test('csv import surfaces invalid-date recovery state', async ({ page }) => {
   await gotoApp(page);
   await openCsvImportPreview(page, INVALID_DATE_CSV_FIXTURE);
-  await expect(page.locator('#import-date-warn')).toContainText('unreadable date');
+  await expect(page.locator('#import-date-warn')).toContainText('unreadable or impossible date');
   await expect(page.locator('#btn-confirm-import')).toHaveText('Import 1 transaction');
   await page.click('#btn-dismiss-date-warn');
   await expect(page.locator('#import-date-warn')).toHaveCount(0);

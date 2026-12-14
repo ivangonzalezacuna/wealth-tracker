@@ -361,7 +361,7 @@ export function openCsvImportPreview(
     const dateErrors = summary.dateErrors.reduce((s, d) => s + d.count, 0);
     if (dateErrors && !hideDateWarning)
       items.push(
-        `<li id="import-date-warn">${plural(dateErrors, 'row')} skipped: unreadable date ${codeList(
+        `<li id="import-date-warn">${plural(dateErrors, 'row')} skipped: unreadable or impossible date ${codeList(
           summary.dateErrors.map((d) => ({ label: d.raw, count: d.count })),
         )}. <button type="button" class="btn-link" id="btn-dismiss-date-warn">Dismiss</button></li>`,
       );

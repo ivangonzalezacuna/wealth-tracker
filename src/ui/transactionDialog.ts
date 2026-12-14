@@ -3,8 +3,9 @@
  * Resolves with the Transaction draft on submit, or null on cancel/dismiss.
  */
 
+import { isRecordableDate } from '../import/parse';
 import { allowSyncWrite } from '../app/bridge';
-import { esc } from '../utils';
+import { esc, localToday } from '../utils';
 import { formatNumberInput, numberError, parseNumberInput, type NumberKind } from '../number';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
 import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
@@ -63,6 +64,15 @@ const FX_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.TAX,
 ]);
 
+/** Typed without a sign; the type gives the stored one, as imported rows have it. */
+const AMOUNT_SIGN: Partial<Record<string, 1 | -1>> = {
+  [TxType.BUY]: -1,
+  [TxType.SELL]: 1,
+  [TxType.DEPOSIT]: 1,
+  [TxType.WITHDRAWAL]: -1,
+};
+const POSITIVE_SHARES: ReadonlySet<string> = new Set([TxType.BUY, TxType.SELL, TxType.SPLIT]);
+
 interface TransactionDialogOptions {
   existing?: Transaction;
   suggestions?: SecuritySuggestions;
@@ -80,7 +90,7 @@ export function transactionDialog(
     _activeCheck = opts.check;
     _activeSuggestionPairs = opts.suggestions?.pairs ?? [];
     const existing = opts.existing;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     const title = existing ? 'Edit transaction' : 'Add transaction';
 
     const overlay = document.createElement('div');
@@ -132,7 +142,7 @@ export function transactionDialog(
             <div class="dialog-field" id="txd-field-amount">
               <label class="dialog-label" for="txd-amount" id="txd-amount-label">Amount (EUR)</label>
               <input type="text" inputmode="decimal" id="txd-amount" class="form-input dialog-input"
-                value="${esc(formatNumberInput(existing?.amount, 'money'))}"
+                value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
                 placeholder="0.00">
               <span class="dialog-error dialog-error-compact" id="txd-amount-err"></span>
             </div>
@@ -276,6 +286,10 @@ function _submit(): void {
     setErr('txd-date', 'Required – use YYYY-MM-DD format.');
     valid = false;
   }
+  if (dateVal && dateVal !== _activeExisting?.date && !isRecordableDate(dateVal)) {
+    setErr('txd-date', 'Use a date from 1970 to today.');
+    valid = false;
+  }
   if (!(TX_TYPES as string[]).includes(typeVal)) {
     setErr('txd-type', 'Select a valid type.');
     valid = false;
@@ -304,9 +318,17 @@ function _submit(): void {
     setErr('txd-currency', '3-letter code (e.g. EUR).');
     valid = false;
   }
-  if (fxVisible && fxRateRaw !== '' && isNaN(_parseNum(fxRateRaw, 'decimal'))) {
-    setErr('txd-fxrate', numberError(fxRateRaw));
-    valid = false;
+  for (const [field, required, raw, kind] of [
+    ['amount', amountVisible && typeVal in AMOUNT_SIGN, amountRaw, 'money'],
+    ['shares', sharesVisible && POSITIVE_SHARES.has(typeVal), sharesRaw, 'decimal'],
+  ] as const) {
+    const value = _parseNum(raw, kind);
+    // Imported rows may store negative values, so an untouched one stays editable.
+    const untouched = field === 'shares' && value !== 0 && value === _activeExisting?.shares;
+    if (required && !Number.isNaN(value) && !(value > 0) && !untouched) {
+      setErr(`txd-${field}`, 'Must be above 0.');
+      valid = false;
+    }
   }
 
   if (!valid) {
@@ -321,7 +343,9 @@ function _submit(): void {
   const parsedTax = taxVisible ? _parseNum(taxRaw, 'money') : 0;
   const canonicalTax =
     typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : parsedTax;
-  const canonicalAmount = typeVal === TxType.TAX ? canonicalTax : parsedAmount;
+  const sign = AMOUNT_SIGN[typeVal];
+  const canonicalAmount =
+    typeVal === TxType.TAX ? canonicalTax : sign ? sign * Math.abs(parsedAmount) : parsedAmount;
   const draft: Transaction = {
     rowId: existing?.rowId,
     id: existing?.id || generatedId,

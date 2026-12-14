@@ -89,6 +89,11 @@ export function fmtShares(n: number): string {
   return out;
 }
 
+/** Today as YYYY-MM-DD in local time. */
+export function localToday(): string {
+  return `${currentMonth()}-${String(new Date().getDate()).padStart(2, '0')}`;
+}
+
 /** Current month as 'YYYY-MM' (local time) - the max allowed snapshot month. */
 export function currentMonth(): string {
   const d = new Date();

@@ -1,5 +1,6 @@
 /** Profile-driven CSV parser: an ImportProfile (plain data) turns any bank's export into Transactions. */
 
+import { localToday } from '../utils';
 import { builtInProfiles } from './profiles/index';
 import type {
   ImportProfile,
@@ -120,6 +121,11 @@ export function isValidIsoDate(s: string): boolean {
   if (day < 1) return false;
   const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return day <= maxDay;
+}
+
+/** A date a transaction can have happened on: from 1970 to today. */
+export function isRecordableDate(s: string): boolean {
+  return isValidIsoDate(s) && s >= '1970-01-01' && s <= localToday();
 }
 
 // Type mapping
@@ -302,7 +308,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
       errorLines.push(lines[i]);
       continue;
     }
-    if (!isValidIsoDate(date)) {
+    if (!isRecordableDate(date)) {
       const key = rawDate || '(empty)';
       dateErrorCounts[key] = (dateErrorCounts[key] || 0) + 1;
       errorLines.push(lines[i]);

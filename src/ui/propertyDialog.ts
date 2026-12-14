@@ -1,5 +1,5 @@
 import { formatNumberInput, numberFieldError, parseNumberInput, type NumberKind } from '../number';
-import { esc, fmtEur2, fmtMon } from '../utils';
+import { esc, fmtEur2, fmtMon, localToday } from '../utils';
 import {
   estimateMortgagePayoff,
   MAX_MORTGAGE_RATE,
@@ -29,8 +29,7 @@ export function propertyDialog(options: {
     dialog.begin(resolve);
     const existing = options.existing;
     const id = existing?.id ?? crypto.randomUUID();
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const today = localToday();
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay property-dialog-overlay';
     overlay.setAttribute('role', 'dialog');
