@@ -1,5 +1,12 @@
 # Using the app
 
+## Typing numbers
+
+Use a comma for cents and decimals: `1234,56`. In money fields a dot groups
+thousands, so `1.500` is one thousand five hundred. Input that could mean two
+things, such as `1,500`, is refused with a hint. CSV imports follow the format
+of the file.
+
 ## Accounts and holdings
 
 In **Settings**, add accounts and the ETFs/funds you track. Accounts can carry
@@ -53,6 +60,10 @@ and completed work and only debt already drawn.
 4. Review totals, allocations, currency conversions and any replacement of an
    existing month, then select **Save snapshot**.
 
+Each account on **Net worth** shows its change since the same month a year
+earlier, deposits included. The header says how old the figure is once two or
+more month ends are missing.
+
 ETF subtotals may be below their account balance, but not above it. A remainder
 could be cash or unrecorded positions; it is not automatically classified as
 cash. Blank ETF fields are omitted, not saved as zero. Amber/green field
@@ -98,6 +109,10 @@ not jurisdiction-aware tax reporting or filing guidance.
 Tax amounts are read as cash flows: negative means paid, positive means
 refunded. Use the same sign when you enter tax by hand.
 
+Yearly income is net dividends plus net savings interest. Sales gains and
+losses appear next to the year and are not part of the total. A restored backup
+whose ledger sells more than was bought is rejected before anything is replaced.
+
 **Settings > Advanced > Reports** downloads a self-contained summary of one
 year. It opens with the totals and keeps long lists folded; printing includes
 them.
@@ -122,11 +137,14 @@ months (a bottom sheet on phones). Cell colour follows the monthly percentage.
 Recorded income follows the latest transaction month rather than today's date.
 Amounts are summed without separately deducting tax; gross/net treatment depends
 on the source. Income and valuation denominators can cover different accounts.
+Income growth per year compares full calendar years only and is hidden until
+there are two.
 
 ## Goals and projections
 
 Configure named goals and milestones in Settings. Progress uses liquid net worth,
-excluding locked accounts.
+excluding locked accounts. A reached goal stays on the page with the first
+month end that met it.
 
 The **Net worth > Projections** card provides forecast scenarios and retirement
 withdrawals: fixed monthly amounts, inflation-linked amounts or an annual
