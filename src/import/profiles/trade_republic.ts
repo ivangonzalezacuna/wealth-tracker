@@ -47,6 +47,20 @@ export const tradeRepublicProfile: ImportProfile = {
     STOCK_SPLIT: TxType.SPLIT,
   },
 
+  requiredColumns: [
+    'date',
+    'type',
+    'amount',
+    'shares',
+    'price',
+    'fee',
+    'tax',
+    'symbol',
+    'transaction_id',
+    'currency',
+    'fx_rate',
+  ],
+
   match: {
     headerIncludes: ['transaction_id', 'symbol', 'amount'],
   },

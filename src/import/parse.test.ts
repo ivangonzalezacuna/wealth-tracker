@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { TxType } from '../types';
 import type { TxTypeValue } from '../types';
 import {
+  missingColumns,
   parseWithProfile,
   detectProfile,
   previewSummary,
@@ -756,5 +757,21 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
       true,
     );
     expect(transactions.some((t) => t.type === TxType.TAX && t.date === '2026-03-14')).toBe(true);
+  });
+});
+
+describe('missingColumns', () => {
+  const header =
+    'date,type,amount,shares,price,fee,tax,symbol,transaction_id,currency,fx_rate,category,name';
+  const tradeRepublic = builtInProfiles.find((p) => p.id === 'trade_republic')!;
+
+  it('accepts the required headers in any order and case', () => {
+    expect(
+      missingColumns(header.toUpperCase().split(',').reverse().join(','), tradeRepublic),
+    ).toEqual([]);
+  });
+
+  it('names a renamed column', () => {
+    expect(missingColumns(header.replace('shares', 'quantity'), tradeRepublic)).toEqual(['shares']);
   });
 });

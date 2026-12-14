@@ -22,6 +22,7 @@ export const n26Profile: ImportProfile = {
   skipUnmapped: true,
   mergeTaxIntoInterest: true,
   idColumns: ['Booking Date', 'Type', 'Amount (EUR)'],
+  requiredColumns: ['Booking Date', 'Type', 'Amount (EUR)'],
   match: {
     headerIncludes: ['Booking Date', 'Account Name', 'Amount (EUR)'],
   },

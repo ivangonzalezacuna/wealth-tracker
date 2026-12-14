@@ -190,6 +190,26 @@ function stableHash(input: string): string {
 
 // Profile detection
 
+/** Column position by header name: exact match first, then ignoring case. */
+function headerFinder(headers: string[]): (source: string) => number {
+  const exact = new Map<string, number>();
+  const lower = new Map<string, number>();
+  headers.forEach((header, i) => {
+    if (!exact.has(header)) exact.set(header, i);
+    if (!lower.has(header.toLowerCase())) lower.set(header.toLowerCase(), i);
+  });
+  return (source) => exact.get(source) ?? lower.get(source.toLowerCase()) ?? -1;
+}
+
+/** Required headers the file does not have. An empty file has nothing to check. */
+export function missingColumns(text: string, profile: ImportProfile): string[] {
+  const headerLine = text.trim().split('\n')[0] ?? '';
+  if (!headerLine) return [];
+  const sep = profile.delimiter === 'auto' ? detectSeparator(headerLine) : profile.delimiter || ',';
+  const indexOf = headerFinder(csvLine(headerLine, sep).map((h) => h.trim()));
+  return (profile.requiredColumns ?? []).filter((column) => indexOf(column) < 0);
+}
+
 export function detectProfile(
   headerLine: string,
   profiles?: ImportProfile[],
@@ -198,18 +218,11 @@ export function detectProfile(
   const lower = headerLine.toLowerCase();
   const separator = detectSeparator(headerLine);
   const headers = csvLine(headerLine, separator).map((h) => h.trim());
-  const headerIndexExact = new Map<string, number>();
-  const headerIndexLower = new Map<string, number>();
-  for (let i = 0; i < headers.length; i++) {
-    const header = headers[i];
-    if (!headerIndexExact.has(header)) headerIndexExact.set(header, i);
-    const normalized = header.toLowerCase();
-    if (!headerIndexLower.has(normalized)) headerIndexLower.set(normalized, i);
-  }
+  const indexOf = headerFinder(headers);
   const hasHeader = (source: string | number | undefined): boolean => {
     if (source === undefined) return false;
     if (typeof source === 'number') return source >= 0 && source < headers.length;
-    return headerIndexExact.has(source) || headerIndexLower.has(source.toLowerCase());
+    return indexOf(source) >= 0;
   };
   const requiredColumns = ['date', 'type', 'amount'] as const;
 
@@ -257,19 +270,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
 
   // Parse header
   const hdrs = csvLine(lines[0], sep).map((h) => h.trim());
-  const headerIndexExact = new Map<string, number>();
-  const headerIndexLower = new Map<string, number>();
-  for (let i = 0; i < hdrs.length; i++) {
-    const header = hdrs[i];
-    if (!headerIndexExact.has(header)) headerIndexExact.set(header, i);
-    const lower = header.toLowerCase();
-    if (!headerIndexLower.has(lower)) headerIndexLower.set(lower, i);
-  }
-  const findHeaderIndex = (source: string): number => {
-    const exact = headerIndexExact.get(source);
-    if (exact !== undefined) return exact;
-    return headerIndexLower.get(source.toLowerCase()) ?? -1;
-  };
+  const findHeaderIndex = headerFinder(hdrs);
 
   // Build column index lookup: canonical field → column index
   const colIdx: Record<string, number> = {};

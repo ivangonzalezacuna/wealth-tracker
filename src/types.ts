@@ -214,6 +214,7 @@ export interface ImportProfile {
   columns: ImportProfileColumns;
   typeMap: Record<string, string>;
   match?: ImportProfileMatch;
+  requiredColumns?: string[]; // headers without which nothing is imported
   skipUnmapped?: boolean; // when true, rows whose type is not in typeMap are excluded
   idColumns?: string[]; // CSV column names used to build a deterministic ID when no id column exists
   mergeTaxIntoInterest?: boolean; // when true, same-month TAX rows are merged into INTEREST rows
