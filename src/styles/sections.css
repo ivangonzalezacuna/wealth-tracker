@@ -398,6 +398,52 @@
     top: 0;
   }
 }
+/* Phones: the live summary takes two or three lines instead of five. */
+@media (width < 1000px), (max-height: 500px) {
+  aside.snapd-live {
+    flex-flow: row wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 8px 12px;
+  }
+  aside.snapd-live > * {
+    font-size: var(--fs-7);
+  }
+  aside.snapd-live > .snapd-live-total {
+    margin-left: auto;
+    font-size: 1.25rem;
+  }
+  aside.snapd-live > span:not(.note, .snapd-live-copied) {
+    flex-basis: 100%;
+    text-align: right;
+  }
+  aside.snapd-live > progress {
+    order: 5;
+    flex-basis: 100%;
+    height: 3px;
+  }
+  aside.snapd-live > progress + .note {
+    order: 6;
+  }
+  aside.snapd-live > .snapd-live-copied {
+    order: 7;
+  }
+}
+@media (max-height: 500px) {
+  aside.snapd-live {
+    justify-content: flex-start;
+  }
+  aside.snapd-live > .snapd-live-total {
+    margin-left: 0;
+  }
+  aside.snapd-live > progress {
+    display: none;
+  }
+  aside.snapd-live > span:not(.note, .snapd-live-copied) {
+    flex-basis: auto;
+  }
+}
 /* Account columns stay readable on wide screens. */
 .snap-detail > .snap-account-grid {
   max-width: 1000px;
