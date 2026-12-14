@@ -636,7 +636,7 @@ export function renderNW(snaps: Snapshot[]): void {
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
   else _renderNWHistChart(snaps, chartA);
 
-  const bkA = ACCTS.filter((a) => ((s[a.key] as number) || 0) > 0).sort(
+  const bkA = ACCTS.filter((a) => s[a.key]).sort(
     (x, y) => ((s[y.key] as number) || 0) - ((s[x.key] as number) || 0),
   );
 
@@ -648,7 +648,8 @@ export function renderNW(snaps: Snapshot[]): void {
       const val = (s[a.key] as number) || 0;
       const currency = acctCurrencyMap.get(a.key) || 'EUR';
       const account = accountById.get(a.key);
-      const share = fmtPctVal(total > 0 ? (val / total) * 100 : 0);
+      const pct = total > 0 && val > 0 ? (val / total) * 100 : 0;
+      const share = val < 0 ? '' : fmtPctVal(pct);
       const meta = account?.locked
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
         : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
@@ -663,7 +664,7 @@ export function renderNW(snaps: Snapshot[]): void {
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
         <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${changeHtml}</span></div>
-        <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
+        <span class="nw-acct-share" aria-hidden="true"><span style="width:${pct.toFixed(1)}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
   if (s.notes) det += `<p class="note u-mt-3">${esc(s.notes)}</p>`;

@@ -728,11 +728,15 @@ function _createSnapDetail(
   onEdit: (d: string) => void,
   onDel: (d: string, btn?: HTMLButtonElement) => void,
 ): HTMLElement {
-  const detailRows = snapShares(snap)
-    .map(
-      ({ a, share }) =>
-        `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}</span><span class="hold-detail-value">${fmtEur2(snap[a.key] as number)}<span class="snap-detail-share" title="Share of positive account balances">${fmtPctVal(share * 100, 'auto')}</span></span></div>`,
-    )
+  const shares = new Map(snapShares(snap).map(({ a, share }) => [a.key, share]));
+  const balance = (key: string) => (snap[key] as number) || 0;
+  const detailRows = getACCTS()
+    .filter((a) => balance(a.key))
+    .sort((x, y) => balance(y.key) - balance(x.key))
+    .map((a) => {
+      const share = shares.get(a.key);
+      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}</span><span class="hold-detail-value">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="Share of positive account balances">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
+    })
     .join('');
   const holdingNames = new Map(
     getHoldings().map((holding) => [holding.isin, holding.shortName || holding.name]),
