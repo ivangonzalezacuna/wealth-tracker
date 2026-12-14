@@ -95,6 +95,12 @@ configured average-cost, FIFO, LIFO or HIFO method.
 Standalone fees with an ISIN belong to that holding; fees without one remain
 portfolio-level. Imported taxes/refunds are informational cash-flow history,
 not jurisdiction-aware tax reporting or filing guidance.
+Tax amounts are read as cash flows: negative means paid, positive means
+refunded. Use the same sign when you enter tax by hand.
+
+**Settings > Advanced > Reports** downloads a self-contained summary of one
+year. It opens with the totals and keeps long lists folded; printing includes
+them.
 
 ## Portfolio and analytics
 
