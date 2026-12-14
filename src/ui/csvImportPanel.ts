@@ -343,7 +343,10 @@ export function openCsvImportPreview(
 
   function renderIssues(oversells: Set<Transaction>): void {
     if (!parsed) {
-      issuesEl.innerHTML = `<div class="status-bar status-info import-issues">Couldn\u2019t detect the format of this file. Choose the matching export format above.</div>`;
+      const reason = source.csvText.trim()
+        ? 'Couldn\u2019t detect the format of this file. Choose the matching export format above.'
+        : 'This file is empty.';
+      issuesEl.innerHTML = `<div class="status-bar status-info import-issues">${reason}</div>`;
       return;
     }
     const summary = previewSummary(parsed);

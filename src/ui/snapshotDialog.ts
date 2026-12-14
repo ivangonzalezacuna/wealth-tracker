@@ -459,7 +459,11 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       const month = monthInput?.value || '';
       const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
       (overlay.querySelector('#snapd-month-note') as HTMLElement).textContent =
-        `Month-end balances as of ${month}-${end}.`;
+        `Month-end balances as of ${month}-${end}.${
+          mode !== 'edit' && opts.existingMonths?.includes(month)
+            ? ' This month is already saved, saving replaces it.'
+            : ''
+        }`;
     };
     monthInput?.addEventListener('change', () => {
       const modeInput = overlay.querySelector('#snapd-eur') as HTMLInputElement | null;
