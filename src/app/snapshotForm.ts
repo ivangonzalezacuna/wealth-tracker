@@ -1,3 +1,5 @@
+import { ledgerProblem } from '../model/ledgerError';
+import { notify } from '../ui/toast';
 import { app } from './state';
 import {
   saveSnapshots,
@@ -251,6 +253,7 @@ export async function addManualTransaction(): Promise<void> {
         getAccounts(),
         state.txs.map((t) => t.currency),
       ),
+      check: (next) => ledgerProblem([...state.txs, next]),
     });
     if (!draft) return;
     const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
@@ -284,6 +287,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
     const draft = await transactionDialog({
       existing,
       suggestions,
+      check: (next) => ledgerProblem(state.txs.map((t) => (t.rowId === rowId ? next : t))),
       currencySuggestions: accountCurrencyList(
         getAccounts(),
         state.txs.map((t) => t.currency),
@@ -324,6 +328,11 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
   });
   if (!ok) return;
   const candidate = state.txs.filter((t) => t.rowId !== rowId);
+  const problem = ledgerProblem(candidate);
+  if (problem) {
+    notify(`Not deleted. ${problem}`, { variant: 'error' });
+    return;
+  }
   const nextPd = computePdOrThrow(candidate);
   await performWriteAction({
     msgId: 'tx-msg',
@@ -361,6 +370,11 @@ export async function delTransactionsBulk(
     summaryItems + (selectedTxs.length > 3 ? ` and ${selectedTxs.length - 3} more` : '');
   const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
   const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
+  const problem = ledgerProblem(candidate);
+  if (problem) {
+    notify(`Nothing deleted. ${problem}`, { variant: 'error' });
+    return;
+  }
   const nextPd = computePdOrThrow(candidate);
   const ok = await confirmDialog({
     title: `Delete ${uniqueIds.length} transactions?`,

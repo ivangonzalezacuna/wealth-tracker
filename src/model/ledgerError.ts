@@ -1,7 +1,7 @@
 import { computePD } from '../portfolio';
 import { getCostBasisMethod } from '../store/config';
 import type { Transaction } from '../types';
-import { fmtDay, fmtShares } from '../utils';
+import { fmtDay } from '../utils';
 import { OversellError } from './costbasis';
 
 /** Why a ledger cannot be saved, in plain words. */
@@ -10,7 +10,9 @@ export function ledgerErrorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
   }
   const { tx, sold, available } = error;
-  return `Not enough shares: selling ${fmtShares(sold)} of ${tx.name || tx.isin} on ${fmtDay(tx.date)}, but only ${fmtShares(available)} held then.`;
+  // Every stored decimal: rounded, both numbers can look the same.
+  const exact = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 8 });
+  return `Not enough shares: selling ${exact(sold)} of ${tx.name || tx.isin} on ${fmtDay(tx.date)}, but only ${exact(available)} held then.`;
 }
 
 /** What stops the app from computing this ledger, or null when it can. */

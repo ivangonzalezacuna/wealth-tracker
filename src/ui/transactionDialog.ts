@@ -22,6 +22,7 @@ import { attachCombobox, toComboOptions } from './combobox';
 import { resolveRate } from '../fx';
 
 let _activeExisting: Transaction | undefined = undefined;
+let _activeCheck: TransactionDialogOptions['check'];
 let _activeSuggestionPairs: SecuritySuggestionPair[] = [];
 const _dialog = createDialogController<Transaction | null>(null, {
   overlaySelector: '.tx-dialog-overlay',
@@ -66,6 +67,8 @@ interface TransactionDialogOptions {
   existing?: Transaction;
   suggestions?: SecuritySuggestions;
   currencySuggestions?: string[];
+  /** Why the draft cannot be saved; keeps the dialog open. */
+  check?: (draft: Transaction) => string | null;
 }
 
 export function transactionDialog(
@@ -74,6 +77,7 @@ export function transactionDialog(
   return new Promise<Transaction | null>((resolve) => {
     _dialog.begin(resolve);
     _activeExisting = opts.existing;
+    _activeCheck = opts.check;
     _activeSuggestionPairs = opts.suggestions?.pairs ?? [];
     const existing = opts.existing;
     const today = new Date().toISOString().slice(0, 10);
@@ -336,6 +340,13 @@ function _submit(): void {
     fxRate: fxVisible ? _parseNum(fxRateRaw, 'decimal') || 1 : 1,
     note: noteVal,
   };
+
+  const problem = _activeCheck?.(draft);
+  if (problem) {
+    setErr(sharesVisible ? 'txd-shares' : 'txd-date', problem);
+    focusFirstInvalid(overlay);
+    return;
+  }
 
   _dismiss(draft);
 }
