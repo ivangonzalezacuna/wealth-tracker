@@ -1,31 +1,46 @@
-const TABLISTS = '.nav[role="tablist"], .subnav.range-toggle[role="tablist"]';
+const TOGGLES = '.nav[role="tablist"], .range-toggle:is(.subnav, .segmented)';
+const VARS = ['--tab-x', '--tab-y', '--tab-w', '--tab-h'];
 
-/** Slides one active-tab highlight per tablist instead of swapping button backgrounds. */
+/** Slides one highlight per tablist or segmented toggle instead of swapping button backgrounds. */
 export function initTabIndicators(root: HTMLElement = document.body): void {
   let frame = 0;
   const observed = new WeakSet<Element>();
   const resize = new ResizeObserver(() => schedule());
+  // Some views rebuild their toggle on a pick; the new one slides on from the old position.
+  const lastPlaced = new Map<string, string[]>();
 
   function schedule(): void {
     if (!frame) frame = requestAnimationFrame(syncAll);
   }
+  function place(list: HTMLElement, values: string[]): void {
+    VARS.forEach((name, i) => list.style.setProperty(name, values[i]));
+  }
   function sync(list: HTMLElement): void {
-    if (!observed.has(list)) {
+    const isNew = !observed.has(list);
+    if (isNew) {
       observed.add(list);
       resize.observe(list);
     }
-    const active = list.querySelector<HTMLElement>(':scope > [role="tab"][aria-selected="true"]');
+    const active = list.querySelector<HTMLElement>(':scope > .active');
     if (!active || list.getClientRects().length === 0) {
       list.classList.remove('tab-indicator', 'tab-indicator-animate');
       return;
     }
-    const style = list.style;
-    style.setProperty('--tab-x', `${active.offsetLeft}px`);
-    style.setProperty('--tab-y', `${active.offsetTop}px`);
-    style.setProperty('--tab-w', `${active.offsetWidth}px`);
-    style.setProperty('--tab-h', `${active.offsetHeight}px`);
-    if (!list.classList.contains('tab-indicator')) {
-      list.classList.add('tab-indicator');
+    const first = !list.classList.contains('tab-indicator');
+    list.classList.add('tab-indicator'); // positions the list, so the offsets are relative to it
+    const key = list.id || list.getAttribute('aria-label') || '';
+    const next = [active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight].map(
+      (px) => `${px}px`,
+    );
+    const previous = isNew ? lastPlaced.get(key) : undefined;
+    if (previous) {
+      place(list, previous);
+      void getComputedStyle(list, '::before').transform; // commit the start position
+      list.classList.add('tab-indicator-animate');
+    }
+    place(list, next);
+    if (key) lastPlaced.set(key, next);
+    if (first && !previous) {
       // Enable the transition after the first placement has painted.
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
@@ -36,16 +51,16 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
   }
   function syncAll(): void {
     frame = 0;
-    root.querySelectorAll<HTMLElement>(TABLISTS).forEach(sync);
+    root.querySelectorAll<HTMLElement>(TOGGLES).forEach(sync);
   }
 
   new MutationObserver((records) => {
     const relevant = records.some(
       (record) =>
-        (record.target instanceof Element && !!record.target.closest(TABLISTS)) ||
+        (record.target instanceof Element && !!record.target.closest(TOGGLES)) ||
         [...record.addedNodes].some(
           (node) =>
-            node instanceof Element && (node.matches(TABLISTS) || !!node.querySelector(TABLISTS)),
+            node instanceof Element && (node.matches(TOGGLES) || !!node.querySelector(TOGGLES)),
         ),
     );
     if (relevant) schedule();
@@ -54,7 +69,7 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['aria-selected', 'class', 'hidden'],
+    attributeFilter: ['class', 'hidden'],
   });
   window.addEventListener('resize', schedule, { passive: true });
   void document.fonts?.ready.then(schedule);
