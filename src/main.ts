@@ -66,7 +66,15 @@ import {
   refreshSyncRecoveryControls,
 } from './views/settings';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
-import { fmtDay, fmtMon, showMsg, reinjectPendingMsg, withButtonGuard } from './utils';
+import {
+  currentMonth,
+  fmtDay,
+  fmtMon,
+  showMsg,
+  reinjectPendingMsg,
+  withButtonGuard,
+} from './utils';
+import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
@@ -1259,8 +1267,15 @@ function updatePageSub(): void {
 function pageSubText(section: string): string {
   const first = state.snaps[0];
   const latest = state.snaps[state.snaps.length - 1];
-  if (section === 'networth')
-    return latest ? `Net worth at end of ${fmtMon(latest.date)}` : 'No snapshots yet';
+  if (section === 'networth') {
+    if (!latest) return 'No snapshots yet';
+    // Month ends that have passed since the latest snapshot and are not saved yet.
+    const missing =
+      latest.date < currentMonth() ? monthsBetween(latest.date, currentMonth()) - 1 : 0;
+    return missing >= 2
+      ? `${fmtMon(latest.date)} · ${missing} months old`
+      : `Net worth at end of ${fmtMon(latest.date)}`;
+  }
   if (section === 'analytics')
     return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
   if (section === 'settings')
