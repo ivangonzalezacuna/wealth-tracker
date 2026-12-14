@@ -10,7 +10,6 @@ import {
   annualizedVolatilityFromMonthlyReturns,
   maxDrawdown,
   drawdownFromMonthlyReturns,
-  cagrPerAccount,
   dividendMetrics,
   monthsBetween,
   annualizedReturnFromMonthlyReturns,
@@ -494,62 +493,6 @@ describe('maxDrawdown', () => {
     vi.spyOn(utils, 'snapTotal').mockReturnValueOnce(5000).mockReturnValueOnce(5000);
     const snaps: Snapshot[] = [{ date: '2026-01' }, { date: '2026-02' }];
     expect(maxDrawdown(snaps).max).toBe(0);
-  });
-});
-
-describe('cagrPerAccount', () => {
-  const makeSnap = (date: string, vals: Record<string, number>): import('../types').Snapshot => ({
-    date,
-    ...vals,
-  });
-  const makeAcct = (id: string, label: string): import('../types').Account => ({
-    id,
-    label,
-    color: '#aabbcc',
-  });
-
-  it('returns empty array when fewer than 2 snapshots', () => {
-    const snaps = [makeSnap('2024-01', { acct1: 1000 })];
-    expect(cagrPerAccount(snaps, [makeAcct('acct1', 'Savings')])).toHaveLength(0);
-  });
-
-  it('excludes accounts with fewer than 12 months of non-zero data', () => {
-    const snaps = [makeSnap('2024-01', { acct1: 1000 }), makeSnap('2024-06', { acct1: 1100 })];
-    expect(cagrPerAccount(snaps, [makeAcct('acct1', 'Savings')])).toHaveLength(0);
-  });
-
-  it('computes CAGR for an account with 24 months of data', () => {
-    const start = 10000;
-    const end = 12000;
-    const snaps = [makeSnap('2022-01', { acct1: start }), makeSnap('2024-01', { acct1: end })];
-    const results = cagrPerAccount(snaps, [makeAcct('acct1', 'ETF Account')]);
-    expect(results).toHaveLength(1);
-    expect(results[0].label).toBe('ETF Account');
-    expect(results[0].monthsSpan).toBe(24);
-    expect(results[0].cagrValue).not.toBeNull();
-    // CAGR = (12000/10000)^(12/24) - 1 = sqrt(1.2) - 1 ~ 9.54%
-    expect(results[0].cagrValue!).toBeCloseTo(Math.sqrt(1.2) - 1, 4);
-  });
-
-  it('skips accounts with no values in snapshots', () => {
-    const snaps = [makeSnap('2022-01', { acct1: 1000 }), makeSnap('2024-01', { acct1: 1200 })];
-    const results = cagrPerAccount(snaps, [makeAcct('acct1', 'A'), makeAcct('acct2', 'B')]);
-    expect(results).toHaveLength(1);
-    expect(results[0].accountId).toBe('acct1');
-  });
-
-  it('handles multiple accounts independently', () => {
-    const snaps = [
-      makeSnap('2022-01', { acct1: 10000, acct2: 5000 }),
-      makeSnap('2024-01', { acct1: 14000, acct2: 6000 }),
-    ];
-    const results = cagrPerAccount(snaps, [makeAcct('acct1', 'A'), makeAcct('acct2', 'B')]);
-    expect(results).toHaveLength(2);
-    const a = results.find((r) => r.accountId === 'acct1')!;
-    const b = results.find((r) => r.accountId === 'acct2')!;
-    expect(a.cagrValue).not.toBeNull();
-    expect(b.cagrValue).not.toBeNull();
-    expect(a.cagrValue).not.toBeCloseTo(b.cagrValue!);
   });
 });
 

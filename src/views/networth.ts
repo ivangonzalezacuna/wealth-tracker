@@ -25,7 +25,6 @@ import {
 } from '../store/config';
 import { annualizeContrib } from '../model/contributions';
 import { isAccountClosedInMonth, isAccountOpenNow } from '../model/accounts';
-import { cagrPerAccount } from '../model/insights';
 import {
   formatMonthsEta,
   forecastMultiAccountSeries,
@@ -546,9 +545,6 @@ export function renderNW(snaps: Snapshot[]): void {
   const accounts = getAccounts();
   nw._lastAccounts = accounts;
 
-  // Per-account CAGR map (keyed by accountId)
-  const acctCagrMap = new Map(cagrPerAccount(snaps, accounts).map((r) => [r.accountId, r]));
-
   // Currency map for non-EUR indicator in per-account KPIs
   const acctCurrencyMap = new Map(
     accounts.map((a) => [a.id || a.key || '', (a.currency || 'EUR').trim().toUpperCase()]),
@@ -625,10 +621,11 @@ export function renderNW(snaps: Snapshot[]): void {
   );
 
   const accountById = new Map(getAccounts().map((x) => [x.id, x]));
+  const yearAgoMonth = `${Number(s.date.slice(0, 4)) - 1}${s.date.slice(4)}`;
+  const yearBefore = snaps.find((snap) => snap.date === yearAgoMonth);
   let det = bkA
     .map((a) => {
       const val = (s[a.key] as number) || 0;
-      const acctCagr = acctCagrMap.get(a.key);
       const currency = acctCurrencyMap.get(a.key) || 'EUR';
       const account = accountById.get(a.key);
       const share = fmtPctVal(total > 0 ? (val / total) * 100 : 0);
@@ -636,18 +633,14 @@ export function renderNW(snaps: Snapshot[]): void {
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
         : [account?.moneyType, account?.institution].filter(Boolean).map((v) => esc(v!));
       if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
-      const hasGrowth = !!acctCagr && acctCagr.cagrValue !== null;
-      const growthPct = hasGrowth ? fmtPctVal(Math.abs(acctCagr!.cagrValue! * 100)) : '';
-      const growthUp = hasGrowth && acctCagr!.cagrValue! >= 0;
-      const growthLabel = hasGrowth
-        ? `Balance ${growthUp ? 'up' : 'down'} ${growthPct} a year, deposits included`
-        : '';
-      const growthHtml = hasGrowth
-        ? ` · <span class="${growthUp ? 'pos' : 'neg'}" title="${growthLabel}">${growthUp ? '+' : '-'}${growthPct} / yr</span>`
+      const before = (yearBefore?.[a.key] as number) || 0;
+      const change = val - before;
+      const changeHtml = before
+        ? ` · <span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
         : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${growthHtml}</span></div>
+        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${changeHtml}</span></div>
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
@@ -655,7 +648,7 @@ export function renderNW(snaps: Snapshot[]): void {
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)
-    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Yearly growth of each balance, shown after 12 months. It includes money you added or took out, so it is not your investment return.')}`;
+    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Change in each balance since the same month a year earlier. It includes money you added or took out, so it is not your investment return.')}`;
 
   // Goal progress cards (one per named goal)
   _renderGoalCards();

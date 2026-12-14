@@ -444,7 +444,7 @@ describe('renderNW', () => {
     const snaps = makeMonthlySnaps(14);
     renderNW(snaps);
     const kpis = document.getElementById('nw-detail')!.innerHTML;
-    expect(kpis).toContain('a year, deposits included');
+    expect(kpis).toContain('in 12 mo');
     expect(kpis).not.toContain('TWR');
     expect(kpis).not.toContain('IRR (investments)');
   });
