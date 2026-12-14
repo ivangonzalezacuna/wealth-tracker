@@ -308,12 +308,14 @@ for (const theme of ['light', 'dark'] as const) {
           },
         ]);
         const snapshots = await db.loadSnapshots();
-        const latest = snapshots[snapshots.length - 1];
-        await db.upsertSnapshot({
-          ...latest,
-          france: Number(latest.france) + 100,
-          'position:france:IE00B3XXRP09': 100,
-        });
+        // The month before the gap too: that is what the missing month is filled from.
+        for (const snapshot of snapshots.slice(-2)) {
+          await db.upsertSnapshot({
+            ...snapshot,
+            france: Number(snapshot.france) + 100,
+            'position:france:IE00B3XXRP09': 100,
+          });
+        }
       });
       await page.reload();
       await gotoApp(page);

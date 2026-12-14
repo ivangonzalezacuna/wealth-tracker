@@ -12,6 +12,7 @@ import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
 import { currentMonth, fmtEur2, fmtMon, safeColor, esc } from '../utils';
+import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
 import { validateStatementMonth } from '../import/snapshotDraft';
@@ -64,6 +65,8 @@ export interface SnapshotDialogOptions {
   prefill?: Snapshot;
   mode?: 'add' | 'edit';
   existingMonths?: string[];
+  /** Choosing another month opens that month instead. */
+  onSwitchMonth?: (month: string) => void;
   copiedFromMonth?: string;
   importAccounts?: () => Account[];
   importMapping?: (type: string) => SnapshotMapping | undefined;
@@ -93,11 +96,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     let importBusy = false;
     const draft = opts.existing || opts.prefill;
     const mode = opts.mode || (opts.existing ? 'edit' : 'add');
-    const previous = new Date();
-    previous.setDate(1);
-    previous.setMonth(previous.getMonth() - 1);
-    const defaultMonth = `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`;
-    const title = mode === 'edit' ? 'Edit snapshot' : 'Add monthly snapshot';
+    const title = mode === 'edit' && draft ? `Edit ${fmtMon(draft.date)}` : 'Add monthly snapshot';
 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay snap-dialog-overlay';
@@ -115,7 +114,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
             <div class="dialog-field">
               <label class="dialog-label" for="snapd-date">Month</label>
               <input type="month" id="snapd-date" class="form-input dialog-input"
-                value="${esc(draft?.date || defaultMonth)}" max="${defaultMonth}" aria-describedby="snapd-month-note snapd-date-err">
+                value="${esc(draft?.date || lastLoggableMonth())}" max="${lastLoggableMonth()}" aria-describedby="snapd-month-note snapd-date-err">
               <div class="note snapd-field-note" id="snapd-month-note"></div>
               <span class="dialog-error dialog-error-compact" id="snapd-date-err"></span>
               ${
@@ -398,6 +397,9 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     _fieldStatuses.set(overlay, fieldStatus.statuses);
     fieldStatus.refresh();
+    for (const input of overlay.querySelectorAll<HTMLInputElement>('[data-account-key]')) {
+      _markUnreadable(overlay, input);
+    }
     overlay.querySelector('#snapd-date')?.addEventListener('change', updateLive);
     const foreignFields = () =>
       Array.from(
@@ -457,15 +459,56 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     const monthInput = overlay.querySelector('#snapd-date') as HTMLInputElement | null;
     const updateMonthNote = () => {
       const month = monthInput?.value || '';
+      const titleEl = overlay.querySelector('#snap-dialog-title');
+      if (titleEl && month)
+        titleEl.textContent =
+          opts.existingMonths?.includes(month) || (mode === 'edit' && month === draft?.date)
+            ? `Edit ${fmtMon(month)}`
+            : 'Add monthly snapshot';
       const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+      const savedNote =
+        mode === 'edit' && month === lastLoggableMonth()
+          ? `${fmtMon(month)} is saved. ${fmtMon(currentMonth())} can be added from 1 ${fmtMon(shiftMonth(currentMonth(), 1)).slice(0, 3)}.`
+          : '';
       (overlay.querySelector('#snapd-month-note') as HTMLElement).textContent =
+        savedNote ||
         `Month-end balances as of ${month}-${end}.${
           mode !== 'edit' && opts.existingMonths?.includes(month)
             ? ' This month is already saved, saving replaces it.'
             : ''
         }`;
     };
+    let typed = false;
+    overlay.addEventListener('input', (e) => (typed ||= e.target !== monthInput));
+    // An imported statement fills the fields without typing.
+    overlay.addEventListener(
+      'change',
+      (e) => (typed ||= (e.target as HTMLInputElement).type === 'file'),
+    );
+    const switchMonth = () => {
+      const next = monthInput!.value;
+      // A year typed digit by digit passes through values like 0002-08.
+      const complete = /^\d{4}-\d{2}$/.test(next) && next >= '1970' && next < currentMonth();
+      if (!opts.onSwitchMonth || !complete || next === draft?.date) return false;
+      if (typed) {
+        monthInput!.value = draft!.date;
+        makeDialogHelpers(overlay).setErr(
+          'snapd-date',
+          'Save or close this month before choosing another.',
+        );
+      } else {
+        _dismiss(null);
+        opts.onSwitchMonth(next);
+      }
+      return true;
+    };
+    // Without a month picker (desktop Firefox and Safari) 'change' only arrives on leaving the
+    // field, where reopening would swallow the click that left it.
+    monthInput?.addEventListener('input', () => {
+      if (monthInput.type !== 'month') switchMonth();
+    });
     monthInput?.addEventListener('change', () => {
+      if (monthInput.type === 'month' && switchMonth()) return;
       const modeInput = overlay.querySelector('#snapd-eur') as HTMLInputElement | null;
       if (modeInput && !modeInput.checked && Object.keys(fxRates).length) {
         const fields = foreignFields();
@@ -478,6 +521,10 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         }
       }
       updateMonthNote();
+      makeDialogHelpers(overlay).setErr(
+        'snapd-date',
+        monthInput.value >= currentMonth() ? 'Choose a completed month.' : '',
+      );
       refreshEligibility();
       updateCrossAccountCues();
       triggerFxPrefetch(monthInput.value.trim());
@@ -1126,10 +1173,15 @@ function _markUnreadable(overlay: HTMLElement, input: HTMLInputElement): void {
   const key = input.dataset.accountKey;
   if (!key) return;
   const raw = input.value.trim();
-  const bad = /\d$|^[a-z]/i.test(raw) && Number.isNaN(parseAmountStrict(raw));
+  const value = parseAmountStrict(raw);
+  const bad = /\d$|^[a-z]/i.test(raw) && Number.isNaN(value);
+  const negative = value < 0;
   input.setAttribute('aria-invalid', String(bad));
+  input.toggleAttribute('data-warn', negative);
   const error = overlay.querySelector(`#snapd-acc-${key}-err`);
-  if (error) error.textContent = bad ? numberError(raw) : '';
+  if (!error) return;
+  error.classList.toggle('dialog-warn', negative);
+  error.textContent = bad ? numberError(raw) : negative ? 'Below zero. Check the sign.' : '';
 }
 
 function _updateRecon(acctKey: string): void {
