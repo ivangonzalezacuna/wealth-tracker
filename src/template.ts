@@ -112,8 +112,8 @@ export function appTemplate(): string {
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
       <div class="card">
-        <div class="card-title">Monthly purchases by ETF</div>
-        <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Monthly contributions bar chart"></div></div>
+        <div class="card-title-row"><div class="card-title">Purchases</div><div id="c-dca-bar-period" class="range-toggle segmented" role="group" aria-label="Group purchases by" style="display:none"></div></div>
+        <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Purchases bar chart"></div></div>
       </div>
       <div id="dca-proj-card"></div>
     </div>
@@ -175,7 +175,7 @@ export function appTemplate(): string {
     <!-- Investment returns and allocation -->
     <div id="an-level2">
       <div class="card an-contrib-card" data-an-panel="returns">
-        <div class="card-title">Contributions vs market movement<span class="info-tip" data-tip="Market movement is the change in investment value not explained by recorded flows." data-tip-variant="" aria-label="Market movement is the change in investment value not explained by recorded flows." tabindex="0">?</span></div>
+        <div class="card-title-row"><div class="card-title">Contributions vs market</div><div id="c-an-contrib-period" class="range-toggle segmented" role="group" aria-label="Group contributions and market movement by" style="display:none"></div><span class="info-tip" data-tip="Market movement is the change in investment value not explained by recorded flows." data-tip-variant="" aria-label="Market movement is the change in investment value not explained by recorded flows." tabindex="0">?</span></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
         <p class="note an-insight" id="an-insight-gain"></p>
       </div>
@@ -235,7 +235,7 @@ export function appTemplate(): string {
         <h2 class="card-title">What income did I get?</h2>
         <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
         <div id="an-kpis-income"></div>
-        <div class="card-title">Income by month (dividends and interest)</div>
+        <div class="card-title-row"><div class="card-title">Income</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="Group income by" style="display:none"></div></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
       </div>
     </div>

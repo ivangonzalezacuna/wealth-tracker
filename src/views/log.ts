@@ -1,4 +1,5 @@
 import { renderMonthStrip } from './monthStrip';
+import { quarterKey } from './charts/periods';
 import { bindRowGestures } from '../ui/rowGestures';
 import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
 import { sourceLabel } from '../import/profiles/index';
@@ -277,7 +278,10 @@ function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transacti
   if (txSource && skip !== 'source') filtered = filtered.filter((t) => sourceOf(t) === txSource);
   if (txSearch) {
     filtered = filtered.filter((t) =>
-      [t.date, t.name, t.isin, t.source, t.type].join(' ').toLowerCase().includes(txSearch),
+      [t.date, quarterKey(t.date), t.name, t.isin, t.source, t.type]
+        .join(' ')
+        .toLowerCase()
+        .includes(txSearch),
     );
   }
   return filtered;

@@ -44,6 +44,12 @@ export interface RenderChartOpts {
   /** Visible x range (axis values) after the zoom window settles: initial render, zoom, reset. */
   onZoom?: (range: { startValue: number; endValue: number }) => void;
   toolbox?: boolean;
+  /** What the x axis shows; a new value drops the old zoom (the legend selection stays). */
+  viewKey?: string;
+  /** Window to start on instead of `window`, which "Reset view" still returns to. */
+  keptWindow?: () => ZoomWindow | undefined;
+  /** The user zoomed or panned; no window means "Reset view". */
+  onUserZoom?: (window?: ZoomWindow) => void;
 }
 
 export interface ChartDrill {
@@ -411,6 +417,15 @@ function render(entry: Entry, keepState: boolean): void {
   closeDataTable(entry.host);
   const option = compose(entry);
   if (keepState) preserveState(entry, option);
+  const kept = entry.opts.keptWindow?.();
+  if (kept && !entry.zoomed && Array.isArray(option.dataZoom)) {
+    for (const z of option.dataZoom as DataZoomComponentOption[]) {
+      delete z.start; // percentages would win over the values
+      delete z.end;
+      Object.assign(z, kept);
+    }
+    entry.zoomed = true;
+  }
   if (entry.legend) {
     const sel = (option.legend as { selected?: Record<string, boolean> } | undefined)?.selected;
     syncLegend(entry.legend, sel ?? {});
@@ -557,11 +572,13 @@ function bindEvents(entry: Entry): void {
   chart.on('datazoom', () => {
     if (syncing) return;
     entry.zoomed = true;
+    entry.opts.onUserZoom?.(zoomWindow(entry) ?? undefined);
     notifyZoom(entry);
     if (entry.opts.group) syncZoom(entry);
   });
   chart.on('restore', () => {
     entry.zoomed = false;
+    entry.opts.onUserZoom?.();
     render(entry, false);
     notifyZoom(entry);
     if (entry.opts.group) syncZoom(entry);
@@ -790,6 +807,7 @@ export function renderChart(
     notifyZoom(entry);
     return chart;
   }
+  if (entry.opts.viewKey !== opts.viewKey) entry.zoomed = false;
   entry.build = build;
   entry.opts = opts;
   bindEvents(entry);

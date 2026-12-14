@@ -22,6 +22,7 @@ import {
   monthTimeAxis,
   monthToTime,
   renderChart,
+  periodView,
   toRgba,
 } from './charts';
 import { drillToTransactions } from './drill';
@@ -245,10 +246,12 @@ function renderDCAChart(
   META: Record<string, { color: string }>,
 ): void {
   const months = pd.months;
-  const n = months.length;
-  const values = ordSyms.map((sym) => months.map((mo) => (pd.monthlyBy[mo] || {})[sym] || 0));
+  const view = periodView('c-dca-bar', months, () => renderDCAChart(pd, ordSyms, ISIN, META));
+  const values = ordSyms.map((sym) =>
+    view.sum(months.map((mo) => (pd.monthlyBy[mo] || {})[sym] || 0)),
+  );
   // Each bar stacks its own ETFs, the largest at the bottom.
-  const ranked = months.map((_, j) =>
+  const ranked = view.labels.map((_, j) =>
     ordSyms
       .map((_, i) => i)
       .filter((i) => values[i][j] > 0)
@@ -264,16 +267,18 @@ function renderDCAChart(
         confine: true,
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
+          title: view.title,
           value: (v) => fmtEur2(v),
           sort: (a, b) => b - a,
           footer: (vals) =>
             vals.filter((v) => v > 0).length > 1
               ? { label: 'Total', value: fmtEur2(vals.reduce((s, v) => s + v, 0)) }
               : null,
-          hint: drillHint({ touch }, "see this month's purchases"),
+          footnote: view.average(...values),
+          hint: drillHint({ touch }, `see this ${view.period}'s purchases`),
         }),
       },
-      xAxis: { type: 'category', data: months.map(fmtMon), axisTick: { show: false } },
+      xAxis: { type: 'category', data: view.labels, axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.flatMap((_, rank) =>
         ordSyms.map((sym, i) => {
@@ -301,13 +306,10 @@ function renderDCAChart(
       ),
     }),
     {
-      zoom: true,
-      xAxisType: 'category',
-      // Opens on the last year; zoom out (slider / pinch) for the full history.
-      window: n > 12 ? { startValue: n - 12, endValue: n - 1 } : undefined,
+      ...view.opts,
       valueFormatter: fmtEur2,
       drill: {
-        resolve: (v) => months[Math.round(v)] ?? null,
+        resolve: view.search,
         select: (month) => drillToTransactions(month, TxType.BUY),
       },
     },

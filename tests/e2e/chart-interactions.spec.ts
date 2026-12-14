@@ -334,6 +334,30 @@ test('clicking a contributions month filters the ledger to its purchases', async
   await expect(page.locator('#tx-ledger-list .tx-row:not(.th)')).toHaveCount(2);
 });
 
+test('the zoomed dates stay when the grouping changes', async ({ page }) => {
+  await openTab(page, 'tab-portfolio');
+  await page.locator('#tab-contributions').click();
+  await showChart(page, 'c-dca-bar');
+  const pick = (name: string) =>
+    page.locator('#c-dca-bar-period').getByRole('button', { name }).click();
+  const months = () => zoomWindow(page, 'c-dca-bar').then((w) => [w!.startValue, w!.endValue]);
+
+  await wheelZoom(page, 'c-dca-bar');
+  const zoomed = await months();
+  await pick('Quarter');
+  // The data starts in January, so three month bars make one quarter bar.
+  expect(await months()).toEqual(zoomed.map((bar) => Math.floor(bar! / 3)));
+  await pick('Year');
+  await pick('Month');
+  expect(await months()).toEqual(zoomed);
+});
+
+test('market movement also opens on the last 24 months', async ({ page }) => {
+  await openTab(page, 'tab-analytics');
+  await showChart(page, 'c-an-contrib');
+  expect(await zoomWindow(page, 'c-an-contrib')).toMatchObject({ startValue: 5, endValue: 28 }); // 29 bars
+});
+
 test.describe('touch screens', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
