@@ -214,7 +214,9 @@ export function buildAnnualReport(
   const rest = change === null ? null : change - netFlows - income + otherTax + now.otherFees;
 
   const perf = buildInvestmentPerformanceData(snaps, txs, accounts);
-  const months = perf.monthlyReturns.filter((m) => m.date >= `${year}-01` && m.date <= now.asOf);
+  const months = perf.monthlyReturns.filter(
+    (m) => m.months === 1 && m.date >= `${year}-01` && m.date <= now.asOf,
+  );
   const complete = months.length === Number(now.asOf.slice(5)) && perf.externalCashFlows.length > 0;
   const twr = complete ? months.reduce((g, m) => g * (1 + m.return), 1) - 1 : null;
   let mwr: number | null = null;

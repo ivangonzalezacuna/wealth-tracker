@@ -206,10 +206,7 @@ describe('renderAnalytics', () => {
       '/24 months',
     );
     expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
-      'Risk figures need 24 months in a row',
-    );
-    expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
-      'gap period(s) in snapshot history',
+      'Risk figures need 24 recorded months',
     );
     expect(
       (document.getElementById('an-risk-metrics-note-card') as HTMLElement).style.display,
@@ -294,9 +291,8 @@ describe('renderAnalytics', () => {
     expect(document.querySelectorAll('#an-kpis-risk .kpi-group-row')).toHaveLength(7);
     const withGap = monthlySnaps(2023, 1, 40).filter((_, index) => index !== 10);
     renderAnalytics(makePd(), withGap, []);
-    expect(document.getElementById('an-kpis-risk')!.style.display).toBe('none');
+    expect(document.getElementById('an-kpis-risk')!.style.display).toBe('');
     expect(document.querySelector('.ret-year')).not.toBeNull();
-    expect(document.getElementById('an-risk-metrics-note')!.textContent).toContain('gap period');
   });
 
   it('notes missing deposits only when purchases exist without any deposit or withdrawal', () => {
@@ -565,7 +561,7 @@ describe('renderAnalytics', () => {
     const snaps = monthlySnaps(2024, 1, 14);
     renderAnalytics(makePd(), snaps, []);
     expect(document.getElementById('an-returns')?.textContent).toContain(
-      'Heatmap unlocks after 24 months in a row',
+      'Heatmap unlocks after 24 recorded months',
     );
     expect(document.querySelector('.ret-year')).toBeNull();
   });

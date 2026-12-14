@@ -600,6 +600,10 @@ code,
 .ret-none {
   background: var(--surface-2);
 }
+.ret-multi {
+  outline: 1px dashed var(--ink-3);
+  outline-offset: -1px;
+}
 .ret-pos,
 .ret-neg {
   background: color-mix(in srgb, var(--tint) var(--mix), var(--surface));

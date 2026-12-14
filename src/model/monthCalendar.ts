@@ -72,3 +72,9 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
     return { month, label, state };
   });
 }
+
+/** "2026-03" shifted by -3 is "2025-12". */
+export function shiftMonth(month: string, by: number): string {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
+  return date.toISOString().slice(0, 7);
+}

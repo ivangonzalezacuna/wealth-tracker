@@ -154,7 +154,7 @@ export function appTemplate(): string {
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
-    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 recorded months plus deposit/withdrawal history.</p>
     <button class="btn btn-primary" data-goto="log">Add first snapshot</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">

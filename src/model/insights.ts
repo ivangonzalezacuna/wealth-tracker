@@ -3,6 +3,7 @@ import { TxType } from '../types';
 import { snapTotal } from '../utils';
 import { allInvestmentAccountsValue } from './accounts';
 import { toBase } from '../fx';
+import { shiftMonth } from './monthCalendar';
 
 interface XirrCashFlow {
   date: string;
@@ -74,6 +75,13 @@ interface MonthlyReturnPoint {
 export interface InvestmentReturnPoint extends MonthlyReturnPoint {
   endValue: number;
   externalFlow: number;
+  /** Calendar months this return covers: more than one when months in between are missing. */
+  months: number;
+}
+
+export interface MonthlyStep extends MonthlyReturnPoint {
+  /** Estimated: this month has no value of its own. */
+  filled?: boolean;
 }
 
 interface NormalizedExternalCashFlow extends XirrCashFlow {
@@ -86,8 +94,6 @@ interface InvestmentPerformanceData {
   monthlyExternalFlows: Record<string, number>;
   externalCashFlows: NormalizedExternalCashFlow[];
   monthlyReturns: InvestmentReturnPoint[];
-  skippedMissingValuePeriods: number;
-  skippedGapPeriods: number;
   latestInvestmentValue: number | null;
 }
 
@@ -155,39 +161,28 @@ export function buildInvestmentPerformanceData(
 ): InvestmentPerformanceData {
   const { monthlyExternalFlows, externalCashFlows } = normalizeExternalCashFlows(txs);
   const monthlyReturns: InvestmentReturnPoint[] = [];
-  let skippedMissingValuePeriods = 0;
-  let skippedGapPeriods = 0;
+  let prev: { month: string; value: number } | null = null;
 
-  for (let i = 1; i < snaps.length; i++) {
-    const prev = snaps[i - 1];
-    const cur = snaps[i];
-    const prevValue = allInvestmentAccountsValue(prev, accounts);
-    const curValue = allInvestmentAccountsValue(cur, accounts);
-    if (prevValue === null || curValue === null) {
-      skippedMissingValuePeriods++;
-      continue;
+  for (const snap of snaps) {
+    const month = monthKey(snap.date);
+    const value = allInvestmentAccountsValue(snap, accounts);
+    if (!month || value === null) continue;
+    const months = prev ? monthsBetween(prev.month, month) : 0;
+    if (prev && prev.value > 0 && months > 0) {
+      let externalFlow = 0;
+      for (let back = months - 1; back >= 0; back--) {
+        externalFlow += monthlyExternalFlows[shiftMonth(month, -back)] || 0;
+      }
+      monthlyReturns.push({
+        date: month,
+        startValue: prev.value,
+        endValue: value,
+        externalFlow,
+        return: (value - externalFlow) / prev.value - 1,
+        months,
+      });
     }
-    if (prevValue <= 0) {
-      skippedMissingValuePeriods++;
-      continue;
-    }
-    if (monthsBetween(prev.date, cur.date) !== 1) {
-      skippedGapPeriods++;
-      continue;
-    }
-    const flowMonth = monthKey(cur.date);
-    if (!flowMonth) {
-      skippedMissingValuePeriods++;
-      continue;
-    }
-    const externalFlow = monthlyExternalFlows[flowMonth] || 0;
-    monthlyReturns.push({
-      date: flowMonth,
-      startValue: prevValue,
-      endValue: curValue,
-      externalFlow,
-      return: (curValue - externalFlow) / prevValue - 1,
-    });
+    prev = { month, value };
   }
 
   const latestInvestmentValue =
@@ -197,10 +192,21 @@ export function buildInvestmentPerformanceData(
     monthlyExternalFlows,
     externalCashFlows,
     monthlyReturns,
-    skippedMissingValuePeriods,
-    skippedGapPeriods,
     latestInvestmentValue,
   };
+}
+
+/** One entry per calendar month: a return across missing months is spread evenly over them. */
+export function toMonthlySteps(points: InvestmentReturnPoint[]): MonthlyStep[] {
+  return points.flatMap(({ date, startValue, return: total, months }) => {
+    const even = total > -1 ? Math.pow(1 + total, 1 / months) - 1 : null;
+    return Array.from({ length: months }, (_, i) => ({
+      date: shiftMonth(date, i + 1 - months),
+      startValue,
+      return: even ?? (i === months - 1 ? total : 0),
+      ...(i < months - 1 && { filled: true }),
+    }));
+  });
 }
 
 /** Result of annualizedVolatility - scalar plus the per-month return series. */
@@ -297,10 +303,10 @@ export function annualizedReturnFromMonthlyReturns(
 }
 
 export function annualReturnsFromMonthlyReturns(
-  monthlyReturns: MonthlyReturnPoint[],
+  monthlyReturns: (MonthlyReturnPoint & { months?: number })[],
 ): { year: number; return: number; isPartial: boolean; monthsCount: number }[] {
   if (monthlyReturns.length === 0) return [];
-  const byYear = new Map<number, MonthlyReturnPoint[]>();
+  const byYear = new Map<number, typeof monthlyReturns>();
   for (const point of monthlyReturns) {
     const parsed = parseYearMonth(point.date);
     if (!parsed) continue;
@@ -310,12 +316,10 @@ export function annualReturnsFromMonthlyReturns(
   return Array.from(byYear.entries())
     .sort((a, b) => a[0] - b[0])
     .map(([year, points]) => {
-      const months = new Set<number>();
-      for (const point of points) {
-        const parsed = parseYearMonth(point.date);
-        if (parsed) months.add(parsed.month);
-      }
-      const monthsCount = months.size;
+      const monthsCount = points.reduce(
+        (sum, p) => sum + Math.min(p.months ?? 1, parseYearMonth(p.date)!.month),
+        0,
+      );
       return {
         year,
         return: points.reduce((acc, point) => acc * (1 + point.return), 1) - 1,

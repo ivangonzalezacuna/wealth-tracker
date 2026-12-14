@@ -1,6 +1,7 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
 import { extractSnapEtfValues, valuedPositions } from './portfolio';
+import { shiftMonth } from '../model/monthCalendar';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
@@ -37,6 +38,7 @@ import {
   dividendMetrics,
   type MonthlyGrowthPoint,
   buildInvestmentPerformanceData,
+  toMonthlySteps,
   lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
   monthEndDate,
@@ -126,16 +128,6 @@ function _monthsDiff(a: string, b: string): number {
   );
 }
 
-function _shiftMonth(ym: string, deltaMonths: number): string | null {
-  const parts = ym.split('-');
-  if (parts.length < 2) return null;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10);
-  if (!isFinite(year) || !isFinite(month) || month < 1 || month > 12) return null;
-  const d = new Date(Date.UTC(year, month - 1 + deltaMonths, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
 // Main render
 
 export function renderAnalytics(
@@ -169,10 +161,8 @@ export function renderAnalytics(
 
   const perfData = buildInvestmentPerformanceData(snaps, txs, accounts);
   const investmentReturnCount = perfData.monthlyReturns.length;
-  const sufficientInvestmentHistory =
-    investmentReturnCount >= 24 &&
-    perfData.skippedGapPeriods === 0 &&
-    perfData.skippedMissingValuePeriods === 0;
+  const monthlySteps = toMonthlySteps(perfData.monthlyReturns);
+  const sufficientInvestmentHistory = investmentReturnCount >= 24;
 
   // Compute investment-side value once (used for both absolute gain and IRR)
   const latestInvestmentValue =
@@ -227,7 +217,7 @@ export function renderAnalytics(
       valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
       sub:
         twrVal !== null
-          ? `${investmentReturnCount} monthly periods, not annualized${investmentReturnCount < 24 ? ' (early data)' : ''}`
+          ? `${monthlySteps.length} ${monthlySteps.length === 1 ? 'month' : 'months'}, not annualized${monthlySteps.length < 24 ? ' (early data)' : ''}`
           : 'insufficient investment history',
     })}
     ${kpiTile({
@@ -322,9 +312,9 @@ export function renderAnalytics(
   }
 
   // Level 3: Advanced (collapsible)
-  const volResult = annualizedVolatilityFromMonthlyReturns(perfData.monthlyReturns);
-  const ddResult = drawdownFromMonthlyReturns(perfData.monthlyReturns);
-  const cagrForRisk = annualizedReturnFromMonthlyReturns(perfData.monthlyReturns);
+  const volResult = annualizedVolatilityFromMonthlyReturns(monthlySteps);
+  const ddResult = drawdownFromMonthlyReturns(monthlySteps);
+  const cagrForRisk = annualizedReturnFromMonthlyReturns(monthlySteps);
   const dd = ddResult.max;
   const advancedContent = document.getElementById('an-advanced-content');
   const riskMetricsNoteCardEl = document.getElementById('an-risk-metrics-note-card');
@@ -336,14 +326,7 @@ export function renderAnalytics(
     if (riskMetricsReady) {
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = 'none';
     } else {
-      const reasons = [];
-      if (investmentReturnCount < 24)
-        reasons.push(`${investmentReturnCount}/24 monthly investment periods`);
-      if (perfData.skippedMissingValuePeriods > 0)
-        reasons.push(`${perfData.skippedMissingValuePeriods} period(s) missing investment values`);
-      if (perfData.skippedGapPeriods > 0)
-        reasons.push(`${perfData.skippedGapPeriods} gap period(s) in snapshot history`);
-      riskMetricsNoteEl.textContent = `Risk figures need 24 months in a row. Still missing: ${reasons.join(', ')}.`;
+      riskMetricsNoteEl.textContent = `Risk figures need 24 recorded months. You have ${investmentReturnCount}.`;
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = '';
     }
   }
@@ -447,7 +430,7 @@ export function renderAnalytics(
     else disposeChart('c-an-drawdown');
 
     // Rolling CAGR
-    _renderRollingCagrChart(perfData.monthlyReturns);
+    _renderRollingCagrChart(monthlySteps);
 
     // Income analytics
     _renderIncomeAnalytics(txs, latestInvestmentValue || 0, pd?.totalInv || 0);
@@ -971,7 +954,7 @@ function _renderRollingCagrChart(
   if (noteEl) {
     if (monthlyReturns.length < WINDOW) {
       const cur = monthlyReturns.length;
-      noteEl.textContent = `Needs ${WINDOW} months in a row. You have ${cur}.`;
+      noteEl.textContent = `Needs ${WINDOW} months of history. You have ${cur}.`;
       noteEl.style.display = '';
     } else {
       noteEl.style.display = 'none';
@@ -1043,7 +1026,7 @@ function _renderIncomeAnalytics(
   const throughLabel = metrics.asOfMonth
     ? `through ${fmtMon(metrics.asOfMonth)}`
     : 'latest import window';
-  const priorWindowMonth = metrics.asOfMonth ? _shiftMonth(metrics.asOfMonth, -12) : null;
+  const priorWindowMonth = metrics.asOfMonth ? shiftMonth(metrics.asOfMonth, -12) : null;
   const yoyWindowLabel =
     metrics.asOfMonth && priorWindowMonth
       ? `${fmtMon(metrics.asOfMonth)} vs ${fmtMon(priorWindowMonth)} (12M windows)`
