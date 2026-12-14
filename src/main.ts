@@ -591,7 +591,6 @@ export function showSection(id: string, btn: Element | null) {
   const title = document.getElementById('page-title');
   const tabLabel = document.querySelector(`.nav button[data-section="${id}"] span`)?.textContent;
   if (title && tabLabel) title.textContent = tabLabel;
-  updatePageSub();
   if (_dirty.has(id)) {
     _dirty.delete(id);
     renderSection(id);
@@ -600,6 +599,7 @@ export function showSection(id: string, btn: Element | null) {
   } // settings reflects live config; always repaint
   if (id === 'portfolio') showPortfolioSubview(app._portfolioSubview);
   if (id === 'log') applyLogView(app._logView);
+  updatePageSub(); // last: some lines read what was just rendered
   replaceRoute(navHash(id, sectionSubview(id)));
   if (isMobileLayout() && !alreadyActive) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1319,7 +1319,6 @@ function updateSub() {
   }
   const el = document.getElementById('app-sub');
   if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : APP_SUBTITLE;
-  updatePageSub();
 }
 
 // Portfolio sub-view helpers
@@ -1486,6 +1485,7 @@ export function renderAll(changed?: ConfigChangeKind) {
   for (const s of ALL_SECTIONS) _dirty.add(s);
   _dirty.delete(app._activeSection);
   renderSection(app._activeSection, changed);
+  updatePageSub();
   applyReadOnlyMode();
   // Re-inject transient feedback message if still within its display window
   reinjectPendingMsg();
