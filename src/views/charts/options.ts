@@ -38,9 +38,8 @@ function monthLabel(v: unknown): string {
 }
 
 function rawValue(p: AxisParam): number {
-  const v = p.value;
-  if (Array.isArray(v)) return Number(v[v.length - 1]);
-  return Number(v);
+  const v = Array.isArray(p.value) ? p.value[p.value.length - 1] : p.value;
+  return v == null ? NaN : Number(v);
 }
 
 /**
@@ -73,7 +72,7 @@ export function axisTooltip(opts: {
       first.axisType === 'xAxis.time' || typeof first.axisValue === 'number'
         ? monthLabel(first.axisValue)
         : esc((opts.title ?? String)(String(first.axisValueLabel ?? first.axisValue ?? '')));
-    const shown = params.filter((p) => p.value != null && !Number.isNaN(rawValue(p)));
+    const shown = params.filter((p) => !Number.isNaN(rawValue(p)));
     const row = (p: AxisParam, cls = '', marker = p.marker) =>
       `<div class="ec-tt-row${cls}">${typeof marker === 'string' ? marker : ''}<span class="ec-tt-name">${esc(
         p.seriesName ?? '',
@@ -86,7 +85,7 @@ export function axisTooltip(opts: {
     }
     const rows = rest.map((p) => row(p)).join('');
     const values = params.map(rawValue).filter((n) => !Number.isNaN(n));
-    const f = opts.footer?.(values);
+    const f = values.length ? opts.footer?.(values) : null;
     const foot = f
       ? `<div class="ec-tt-row ec-tt-foot"><span class="ec-tt-name">${esc(f.label)}</span><span class="ec-tt-val">${esc(f.value)}</span></div>`
       : '';
@@ -97,7 +96,7 @@ export function axisTooltip(opts: {
     const footnoteText = opts.footnote?.(first.axisValue);
     const footnote = footnoteText ? `<div class="ec-tt-note">${esc(footnoteText)}</div>` : '';
     const body = lead ? `${row(lead, ' ec-tt-lead', '')}${note}${rows}` : `${rows}${foot}${note}`;
-    return `<div class="ec-tt"><div class="ec-tt-title">${title}</div>${body}${footnote}${tooltipHint(opts.hint)}</div>`;
+    return `<div class="ec-tt"><div class="ec-tt-title">${title}</div>${body}${footnote}${tooltipHint(shown.length ? opts.hint : undefined)}</div>`;
   };
 }
 

@@ -16,9 +16,16 @@ import {
   renderChart,
 } from './registry';
 import type { ChartOption } from './core';
-import { addMonths, fmtEurCompact, fmtPctAxis, monthToTime, timeToMonth } from './format';
+import {
+  addMonths,
+  fmtEurCompact,
+  fmtPctAxis,
+  gappedLine,
+  monthToTime,
+  timeToMonth,
+} from './format';
 import { closeDataTable, dataViewTable, openDataTable } from './toolbox';
-import { drillHint, tooltipHint } from './options';
+import { axisTooltip, drillHint, tooltipHint } from './options';
 import { legendItems } from './legend';
 import { toRgba } from './theme';
 
@@ -718,5 +725,28 @@ describe('legend swatch of per-bar colours', () => {
     expect(swatch('red', 'green')).toBe('linear-gradient(135deg, green 50%, red 50%)');
     expect(swatch('green', 'green')).toBe('green');
     expect(swatch('red')).toBe('red');
+  });
+});
+
+describe('gappedLine', () => {
+  it('breaks at missing months and keeps only a lone value dotted', () => {
+    const values: Record<string, number> = { '2024-01': 1, '2024-02': 2, '2024-04': 4 };
+    const months = ['2024-01', '2024-02', '2024-03', '2024-04'];
+    const line = gappedLine(months, (m) => values[m] ?? null);
+    expect(line.data[3]).toEqual([monthToTime('2024-04'), 4]);
+    expect(line.data[0]).toMatchObject({ itemStyle: { opacity: 0 } });
+    expect(line.data[2]).toMatchObject({ value: [monthToTime('2024-03'), null] });
+  });
+
+  it('leaves a gap month out of the tooltip', () => {
+    const tooltip = axisTooltip({
+      value: String,
+      footer: () => ({ label: 'Total', value: '0' }),
+      hint: 'Click to open',
+    });
+    const html = tooltip([{ seriesName: 'Net', value: [monthToTime('2024-03'), null] }]);
+    expect(html).not.toContain('Net');
+    expect(html).not.toContain('Total');
+    expect(html).not.toContain('Click to open');
   });
 });

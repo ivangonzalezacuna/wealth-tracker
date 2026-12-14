@@ -1,7 +1,7 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
 import { extractSnapEtfValues, valuedPositions } from './portfolio';
-import { shiftMonth } from '../model/monthCalendar';
+import { shiftMonth, monthRange } from '../model/monthCalendar';
 import { holdingColor } from '../utils';
 import {
   snapTotal,
@@ -37,6 +37,7 @@ import {
   rollingAnnualizedReturnFromMonthlyReturns,
   dividendMetrics,
   type MonthlyGrowthPoint,
+  type MonthlyStep,
   buildInvestmentPerformanceData,
   toMonthlySteps,
   lacksExternalFlows,
@@ -54,9 +55,9 @@ import {
   fmtEurCompact,
   fmtPctAxis,
   monthTimeAxis,
-  monthToTime,
   renderChart,
   toRgba,
+  gappedLine,
 } from './charts';
 import { drillToTransactions } from './drill';
 import type { Snapshot, PortfolioData, Transaction, Holding } from '../types';
@@ -302,6 +303,7 @@ export function renderAnalytics(
       contributed: point.externalFlow,
       market: point.endValue - point.startValue - point.externalFlow,
       total: point.endValue - point.startValue,
+      months: point.months,
     }));
     _renderContribChart(growthPoints);
 
@@ -433,7 +435,7 @@ export function renderAnalytics(
           : `Your biggest fall was ${fmtPctVal(Math.abs(dd * 100))}. ${now < 0 ? `You are still ${fmtPctVal(Math.abs(now * 100))} below your earlier high.` : 'You have since recovered from every fall.'}`;
     }
 
-    if (riskMetricsReady) _renderDrawdownChart(ddResult.series);
+    if (riskMetricsReady) _renderDrawdownChart(ddResult.series, monthlySteps);
     else disposeChart('c-an-drawdown');
 
     // Rolling CAGR
@@ -491,13 +493,24 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   }
   if (card) card.style.display = '';
 
-  const view = periodView(
-    'c-an-contrib',
-    points.map((p) => p.month),
-    () => _renderContribChart(points),
+  const byMonth = new Map(points.map((p) => [p.month.slice(0, 7), p]));
+  const first = points[0]!;
+  const months = monthRange(
+    shiftMonth(first.month.slice(0, 7), 1 - first.months),
+    points[points.length - 1]!.month,
   );
-  const contributed = view.sum(points.map((p) => p.contributed));
-  const market = view.sum(points.map((p) => p.market));
+  const view = periodView('c-an-contrib', months, () => _renderContribChart(points));
+  const contributed = view.sum(months.map((m) => byMonth.get(m)?.contributed ?? 0));
+  const market = view.sum(months.map((m) => byMonth.get(m)?.market ?? 0));
+  const recorded = view.sum(months.map((m) => (byMonth.has(m) ? 1 : 0)));
+  const orEmpty = (values: number[]) => values.map((v, i) => (recorded[i] ? v : null));
+  const title = (label: string) => {
+    const covers =
+      view.period === 'month' ? byMonth.get(months[view.labels.indexOf(label)]!) : null;
+    return covers && covers.months > 1
+      ? `${label} (covers ${covers.months} months)`
+      : view.title(label);
+  };
 
   renderChart(
     'c-an-contrib',
@@ -508,7 +521,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
         confine: true,
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
-          title: view.title,
+          title,
           value: (v, name) => (name === 'Contributed' ? fmtEur2(v) : fmtEurSigned(v, 2)),
           footer: (vals) => ({
             label: 'Total',
@@ -527,7 +540,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           type: 'bar',
           stack: 'contrib',
           barMaxWidth: 28,
-          data: contributed,
+          data: orEmpty(contributed),
           itemStyle: { color: t.brand },
           emphasis: { focus: 'series' },
         },
@@ -538,9 +551,9 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           // Per-bar sign colour; the series colour leads the split legend swatch.
           itemStyle: { color: t.pos },
           barMaxWidth: 28,
-          data: market.map((value) => ({
+          data: orEmpty(market).map((value) => ({
             value,
-            itemStyle: { color: value >= 0 ? t.pos : t.neg },
+            itemStyle: { color: (value ?? 0) >= 0 ? t.pos : t.neg },
           })),
           emphasis: { focus: 'series' },
         },
@@ -881,7 +894,27 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
 
 // Drawdown chart
 
-function _renderDrawdownChart(series: { date: string; drawdown: number }[]): void {
+/** A line over every month of `series`, broken at the months that were only estimated. */
+function _estimatedGaps<T>(
+  series: T[],
+  month: (point: T) => string,
+  value: (point: T) => number,
+  steps: MonthlyStep[],
+  showAll = false,
+) {
+  const estimated = new Set(steps.filter((s) => s.filled).map((s) => s.date.slice(0, 7)));
+  const byMonth = new Map(series.map((p) => [month(p).slice(0, 7), value(p)]));
+  return gappedLine(
+    monthRange(month(series[0]!), month(series[series.length - 1]!)),
+    (m) => (estimated.has(m) ? null : (byMonth.get(m) ?? null)),
+    showAll,
+  );
+}
+
+function _renderDrawdownChart(
+  series: { date: string; drawdown: number }[],
+  steps: MonthlyStep[],
+): void {
   const card = document.getElementById('an-drawdown-card');
   if (!document.getElementById('c-an-drawdown') || !card) return;
   if (series.length < 2) {
@@ -891,14 +924,23 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
   }
   card.style.display = '';
 
-  const points = series.map((p) => [monthToTime(p.date), p.drawdown * 100] as [number, number]);
+  const line = _estimatedGaps(
+    series,
+    (p) => p.date,
+    (p) => p.drawdown * 100,
+    steps,
+  );
   const pct = (v: number) => `${v.toFixed(1)}%`;
-  const hasDrawdown = points.some((p) => p[1] < 0);
+  const hasDrawdown = series.some((p) => p.drawdown < 0);
 
   renderChart(
     'c-an-drawdown',
     ({ tokens: t }) => ({
-      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v) => pct(Number(v)) },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        valueFormatter: (v) => (v == null ? '–' : pct(Number(v))),
+      },
       xAxis: monthTimeAxis(),
       yAxis: {
         type: 'value',
@@ -911,8 +953,8 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
         {
           name: 'Drawdown',
           type: 'line',
-          data: points,
           showSymbol: false,
+          ...line,
           smooth: 0.3,
           lineStyle: { width: 1.5, color: t.neg },
           itemStyle: { color: t.neg },
@@ -944,9 +986,7 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
 
 // Rolling CAGR chart
 
-function _renderRollingCagrChart(
-  monthlyReturns: { date: string; startValue: number; return: number }[],
-): void {
+function _renderRollingCagrChart(monthlyReturns: MonthlyStep[]): void {
   const card = document.getElementById('an-rolling-cagr-card');
   const noteEl = document.getElementById('an-rolling-cagr-note');
   const host = document.getElementById('c-an-rolling-cagr');
@@ -977,22 +1017,33 @@ function _renderRollingCagrChart(
   }
   if (wrap) wrap.style.display = '';
 
-  const data = points.map((p) => [monthToTime(p.month), p.cagr * 100] as [number, number]);
+  const short = points.length <= 24;
+  const line = _estimatedGaps(
+    points,
+    (p) => p.month,
+    (p) => p.cagr * 100,
+    monthlyReturns,
+    short,
+  );
   const pct = (v: number) => `${v.toFixed(1)}%`;
 
   renderChart(
     'c-an-rolling-cagr',
     ({ tokens: t }) => ({
-      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v) => pct(Number(v)) },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        valueFormatter: (v) => (v == null ? '–' : pct(Number(v))),
+      },
       xAxis: monthTimeAxis(),
       yAxis: { type: 'value', scale: true, axisLabel: { formatter: (v: number) => fmtPctAxis(v) } },
       series: [
         {
           name: 'Rolling 3Y CAGR',
           type: 'line',
-          data,
-          showSymbol: data.length <= 24,
+          showSymbol: short,
           symbolSize: 4,
+          ...line,
           smooth: 0.3,
           lineStyle: { width: 2, color: t.brand },
           itemStyle: { color: t.brand },
@@ -1007,7 +1058,7 @@ function _renderRollingCagrChart(
       ],
     }),
     {
-      zoom: data.length > 12,
+      zoom: line.data.length > 12,
       xAxisType: 'time',
       valueFormatter: pct,
       group: TIMELINE_GROUP,
@@ -1091,13 +1142,15 @@ function _renderIncomeChart(
     disposeChart('c-an-income');
     return;
   }
-  const view = periodView(
-    'c-an-income',
-    monthlyBreakdown.map((p) => p.month),
-    () => _renderIncomeChart(monthlyBreakdown, asOfMonth),
-    asOfMonth,
+  const byMonth = new Map(monthlyBreakdown.map((p) => [p.month, p.amount]));
+  const months = monthRange(
+    monthlyBreakdown[0]!.month,
+    asOfMonth ?? monthlyBreakdown[monthlyBreakdown.length - 1]!.month,
   );
-  const amounts = view.sum(monthlyBreakdown.map((p) => p.amount));
+  const view = periodView('c-an-income', months, () =>
+    _renderIncomeChart(monthlyBreakdown, asOfMonth),
+  );
+  const amounts = view.sum(months.map((m) => byMonth.get(m) ?? 0));
 
   renderChart(
     'c-an-income',

@@ -28,18 +28,7 @@ export function dueMonths(snapDates: string[], now: Date = new Date()): string[]
   const months = snapDates.map((d) => d.slice(0, 7));
   if (months.includes(last)) return [];
   const latest = months.reduce((a, b) => (a > b ? a : b));
-  const out: string[] = [];
-  let [y, m] = latest.split('-').map(Number);
-  for (;;) {
-    m += 1;
-    if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-    const key = `${y}-${String(m).padStart(2, '0')}`;
-    if (key > last) return out;
-    out.push(key);
-  }
+  return monthRange(latest, last).slice(1);
 }
 
 /** First and last year worth showing in the strip (latest logged or loggable month). */
@@ -77,4 +66,11 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
 export function shiftMonth(month: string, by: number): string {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
   return date.toISOString().slice(0, 7);
+}
+
+/** Every month from `from` to `to`, both included. */
+export function monthRange(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = shiftMonth(m, 1)) months.push(m);
+  return months;
 }

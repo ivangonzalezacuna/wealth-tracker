@@ -15,12 +15,14 @@ import {
   fmtEurCompact,
   monthTimeAxis,
   monthToTime,
+  gappedLine,
   horizonLabel,
   horizonMonths,
   renderChart,
   timeToMonth,
   toRgba,
 } from '../charts';
+import { monthRange } from '../../model/monthCalendar';
 import { _ensureRetirementDate } from './decumulation';
 import { nw } from './state';
 import type { Pt, ForecastScenario } from '../networth';
@@ -98,6 +100,11 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const historySlice = snaps.slice(-12);
   const histPoints = historySlice.map((sn) => [monthToTime(sn.date), snapTotal(sn)] as Pt);
   const anchor = histPoints[histPoints.length - 1];
+  const byMonth = new Map(historySlice.map((sn) => [sn.date.slice(0, 7), snapTotal(sn)]));
+  const history = gappedLine(
+    monthRange(historySlice[0]!.date, latestDate),
+    (m) => byMonth.get(m) ?? null,
+  );
   const toPoints = (series: Array<{ month: string; value: number }>): Pt[] => [
     anchor,
     ...series.map((p) => [monthToTime(p.month), p.value] as Pt),
@@ -280,8 +287,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             name: 'Actual',
             type: 'line',
             z: 4,
-            data: histPoints,
             showSymbol: false,
+            ...history,
             smooth: 0.3,
             lineStyle: { width: 2.5, color: t.brand },
             itemStyle: { color: t.brand },

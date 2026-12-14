@@ -28,6 +28,33 @@ export function monthToTime(ym: string): number {
   return Date.UTC(y, (m || 1) - 1, 1);
 }
 
+/**
+ * Time-series line data that breaks where a month has no value. A value with a gap on both sides
+ * has no line to sit on, so it is drawn as a dot; the other points keep their dot for hovering.
+ * `showAll` is for short series that dot every point anyway.
+ */
+export function gappedLine(
+  months: string[],
+  valueOf: (month: string) => number | null,
+  showAll = false,
+) {
+  const values = months.map(valueOf);
+  const alone = values.map(
+    (v, i) => v !== null && (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null,
+  );
+  const points = months.map((m, i) => [monthToTime(m), values[i]] as [number, number | null]);
+  if (showAll || !alone.some(Boolean)) return { data: points };
+  return {
+    showSymbol: true,
+    symbolSize: 5,
+    data: points.map((value, i) =>
+      alone[i]
+        ? value
+        : { value, itemStyle: { opacity: 0 }, emphasis: { itemStyle: { opacity: 1 } } },
+    ),
+  };
+}
+
 /** UTC timestamp → `YYYY-MM`. */
 export function timeToMonth(t: number): string {
   const d = new Date(t);

@@ -63,6 +63,8 @@ export interface MonthlyGrowthPoint {
   contributed: number;
   market: number;
   total: number; // contributed + market, i.e. the raw snapshot-to-snapshot delta
+  /** Calendar months the split covers. */
+  months: number;
 }
 
 /** One month of return data, including portfolio value at the start of that month. */

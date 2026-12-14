@@ -1,4 +1,5 @@
 import { formatNumberInput, parseNumberInput } from '../number';
+import { monthRange } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
 import { parseGoalAmount } from '../model/goals';
 import {
@@ -43,6 +44,7 @@ import {
   monthToTime,
   nearestMonth,
   renderChart,
+  gappedLine,
 } from './charts';
 import { drillToSnapshot } from './drill';
 import { renderPropertyOverview } from './properties';
@@ -723,12 +725,17 @@ function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
 }
 
 function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
-  const times = snaps.map((sn) => monthToTime(sn.date));
   const notes = new Map(
-    snaps.map((sn, i) => [times[i], String(sn.notes || '').trim()] as [number, string]),
+    snaps.map((sn) => [monthToTime(sn.date), String(sn.notes || '').trim()] as [number, string]),
   );
   const totalName = 'Total net worth';
-  const months = snaps.map((sn) => sn.date);
+  const byMonth = new Map(snaps.map((sn) => [sn.date.slice(0, 7), sn]));
+  const calendar = monthRange(snaps[0]!.date, snaps[snaps.length - 1]!.date);
+  const line = (value: (sn: Snapshot) => number) =>
+    gappedLine(calendar, (m) => {
+      const sn = byMonth.get(m);
+      return sn ? value(sn) : null;
+    });
 
   renderChart(
     'c-nw-hist',
@@ -761,8 +768,8 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
           name: totalName,
           type: 'line',
           z: 3,
-          data: snaps.map((sn, i) => [times[i], snapTotal(sn)]),
           showSymbol: false,
+          ...line(snapTotal),
           smooth: 0.3,
           lineStyle: { width: 2.5, color: t.brand },
           itemStyle: { color: t.brand },
@@ -771,8 +778,8 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
         ...(chartA.length > 1 ? chartA : []).map((a) => ({
           name: a.label,
           type: 'line' as const,
-          data: snaps.map((sn, i) => [times[i], (sn[a.key] as number) || 0]),
           showSymbol: false,
+          ...line((sn) => (sn[a.key] as number) || 0),
           smooth: 0.3,
           lineStyle: { width: 1.25, color: safeColor(a.color) },
           itemStyle: { color: safeColor(a.color) },
@@ -784,7 +791,10 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
       zoom: true,
       xAxisType: 'time',
       valueFormatter: fmtEur2,
-      drill: { resolve: (v) => nearestMonth(v, months), select: drillToSnapshot },
+      drill: {
+        resolve: (v) => byMonth.get(nearestMonth(v, calendar) ?? '')?.date ?? null,
+        select: drillToSnapshot,
+      },
     },
   );
 }

@@ -126,7 +126,9 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   }
 
   const years = Object.keys(byYear).sort().reverse();
-  renderYearChart([...years].reverse(), (y) => byYear[y].netDiv + byYear[y].netInt);
+  const calendar: string[] = [];
+  for (let y = Number(years.at(-1)); y <= Number(years[0]); y++) calendar.push(String(y));
+  renderYearChart(calendar, (y) => (byYear[y] ? byYear[y].netDiv + byYear[y].netInt : 0));
   const target = document.getElementById('div-annual');
   if (!target) return;
   if (!years.length) {

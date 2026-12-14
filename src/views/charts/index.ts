@@ -21,6 +21,7 @@ export {
   fmtEurCompact,
   fmtPctAxis,
   monthToTime,
+  gappedLine,
   timeToMonth,
   addMonths,
   nearestMonth,
