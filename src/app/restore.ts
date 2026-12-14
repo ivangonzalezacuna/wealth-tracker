@@ -1,3 +1,4 @@
+import { ledgerProblem } from '../model/ledgerError';
 import { registerBridge } from './bridge';
 import { isSignedIn } from '../auth/google';
 import {
@@ -165,6 +166,9 @@ export async function restoreFromBackup(
   const parsed = validateBackup(raw);
   if (!parsed) throw new Error('That file is not a recognized Wealth Tracker backup.');
   const backup = migrateBackup(parsed);
+  // A ledger the app cannot compute must be rejected before anything is replaced.
+  const problem = ledgerProblem(backup.data.transactions);
+  if (problem) throw new Error(`This backup cannot be restored. ${problem}`);
 
   const ok = await restoreDialog({
     fileName: file.name,
