@@ -3,7 +3,14 @@ import { getHoldings, getISINMap, getMETA } from './store/config';
 import { TxType } from './types';
 import { computeCostBasis } from './model/costbasis';
 import { toBase } from './fx';
-import type { Transaction, PortfolioData, EtfPosition, DivHistEntry, IntHistEntry } from './types';
+import type {
+  Transaction,
+  Snapshot,
+  PortfolioData,
+  EtfPosition,
+  DivHistEntry,
+  IntHistEntry,
+} from './types';
 
 interface ComputeOptions {
   method?: 'avgco' | 'fifo' | 'lifo' | 'hifo';
@@ -212,4 +219,22 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     interestBySource,
     taxBySource,
   };
+}
+
+const VALUED_TYPES = new Set<string>([
+  TxType.BUY,
+  TxType.SELL,
+  TxType.DIVIDEND,
+  TxType.INTEREST,
+  TxType.FEE,
+  TxType.TAX,
+]);
+
+/** Splits off what happened after the latest snapshot month, which no market value covers yet. */
+export function throughLatestSnapshot(txs: Transaction[], snaps: Snapshot[]) {
+  const month = snaps.at(-1)?.date.slice(0, 7);
+  if (!month) return { through: txs, later: 0, month: null };
+  const through = txs.filter((t) => t.date.slice(0, 7) <= month);
+  const later = txs.filter((t) => t.date.slice(0, 7) > month && VALUED_TYPES.has(t.type)).length;
+  return { through, later, month };
 }

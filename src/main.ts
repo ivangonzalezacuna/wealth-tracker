@@ -50,7 +50,7 @@ import {
 import type { ConfigChangeKind } from './store/config';
 import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
-import { computePD } from './portfolio';
+import { computePD, throughLatestSnapshot } from './portfolio';
 import { refreshCsvImportPreview } from './ui/csvImportPanel';
 import { renderNW } from './views/networth';
 import { renderAnalytics } from './views/analytics';
@@ -1347,9 +1347,26 @@ function showPortfolioSubview(sub: string, force = false): void {
   replaceRoute(navHash('portfolio', sub));
 }
 
+/** Figures that compare cost with market value stop at the latest snapshot month. */
+function valuation() {
+  const { through, later, month } = throughLatestSnapshot(state.txs, state.snaps);
+  if (!later) return { pd: state.pd, note: '' };
+  return {
+    pd: computePD(through, { method: getCostBasisMethod() }),
+    note: `${later} ${later === 1 ? 'transaction' : 'transactions'} after ${fmtMon(month!)} will count from the next snapshot.`,
+  };
+}
+
+function drawAnalytics(): void {
+  const { pd, note } = valuation();
+  renderAnalytics(pd, state.snaps, state.txs, note);
+}
+
 function renderPortfolioSubview(sub: string): void {
-  if (sub === 'holdings') renderPortfolio(state.pd, state.snaps);
-  else if (sub === 'contributions') renderDCA(state.pd);
+  if (sub === 'holdings') {
+    const { pd, note } = valuation();
+    renderPortfolio(pd, state.snaps, note);
+  } else if (sub === 'contributions') renderDCA(state.pd);
   else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
@@ -1403,10 +1420,10 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
               return;
             }
             anContent.querySelector('.an-computing')?.remove();
-            renderAnalytics(state.pd, state.snaps, state.txs);
+            drawAnalytics();
           }, 0);
         } else {
-          renderAnalytics(state.pd, state.snaps, state.txs);
+          drawAnalytics();
         }
         break;
       }
@@ -1494,7 +1511,7 @@ export function renderAll(changed?: ConfigChangeKind) {
 }
 
 setAttentionSource(() => ({
-  maxDrift: getMaxDrift(state.pd, state.snaps),
+  maxDrift: getMaxDrift(valuation().pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
   snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,
   backup:

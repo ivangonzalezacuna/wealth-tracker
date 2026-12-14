@@ -13,6 +13,7 @@ import {
   esc,
   safeColor,
   kpiTile,
+  showNote,
   kpiGroup,
 } from '../utils';
 import {
@@ -140,6 +141,7 @@ export function renderAnalytics(
   pd: PortfolioData | null,
   snaps: Snapshot[],
   txs: Transaction[],
+  asOfNote = '',
 ): void {
   _lastSnaps = snaps;
   _lastPd = pd;
@@ -152,6 +154,7 @@ export function renderAnalytics(
     return;
   }
 
+  showNote('an-asof-note', asOfNote);
   const accounts = getAccounts();
   const holdings = getHoldings();
   const riskFreeRate = getNumberSetting('riskFreeRate', 2) / 100;

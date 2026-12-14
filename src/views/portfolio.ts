@@ -13,6 +13,7 @@ import {
   esc,
   safeColor,
   kpiTile,
+  showNote,
 } from '../utils';
 import {
   getAccounts,
@@ -737,14 +738,17 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
  * Renders the Portfolio tab: KPI row, holdings table, cost-basis donut/bar,
  * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
  */
-export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): void {
+export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asOfNote = ''): void {
   const ISIN_ORDER = getISIN_ORDER();
   const latest = snaps.length > 0 ? snaps[snaps.length - 1] : null;
   const has =
-    (pd && Object.keys(pd.etfs).length > 0) || Object.keys(extractSnapEtfValues(latest)).length > 0;
+    asOfNote !== '' ||
+    (pd && Object.keys(pd.etfs).length > 0) ||
+    Object.keys(extractSnapEtfValues(latest)).length > 0;
   document.getElementById('port-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('port-content')!.style.display = has ? 'block' : 'none';
   if (!has) return;
+  showNote('port-asof-note', asOfNote);
   pd ??= {
     etfs: {},
     divHist: [],

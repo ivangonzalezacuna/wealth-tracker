@@ -228,3 +228,11 @@ export function holdingColor(color: string | undefined, index: number): string {
   const palette = readSeriesPalette();
   return palette[index % palette.length];
 }
+
+/** A one-line note that is only there when it has something to say. */
+export function showNote(id: string, text: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !text;
+}

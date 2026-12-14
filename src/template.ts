@@ -81,6 +81,7 @@ export function appTemplate(): string {
       <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="port-content" style="display:none">
+      <p class="note u-mb-4" id="port-asof-note" hidden></p>
       <div class="kpi-row" id="port-kpis"></div>
       <div class="two-col port-two">
         <div class="card" id="port-return-card">
@@ -164,6 +165,7 @@ export function appTemplate(): string {
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="risk" aria-pressed="false">Risk</button>
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">Income</button>
     </div>
+    <p class="note u-mb-4" id="an-asof-note" hidden></p>
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
     <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
