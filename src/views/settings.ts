@@ -1,4 +1,5 @@
 import { settingsCardHeader } from './settings/shared';
+import { renderDraftBar } from './settings/draftBar';
 import { bindRowGestures } from '../ui/rowGestures';
 import {
   getAccounts,
@@ -140,6 +141,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   if (!el) return;
   if (!isConfigLoaded() || !(isSignedIn() || hasEverGranted())) {
     el.innerHTML = '<p class="note">Sign in and load data to manage settings.</p>';
+    renderDraftBar();
     return;
   }
 
@@ -268,6 +270,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   for (const [key, card] of drafts) {
     el.querySelector(`[data-preserved-card="${key}"]`)?.replaceWith(card);
   }
+  renderDraftBar();
   refreshSyncRecoveryControls();
   applyAttention();
   reinjectPendingMsg();

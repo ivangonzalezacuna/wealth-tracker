@@ -148,3 +148,23 @@ for (const theme of ['light', 'dark']) {
     });
   }
 }
+
+test('one bar sums the drafts of every card and saves them all', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  const bar = page.locator('#draft-bar');
+  await expect(bar).toBeHidden();
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await page.click('#btn-add-acct');
+  await page.fill('#acctd-label', 'Giro');
+  await page.click('.js-acctd-submit');
+  await expect(bar).toContainText('1 unsaved change');
+  await expect(bar).toContainText('1 account');
+  await openTab(page, 'tab-networth');
+  await openTab(page, 'tab-settings');
+  await expect(bar).toContainText('1 account');
+  await bar.getByRole('button', { name: 'Save all' }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#settings-card-accounts')).toContainText('Giro');
+});

@@ -236,3 +236,6 @@ export function showNote(id: string, text: string): void {
   el.textContent = text;
   el.hidden = !text;
 }
+
+export const plural = (n: number, one: string, many = `${one}s`): string =>
+  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;

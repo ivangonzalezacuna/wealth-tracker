@@ -111,6 +111,7 @@ import {
 } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
 import { pushRoute, replaceRoute } from './ui/overlayHistory';
+import { initDraftBar } from './views/settings/draftBar';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
 import { attachScrollHint } from './ui/scrollHint';
 import { refreshAttention, setAttentionSource } from './ui/attention';
@@ -443,6 +444,7 @@ loadCollapseState(); // fire-and-forget: loads persisted UI collapse state from 
 initNav();
 initSnapForm();
 initCSVDrop();
+initDraftBar();
 initAuth();
 initOnlineListeners();
 initThemeListener();

@@ -10,7 +10,7 @@ import {
   findOversells,
   type PreviewRow,
 } from '../import/previewRows';
-import { esc, fmtDay, fmtShares } from '../utils';
+import { esc, fmtDay, fmtShares, plural } from '../utils';
 import { TX_PAGE_SIZES, createTxDetail, fmtTxMoney, txDetailId, txTypeLabel } from '../views/log';
 import type { ColumnDef } from '../views/tableColumns';
 import { renderTableHeader, renderTableRow } from '../views/tableColumns';
@@ -57,9 +57,6 @@ let active: { refresh(): void; close(): void } | null = null;
 export function refreshCsvImportPreview(): void {
   active?.refresh();
 }
-
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
 
 /**
  * When every row of a recognised file is already in the ledger (and none failed to parse),

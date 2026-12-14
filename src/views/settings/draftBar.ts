@@ -1,0 +1,79 @@
+import { isBusy } from '../../sync/lock';
+import { plural } from '../../utils';
+
+const LIST_NOUNS: Record<string, [string, string?]> = {
+  accounts: ['account'],
+  holdings: ['holding'],
+  properties: ['property', 'properties'],
+  goal: ['goal'],
+};
+
+const dirtySaves = (): HTMLButtonElement[] =>
+  Array.from(
+    document.querySelectorAll<HTMLButtonElement>(
+      '#settings-content button[data-draft-dirty="true"]',
+    ),
+  );
+
+function changes(save: HTMLButtonElement): { count: number; label: string } {
+  const card = save.closest<HTMLElement>('[data-card-key]');
+  const noun = LIST_NOUNS[card?.dataset.cardKey ?? ''];
+  if (!noun) {
+    const name = (save.getAttribute('aria-label') ?? '').replace(/^Save\s+/i, '');
+    return { count: 1, label: name };
+  }
+  const count =
+    card!.querySelectorAll('.settings-item-new, .settings-item-edited, .settings-item-removed')
+      .length || 1;
+  return { count, label: plural(count, ...noun) };
+}
+
+/** One summary of every card's unsaved draft, with Save and Discard for all of them. */
+export function renderDraftBar(): void {
+  const bar = document.getElementById('draft-bar');
+  if (!bar) return;
+  const drafts = dirtySaves().map(changes);
+  bar.hidden = drafts.length === 0;
+  const total = drafts.reduce((sum, d) => sum + d.count, 0);
+  bar.querySelector('b')!.textContent = plural(total, 'unsaved change');
+  bar.querySelector('.note')!.textContent = drafts.map((d) => d.label).join(' · ');
+}
+
+export const hasSettingsDrafts = (): boolean => dirtySaves().length > 0;
+
+const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
+
+/** Brings a card that could not be saved into view, on whichever Settings tab it is. */
+function reveal(saveId: string): void {
+  const card = document.getElementById(saveId)?.closest('.card');
+  const tab = card?.closest('.settings-group')?.getAttribute('aria-labelledby');
+  if (tab) document.getElementById(tab)?.click();
+  card?.scrollIntoView({ block: 'nearest' });
+}
+
+/** Saves one card at a time and stops at the first that stays unsaved (invalid or cancelled). */
+async function saveAll(): Promise<void> {
+  const tried = new Set<string>();
+  for (;;) {
+    const save = dirtySaves().find((b) => !tried.has(b.id));
+    if (!save) return;
+    tried.add(save.id);
+    save.click();
+    do {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } while (!settled());
+    if (dirtySaves().some((b) => b.id === save.id)) return reveal(save.id);
+  }
+}
+
+export function initDraftBar(): void {
+  document.getElementById('btn-draft-save-all')?.addEventListener('click', () => void saveAll());
+  document.getElementById('btn-draft-discard-all')?.addEventListener('click', () => {
+    for (const save of dirtySaves()) {
+      document.querySelector<HTMLButtonElement>(`[data-discard-for="${save.id}"]`)?.click();
+    }
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (hasSettingsDrafts()) e.preventDefault();
+  });
+}
