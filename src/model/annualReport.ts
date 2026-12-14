@@ -3,262 +3,292 @@ import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 import { computeCostBasis } from './costbasis';
 import { toBase } from '../fx';
+import { ACCOUNT_TYPES } from './accountTypes';
+import { aggregatePositionValues } from './snapshotPositions';
+import { buildInvestmentPerformanceData, xirr } from './insights';
+import { formatEnglishDay, formatEnglishMonth } from '../dateFormat';
 import { esc } from '../utils';
 
-// Types
+type Method = 'avgco' | 'fifo' | 'lifo' | 'hifo';
 
-interface AnnualReportAccount {
-  label: string;
-  value: number;
-  /** ISO 4217 currency of the account denomination; undefined or 'EUR' = reporting currency. */
-  currency?: string;
-}
+const METHOD_LABEL: Record<Method, string> = {
+  avgco: 'average cost',
+  fifo: 'first in, first out',
+  lifo: 'last in, first out',
+  hifo: 'highest cost first',
+};
 
-interface AnnualReportHolding {
-  isin: string;
-  name: string;
-  shares: number;
-  costBasis: number;
-  yearRealisedGain: number;
-}
-
-interface AnnualReportDividend {
-  isin: string;
-  name: string;
+interface Income {
   gross: number;
   tax: number;
   net: number;
 }
 
-interface AnnualReportInterest {
-  source: string;
-  gross: number;
+interface Sale {
+  isin: string;
+  proceeds: number;
+  cost: number;
+  fee: number;
   tax: number;
-  net: number;
+  gain: number;
 }
 
-interface AnnualReport {
-  year: number;
-  generatedAt: string;
-  reportStartDate: string;
-  reportEndDate: string;
-  hasReachedYearEnd: boolean;
-  hasClosingSnapshotAtYearEnd: boolean;
-  isFullYearReport: boolean;
-  isPartialYearReport: boolean;
-  accounts: AnnualReportAccount[];
-  /** Net worth at the last snapshot on or before the year start (31 Dec of prior year). */
-  openingNetWorth: number;
-  totalNetWorth: number;
-  holdings: AnnualReportHolding[];
-  dividends: AnnualReportDividend[];
-  totalDividendGross: number;
-  totalDividendTax: number;
-  totalDividendNet: number;
-  interest: AnnualReportInterest[];
-  totalInterestGross: number;
-  totalInterestTax: number;
-  totalInterestNet: number;
-  totalYearRealisedGains: number;
-  /** Standalone TAX transactions only (excludes dividend/interest withholding). */
-  standaloneTaxTotal: number;
-  /** Sum of all taxes: dividend withholding tax + interest withholding tax + standalone TAX rows. Negative when refunds exceed taxes paid. */
-  totalTax: number;
+/** Figures for one calendar year. The running year stops at the month of its latest snapshot. */
+function yearFigures(
+  year: number,
+  transactions: Transaction[],
+  snapshots: Snapshot[],
+  method: Method,
+) {
+  const inYear = snapshots.filter((s) => s.date.startsWith(`${year}-`));
+  const closing = inYear.at(-1) ?? null;
+  const asOf = closing?.date.slice(0, 7) ?? `${year}-12`;
+  const running = new Date().toISOString().slice(0, 4) === String(year);
+  const cut = running ? asOf : `${year}-12`;
+  const txs = transactions.filter((t) => t.date >= `${year}-01` && t.date.slice(0, 7) <= cut);
+  const base = (t: Transaction, v: number) => toBase(v || 0, t.currency, t.fxRate);
+  const missingRate = txs.filter((t) => (t.currency || 'EUR') !== 'EUR' && !t.fxRate);
+  const usable = txs.filter((t) => !missingRate.includes(t));
+
+  const income = (type: string, key: (t: Transaction) => string) => {
+    const out: Record<string, Income> = {};
+    for (const t of usable.filter((x) => x.type === type)) {
+      const row = (out[key(t)] ??= { gross: 0, tax: 0, net: 0 });
+      const net = base(t, t.amount);
+      const tax = -base(t, t.tax);
+      row.net += net;
+      row.tax += tax;
+      row.gross += net + tax;
+    }
+    return out;
+  };
+  const dividends = income(TxType.DIVIDEND, (t) => t.isin);
+  const interest = income(TxType.INTEREST, (t) => t.source || 'Unknown');
+  const total = (rows: Record<string, Income>) =>
+    Object.values(rows).reduce(
+      (a, r) => ({ gross: a.gross + r.gross, tax: a.tax + r.tax, net: a.net + r.net }),
+      { gross: 0, tax: 0, net: 0 },
+    );
+
+  // Stored cash-flow sign: negative = paid, positive = refunded. The report shows paid as positive.
+  let otherTaxPaid = 0;
+  let otherTaxRefund = 0;
+  let tradeTax = 0;
+  let tradeFees = 0;
+  let otherFees = 0;
+  let deposits = 0;
+  let withdrawals = 0;
+  for (const t of usable) {
+    if (t.type === TxType.TAX) {
+      const paid = -base(t, t.tax !== 0 ? t.tax : t.amount);
+      if (paid > 0) otherTaxPaid += paid;
+      else otherTaxRefund -= paid;
+    } else if (t.type === TxType.BUY || t.type === TxType.SELL) {
+      tradeTax += -base(t, t.tax);
+      tradeFees += Math.abs(base(t, t.fee));
+    } else if (t.type === TxType.FEE) {
+      otherFees += Math.abs(base(t, t.amount)) + Math.abs(base(t, t.fee));
+    } else if (t.type === TxType.DEPOSIT) deposits += Math.abs(base(t, t.amount));
+    else if (t.type === TxType.WITHDRAWAL) withdrawals += Math.abs(base(t, t.amount));
+  }
+
+  const through = transactions.filter((t) => t.date.slice(0, 7) <= cut);
+  const basis = computeCostBasis(through, method);
+  const before = computeCostBasis(
+    transactions.filter((t) => t.date < `${year}-01`),
+    method,
+  );
+  const sales: Sale[] = [];
+  for (const [isin, cb] of Object.entries(basis)) {
+    const sells = usable.filter((t) => t.type === TxType.SELL && t.isin === isin);
+    if (!sells.length) continue;
+    const proceeds = sells.reduce((a, t) => a + Math.abs(base(t, t.amount)), 0);
+    const fee = sells.reduce((a, t) => a + Math.abs(base(t, t.fee)), 0);
+    const tax = sells.reduce((a, t) => a - base(t, t.tax), 0);
+    const gain = cb.realizedPnL - (before[isin]?.realizedPnL ?? 0);
+    sales.push({ isin, proceeds, fee, tax, gain, cost: proceeds - fee - gain });
+  }
+
+  const div = total(dividends);
+  const int = total(interest);
+  return {
+    closing,
+    asOf,
+    basis,
+    sales,
+    dividends,
+    interest,
+    div,
+    int,
+    otherTaxPaid,
+    otherTaxRefund,
+    tradeTax,
+    otherFees,
+    tradeFees,
+    deposits,
+    withdrawals,
+    missingRate: missingRate.length,
+    taxPaid: Math.max(div.tax, 0) + Math.max(int.tax, 0) + Math.max(tradeTax, 0) + otherTaxPaid,
+    taxRefund:
+      Math.max(-div.tax, 0) + Math.max(-int.tax, 0) + Math.max(-tradeTax, 0) + otherTaxRefund,
+    realised: sales.reduce((a, x) => a + x.gain, 0),
+  };
 }
 
-// Build
+const monthEnd = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+};
 
-/** Annual report for a calendar year. Needs every transaction and snapshot for the cost-basis engine. */
 export function buildAnnualReport(
   year: number,
   transactions: Transaction[],
   snapshots: Snapshot[],
   holdings: Holding[],
   accounts: Account[],
-  method: 'avgco' | 'fifo' | 'lifo' | 'hifo' = 'avgco',
-): AnnualReport {
-  const yearStr = String(year);
-  const prevYearEnd = `${year - 1}-12-31`;
-  const yearStart = `${yearStr}-01-01`;
-  const yearEnd = `${yearStr}-12-31`;
-  const today = new Date().toISOString().slice(0, 10);
-  const orderedSnapshots = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
-  const orderedTransactions = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+  method: Method = 'avgco',
+) {
+  const snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
+  const txs = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
+  const now = yearFigures(year, txs, snaps, method);
+  const prior = yearFigures(year - 1, txs, snaps, method);
+  const closing = now.closing;
+  const opening = snaps.filter((s) => s.date < `${year}-01`).at(-1) ?? null;
+  const value = (s: Snapshot | null, a: Account) => (s ? (s[a.id || ''] as number) || 0 : 0);
+  const sum = (s: Snapshot | null) => accounts.reduce((t, a) => t + value(s, a), 0);
 
-  // ── Opening net worth: last snapshot on or before the previous year end ──
-  const snapsBeforeYear = orderedSnapshots.filter((s) => s.date <= prevYearEnd);
-  const openingSnap =
-    snapsBeforeYear.length > 0 ? snapsBeforeYear[snapsBeforeYear.length - 1] : null;
-  const openingNetWorth = accounts.reduce(
-    (s, a) => s + (openingSnap ? (openingSnap[a.id || ''] as number) || 0 : 0),
-    0,
-  );
+  const today = new Date().toISOString().slice(0, 7);
+  const openingOk = !!opening && opening.date.startsWith(`${year - 1}-12`);
+  const issues: string[] = [];
+  if (!closing) issues.push(`no monthly snapshot in ${year}`);
+  if (!opening) issues.push('no opening balance');
+  else if (!openingOk)
+    issues.push(`opening balance is from ${formatEnglishMonth(opening.date.slice(0, 7))}`);
+  const yearOver = today > `${year}-12`;
+  if (closing && yearOver && now.asOf !== `${year}-12`) issues.push('no December snapshot');
+  if (now.missingRate) issues.push(`${now.missingRate} entries without exchange rate are left out`);
+  const status = issues.length ? 'Incomplete' : yearOver ? 'Final' : 'Year to date';
 
-  // ── Closing net worth: last snapshot on or before year end ──
-  const snapsUntilYearEnd = orderedSnapshots.filter((s) => s.date <= yearEnd);
-  const snap =
-    snapsUntilYearEnd.length > 0 ? snapsUntilYearEnd[snapsUntilYearEnd.length - 1] : null;
-  const hasReachedYearEnd = today >= yearEnd;
-  const hasClosingSnapshotAtYearEnd = !!snap && snap.date === yearEnd;
-  const isFullYearReport = hasReachedYearEnd && hasClosingSnapshotAtYearEnd;
-  const isPartialYearReport = !isFullYearReport;
-  const reportEndDate = snap?.date || (hasReachedYearEnd ? yearEnd : today);
-
-  const accountRows: AnnualReportAccount[] = accounts.map((a) => ({
-    label: a.label,
-    value: snap ? (snap[a.id || ''] as number) || 0 : 0,
-    currency:
-      (a.currency || 'EUR').trim().toUpperCase() !== 'EUR'
-        ? (a.currency || 'EUR').trim().toUpperCase()
-        : undefined,
-  }));
-  const totalNetWorth = accountRows.reduce((s, a) => s + a.value, 0);
-
-  // ── Cost basis: two-pass to extract year-specific realized gains ──
-  const txsBeforeYear = orderedTransactions.filter((t) => t.date < yearStart);
-  const txsThroughYear = orderedTransactions.filter((t) => t.date <= yearEnd);
-  const prevBasis = computeCostBasis(txsBeforeYear, method);
-  const yearBasis = computeCostBasis(txsThroughYear, method);
-
-  const holdingMap = Object.fromEntries(holdings.map((h) => [h.isin, h]));
-  const holdingRows: AnnualReportHolding[] = Object.entries(yearBasis)
+  const map = Object.fromEntries(holdings.map((h) => [h.isin, h]));
+  const name = (isin: string) => map[isin]?.name || isin;
+  const values = aggregatePositionValues(closing);
+  const holdingRows = Object.entries(now.basis)
+    .filter(([, cb]) => cb.shares > 0)
     .map(([isin, cb]) => ({
       isin,
-      name: holdingMap[isin]?.name || isin,
+      name: name(isin),
       shares: cb.shares,
-      costBasis: cb.costBasis,
-      yearRealisedGain: cb.realizedPnL - (prevBasis[isin]?.realizedPnL ?? 0),
+      cost: cb.costBasis,
+      value: values[isin] ?? null,
     }))
-    .filter((h) => h.shares > 0 || h.yearRealisedGain !== 0);
+    .sort((a, b) => (b.value ?? b.cost) - (a.value ?? a.cost));
 
-  const totalYearRealisedGains = holdingRows.reduce((s, h) => s + h.yearRealisedGain, 0);
+  const known = new Set(ACCOUNT_TYPES.map((t) => t.value));
+  const typeOf = (a: Account) => {
+    const type = (a.moneyType || '').toLowerCase();
+    return known.has(type) ? type : 'cash';
+  };
+  const types = ACCOUNT_TYPES.map((type) => {
+    const list = accounts.filter(
+      (a) => typeOf(a) === type.value && (value(opening, a) !== 0 || value(closing, a) !== 0),
+    );
+    return {
+      label: type.label,
+      accounts: list.map((a) => ({
+        label: a.label,
+        opening: opening ? value(opening, a) : null,
+        closing: closing ? value(closing, a) : null,
+      })),
+      opening: opening ? list.reduce((t, a) => t + value(opening, a), 0) : null,
+      closing: closing ? list.reduce((t, a) => t + value(closing, a), 0) : null,
+    };
+  }).filter((g) => g.accounts.length);
 
-  // ── Dividends for the year ──
-  const yearTxs = orderedTransactions.filter((t) => t.date >= yearStart && t.date <= yearEnd);
-  const divByIsin: Record<string, { gross: number; tax: number; net: number }> = {};
-  for (const tx of yearTxs.filter((t) => t.type === TxType.DIVIDEND)) {
-    const isin = tx.isin || '';
-    // tx.tax is negative when withheld (paid), positive when refunded, keep the signed value
-    const taxSigned = -toBase(tx.tax || 0, tx.currency, tx.fxRate); // negate: negative tx.tax → positive tax paid
-    const net = Math.abs(toBase(tx.amount, tx.currency, tx.fxRate));
-    const gross = net + taxSigned;
-    if (!divByIsin[isin]) divByIsin[isin] = { gross: 0, tax: 0, net: 0 };
-    divByIsin[isin].gross += gross;
-    divByIsin[isin].tax += taxSigned;
-    divByIsin[isin].net += net;
+  const openingTotal = opening ? sum(opening) : null;
+  const closingTotal = closing ? sum(closing) : null;
+  const change =
+    openingTotal !== null && closingTotal !== null ? closingTotal - openingTotal : null;
+  const netFlows = now.deposits - now.withdrawals;
+  const income = now.div.net + now.int.net;
+  const otherTax = now.otherTaxPaid - now.otherTaxRefund;
+  const rest = change === null ? null : change - netFlows - income + otherTax + now.otherFees;
+
+  const perf = buildInvestmentPerformanceData(snaps, txs, accounts);
+  const months = perf.monthlyReturns.filter((m) => m.date >= `${year}-01` && m.date <= now.asOf);
+  const complete = months.length === Number(now.asOf.slice(5)) && perf.externalCashFlows.length > 0;
+  const twr = complete ? months.reduce((g, m) => g * (1 + m.return), 1) - 1 : null;
+  let mwr: number | null = null;
+  if (complete) {
+    const flows = perf.externalCashFlows.filter(
+      (f) => f.month >= `${year}-01` && f.month <= now.asOf,
+    );
+    const rate = xirr([
+      { date: `${year - 1}-12-31`, amount: -months[0].startValue },
+      ...flows.map((f) => ({ date: f.date, amount: f.amount })),
+      { date: monthEnd(now.asOf), amount: months.at(-1)!.endValue },
+    ]);
+    // Shown for the period, like the time-weighted figure, not annualised.
+    mwr = rate === null ? null : Math.pow(1 + rate, months.length / 12) - 1;
   }
-  const dividends: AnnualReportDividend[] = Object.entries(divByIsin).map(([isin, d]) => ({
-    isin,
-    name: holdingMap[isin]?.name || isin,
-    ...d,
-  }));
-  const totalDividendGross = dividends.reduce((s, d) => s + d.gross, 0);
-  const totalDividendTax = dividends.reduce((s, d) => s + d.tax, 0);
-  const totalDividendNet = dividends.reduce((s, d) => s + d.net, 0);
 
-  // ── Interest for the year (grouped by source) ──
-  const intBySource: Record<string, { gross: number; tax: number; net: number }> = {};
-  for (const tx of yearTxs.filter((t) => t.type === TxType.INTEREST)) {
-    const src = tx.source || 'Unknown';
-    // tx.tax is negative when Kapitalertragsteuer was deducted from the interest payment
-    const taxRaw = toBase(tx.tax || 0, tx.currency, tx.fxRate);
-    const net = toBase(tx.amount, tx.currency, tx.fxRate);
-    const gross = net - taxRaw; // gross = net before deduction (taxRaw < 0 when tax was paid)
-    const taxSigned = -taxRaw; // negate: negative taxRaw → positive tax paid; positive taxRaw → refund (negative)
-    if (!intBySource[src]) intBySource[src] = { gross: 0, tax: 0, net: 0 };
-    intBySource[src].gross += gross;
-    intBySource[src].tax += taxSigned;
-    intBySource[src].net += net;
-  }
-  const interest: AnnualReportInterest[] = Object.entries(intBySource).map(([source, i]) => ({
-    source,
-    ...i,
-  }));
-  const totalInterestGross = interest.reduce((s, i) => s + i.gross, 0);
-  const totalInterestTax = interest.reduce((s, i) => s + i.tax, 0);
-  const totalInterestNet = interest.reduce((s, i) => s + i.net, 0);
-
-  // ── Total tax for the year ──
-  const standaloneTaxTotal = yearTxs
-    .filter((t) => t.type === TxType.TAX)
-    .reduce((s, tx) => {
-      const canonicalTax = tx.tax !== 0 ? tx.tax : tx.amount || 0;
-      // Keep sign: positive = tax paid, negative = refund received
-      return s + toBase(canonicalTax, tx.currency, tx.fxRate);
-    }, 0);
-  const totalTax = totalDividendTax + totalInterestTax + standaloneTaxTotal;
+  const monthly = snaps
+    .filter((s) => s.date.startsWith(`${year}-`))
+    .map((s) => ({ month: s.date.slice(0, 7), total: sum(s) }));
 
   return {
     year,
     generatedAt: new Date().toISOString(),
-    reportStartDate: yearStart,
-    reportEndDate,
-    hasReachedYearEnd,
-    hasClosingSnapshotAtYearEnd,
-    isFullYearReport,
-    isPartialYearReport,
-    accounts: accountRows,
-    openingNetWorth,
-    totalNetWorth,
+    method,
+    status,
+    issues,
+    asOf: now.asOf,
+    hasClosing: !!closing,
+    openingTotal,
+    closingTotal,
+    change,
+    netFlows,
+    income,
+    otherTax,
+    rest,
+    twr,
+    mwr,
+    types,
     holdings: holdingRows,
-    dividends,
-    totalDividendGross,
-    totalDividendTax,
-    totalDividendNet,
-    interest,
-    totalInterestGross,
-    totalInterestTax,
-    totalInterestNet,
-    totalYearRealisedGains,
-    standaloneTaxTotal,
-    totalTax,
+    monthly,
+    now,
+    prior,
+    name,
   };
 }
 
+type AnnualReport = ReturnType<typeof buildAnnualReport>;
+
+const SHOWN_HOLDINGS = 5;
+
 // HTML render
 
-function _fmt(value: number, currency: string): string {
-  const formatted = value.toLocaleString('de-DE', {
+const num = (v: number) =>
+  (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('de-DE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${formatted}\u00a0${currency}`;
+const money = (v: number | null) => (v === null ? 'n/a' : num(v));
+const signed = (v: number | null) => (v === null ? 'n/a' : `${v > 0.005 ? '+' : ''}${num(v)}`);
+const pct = (v: number | null) =>
+  v === null
+    ? 'n/a'
+    : `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
+
+/** First column is text, the rest are figures. */
+function table(headers: string[], rows: string[][], total?: string[], cls = ''): string {
+  const row = (cells: string[], kind = '') =>
+    `<tr${kind}>${cells.map((c, i) => `<td${i ? ` class="num" data-label="${esc(headers[i])}"` : ''}>${c}</td>`).join('')}</tr>`;
+  return `<table class="${cls}"><thead><tr>${headers.map((h, i) => `<th${i ? ' class="num"' : ''}>${esc(h)}</th>`).join('')}</tr></thead>
+<tbody>${rows.map((r) => row(r)).join('')}${total ? row(total, ' class="total"') : ''}</tbody></table>`;
 }
 
-function _tableRow(cells: string[], cls = ''): string {
-  return `<tr${cls ? ` class="${cls}"` : ''}>${cells.map((c, i) => `<td${i > 0 ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`;
-}
-
-function _th(labels: string[]): string {
-  return `<tr>${labels.map((l, i) => `<th${i > 0 ? ' class="num"' : ''}>${l}</th>`).join('')}</tr>`;
-}
-
-function _rowsWhen(items: Array<[boolean, string[]]>): string {
-  return items
-    .filter(([when]) => when)
-    .map(([, cells]) => _tableRow(cells))
-    .join('');
-}
-
-function _tableSection(
-  title: string,
-  headers: string[],
-  bodyRows: string,
-  footerCells: string[],
-  options?: { note?: string; sectionClass?: string },
-): string {
-  const noteHtml = options?.note ? `<p class="note">${options.note}</p>` : '';
-  const sectionClass = options?.sectionClass ? ` ${options.sectionClass}` : '';
-  return `<section class="doc-section${sectionClass}">
-<h2>${title}</h2>
-${noteHtml}<div class="report-table-scroll" role="region" aria-label="${esc(title)} table" tabindex="0">
-<p class="report-table-hint">Scroll horizontally to see all columns.</p><table>
-  <thead>${_th(headers)}</thead>
-  <tbody>${bodyRows}</tbody>
-  <tfoot>${_tableRow(footerCells, 'total')}</tfoot>
-</table></div>
-</section>`;
-}
+const section = (title: string, body: string, note = '') =>
+  `<section><h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}${body}</section>`;
 
 /** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in tokens.css. */
 export const REPORT_PALETTE = {
@@ -277,406 +307,230 @@ export const REPORT_PALETTE = {
 
 /** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
-  const { year } = report;
-  const generatedDate = new Date(report.generatedAt).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  });
-  const periodStartDate = new Date(report.reportStartDate).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const periodEndDate = new Date(report.reportEndDate).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const reportScopeLabel = report.isPartialYearReport ? 'Partial report' : 'Full-year report';
-  const reportTitle = `Annual Portfolio Report ${year}${report.isPartialYearReport ? ' (Partial)' : ''}`;
+  const { year, now, prior } = report;
+  const asOf = formatEnglishMonth(report.asOf);
+  const generated = formatEnglishDay(report.generatedAt.slice(0, 10));
+  const period = report.hasClosing ? `January to ${asOf}` : `${year}`;
+  const stat = (label: string, value: string, main = false) =>
+    `<div class="stat${main ? ' main' : ''}"><span>${label}</span><b>${value}</b></div>`;
 
-  // ── Accounts table ──
-  const accountsRows = report.accounts
-    .map((a) => {
-      const labelCell = a.currency
-        ? `${esc(a.label)} <span style="font-size:10px;color:var(--ink-3)">${esc(a.currency)}</span>`
-        : esc(a.label);
-      return _tableRow([labelCell, _fmt(a.value, currency)]);
-    })
-    .join('');
+  const glance = `<div class="stats">
+${stat(`Net worth, ${report.hasClosing ? asOf : year}`, money(report.closingTotal), true)}
+${stat('Change', signed(report.change))}
+${stat('Net deposits', signed(report.netFlows))}
+${stat('Return, time-weighted', pct(report.twr))}
+${stat('Return, money-weighted', pct(report.mwr))}
+</div>`;
 
-  // ── Holdings table (only ISINs with shares or realized gains this year) ──
-  const holdingsRows = report.holdings
-    .map((h) =>
-      _tableRow([
-        esc(h.isin),
-        esc(h.name),
-        h.shares.toLocaleString('de-DE', { minimumFractionDigits: 4, maximumFractionDigits: 8 }),
-        _fmt(h.costBasis, currency),
-        _fmt(h.yearRealisedGain, currency),
+  const bridge = table(
+    ['Step', currency],
+    [
+      ['Opening net worth', money(report.openingTotal)],
+      ['Deposits', signed(now.deposits)],
+      ['Withdrawals', signed(-now.withdrawals)],
+      ['Dividends, net', signed(now.div.net)],
+      ['Interest, net', signed(now.int.net)],
+      ['Separate tax entries', signed(-report.otherTax)],
+      ['Separate fees', signed(-now.otherFees)],
+      ['Market movement and unrecorded transfers', signed(report.rest)],
+    ],
+    ['Closing net worth', money(report.closingTotal)],
+    'plain',
+  );
+
+  const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : b - a);
+  const share = (v: number | null, total: number | null) =>
+    v === null || !total
+      ? 'n/a'
+      : `${((v / total) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
+  const held = report.holdings.reduce((t, h) => t + (h.value ?? 0), 0);
+  const incomeRows = [
+    ...Object.entries(now.dividends).map(([isin, d]) => [esc(report.name(isin)), d]),
+    ...Object.entries(now.interest).map(([src, d]) => [`Interest, ${esc(src)}`, d]),
+  ] as [string, Income][];
+  // Two-line rows: text on the left, figures on the right. Same data as the wide tables.
+  const list = (rows: [string, string, string, string][]) =>
+    `<div class="list">${rows.map(([a, b, c, d]) => `<div class="item"><div><b>${a}</b><span>${b}</span></div><div class="num"><b>${c}</b><span>${d}</span></div></div>`).join('')}</div>`;
+  const more = (summary: string, body: string) =>
+    `<details><summary>${summary}</summary>${body}</details>`;
+
+  const accountCount = report.types.reduce((t, g) => t + g.accounts.length, 0);
+  const typeRow = (g: (typeof report.types)[number]) => [
+    `<b>${esc(g.label)}</b><span class="sub">${share(g.closing, report.closingTotal)}, was ${share(g.opening, report.openingTotal)}</span>`,
+    money(g.opening),
+    money(g.closing),
+    signed(diff(g.opening, g.closing)),
+  ];
+  const accountHead = ['Account', 'Opening', 'Closing', 'Change'];
+  const allAccounts = table(
+    accountHead,
+    report.types.flatMap((g) => [
+      typeRow(g),
+      ...g.accounts.map((a) => [
+        `<span class="indent">${esc(a.label)}</span>`,
+        money(a.opening),
+        money(a.closing),
+        signed(diff(a.opening, a.closing)),
       ]),
-    )
-    .join('');
+    ]),
+  );
+  const accounts =
+    table(accountHead, report.types.map(typeRow)) +
+    more(`All ${accountCount} accounts`, allAccounts);
 
-  // ── Dividends table ──
-  const dividendsRows = report.dividends
-    .map((d) =>
-      _tableRow([
-        esc(d.isin),
-        esc(d.name),
-        _fmt(d.gross, currency),
-        _fmt(d.tax, currency),
-        _fmt(d.net, currency),
-      ]),
-    )
-    .join('');
+  const holdingItem = (h: (typeof report.holdings)[number]): [string, string, string, string] => [
+    esc(h.name),
+    `${esc(h.isin)} · ${h.shares.toLocaleString('de-DE', { maximumFractionDigits: 4 })} shares · cost ${money(h.cost)}`,
+    money(h.value),
+    `${signed(h.value === null ? null : h.value - h.cost)} · ${share(h.value, held)}`,
+  ];
+  const holdingTotal = `<div class="item total"><div><b>${report.holdings.length} holdings</b><span>cost ${money(report.holdings.reduce((t, h) => t + h.cost, 0))}</span></div><div class="num"><b>${money(held || null)}</b><span>${signed(held ? report.holdings.reduce((t, h) => t + (h.value === null ? 0 : h.value - h.cost), 0) : null)}</span></div></div>`;
+  const shown = report.holdings.slice(0, SHOWN_HOLDINGS);
+  const folded = report.holdings.slice(SHOWN_HOLDINGS);
+  const holdings = report.holdings.length
+    ? list(shown.map(holdingItem)) +
+      (folded.length ? more(`${folded.length} more holdings`, list(folded.map(holdingItem))) : '') +
+      holdingTotal
+    : '<p class="note">No holdings at the end of this period.</p>';
 
-  const dividendsSection = report.dividends.length
-    ? _tableSection(
-        'Dividends',
-        [
-          'ISIN',
-          'Name',
-          `Gross (${currency})`,
-          `Withholding tax (${currency})`,
-          `Net (${currency})`,
-        ],
-        dividendsRows,
-        [
+  const sales = now.sales.length
+    ? list(
+        now.sales.map((x) => [
+          esc(report.name(x.isin)),
+          `${esc(x.isin)} · proceeds ${money(x.proceeds)} · cost ${money(x.cost)} · fee ${money(x.fee)} · tax ${money(x.tax)}`,
+          signed(x.gain),
           '',
-          'Total',
-          _fmt(report.totalDividendGross, currency),
-          _fmt(report.totalDividendTax, currency),
-          _fmt(report.totalDividendNet, currency),
-        ],
+        ]),
       )
-    : '';
+    : '<p class="note">No sales in this period.</p>';
 
-  // ── Interest table ──
-  const interestRows = report.interest
-    .map((i) =>
-      _tableRow([
-        esc(i.source),
-        _fmt(i.gross, currency),
-        _fmt(i.tax, currency),
-        _fmt(i.net, currency),
-      ]),
-    )
-    .join('');
-
-  const interestSection = report.interest.length
-    ? _tableSection(
+  const incomeTotals = table(
+    ['Totals', 'Gross', 'Tax', `Net`, `Net ${year - 1}`],
+    [
+      [
+        'Dividends',
+        money(now.div.gross),
+        money(now.div.tax),
+        money(now.div.net),
+        money(prior.div.net),
+      ],
+      [
         'Interest',
-        [
-          'Source / Account',
-          `Gross (${currency})`,
-          `Withholding tax (${currency})`,
-          `Net (${currency})`,
-        ],
-        interestRows,
-        [
-          'Total',
-          _fmt(report.totalInterestGross, currency),
-          _fmt(report.totalInterestTax, currency),
-          _fmt(report.totalInterestNet, currency),
-        ],
-      )
-    : '';
+        money(now.int.gross),
+        money(now.int.tax),
+        money(now.int.net),
+        money(prior.int.net),
+      ],
+      ['Realised gain or loss', '', '', signed(now.realised), signed(prior.realised)],
+    ],
+  );
+  const income =
+    incomeTotals +
+    (incomeRows.length
+      ? more(
+          `By source (${incomeRows.length})`,
+          table(
+            ['Source', 'Gross', 'Tax', 'Net'],
+            incomeRows.map(([label, d]) => [label, money(d.gross), money(d.tax), money(d.net)]),
+          ),
+        )
+      : '');
 
-  // ── Realised gains table ──
-  const gainsRows = report.holdings
-    .filter((h) => h.yearRealisedGain !== 0)
-    .map((h) => _tableRow([esc(h.isin), esc(h.name), _fmt(h.yearRealisedGain, currency)]))
-    .join('');
-
-  const gainsSection = gainsRows
-    ? _tableSection(
-        'Realised Gains &amp; Losses',
-        ['ISIN', 'Name', `Gain / Loss (${currency})`],
-        gainsRows,
-        ['', 'Total', _fmt(report.totalYearRealisedGains, currency)],
-      )
-    : '';
-
-  // ── Tax summary ──
-  const taxSummaryRows = _rowsWhen([
-    [
-      report.totalDividendTax !== 0,
-      ['Dividend withholding tax', _fmt(report.totalDividendTax, currency)],
-    ],
-    [
-      report.totalInterestTax !== 0,
-      ['Interest withholding tax', _fmt(report.totalInterestTax, currency)],
-    ],
-    [
-      report.standaloneTaxTotal !== 0,
-      ['Other tax transactions', _fmt(report.standaloneTaxTotal, currency)],
-    ],
-  ]);
-
-  const taxSection = report.totalTax
-    ? _tableSection(
-        'Tax Summary',
-        ['Category', `Amount (${currency})`],
-        taxSummaryRows,
-        ['Total taxes (signed)', _fmt(report.totalTax, currency)],
-        {
-          note: 'Tax sign convention: positive values = tax paid, negative values = tax refund received back.',
-        },
-      )
-    : '';
-
-  // ── Compact yearly summary ──
-  const networthChange = report.totalNetWorth - report.openingNetWorth;
-  const networthChangeSign = networthChange >= 0 ? '+' : '';
-  const summaryBreakdownRows = _rowsWhen([
-    [
-      report.totalDividendGross > 0,
-      ['Dividend income - gross', _fmt(report.totalDividendGross, currency)],
-    ],
-    [
-      report.totalDividendTax !== 0,
-      ['Dividend withholding tax (signed)', _fmt(report.totalDividendTax, currency)],
-    ],
-    [
-      report.totalDividendNet > 0,
-      ['Dividend income - net', _fmt(report.totalDividendNet, currency)],
-    ],
-    [
-      report.totalInterestGross > 0,
-      ['Interest income - gross', _fmt(report.totalInterestGross, currency)],
-    ],
-    [
-      report.totalInterestTax !== 0,
-      ['Interest withholding tax (signed)', _fmt(report.totalInterestTax, currency)],
-    ],
-    [
-      report.totalInterestNet > 0,
-      ['Interest income - net', _fmt(report.totalInterestNet, currency)],
-    ],
-    [
-      report.totalYearRealisedGains !== 0,
-      ['Realised gains / losses', _fmt(report.totalYearRealisedGains, currency)],
-    ],
-    [
-      report.standaloneTaxTotal !== 0,
-      ['Standalone tax transactions (signed)', _fmt(report.standaloneTaxTotal, currency)],
-    ],
-    [report.totalTax !== 0, ['Total taxes (signed)', _fmt(report.totalTax, currency)]],
-  ]);
-  const summaryTotalsRows = [
-    _tableRow(['Report period', `${periodStartDate} → ${periodEndDate}`]),
-    _tableRow(['Report scope', reportScopeLabel]),
-    _tableRow(['Opening net worth (prior year-end)', _fmt(report.openingNetWorth, currency)]),
-    _tableRow([
-      report.isPartialYearReport
-        ? `Net worth at report end (${report.reportEndDate})`
-        : 'Closing net worth (year-end)',
-      _fmt(report.totalNetWorth, currency),
-    ]),
-    _tableRow(['Net worth change', `${networthChangeSign}${_fmt(networthChange, currency)}`]),
-    _tableRow([
-      `Holdings at report end (ISINs)`,
-      String(report.holdings.filter((h) => h.shares > 0).length),
-    ]),
-    _tableRow([`Accounts reported`, String(report.accounts.length)]),
-  ].join('');
+  const costs = table(
+    ['Item', 'Paid', 'Refunded'],
+    (
+      [
+        ['Tax on dividends', Math.max(now.div.tax, 0), Math.max(-now.div.tax, 0)],
+        ['Tax on interest', Math.max(now.int.tax, 0), Math.max(-now.int.tax, 0)],
+        ['Tax on buys and sales', Math.max(now.tradeTax, 0), Math.max(-now.tradeTax, 0)],
+        ['Separate tax entries', now.otherTaxPaid, now.otherTaxRefund],
+        ['Fees on buys and sales', now.tradeFees, 0],
+        ['Separate fees', now.otherFees, 0],
+      ] as [string, number, number][]
+    )
+      .filter(([, paid, back]) => paid || back)
+      .map(([label, paid, back]) => [label, money(paid), money(back)]),
+    ['Total', money(now.taxPaid + now.tradeFees + now.otherFees), money(now.taxRefund)],
+  );
+  const months = `<div class="months">${report.monthly.map((m) => `<div><span>${formatEnglishMonth(m.month)}</span><b>${money(m.total)}</b></div>`).join('')}</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${reportTitle}</title>
-  <style>
-    /* ── Reset ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    /* ── Light-theme palette (frozen, standalone document) ── */
-    :root {
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annual Portfolio Report ${year}</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
 ${Object.entries(REPORT_PALETTE)
-  .map(([k, v]) => `      --${k}: ${v};`)
+  .map(([k, v]) => `  --${k}: ${v};`)
   .join('\n')}
-    }
-
-    /* ── A4 page model ── */
-    @page {
-      size: A4 portrait;
-      margin: 18mm 15mm 20mm 15mm;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
-      font-size: 10pt;
-      line-height: 1.45;
-      color: var(--ink);
-      background: var(--surface);
-      /* screen preview margins; @page takes over for print */
-      max-width: 210mm;
-      margin: 0 auto;
-      padding: 18mm 15mm 20mm;
-    }
-
-    /* ── Document header ── */
-    .doc-header { margin-bottom: 1.6rem; border-bottom: 2px solid var(--ink); padding-bottom: .7rem; }
-    .doc-title  { font-size: 18pt; font-weight: 700; letter-spacing: -.3px; }
-    .doc-meta   { font-size: 8.5pt; color: var(--ink-3); margin-top: .3rem; }
-
-    /* ── Sections ── */
-    .doc-section { margin-top: 1.4rem; page-break-inside: avoid; }
-    /* Allow sections with large tables to break across pages */
-    .doc-section.allow-break { page-break-inside: auto; }
-
-    h2 {
-      font-size: 9.5pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      color: var(--brand);
-      border-bottom: 1px solid var(--line-2);
-      padding-bottom: .3rem;
-      margin-bottom: .6rem;
-      page-break-after: avoid;
-    }
-
-    /* ── Summary grid ── */
-    .summary-table { width: 100%; border-collapse: collapse; margin-bottom: .5rem; }
-    .summary-table td { padding: 3.5px 6px; border-bottom: 1px solid var(--line); font-size: 9pt; vertical-align: top; }
-    .summary-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
-    .summary-block-label {
-      margin: .2rem 0 .35rem;
-      font-size: 8.5pt;
-      color: var(--ink-3);
-      text-transform: uppercase;
-      letter-spacing: .4px;
-      font-weight: 700;
-    }
-    .note { margin: .35rem 0 .6rem; color: var(--ink-3); font-size: 8pt; }
-
-    /* ── Data tables ── */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 8.5pt;
-      margin-bottom: .5rem;
-    }
-    thead { display: table-header-group; } /* repeat header on page breaks */
-    th {
-      text-align: left;
-      font-weight: 700;
-      padding: 5px 7px;
-      background: var(--surface-2);
-      border-top: 1px solid var(--line-2);
-      border-bottom: 1px solid var(--line-2);
-      color: var(--ink-2);
-      white-space: nowrap;
-    }
-    th.num { text-align: right; }
-    td {
-      padding: 4px 7px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: top;
-      overflow-wrap: anywhere;
-    }
-    td.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    tr.total td {
-      font-weight: 700;
-      background: var(--surface-2);
-      border-top: 1px solid var(--line-2);
-      border-bottom: none;
-    }
-    /* Keep table rows together where possible */
-    tbody tr { page-break-inside: avoid; }
-
-    /* ── ISIN column: fixed narrow width so names get more space ── */
-    .col-isin { width: 9em; white-space: nowrap; }
-    .col-shares { width: 7em; }
-    .col-num { width: 8em; }
-
-    /* ── Disclaimer ── */
-    .disclaimer {
-      margin-top: 2rem;
-      font-size: 7.5pt;
-      color: var(--ink-3);
-      border-top: 1px solid var(--line);
-      padding-top: .7rem;
-      page-break-inside: avoid;
-    }
-
-    /* ── Screen-only helpers ── */
-    .report-table-hint { display: none; }
-    @media screen {
-      body { padding: 24px 32px; box-shadow: 0 2px 12px color-mix(in srgb, var(--ink) 8%, transparent); }
-      .report-table-scroll { max-width: 100%; overflow-x: auto; margin-bottom: .5rem; }
-      .report-table-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-      .report-table-scroll table:has(th:nth-child(4)) { min-width: 620px; }
-      .report-table-scroll td:first-child { overflow-wrap: normal; }
-    }
-    @media screen and (max-width: 600px) {
-      body { padding: 16px; }
-      .doc-title { font-size: 16pt; }
-      .summary-table td:last-child { white-space: normal; }
-      .doc-meta { overflow-wrap: anywhere; }
-      .report-table-scroll:has(th:nth-child(4)) > .report-table-hint {
-        display: block; margin: 0 0 .5rem; font-size: 8pt; color: var(--ink-3);
-      }
-    }
-  </style>
+}
+@page { size: A4 portrait; margin: 16mm 14mm; @bottom-right { content: counter(page) ' / ' counter(pages); font-size: 8pt; } }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: var(--ink); }
+header { border-bottom: 2px solid var(--ink); padding-bottom: .6rem; }
+h1 { font-size: 18pt; letter-spacing: -.3px; }
+.meta, .note, .sub { font-size: 8pt; color: var(--ink-3); }
+.badge { display: inline-block; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 6px; margin-right: 6px; color: var(--ink); font-weight: 600; }
+section { margin-top: 1.4rem; }
+h2 { font-size: 9.5pt; text-transform: uppercase; letter-spacing: .5px; color: var(--brand); border-bottom: 1px solid var(--line-2); padding-bottom: .3rem; margin-bottom: .6rem; break-after: avoid; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 1rem; }
+.stat { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.stat.main { grid-column: 1 / -1; }
+.stat span { display: block; font-size: 8pt; color: var(--ink-3); }
+.stat b { font-size: 12pt; font-variant-numeric: tabular-nums; }
+.stat.main b { font-size: 22pt; }
+table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: .6rem; }
+th { text-align: left; color: var(--ink-2); border-bottom: 1px solid var(--line-2); padding: 4px 6px; }
+td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr { break-inside: avoid; }
+tr.total td { font-weight: 700; border-top: 1px solid var(--ink-3); }
+.sub { display: block; }
+.indent { padding-left: 10px; }
+footer { margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: .6rem; font-size: 7.5pt; color: var(--ink-3); }
+.list { font-size: 8.5pt; }
+.item { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.item div { min-width: 0; }
+.item b { display: block; font-weight: 500; }
+.item span, .months span { font-size: 7.5pt; color: var(--ink-3); }
+.item .num { text-align: right; }
+.item.total { border-top: 1px solid var(--ink-3); }
+.item.total b { font-weight: 700; }
+.months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 12px; font-size: 8.5pt; font-variant-numeric: tabular-nums; }
+.months div { border-bottom: 1px solid var(--line); }
+.months b { display: block; font-weight: 500; }
+summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 8.5pt; padding: 8px 0; }
+@media print { details::details-content { content-visibility: visible; } }
+@media screen {
+  body { max-width: 210mm; margin: 0 auto; padding: 24px 28px; background: var(--surface); }
+}
+@media screen and (max-width: 600px) {
+  body { padding: 16px; }
+  .months { grid-template-columns: repeat(3, 1fr); }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  th, td { padding: 4px 3px; }
+  table { font-size: 8pt; }
+}
+</style>
 </head>
 <body>
-  <div class="doc-header">
-    <div class="doc-title">${reportTitle}</div>
-    <div class="doc-meta">Generated: ${generatedDate} • ${reportScopeLabel} • Period: ${periodStartDate} – ${periodEndDate}</div>
-  </div>
-
-  <section class="doc-section">
-    <h2>Yearly Summary</h2>
-    <div class="summary-block-label">Period breakdown</div>
-    <table class="summary-table">
-      <tbody>${summaryBreakdownRows || _tableRow(['No period breakdown metrics recorded', '-'])}</tbody>
-    </table>
-    <div class="summary-block-label">Final report totals</div>
-    <table class="summary-table">
-      <tbody>${summaryTotalsRows}</tbody>
-    </table>
-  </section>
-
-  <section class="doc-section">
-    <h2>${report.isPartialYearReport ? `Net Worth by Account at Report End (${report.reportEndDate})` : 'Year-End Net Worth by Account'}</h2>
-    <div class="report-table-scroll" role="region" aria-label="Net worth by account table" tabindex="0"><table>
-      <thead>${_th(['Account', `Value (${currency})`])}</thead>
-      <tbody>${accountsRows}</tbody>
-      <tfoot>${_tableRow(['Total', _fmt(report.totalNetWorth, currency)], 'total')}</tfoot>
-    </table></div>
-  </section>
-
-  ${
-    report.holdings.length > 0
-      ? `<section class="doc-section allow-break">
-  <h2>${report.isPartialYearReport ? `Holdings at Report End (${report.reportEndDate})` : 'Holdings at Year-End'}</h2>
-  <div class="report-table-scroll" role="region" aria-label="Holdings table" tabindex="0">
-  <p class="report-table-hint">Scroll horizontally to see all columns.</p><table>
-    <colgroup>
-      <col class="col-isin"><col><col class="col-shares"><col class="col-num"><col class="col-num">
-    </colgroup>
-    <thead>${_th(['ISIN', 'Name', 'Shares held', `Purchase cost (${currency})`, `Realized gain/loss ${year} (${currency})`])}</thead>
-    <tbody>${holdingsRows}</tbody>
-  </table></div>
-</section>`
-      : ''
-  }
-
-  ${dividendsSection}
-  ${interestSection}
-  ${gainsSection}
-  ${taxSection}
-
-  <p class="disclaimer">This report presents raw figures from your Wealth Tracker database for the calendar year ${year}. It makes no tax-law assumptions and applies no jurisdiction-specific rules. Amounts are expressed in ${currency} at the exchange rates recorded at transaction time. Verify all amounts with your broker statements before submitting any tax filing.</p>
+<header>
+  <h1>Annual Portfolio Report ${year}</h1>
+  <p class="meta"><span class="badge">${report.status}</span>${period} · Amounts in ${currency} · Generated ${generated}</p>
+  ${report.issues.length ? `<p class="meta">Incomplete because: ${esc(report.issues.join('; '))}.</p>` : ''}
+</header>
+${glance}
+${section('From opening to closing', bridge)}
+${section('Accounts and allocation', accounts)}
+${section(`Holdings${report.hasClosing ? `, ${asOf}` : ''}`, holdings)}
+${section('Sales', sales)}
+${section('Dividends and interest', income)}
+${section('Taxes and fees', costs)}
+${report.monthly.length ? section('Net worth by month', months) : ''}
+<footer>Cost is calculated by ${METHOD_LABEL[report.method]}. Returns cover investment accounts, use recorded deposits and withdrawals, and are not annualised. Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.</footer>
+<script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));</script>
 </body>
 </html>`;
 }

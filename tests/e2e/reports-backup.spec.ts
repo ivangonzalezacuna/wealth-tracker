@@ -67,19 +67,11 @@ test('annual report download and backup restore round-trip work', async ({ page 
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       ),
     ).toBeLessThanOrEqual(1);
-    await expect(report.locator('.report-table-scroll').first()).toHaveAttribute('tabindex', '0');
-    if (width < 600) {
-      await expect(report.locator('.report-table-hint').first()).toBeVisible();
-      expect(
-        await report
-          .getByRole('region', { name: 'Holdings table', exact: true })
-          .evaluate((el) => el.scrollWidth > el.clientWidth),
-      ).toBe(true);
-    }
   }
+  // Folded lists open on screen and are part of the printout.
+  await report.locator('summary').first().click();
+  await expect(report.locator('details').first()).toHaveAttribute('open', '');
   await report.emulateMedia({ media: 'print' });
-  await expect(report.locator('.report-table-scroll').first()).toHaveCSS('overflow-x', 'visible');
-  await expect(report.locator('.report-table-hint').first()).toBeHidden();
   await report.close();
 
   await ensureCardExpanded(page, 'settings-card-backup');
