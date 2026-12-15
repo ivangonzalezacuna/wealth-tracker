@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   renderLog,
   applyLogView,
@@ -57,6 +57,17 @@ function makeTx(rowId: bigint, overrides: Partial<Transaction> = {}): Transactio
   };
 }
 
+// The transaction search waits for a pause in typing before it filters.
+const SEARCH_PAUSE_MS = 150;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 function resetRenderedFilters(): void {
   const txSearch = document.getElementById('tx-search') as HTMLInputElement | null;
   const snapSearch = document.getElementById('snap-search') as HTMLInputElement | null;
@@ -64,6 +75,7 @@ function resetRenderedFilters(): void {
   if (txSearch) {
     txSearch.value = '';
     txSearch.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS);
   }
   document.querySelector<HTMLButtonElement>('#tx-type-filter [data-tx-type=""]')?.click();
   if (snapSearch) {
@@ -308,6 +320,7 @@ describe('renderLog', () => {
     const search = document.getElementById('tx-search') as HTMLInputElement;
     search.value = 'match';
     search.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS);
     const count = (type: string) =>
       document.querySelector(`#tx-type-filter [data-tx-type="${type}"] .chip-count`)!.textContent;
     expect(count('')).toBe('21');
@@ -316,6 +329,45 @@ describe('renderLog', () => {
     document.querySelector<HTMLButtonElement>('[data-tx-type="DIVIDEND"]')!.click();
     expect(count('BUY')).toBe('20');
     expect(document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)')).toHaveLength(1);
+    resetRenderedFilters();
+  });
+
+  it('filters the ledger only after a pause in typing', () => {
+    renderLog({
+      txs: [makeTx(1n, { name: 'Match' }), makeTx(2n, { name: 'Other' })],
+      snaps: [],
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    const search = document.getElementById('tx-search') as HTMLInputElement;
+    const rows = () => document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)').length;
+    search.value = 'm';
+    search.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS - 50);
+    search.value = 'match';
+    search.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS - 50);
+    expect(rows()).toBe(2);
+    vi.advanceTimersByTime(50);
+    expect(rows()).toBe(1);
+    resetRenderedFilters();
+  });
+
+  it('a pending search does not undo a filter set from a chart', () => {
+    renderLog({
+      txs: [makeTx(1n, { name: 'Match' }), makeTx(2n, { name: 'Other' })],
+      snaps: [],
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    const search = document.getElementById('tx-search') as HTMLInputElement;
+    search.value = 'typed';
+    search.dispatchEvent(new Event('input'));
+    showTransactions({ search: 'match' });
+    vi.advanceTimersByTime(SEARCH_PAUSE_MS);
+    expect(document.getElementById('tx-filter-status')!.textContent).toContain('From chart');
     resetRenderedFilters();
   });
 

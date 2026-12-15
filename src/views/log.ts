@@ -95,6 +95,8 @@ const _txTableState = createTableState({
 let _txPageSize = loadPageSize(TX_PAGE_SIZE_KEY, TX_PAGE_SIZES, TX_PAGE_SIZES[0]);
 /** Filters were set by a chart drill-down (shown as a "From chart" note until changed). */
 let _txFromChart = false;
+let _txSearchTimer: ReturnType<typeof setTimeout> | undefined;
+const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
 /** "DIVIDEND" → "Dividend", "SAVINGS_PLAN" → "Savings plan". */
@@ -385,6 +387,7 @@ export function revealSnapshot(date: string): HTMLElement | null {
 export function showTransactions(filter: { search?: string; type?: string }): HTMLElement | null {
   const search = filter.search ?? '';
   const type = filter.type ?? '';
+  clearTimeout(_txSearchTimer);
   _txTableState.filters.search = search.toLowerCase();
   _txTableState.filters.type = type;
   _txFromChart = true;
@@ -1040,10 +1043,13 @@ function attachTxListeners(): void {
   if (searchEl && !searchEl._bound) {
     searchEl._bound = true;
     searchEl.addEventListener('input', () => {
-      _txTableState.filters.search = searchEl.value.toLowerCase();
-      _txFromChart = false;
-      setTablePage(_txTableState, 1);
-      renderTxList(_txs);
+      clearTimeout(_txSearchTimer);
+      _txSearchTimer = setTimeout(() => {
+        _txTableState.filters.search = searchEl.value.toLowerCase();
+        _txFromChart = false;
+        setTablePage(_txTableState, 1);
+        renderTxList(_txs);
+      }, TX_SEARCH_DELAY_MS);
     });
   }
   bindChipGroup(typeEl, 'tx-type', (value) => {
@@ -1062,6 +1068,7 @@ function attachTxListeners(): void {
   });
   bindSearchClear(document.getElementById('tx-filter-bar'));
   const clearTxFilters = () => {
+    clearTimeout(_txSearchTimer);
     _txTableState.filters.search = '';
     _txTableState.filters.type = '';
     _txTableState.filters.source = '';
