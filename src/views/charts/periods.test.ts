@@ -2,9 +2,16 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it } from 'vitest';
-import { bucketMonths, periodView, windowForRange } from './periods';
+import { bucketMonths, periodView, quarterSearchText, windowForRange } from './periods';
 
 const months = ['2024-11', '2024-12', '2025-01', '2025-02', '2025-05'];
+
+describe('quarterSearchText', () => {
+  it('names the quarter in both orders for months and days', () => {
+    expect(quarterSearchText('2025-03')).toBe('2025-Q1 Q1-2025');
+    expect(quarterSearchText('2025-04-15')).toBe('2025-Q2 Q2-2025');
+  });
+});
 
 describe('bucketMonths', () => {
   it('groups by quarter and counts the calendar months covered', () => {

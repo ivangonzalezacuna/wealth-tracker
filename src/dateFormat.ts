@@ -23,15 +23,18 @@ export function formatEnglishMonth(month: string): string {
   return `${MONTHS_EN[monthIdx]} ${year}`;
 }
 
+// Built once: lists format a date per row.
+const DAY_FORMAT = new Intl.DateTimeFormat(EN_LOCALE, {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
 export function formatEnglishDay(day: string): string {
   if (!day) return '-';
   const date = new Date(`${day}T12:00:00`);
   if (isNaN(date.getTime())) return day;
-  return new Intl.DateTimeFormat(EN_LOCALE, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return DAY_FORMAT.format(date);
 }
 
 export function formatEnglishDate(

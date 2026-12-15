@@ -1,5 +1,5 @@
 import { renderMonthStrip } from './monthStrip';
-import { quarterKey } from './charts/periods';
+import { quarterSearchText } from './charts/periods';
 import { bindRowGestures } from '../ui/rowGestures';
 import {
   snapTotal,
@@ -95,6 +95,8 @@ const _txTableState = createTableState({
 let _txPageSize = loadPageSize(TX_PAGE_SIZE_KEY, TX_PAGE_SIZES, TX_PAGE_SIZES[0]);
 /** Filters were set by a chart drill-down (shown as a "From chart" note until changed). */
 let _txFromChart = false;
+let _txSearchTimer: ReturnType<typeof setTimeout> | undefined;
+const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
 /** "DIVIDEND" → "Dividend", "SAVINGS_PLAN" → "Savings plan". */
@@ -271,7 +273,8 @@ function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
       (s) =>
         s.date.includes(searchTerm) ||
         (s.notes || '').toLowerCase().includes(searchTerm) ||
-        fmtMon(s.date).toLowerCase().includes(searchTerm),
+        fmtMon(s.date).toLowerCase().includes(searchTerm) ||
+        quarterSearchText(s.date).toLowerCase().includes(searchTerm),
     );
   }
   return filtered;
@@ -279,22 +282,46 @@ function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
 
 const sourceOf = (t: Transaction): string => t.source || 'unknown';
 
-/** Filtered newest first. `skip` leaves one chip filter out, to count that chip group's options. */
-function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transaction[] {
+interface TxScan {
+  /** Newest first, with every filter applied. */
+  filtered: Transaction[];
+  /** Matches of the search and the source filter, for the type chips. */
+  typeCounts: Map<string, number>;
+  typeTotal: number;
+  /** Matches of the search and the type filter, for the source chips. */
+  sourceCounts: Map<string, number>;
+  sourceTotal: number;
+  allTypes: Set<string>;
+  allSources: Map<string, number>;
+}
+
+/** One pass over the ledger for the list and for both chip groups' counts. */
+function scanTxs(txs: Transaction[]): TxScan {
+  const type = getTableFilter(_txTableState, 'type');
+  const source = getTableFilter(_txTableState, 'source');
+  const search = getTableFilter(_txTableState, 'search');
+  const scan: TxScan = {
+    filtered: [],
+    typeCounts: new Map(),
+    typeTotal: 0,
+    sourceCounts: new Map(),
+    sourceTotal: 0,
+    allTypes: new Set(),
+    allSources: new Map(),
+  };
   // Newest first by default, matching the snapshot history.
-  let filtered = [...txs].reverse();
-  const txType = getTableFilter(_txTableState, 'type');
-  const txSearch = getTableFilter(_txTableState, 'search');
-  const txSource = getTableFilter(_txTableState, 'source');
-  if (txType && skip !== 'type') filtered = filtered.filter((t) => t.type === txType);
-  if (txSource && skip !== 'source') filtered = filtered.filter((t) => sourceOf(t) === txSource);
-  if (txSearch) {
-    filtered = filtered.filter((t) =>
-      [
+  for (let i = txs.length - 1; i >= 0; i--) {
+    const t = txs[i]!;
+    const src = sourceOf(t);
+    if (t.type) scan.allTypes.add(t.type);
+    scan.allSources.set(src, (scan.allSources.get(src) ?? 0) + 1);
+    if (
+      search &&
+      ![
         t.date,
         fmtDay(t.date),
         t.date.split('-').reverse().join('.'),
-        quarterKey(t.date),
+        quarterSearchText(t.date),
         t.name,
         t.isin,
         t.source,
@@ -303,10 +330,22 @@ function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transacti
         .concat(fmtEur2(t.amount), String(t.amount).replace('.', ','))
         .join(' ')
         .toLowerCase()
-        .includes(txSearch),
-    );
+        .includes(search)
+    )
+      continue;
+    const typeOk = !type || t.type === type;
+    const sourceOk = !source || src === source;
+    if (sourceOk) {
+      scan.typeTotal++;
+      if (t.type) scan.typeCounts.set(t.type, (scan.typeCounts.get(t.type) ?? 0) + 1);
+    }
+    if (typeOk) {
+      scan.sourceTotal++;
+      scan.sourceCounts.set(src, (scan.sourceCounts.get(src) ?? 0) + 1);
+    }
+    if (typeOk && sourceOk) scan.filtered.push(t);
   }
-  return filtered;
+  return scan;
 }
 
 /**
@@ -348,6 +387,7 @@ export function revealSnapshot(date: string): HTMLElement | null {
 export function showTransactions(filter: { search?: string; type?: string }): HTMLElement | null {
   const search = filter.search ?? '';
   const type = filter.type ?? '';
+  clearTimeout(_txSearchTimer);
   _txTableState.filters.search = search.toLowerCase();
   _txTableState.filters.type = type;
   _txFromChart = true;
@@ -385,7 +425,7 @@ function _updateBulkControls(kind: 'tx' | 'snap'): void {
   const isActive = isTx ? _txBulkMode : _snapBulkMode;
   const count = isTx ? _selectedTxRowIds.size : _selectedSnapDates.size;
   const filteredCount = isTx
-    ? getFilteredTxs(_txs).filter((t) => t.rowId != null).length
+    ? scanTxs(_txs).filtered.filter((t) => t.rowId != null).length
     : getFilteredSnaps(_snaps).length;
 
   const total = isTx ? _txs.length : _snaps.length;
@@ -422,7 +462,7 @@ function _updateBulkControls(kind: 'tx' | 'snap'): void {
     (selectAllBtn as BoundEl)._bulkBound = true;
     selectAllBtn.addEventListener('click', () => {
       if (isTx) {
-        for (const tx of getFilteredTxs(_txs)) {
+        for (const tx of scanTxs(_txs).filtered) {
           if (tx.rowId != null) _selectedTxRowIds.add(tx.rowId.toString());
         }
         renderTxList(_txs);
@@ -975,16 +1015,22 @@ function txColumns(): ColumnDef<Transaction>[] {
   ];
 }
 
+const _moneyFormats = new Map<string, Intl.NumberFormat>();
+
 export function fmtTxMoney(n: number, currency: string | undefined): string {
   const code = (currency || 'EUR').toUpperCase();
   const safeCode = /^[A-Z]{3}$/.test(code) ? code : 'EUR';
-  const value = Number.isFinite(n) ? n : 0;
-  return new Intl.NumberFormat('de-DE', {
-    style: 'currency',
-    currency: safeCode,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  let format = _moneyFormats.get(safeCode);
+  if (!format) {
+    format = new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: safeCode,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    _moneyFormats.set(safeCode, format);
+  }
+  return format.format(Number.isFinite(n) ? n : 0);
 }
 
 function attachTxListeners(): void {
@@ -1003,10 +1049,13 @@ function attachTxListeners(): void {
   if (searchEl && !searchEl._bound) {
     searchEl._bound = true;
     searchEl.addEventListener('input', () => {
-      _txTableState.filters.search = searchEl.value.toLowerCase();
-      _txFromChart = false;
-      setTablePage(_txTableState, 1);
-      renderTxList(_txs);
+      clearTimeout(_txSearchTimer);
+      _txSearchTimer = setTimeout(() => {
+        _txTableState.filters.search = searchEl.value.toLowerCase();
+        _txFromChart = false;
+        setTablePage(_txTableState, 1);
+        renderTxList(_txs);
+      }, TX_SEARCH_DELAY_MS);
     });
   }
   bindChipGroup(typeEl, 'tx-type', (value) => {
@@ -1025,6 +1074,7 @@ function attachTxListeners(): void {
   });
   bindSearchClear(document.getElementById('tx-filter-bar'));
   const clearTxFilters = () => {
+    clearTimeout(_txSearchTimer);
     _txTableState.filters.search = '';
     _txTableState.filters.type = '';
     _txTableState.filters.source = '';
@@ -1111,12 +1161,16 @@ function renderTxList(txs: Transaction[]): void {
   if (addBtn) addBtn.hidden = _txBulkMode;
   listEl.className = `tx-ledger-grid${_readOnly ? ' tx-ledger-grid-readonly' : ''}`;
 
+  // A filter whose type or source no longer exists in the ledger is dropped.
+  const pickedType = getTableFilter(_txTableState, 'type');
+  if (pickedType && !txs.some((t) => t.type === pickedType)) _txTableState.filters.type = '';
+  const pickedSource = getTableFilter(_txTableState, 'source');
+  if (pickedSource && !txs.some((t) => sourceOf(t) === pickedSource))
+    _txTableState.filters.source = '';
+  const scan = scanTxs(txs);
+
   // Type chips: only types present in the ledger, each with its count; hidden for a single type.
-  const typeCounts = new Map<string, number>();
-  const context = getFilteredTxs(txs, 'type');
-  for (const t of context) if (t.type) typeCounts.set(t.type, (typeCounts.get(t.type) ?? 0) + 1);
-  const types = [...new Set<string>(txs.map((t) => t.type).filter(Boolean))].sort();
-  if (!types.includes(getTableFilter(_txTableState, 'type'))) _txTableState.filters.type = '';
+  const types = [...scan.allTypes].sort();
   const currentType = getTableFilter(_txTableState, 'type');
   if (typeEl) {
     typeEl.hidden = types.length < 2;
@@ -1129,29 +1183,20 @@ function renderTxList(txs: Transaction[]): void {
             attr: 'tx-type',
             value: currentType,
             chips: [
-              { value: '', label: 'All', count: context.length },
+              { value: '', label: 'All', count: scan.typeTotal },
               ...types.map((type) => ({
                 value: type,
                 label: txTypeLabel(type),
-                count: typeCounts.get(type) ?? 0,
+                count: scan.typeCounts.get(type) ?? 0,
               })),
             ],
           });
   }
 
   // Source chips: one per source in the ledger, counted within the other filters; hidden for one source.
-  const sourceCounts = new Map<string, number>();
-  const sourceContext = getFilteredTxs(txs, 'source');
-  for (const t of sourceContext)
-    sourceCounts.set(sourceOf(t), (sourceCounts.get(sourceOf(t)) ?? 0) + 1);
-  const allSources = new Map<string, number>();
-  for (const t of txs) allSources.set(sourceOf(t), (allSources.get(sourceOf(t)) ?? 0) + 1);
-  const sources = [...allSources.keys()].sort(
-    (a, b) => allSources.get(b)! - allSources.get(a)! || a.localeCompare(b),
+  const sources = [...scan.allSources.keys()].sort(
+    (a, b) => scan.allSources.get(b)! - scan.allSources.get(a)! || a.localeCompare(b),
   );
-  if (!sources.includes(getTableFilter(_txTableState, 'source'))) {
-    _txTableState.filters.source = '';
-  }
   const currentSource = getTableFilter(_txTableState, 'source');
   const showSources = sources.length > 1;
   const showTypes = types.length > 1;
@@ -1164,11 +1209,11 @@ function renderTxList(txs: Transaction[]): void {
           attr: 'tx-source',
           value: currentSource,
           chips: [
-            { value: '', label: 'All', count: sourceContext.length },
+            { value: '', label: 'All', count: scan.sourceTotal },
             ...sources.map((source) => ({
               value: source,
               label: sourceLabel(source),
-              count: sourceCounts.get(source) ?? 0,
+              count: scan.sourceCounts.get(source) ?? 0,
             })),
           ],
         })
@@ -1187,7 +1232,7 @@ function renderTxList(txs: Transaction[]): void {
     return;
   }
 
-  const filtered = getFilteredTxs(txs);
+  const filtered = scan.filtered;
   renderFilterStatus(statusEl, {
     shown: filtered.length,
     total: txs.length,
