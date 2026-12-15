@@ -1,6 +1,9 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
-import { holdingColor } from '../utils';
+import { valuedPositions } from './portfolio';
+import { aggregatePositionValues } from '../model/snapshotPositions';
+import { shiftMonth, monthRange, missingMonths } from '../model/monthCalendar';
+import { holdingColor, fmtFixed, plural, missingMonthsNote } from '../utils';
 import {
   snapTotal,
   fmtEur2,
@@ -13,6 +16,7 @@ import {
   esc,
   safeColor,
   kpiTile,
+  showNote,
   kpiGroup,
 } from '../utils';
 import {
@@ -34,7 +38,10 @@ import {
   rollingAnnualizedReturnFromMonthlyReturns,
   dividendMetrics,
   type MonthlyGrowthPoint,
+  type MonthlyStep,
   buildInvestmentPerformanceData,
+  toMonthlySteps,
+  monthsBetween,
   lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
   monthEndDate,
@@ -50,9 +57,9 @@ import {
   fmtEurCompact,
   fmtPctAxis,
   monthTimeAxis,
-  monthToTime,
   renderChart,
   toRgba,
+  gappedLine,
 } from './charts';
 import { drillToTransactions } from './drill';
 import type { Snapshot, PortfolioData, Transaction, Holding } from '../types';
@@ -113,33 +120,13 @@ function _getAccountGroupSlices(
     .sort((a, b) => b.value - a.value);
 }
 
-// Month diff helper
-
-function _monthsDiff(a: string, b: string): number {
-  const pa = a.split('-');
-  const pb = b.split('-');
-  if (pa.length < 2 || pb.length < 2) return 0;
-  return (
-    (parseInt(pb[0], 10) - parseInt(pa[0], 10)) * 12 + (parseInt(pb[1], 10) - parseInt(pa[1], 10))
-  );
-}
-
-function _shiftMonth(ym: string, deltaMonths: number): string | null {
-  const parts = ym.split('-');
-  if (parts.length < 2) return null;
-  const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10);
-  if (!isFinite(year) || !isFinite(month) || month < 1 || month > 12) return null;
-  const d = new Date(Date.UTC(year, month - 1 + deltaMonths, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
 // Main render
 
 export function renderAnalytics(
   pd: PortfolioData | null,
   snaps: Snapshot[],
   txs: Transaction[],
+  asOfNote = '',
 ): void {
   _lastSnaps = snaps;
   _lastPd = pd;
@@ -152,6 +139,12 @@ export function renderAnalytics(
     return;
   }
 
+  showNote('an-asof-note', asOfNote);
+  const missing = missingMonths(snaps.map((s) => s.date)).length;
+  showNote(
+    'an-gap-warn',
+    missing > 0 ? missingMonthsNote(missing, '', 'returns and risk may not be 100% accurate') : '',
+  );
   const accounts = getAccounts();
   const holdings = getHoldings();
   const riskFreeRate = getNumberSetting('riskFreeRate', 2) / 100;
@@ -161,14 +154,12 @@ export function renderAnalytics(
   const firstTotal = snapTotal(snaps[0]);
   const firstDate = snaps[0]?.date || '';
   const latestDate = s.date || '';
-  const monthsSpan = _monthsDiff(firstDate, latestDate);
+  const monthsSpan = monthsBetween(firstDate, latestDate);
 
   const perfData = buildInvestmentPerformanceData(snaps, txs, accounts);
-  const investmentReturnCount = perfData.monthlyReturns.length;
-  const sufficientInvestmentHistory =
-    investmentReturnCount >= 24 &&
-    perfData.skippedGapPeriods === 0 &&
-    perfData.skippedMissingValuePeriods === 0;
+  const monthlySteps = toMonthlySteps(perfData.monthlyReturns);
+  const investmentReturnCount = monthlySteps.length;
+  const sufficientInvestmentHistory = investmentReturnCount >= 24;
 
   // Compute investment-side value once (used for both absolute gain and IRR)
   const latestInvestmentValue =
@@ -177,7 +168,15 @@ export function renderAnalytics(
   // Level 1 KPIs
   const totalReturnVal = totalReturn(firstTotal, total);
   const absoluteGainVal =
-    pd && latestInvestmentValue !== null ? absoluteGain(latestInvestmentValue, pd.totalInv) : null;
+    pd && pd.totalInv > 0 && latestInvestmentValue !== null
+      ? absoluteGain(latestInvestmentValue, pd.totalInv)
+      : null;
+  const positions = valuedPositions(
+    Object.values(pd?.etfs ?? {}).filter((e) => !e.exited && e.shares >= 1e-6),
+    aggregatePositionValues(s),
+  );
+  const perPosition = positions.valued.length > 0;
+  const gainVal = perPosition ? positions.value - positions.cost : absoluteGainVal;
   const ytdVal = ytdReturn(snaps);
   const cagrVal = cagr(firstTotal, total, monthsSpan);
   const yoyData = findYoYSnapshot(snaps);
@@ -215,7 +214,7 @@ export function renderAnalytics(
       valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
       sub:
         twrVal !== null
-          ? `${investmentReturnCount} monthly periods, not annualized${investmentReturnCount < 24 ? ' (early data)' : ''}`
+          ? `${plural(monthlySteps.length, 'month')}, not annualized${monthlySteps.length < 24 ? ' (early data)' : ''}`
           : 'insufficient investment history',
     })}
     ${kpiTile({
@@ -228,12 +227,14 @@ export function renderAnalytics(
           : 'needs external cash flows and terminal value',
     })}
     ${kpiTile({
-      label: `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
-      value: absoluteGainVal !== null ? fmtEurNeg(absoluteGainVal, 2) : '-',
-      valueClass: absoluteGainVal === null ? '' : absoluteGainVal >= 0 ? 'pos' : 'neg',
+      label: perPosition
+        ? `Unrealized gain${infoTip('Current value of your ETFs minus their purchase cost. Cash in the accounts is not counted.')}`
+        : `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
+      value: gainVal !== null ? fmtEurNeg(gainVal, 2) : '-',
+      valueClass: gainVal === null ? '' : gainVal >= 0 ? 'pos' : 'neg',
       sub:
-        absoluteGainVal !== null
-          ? `purchase cost ${fmtEur2(pd!.totalInv)}`
+        gainVal !== null
+          ? `purchase cost ${fmtEur2(perPosition ? positions.cost : pd!.totalInv)}`
           : 'import transactions to calculate',
     })}
   `;
@@ -263,7 +264,7 @@ export function renderAnalytics(
         valueClass: cagrVal === null ? '' : cagrVal >= 0 ? 'pos' : 'neg',
         sub:
           cagrVal !== null
-            ? `${monthsSpan} months${monthsSpan < 24 ? ' (early data)' : ''}`
+            ? `${plural(monthsSpan, 'month')}${monthsSpan < 24 ? ' (early data)' : ''}`
             : `${monthsSpan}/12 months recorded`,
       },
       ...(yoyAbs !== null
@@ -291,6 +292,7 @@ export function renderAnalytics(
       contributed: point.externalFlow,
       market: point.endValue - point.startValue - point.externalFlow,
       total: point.endValue - point.startValue,
+      months: point.months,
     }));
     _renderContribChart(growthPoints);
 
@@ -308,9 +310,9 @@ export function renderAnalytics(
   }
 
   // Level 3: Advanced (collapsible)
-  const volResult = annualizedVolatilityFromMonthlyReturns(perfData.monthlyReturns);
-  const ddResult = drawdownFromMonthlyReturns(perfData.monthlyReturns);
-  const cagrForRisk = annualizedReturnFromMonthlyReturns(perfData.monthlyReturns);
+  const volResult = annualizedVolatilityFromMonthlyReturns(monthlySteps);
+  const ddResult = drawdownFromMonthlyReturns(monthlySteps);
+  const cagrForRisk = annualizedReturnFromMonthlyReturns(monthlySteps);
   const dd = ddResult.max;
   const advancedContent = document.getElementById('an-advanced-content');
   const riskMetricsNoteCardEl = document.getElementById('an-risk-metrics-note-card');
@@ -322,14 +324,7 @@ export function renderAnalytics(
     if (riskMetricsReady) {
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = 'none';
     } else {
-      const reasons = [];
-      if (investmentReturnCount < 24)
-        reasons.push(`${investmentReturnCount}/24 monthly investment periods`);
-      if (perfData.skippedMissingValuePeriods > 0)
-        reasons.push(`${perfData.skippedMissingValuePeriods} period(s) missing investment values`);
-      if (perfData.skippedGapPeriods > 0)
-        reasons.push(`${perfData.skippedGapPeriods} gap period(s) in snapshot history`);
-      riskMetricsNoteEl.textContent = `Risk figures need 24 months in a row. Still missing: ${reasons.join(', ')}.`;
+      riskMetricsNoteEl.textContent = `Risk figures need 24 recorded months. You have ${investmentReturnCount}.`;
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = '';
     }
   }
@@ -378,22 +373,22 @@ export function renderAnalytics(
           [
             {
               label: `Calmar ratio${infoTip('Yearly return compared with your biggest fall. Higher is better.')}`,
-              value: calmar !== null ? calmar.toFixed(2) : '-',
+              value: calmar !== null ? fmtFixed(calmar, 2) : '-',
               valueClass: calmar === null ? '' : calmar >= 0 ? 'pos' : 'neg',
               sub: calmar !== null ? 'return vs biggest fall' : 'needs more data',
             },
             {
               label: `Sharpe ratio${infoTip('Return earned for the risk taken, compared with a very safe investment. Below 0 means the safe one did better.')}`,
-              value: sharpe !== null ? sharpe.toFixed(2) : '-',
+              value: sharpe !== null ? fmtFixed(sharpe, 2) : '-',
               valueClass: '',
               sub:
                 sharpe !== null
-                  ? `safe rate ${(riskFreeRate * 100).toFixed(2)}%`
+                  ? `safe rate ${fmtFixed(riskFreeRate * 100, 2)}%`
                   : 'needs more data',
             },
             {
               label: `Sortino ratio${infoTip('Like the Sharpe ratio, but only counts swings downward.')}`,
-              value: sortino !== null ? sortino.toFixed(2) : '-',
+              value: sortino !== null ? fmtFixed(sortino, 2) : '-',
               valueClass: '',
               sub: sortino !== null ? 'downward swings only' : 'needs more data',
             },
@@ -429,11 +424,11 @@ export function renderAnalytics(
           : `Your biggest fall was ${fmtPctVal(Math.abs(dd * 100))}. ${now < 0 ? `You are still ${fmtPctVal(Math.abs(now * 100))} below your earlier high.` : 'You have since recovered from every fall.'}`;
     }
 
-    if (riskMetricsReady) _renderDrawdownChart(ddResult.series);
+    if (riskMetricsReady) _renderDrawdownChart(ddResult.series, monthlySteps);
     else disposeChart('c-an-drawdown');
 
     // Rolling CAGR
-    _renderRollingCagrChart(perfData.monthlyReturns);
+    _renderRollingCagrChart(monthlySteps);
 
     // Income analytics
     _renderIncomeAnalytics(txs, latestInvestmentValue || 0, pd?.totalInv || 0);
@@ -487,13 +482,24 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   }
   if (card) card.style.display = '';
 
-  const view = periodView(
-    'c-an-contrib',
-    points.map((p) => p.month),
-    () => _renderContribChart(points),
+  const byMonth = new Map(points.map((p) => [p.month.slice(0, 7), p]));
+  const first = points[0]!;
+  const months = monthRange(
+    shiftMonth(first.month.slice(0, 7), 1 - first.months),
+    points[points.length - 1]!.month,
   );
-  const contributed = view.sum(points.map((p) => p.contributed));
-  const market = view.sum(points.map((p) => p.market));
+  const view = periodView('c-an-contrib', months, () => _renderContribChart(points));
+  const contributed = view.sum(months.map((m) => byMonth.get(m)?.contributed ?? 0));
+  const market = view.sum(months.map((m) => byMonth.get(m)?.market ?? 0));
+  const recorded = view.sum(months.map((m) => (byMonth.has(m) ? 1 : 0)));
+  const orEmpty = (values: number[]) => values.map((v, i) => (recorded[i] ? v : null));
+  const title = (label: string) => {
+    const covers =
+      view.period === 'month' ? byMonth.get(months[view.labels.indexOf(label)]!) : null;
+    return covers && covers.months > 1
+      ? `${label} (covers ${covers.months} months)`
+      : view.title(label);
+  };
 
   renderChart(
     'c-an-contrib',
@@ -504,7 +510,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
         confine: true,
         axisPointer: { type: 'shadow' },
         formatter: axisTooltip({
-          title: view.title,
+          title,
           value: (v, name) => (name === 'Contributed' ? fmtEur2(v) : fmtEurSigned(v, 2)),
           footer: (vals) => ({
             label: 'Total',
@@ -523,7 +529,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           type: 'bar',
           stack: 'contrib',
           barMaxWidth: 28,
-          data: contributed,
+          data: orEmpty(contributed),
           itemStyle: { color: t.brand },
           emphasis: { focus: 'series' },
         },
@@ -534,9 +540,9 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           // Per-bar sign colour; the series colour leads the split legend swatch.
           itemStyle: { color: t.pos },
           barMaxWidth: 28,
-          data: market.map((value) => ({
+          data: orEmpty(market).map((value) => ({
             value,
-            itemStyle: { color: value >= 0 ? t.pos : t.neg },
+            itemStyle: { color: (value ?? 0) >= 0 ? t.pos : t.neg },
           })),
           emphasis: { focus: 'series' },
         },
@@ -877,7 +883,27 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
 
 // Drawdown chart
 
-function _renderDrawdownChart(series: { date: string; drawdown: number }[]): void {
+/** A line over every month of `series`, broken at the months that were only estimated. */
+function _estimatedGaps<T>(
+  series: T[],
+  month: (point: T) => string,
+  value: (point: T) => number,
+  steps: MonthlyStep[],
+  showAll = false,
+) {
+  const estimated = new Set(steps.filter((s) => s.filled).map((s) => s.date.slice(0, 7)));
+  const byMonth = new Map(series.map((p) => [month(p).slice(0, 7), value(p)]));
+  return gappedLine(
+    monthRange(month(series[0]!), month(series[series.length - 1]!)),
+    (m) => (estimated.has(m) ? null : (byMonth.get(m) ?? null)),
+    showAll,
+  );
+}
+
+function _renderDrawdownChart(
+  series: { date: string; drawdown: number }[],
+  steps: MonthlyStep[],
+): void {
   const card = document.getElementById('an-drawdown-card');
   if (!document.getElementById('c-an-drawdown') || !card) return;
   if (series.length < 2) {
@@ -887,14 +913,23 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
   }
   card.style.display = '';
 
-  const points = series.map((p) => [monthToTime(p.date), p.drawdown * 100] as [number, number]);
-  const pct = (v: number) => `${v.toFixed(1)}%`;
-  const hasDrawdown = points.some((p) => p[1] < 0);
+  const line = _estimatedGaps(
+    series,
+    (p) => p.date,
+    (p) => p.drawdown * 100,
+    steps,
+  );
+  const pct = (v: number) => `${fmtFixed(v, 1)}%`;
+  const hasDrawdown = series.some((p) => p.drawdown < 0);
 
   renderChart(
     'c-an-drawdown',
     ({ tokens: t }) => ({
-      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v) => pct(Number(v)) },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        valueFormatter: (v) => (v == null ? '–' : pct(Number(v))),
+      },
       xAxis: monthTimeAxis(),
       yAxis: {
         type: 'value',
@@ -907,8 +942,8 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
         {
           name: 'Drawdown',
           type: 'line',
-          data: points,
           showSymbol: false,
+          ...line,
           smooth: 0.3,
           lineStyle: { width: 1.5, color: t.neg },
           itemStyle: { color: t.neg },
@@ -940,9 +975,7 @@ function _renderDrawdownChart(series: { date: string; drawdown: number }[]): voi
 
 // Rolling CAGR chart
 
-function _renderRollingCagrChart(
-  monthlyReturns: { date: string; startValue: number; return: number }[],
-): void {
+function _renderRollingCagrChart(monthlyReturns: MonthlyStep[]): void {
   const card = document.getElementById('an-rolling-cagr-card');
   const noteEl = document.getElementById('an-rolling-cagr-note');
   const host = document.getElementById('c-an-rolling-cagr');
@@ -957,7 +990,7 @@ function _renderRollingCagrChart(
   if (noteEl) {
     if (monthlyReturns.length < WINDOW) {
       const cur = monthlyReturns.length;
-      noteEl.textContent = `Needs ${WINDOW} months in a row. You have ${cur}.`;
+      noteEl.textContent = `Needs ${WINDOW} months of history. You have ${cur}.`;
       noteEl.style.display = '';
     } else {
       noteEl.style.display = 'none';
@@ -973,22 +1006,33 @@ function _renderRollingCagrChart(
   }
   if (wrap) wrap.style.display = '';
 
-  const data = points.map((p) => [monthToTime(p.month), p.cagr * 100] as [number, number]);
-  const pct = (v: number) => `${v.toFixed(1)}%`;
+  const short = points.length <= 24;
+  const line = _estimatedGaps(
+    points,
+    (p) => p.month,
+    (p) => p.cagr * 100,
+    monthlyReturns,
+    short,
+  );
+  const pct = (v: number) => `${fmtFixed(v, 1)}%`;
 
   renderChart(
     'c-an-rolling-cagr',
     ({ tokens: t }) => ({
-      tooltip: { trigger: 'axis', confine: true, valueFormatter: (v) => pct(Number(v)) },
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        valueFormatter: (v) => (v == null ? '–' : pct(Number(v))),
+      },
       xAxis: monthTimeAxis(),
       yAxis: { type: 'value', scale: true, axisLabel: { formatter: (v: number) => fmtPctAxis(v) } },
       series: [
         {
           name: 'Rolling 3Y CAGR',
           type: 'line',
-          data,
-          showSymbol: data.length <= 24,
+          showSymbol: short,
           symbolSize: 4,
+          ...line,
           smooth: 0.3,
           lineStyle: { width: 2, color: t.brand },
           itemStyle: { color: t.brand },
@@ -1003,7 +1047,7 @@ function _renderRollingCagrChart(
       ],
     }),
     {
-      zoom: data.length > 12,
+      zoom: line.data.length > 12,
       xAxisType: 'time',
       valueFormatter: pct,
       group: TIMELINE_GROUP,
@@ -1029,7 +1073,7 @@ function _renderIncomeAnalytics(
   const throughLabel = metrics.asOfMonth
     ? `through ${fmtMon(metrics.asOfMonth)}`
     : 'latest import window';
-  const priorWindowMonth = metrics.asOfMonth ? _shiftMonth(metrics.asOfMonth, -12) : null;
+  const priorWindowMonth = metrics.asOfMonth ? shiftMonth(metrics.asOfMonth, -12) : null;
   const yoyWindowLabel =
     metrics.asOfMonth && priorWindowMonth
       ? `${fmtMon(metrics.asOfMonth)} vs ${fmtMon(priorWindowMonth)} (12M windows)`
@@ -1087,13 +1131,15 @@ function _renderIncomeChart(
     disposeChart('c-an-income');
     return;
   }
-  const view = periodView(
-    'c-an-income',
-    monthlyBreakdown.map((p) => p.month),
-    () => _renderIncomeChart(monthlyBreakdown, asOfMonth),
-    asOfMonth,
+  const byMonth = new Map(monthlyBreakdown.map((p) => [p.month, p.amount]));
+  const months = monthRange(
+    monthlyBreakdown[0]!.month,
+    asOfMonth ?? monthlyBreakdown[monthlyBreakdown.length - 1]!.month,
   );
-  const amounts = view.sum(monthlyBreakdown.map((p) => p.amount));
+  const view = periodView('c-an-income', months, () =>
+    _renderIncomeChart(monthlyBreakdown, asOfMonth),
+  );
+  const amounts = view.sum(months.map((m) => byMonth.get(m) ?? 0));
 
   renderChart(
     'c-an-income',

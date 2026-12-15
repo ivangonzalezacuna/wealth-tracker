@@ -206,10 +206,7 @@ describe('renderAnalytics', () => {
       '/24 months',
     );
     expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
-      'Risk figures need 24 months in a row',
-    );
-    expect(document.getElementById('an-risk-metrics-note')?.textContent).toContain(
-      'gap period(s) in snapshot history',
+      'Risk figures need 24 recorded months',
     );
     expect(
       (document.getElementById('an-risk-metrics-note-card') as HTMLElement).style.display,
@@ -276,7 +273,7 @@ describe('renderAnalytics', () => {
     expect(yearRows().map((r) => r.dataset.year)).toEqual(['2026', '2025', '2024', '2023']);
     yearRows()[2].click();
     const stats = [...document.querySelectorAll('.ret-stat-value')];
-    expect(stats[0].textContent).toMatch(/^\+\d+\.\d%$/);
+    expect(stats[0].textContent).toMatch(/^\+\d+,\d%$/);
     expect((stats[0] as HTMLElement).dataset.tone).toBe('pos');
     expect(stats[1].textContent).toContain('120');
     expect(stats[2].textContent).toContain('500');
@@ -294,9 +291,11 @@ describe('renderAnalytics', () => {
     expect(document.querySelectorAll('#an-kpis-risk .kpi-group-row')).toHaveLength(7);
     const withGap = monthlySnaps(2023, 1, 40).filter((_, index) => index !== 10);
     renderAnalytics(makePd(), withGap, []);
-    expect(document.getElementById('an-kpis-risk')!.style.display).toBe('none');
+    expect(document.getElementById('an-kpis-risk')!.style.display).toBe('');
     expect(document.querySelector('.ret-year')).not.toBeNull();
-    expect(document.getElementById('an-risk-metrics-note')!.textContent).toContain('gap period');
+    expect(document.getElementById('an-gap-warn')!.textContent).toContain(
+      '1 month has no snapshot',
+    );
   });
 
   it('notes missing deposits only when purchases exist without any deposit or withdrawal', () => {
@@ -359,7 +358,7 @@ describe('renderAnalytics', () => {
       const labels = values.map(format);
       expect(new Set(labels).size).toBe(values.length);
     }
-    expect(format(-1.5)).toBe('\u22121.5%');
+    expect(format(-1.5)).toBe('\u22121,5%');
   });
 
   it('renders contribution and allocation charts with native legends and data view', () => {
@@ -565,7 +564,7 @@ describe('renderAnalytics', () => {
     const snaps = monthlySnaps(2024, 1, 14);
     renderAnalytics(makePd(), snaps, []);
     expect(document.getElementById('an-returns')?.textContent).toContain(
-      'Heatmap unlocks after 24 months in a row',
+      'Heatmap unlocks after 24 recorded months',
     );
     expect(document.querySelector('.ret-year')).toBeNull();
   });

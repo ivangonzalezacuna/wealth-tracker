@@ -6,6 +6,7 @@ import { isBusy, setBusy } from '../../sync/lock';
 import { isSyncing } from '../../sync/engine';
 import { type SettingsView } from '../../nav';
 import { applySyncBusyState } from '../settings';
+import { renderDraftBar } from './draftBar';
 
 export function settingsCardHeader(key: CardKey, title: string, summary = ''): string {
   const collapsed = key === 'config-history' || isCollapsed('card:' + key);
@@ -38,6 +39,7 @@ function setSaveDirty(btn: HTMLButtonElement, dirty: boolean, draftDirty = dirty
   applySaveDirtyState(btn);
   const card = btn.closest<HTMLElement>('.card');
   card?.classList.toggle('settings-dirty', !!card.querySelector('button[data-draft-dirty="true"]'));
+  renderDraftBar();
 }
 
 export function applySaveDirtyState(btn: HTMLButtonElement): void {

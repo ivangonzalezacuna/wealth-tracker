@@ -5,7 +5,7 @@ import {
   DIALOG_BUTTON_FOCUSABLES,
   openDialogShell,
 } from '../ui/modalShell';
-import { esc, fmtEurSigned } from '../utils';
+import { esc, fmtEurSigned, fmtFixed } from '../utils';
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 
@@ -21,6 +21,8 @@ interface YearReturns {
   market: number;
   flows: number;
   months: (number | null)[];
+  /** Months each cell's return covers. */
+  spans: number[];
 }
 
 const pageSizePref = createPageSizePref('wt:returns:pageSize', DEFAULT_PAGE_SIZES);
@@ -29,8 +31,8 @@ let page = 1;
 let years: YearReturns[] = [];
 
 function pct(r: number): string {
-  const size = Math.abs(r * 100).toFixed(1);
-  return `${size === '0.0' ? '' : r > 0 ? '+' : '−'}${size}%`;
+  const size = fmtFixed(Math.abs(r * 100), 1);
+  return `${size === '0,0' ? '' : r > 0 ? '+' : '−'}${size}%`;
 }
 const fit = (text: string) =>
   `<span class="ret-fit" style="--len:${text.length}">${esc(text)}</span>`;
@@ -49,7 +51,12 @@ function buildYears(points: InvestmentReturnPoint[]): YearReturns[] {
     .map((a) => {
       const inYear = points.filter((p) => Number(p.date.slice(0, 4)) === a.year);
       const months: (number | null)[] = Array(12).fill(null);
-      for (const p of inYear) months[Number(p.date.slice(5, 7)) - 1] = p.return;
+      const spans: number[] = Array(12).fill(1);
+      for (const p of inYear) {
+        const index = Number(p.date.slice(5, 7)) - 1;
+        months[index] = p.return;
+        spans[index] = p.months;
+      }
       return {
         year: a.year,
         total: a.return,
@@ -58,6 +65,7 @@ function buildYears(points: InvestmentReturnPoint[]): YearReturns[] {
         market: inYear.reduce((s, p) => s + p.endValue - p.startValue - p.externalFlow, 0),
         flows: inYear.reduce((s, p) => s + p.externalFlow, 0),
         months,
+        spans,
       };
     })
     .sort((a, b) => b.year - a.year);
@@ -65,7 +73,10 @@ function buildYears(points: InvestmentReturnPoint[]): YearReturns[] {
 
 function rowHtml(y: YearReturns): string {
   const cells = y.months
-    .map((r) => `<span class="ret-cell ${level(r)}">${r === null ? '' : fit(pct(r))}</span>`)
+    .map(
+      (r, i) =>
+        `<span class="ret-cell ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}">${r === null ? '' : fit(pct(r))}</span>`,
+    )
     .join('');
   const note = y.isPartial ? `, ${y.monthsCount} of 12 months` : '';
   const coverage = y.year === new Date().getFullYear() ? 'so far' : `${y.monthsCount} mo`;
@@ -115,7 +126,7 @@ function detailHtml(y: YearReturns): string {
   const months = y.months
     .map(
       (r, i) =>
-        `<div class="ret-tile ${level(r)}"><span>${MONTHS[i]}</span><strong>${r === null ? '<span class="sr-only">No data</span>&nbsp;' : fit(pct(r))}</strong></div>`,
+        `<div class="ret-tile ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}"><span>${MONTHS[i]}${y.spans[i] > 1 ? ` · ${y.spans[i]} mo` : ''}</span><strong>${r === null ? '<span class="sr-only">No data</span>&nbsp;' : fit(pct(r))}</strong></div>`,
     )
     .join('');
   const stat = (label: string, value: string, color = '', tip = '') =>
@@ -179,15 +190,15 @@ export function renderReturns(points: InvestmentReturnPoint[]): void {
   const el = document.getElementById('an-returns');
   if (!el) return;
   const card = el.closest('.card');
-  const count = points.length;
+  const count = points.reduce((sum, p) => sum + p.months, 0);
   const locked = count < MIN_MONTHS;
   card?.classList.toggle('card-locked', locked);
   if (locked) {
     years = [];
     el.innerHTML = `<p class="note">${
       count
-        ? `Heatmap unlocks after 24 months in a row. You have ${count}.`
-        : 'Add more consecutive monthly investment snapshots to see the return heatmap.'
+        ? `Heatmap unlocks after 24 recorded months. You have ${count}.`
+        : 'Add more monthly investment snapshots to see the return heatmap.'
     }</p>`;
     const pager = document.getElementById(PAGINATION_ID);
     if (pager) pager.innerHTML = '';

@@ -1,4 +1,5 @@
 import { settingsCardHeader } from './settings/shared';
+import { renderDraftBar } from './settings/draftBar';
 import { bindRowGestures } from '../ui/rowGestures';
 import {
   getAccounts,
@@ -89,7 +90,7 @@ import {
 } from './settings/shared';
 import { attachColorPickerSync, attachCardCollapseListeners } from './settings/helpers';
 import type { CardKey } from './settings/shared';
-export { generateId, randomColor, parseHoldingName, subtractMonths } from './settings/helpers';
+export { generateId, parseHoldingName, subtractMonths } from './settings/helpers';
 export {
   setListDraftState,
   bindDraftActions,
@@ -140,6 +141,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   if (!el) return;
   if (!isConfigLoaded() || !(isSignedIn() || hasEverGranted())) {
     el.innerHTML = '<p class="note">Sign in and load data to manage settings.</p>';
+    renderDraftBar();
     return;
   }
 
@@ -268,6 +270,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   for (const [key, card] of drafts) {
     el.querySelector(`[data-preserved-card="${key}"]`)?.replaceWith(card);
   }
+  renderDraftBar();
   refreshSyncRecoveryControls();
   applyAttention();
   reinjectPendingMsg();
@@ -426,7 +429,7 @@ function renderPropertyRow(property: Property, idx: number): string {
     <div class="settings-item-header">
       <span class="settings-item-copy">
         <span class="settings-item-title">${esc(property.label)}</span>
-        <span class="settings-item-meta">${esc(property.use)} · ${esc(String(Number(property.share.toFixed(4))))}% owned</span>
+        <span class="settings-item-meta">${esc(property.use)} · ${property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 })}% owned</span>
       </span>
       ${settingsItemFacts([`<span class="${equity !== null && equity < 0 ? 'neg' : ''}">${equity === null ? 'Mortgage unknown' : `${fmtEur2(equity)} equity`}</span>`], draftBadge(property))}
       ${rowActionsHtml(property, idx, 'property', 'property', esc(property.label))}

@@ -4,6 +4,8 @@ import {
   isSyncing,
   overwriteCloudWithLocal,
   replaceLocalWithCloud,
+  summarizeCloudCopy,
+  summarizeLocalCopy,
 } from './engine';
 import { isBusy } from './lock';
 import { conflictDialog, type ConflictChoice } from '../ui/conflictDialog';
@@ -73,9 +75,15 @@ export function createConflictRecovery(options: RecoveryOptions) {
       }
       let selected: ConflictChoice | undefined;
       let conflict = getPendingSyncConflict();
+      // A figure that cannot be read only leaves its card without numbers.
+      const summaries = conflict && {
+        local: summarizeLocalCopy().catch(() => null),
+        cloud: summarizeCloudCopy().catch(() => null),
+      };
       while (conflict) {
         const choice = await conflictDialog({
           ...conflict,
+          summaries: summaries!,
           localIsEmpty: await options.localIsEmpty(),
           selected,
           onExport: exportCopy,

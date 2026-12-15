@@ -140,7 +140,7 @@ test('swipe reveals actions, tapping closes without expansion, Delete still conf
   const row = await seedTransaction(page);
   await row.click();
   await expect(page.locator('.tx-detail')).toBeVisible();
-  await expect(page.locator('.tx-detail-actions')).toBeHidden();
+  await expect(page.locator('.tx-detail-actions')).toBeVisible();
   await row.click();
   const swipe = async () => {
     const box = (await row.boundingBox())!;
@@ -185,7 +185,7 @@ test('snapshot rows support long press and swipe actions too', async ({ page }) 
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page.locator('.snap-detail')).toBeVisible();
-  await expect(page.locator('.snap-detail-actions')).toBeHidden();
+  await expect(page.locator('.snap-detail-actions')).toBeVisible();
   await row.click();
   const box = (await row.boundingBox())!;
   await pointer(row, 'pointerdown', 120, box.y + 15);
@@ -243,6 +243,9 @@ test('repeated overlay closes leave no extra Back stops', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.tx-dialog-overlay')).toHaveCount(0);
   }
+  await page.waitForTimeout(100); // the last close is still stepping back
+  await page.goBack();
+  await expect(page.locator('#networth')).toHaveClass(/active/);
   await page.goBack();
   await expect(page).toHaveURL(previous);
 });

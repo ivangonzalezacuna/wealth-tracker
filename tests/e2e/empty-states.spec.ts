@@ -37,16 +37,18 @@ test('dividends sub-view shows empty state when no transactions exist', async ({
   await expect(page.locator('#div-empty')).toContainText('No transaction data imported');
 });
 
-test('empty state "Add first snapshot" button navigates to log tab', async ({ page }) => {
-  await gotoApp(page);
-  await expect(page.locator('#nw-empty')).toBeVisible();
-  await page.locator('#nw-empty [data-goto="log"]').click();
-  // Log tab should now be active
-  await expect(page.locator('#tab-log')).toHaveAttribute('aria-selected', 'true');
-});
-
 test('log tab shows empty ledger message when no transactions', async ({ page }) => {
   await gotoApp(page);
   await openTab(page, 'tab-log');
   await expect(page.locator('#tx-ledger-list')).toContainText('No transactions yet');
+});
+
+test('Add first snapshot adds an account first, then opens the snapshot', async ({ page }) => {
+  await gotoApp(page);
+  await page.getByRole('button', { name: 'Add first snapshot' }).first().click();
+  const account = page.locator('.acct-dialog-overlay');
+  await expect(account).toContainText('Step 1 of 2');
+  await page.fill('#acctd-label', 'Giro');
+  await page.click('.js-acctd-submit');
+  await expect(page.locator('.snap-dialog-overlay')).toContainText('Giro');
 });

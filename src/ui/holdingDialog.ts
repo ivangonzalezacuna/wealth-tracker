@@ -23,6 +23,8 @@ import { attachSecurityAutocomplete } from './securityAutocomplete';
 
 interface HoldingDialogOptions {
   existing?: Holding;
+  /** Preselected for a new item. */
+  color?: string;
   suggestions?: SecuritySuggestions;
   /** Order index to assign to a new holding. */
   order?: number;
@@ -154,10 +156,10 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
               <div class="dialog-row dialog-row-center">
                 <div class="dialog-field">
                   <label class="dialog-label" for="holdd-ter">
-                    TER (%)${infoTip('What the fund charges per year, for example 0.20 for 0.20%.')}
+                    TER (%)${infoTip('What the fund charges per year, for example 0,20 for 0,20%.')}
                   </label>
                   <input type="text" inputmode="decimal" id="holdd-ter" class="form-input dialog-input"
-                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0.20">
+                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0,20">
               <span class="dialog-error" id="holdd-ter-err"></span>
                 </div>
                 <div class="dialog-field">
@@ -184,9 +186,9 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                   <label class="dialog-label" for="holdd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="holdd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="holdd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>

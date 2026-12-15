@@ -50,7 +50,7 @@ import {
 import type { ConfigChangeKind } from './store/config';
 import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
-import { computePD } from './portfolio';
+import { computePD, throughLatestSnapshot } from './portfolio';
 import { refreshCsvImportPreview } from './ui/csvImportPanel';
 import { renderNW } from './views/networth';
 import { renderAnalytics } from './views/analytics';
@@ -73,6 +73,7 @@ import {
   showMsg,
   reinjectPendingMsg,
   withButtonGuard,
+  plural,
 } from './utils';
 import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
@@ -110,7 +111,9 @@ import {
   touchInput,
 } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
-import { replaceRoute } from './ui/overlayHistory';
+import { pushRoute, replaceRoute } from './ui/overlayHistory';
+import { addFirstAccount } from './views/settings/accounts';
+import { draftChipIds, initDraftBar } from './views/settings/draftBar';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
 import { attachScrollHint } from './ui/scrollHint';
 import { refreshAttention, setAttentionSource } from './ui/attention';
@@ -443,6 +446,7 @@ loadCollapseState(); // fire-and-forget: loads persisted UI collapse state from 
 initNav();
 initSnapForm();
 initCSVDrop();
+initDraftBar();
 initAuth();
 initOnlineListeners();
 initThemeListener();
@@ -475,16 +479,26 @@ function initNav() {
   document.getElementById('btn-signin-screen')?.addEventListener('click', () => {
     document.getElementById('btn-signin-global')?.click();
   });
-  document.querySelector('[data-add-snapshot]')?.addEventListener('click', () => {
+  const addSnapshot = () => {
     showSection('log', document.querySelector('.nav button[data-section="log"]'));
     document.getElementById('btn-add-snap')?.click();
-  });
-  document.querySelector('[data-restore]')?.addEventListener('click', () => {
+  };
+  const restore = () => {
     showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
     document.getElementById('settings-tab-advanced')?.click();
     const header = document.getElementById('settings-heading-backup');
     if (header?.getAttribute('aria-expanded') === 'false') header.click();
     header?.scrollIntoView({ block: 'start' });
+  };
+  document.querySelector('[data-add-snapshot]')?.addEventListener('click', addSnapshot);
+  document.querySelector('[data-restore]')?.addEventListener('click', restore);
+  document.querySelectorAll('[data-first-snapshot]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (getAccounts().length) return addSnapshot();
+      showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
+      document.getElementById('settings-tab-portfolio')?.click();
+      addFirstAccount({ restore, saved: addSnapshot });
+    });
   });
   document.querySelectorAll<HTMLElement>('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -587,6 +601,8 @@ export function showSection(id: string, btn: Element | null) {
   btn?.classList.add('active');
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
+  // A tab picked in the app adds a Back step; one that came from the URL is already in it.
+  if (app._activeSection && parseNavHash(location.hash).section !== id) pushRoute(navHash(id));
   app._activeSection = id;
   const title = document.getElementById('page-title');
   const tabLabel = document.querySelector(`.nav button[data-section="${id}"] span`)?.textContent;
@@ -1347,9 +1363,26 @@ function showPortfolioSubview(sub: string, force = false): void {
   replaceRoute(navHash('portfolio', sub));
 }
 
+/** Figures that compare cost with market value stop at the latest snapshot month. */
+function valuation() {
+  const { through, later, month } = throughLatestSnapshot(state.txs, state.snaps);
+  if (!later) return { pd: state.pd, note: '' };
+  return {
+    pd: computePD(through, { method: getCostBasisMethod() }),
+    note: `${plural(later, 'transaction')} after ${fmtMon(month!)} will count from the next snapshot.`,
+  };
+}
+
+function drawAnalytics(): void {
+  const { pd, note } = valuation();
+  renderAnalytics(pd, state.snaps, state.txs, note);
+}
+
 function renderPortfolioSubview(sub: string): void {
-  if (sub === 'holdings') renderPortfolio(state.pd, state.snaps);
-  else if (sub === 'contributions') renderDCA(state.pd);
+  if (sub === 'holdings') {
+    const { pd, note } = valuation();
+    renderPortfolio(pd, state.snaps, note);
+  } else if (sub === 'contributions') renderDCA(state.pd);
   else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
@@ -1403,10 +1436,10 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
               return;
             }
             anContent.querySelector('.an-computing')?.remove();
-            renderAnalytics(state.pd, state.snaps, state.txs);
+            drawAnalytics();
           }, 0);
         } else {
-          renderAnalytics(state.pd, state.snaps, state.txs);
+          drawAnalytics();
         }
         break;
       }
@@ -1494,7 +1527,8 @@ export function renderAll(changed?: ConfigChangeKind) {
 }
 
 setAttentionSource(() => ({
-  maxDrift: getMaxDrift(state.pd, state.snaps),
+  draftChipIds: draftChipIds(),
+  maxDrift: getMaxDrift(valuation().pd, state.snaps),
   driftThresholdPct: getAlertSettings().driftThresholdPct,
   snapshotDates: canEdit() ? state.snaps.map((s) => s.date) : undefined,
   backup:

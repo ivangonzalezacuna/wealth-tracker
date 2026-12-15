@@ -11,6 +11,7 @@ import {
   readFinancialData,
   validateFinancialData,
 } from './accountData';
+import { snapTotal } from '../utils';
 
 let _db: Database | null = null;
 let _sqlPromise: ReturnType<typeof initSqlJs> | null = null;
@@ -213,6 +214,39 @@ export async function atomicFinancialWrite(action: (db: Database) => void): Prom
   throw new Error('The database kept changing while saving. Try again.');
 }
 
+function assertCurrentSchema(db: Database): void {
+  const currentVersion = getDbVersion(db);
+  if (currentVersion > SCHEMA_VERSION)
+    throw new Error('This database needs a newer app version. Update before importing it.');
+  if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
+}
+
+export interface DbSummary {
+  month: string | null;
+  netWorth: number;
+  snapshots: number;
+  transactions: number;
+}
+
+/** Headline figures of a database file, read from a temporary copy. */
+export async function summarizeDb(data: Uint8Array): Promise<DbSummary> {
+  const SQL = await getSqlJs();
+  const db = new SQL.Database(data);
+  try {
+    assertCurrentSchema(db);
+    const { accounts, snapshots } = readFinancialData(db);
+    const latest = snapshots.at(-1);
+    return {
+      month: latest?.date ?? null,
+      netWorth: latest ? snapTotal(latest, accounts) : 0,
+      snapshots: snapshots.length,
+      transactions: Number(db.exec('SELECT COUNT(*) FROM transactions')[0].values[0][0]),
+    };
+  } finally {
+    db.close();
+  }
+}
+
 /**
  * Replaces the local database with a downloaded copy, merging local-only rows back unless
  * disabled. The old database stays open until every step succeeds.
@@ -249,13 +283,7 @@ export async function importDb(
   try {
     newDb = new SQL.Database(data);
 
-    // Ensure schema is up to date after import
-    const currentVersion = getDbVersion(newDb);
-    if (currentVersion > SCHEMA_VERSION)
-      throw new Error('This database needs a newer app version. Update before importing it.');
-    if (currentVersion < SCHEMA_VERSION) {
-      applyMigrations(newDb, currentVersion);
-    }
+    assertCurrentSchema(newDb);
 
     // Merge back local rows that the cloud copy doesn't have or is outdated on.
     if (localTxRows.length > 0) mergeLocalTransactions(newDb, localTxRows);

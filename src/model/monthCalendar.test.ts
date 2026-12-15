@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { dueMonths, lastLoggableMonth, monthStrip, stripYearRange } from './monthCalendar';
+import {
+  dueMonths,
+  lastLoggableMonth,
+  missingMonths,
+  monthRunLabel,
+  monthStrip,
+  shiftMonth,
+  stripYearRange,
+} from './monthCalendar';
 
 const DEC_2026 = new Date(2026, 11, 6);
 const states = (dates: string[], year: number, now = DEC_2026) =>
@@ -76,5 +84,31 @@ describe('stripYearRange', () => {
     expect(stripYearRange([], DEC_2026)).toBeNull();
     expect(stripYearRange(['2024-03', '2026-10'], DEC_2026)).toEqual({ first: 2024, last: 2026 });
     expect(stripYearRange(['2024-03'], new Date(2027, 0, 5))).toEqual({ first: 2024, last: 2026 });
+  });
+});
+
+describe('missingMonths', () => {
+  it('lists the months between the first and last snapshot that have none', () => {
+    expect(missingMonths(['2025-07-31', '2025-11-30', '2026-02-28'])).toEqual([
+      '2025-08',
+      '2025-09',
+      '2025-10',
+      '2025-12',
+      '2026-01',
+    ]);
+    expect(missingMonths(['2026-01-31'])).toEqual([]);
+    expect(missingMonths(['2026-01-31', '2026-02-28'])).toEqual([]);
+  });
+
+  it('labels runs of months', () => {
+    expect(monthRunLabel('2025-08', '2025-10')).toBe('Aug to Oct 2025');
+    expect(monthRunLabel('2026-04', '2026-04')).toBe('Apr 2026');
+    expect(monthRunLabel('2025-11', '2026-02')).toBe('Nov 2025 to Feb 2026');
+  });
+});
+
+describe('shiftMonth', () => {
+  it('returns an unreadable month unchanged', () => {
+    expect(shiftMonth('abc', 1)).toBe('abc');
   });
 });

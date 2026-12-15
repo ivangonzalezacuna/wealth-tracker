@@ -23,6 +23,9 @@ interface DialogBootstrapOptions {
   onRemove?: () => void;
 }
 
+/** Fields where Enter submits the dialog. */
+const TEXT_FIELDS =
+  'input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="search"], [data-add-existing])';
 const DEFAULT_FOCUSABLES =
   'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])';
 export const DIALOG_FOCUSABLES =
@@ -65,7 +68,7 @@ export function activateModalShell(opts: ModalShellOptions): () => void {
       onDismiss();
       return;
     }
-    if (e.key === 'Enter' && opts.onSubmitEnter && opts.submitWhenActive) {
+    if (e.key === 'Enter' && !e.defaultPrevented && opts.onSubmitEnter && opts.submitWhenActive) {
       const active = document.activeElement as HTMLElement | null;
       if (opts.submitWhenActive(active)) {
         e.preventDefault();
@@ -155,7 +158,9 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
     onSubmitEnter: onSubmit,
     submitWhenActive:
       opts.submitWhenActive ||
-      (onSubmit && submitSelector ? (active) => !!active?.matches(submitSelector) : undefined),
+      (onSubmit && submitSelector
+        ? (active) => !!active?.matches(`${submitSelector}, ${TEXT_FIELDS}`)
+        : undefined),
     focusablesSelector,
   });
 

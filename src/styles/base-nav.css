@@ -232,14 +232,8 @@ code,
   vertical-align: middle;
   text-transform: none;
   letter-spacing: normal;
-}
-.attn-badge--warn {
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-}
-.attn-badge--alert {
-  background: var(--err-bg);
-  color: var(--err-fg);
+  background: var(--info-bg);
+  color: var(--info-fg);
 }
 .attn-card--warn {
   border-color: var(--warn);
@@ -599,6 +593,10 @@ code,
 }
 .ret-none {
   background: var(--surface-2);
+}
+.ret-multi {
+  outline: 1px dashed var(--ink-3);
+  outline-offset: -1px;
 }
 .ret-pos,
 .ret-neg {

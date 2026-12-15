@@ -159,7 +159,7 @@ test('saved month details align responsive accounts and historical ETF changes',
   const table = detail.locator('.snap-position-table');
   await expect(table).toBeVisible();
   await expect(table).toContainText('+110,00');
-  await expect(table).toContainText('+3.45%');
+  await expect(table).toContainText('+3,45%');
   await expect(detail).toContainText('not investment returns');
 
   for (const theme of ['light', 'dark']) {

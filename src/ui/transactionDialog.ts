@@ -5,7 +5,7 @@
 
 import { isRecordableDate } from '../import/parse';
 import { allowSyncWrite } from '../app/bridge';
-import { esc, localToday } from '../utils';
+import { esc, localToday, fmtFixed } from '../utils';
 import { formatNumberInput, numberError, parseNumberInput, type NumberKind } from '../number';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
 import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
@@ -341,8 +341,10 @@ function _submit(): void {
   const generatedId = `manual|${Date.now()}|${Math.random().toString(36).slice(2, 8)}`;
   const parsedAmount = amountVisible ? _parseNum(amountRaw, 'money') : 0;
   const parsedTax = taxVisible ? _parseNum(taxRaw, 'money') : 0;
+  // A typed tax is a charge, stored negative. A refund being edited keeps the sign as typed.
+  const chargedTax = (existing?.tax ?? 0) > 0 ? parsedTax : -Math.abs(parsedTax) || 0;
   const canonicalTax =
-    typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : parsedTax;
+    typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : chargedTax;
   const sign = AMOUNT_SIGN[typeVal];
   const canonicalAmount =
     typeVal === TxType.TAX ? canonicalTax : sign ? sign * Math.abs(parsedAmount) : parsedAmount;
@@ -452,10 +454,17 @@ function _bindCurrencyLabels(overlay: HTMLElement): void {
     feeLabel.textContent = `Fee (${currency})`;
     taxLabel.textContent = `Tax (${currency})`;
     fxRateLabel.textContent = `FX rate (1 ${currency} → EUR)`;
+    (fxRateLabel.parentElement as HTMLElement).hidden = currency === 'EUR';
+  };
+  const change = (): void => {
+    update();
+    if (currencyInput.value.toUpperCase().trim() === 'EUR') {
+      (overlay.querySelector('#txd-fxrate') as HTMLInputElement).value = '';
+    }
   };
 
-  currencyInput.addEventListener('input', update);
-  currencyInput.addEventListener('change', update);
+  currencyInput.addEventListener('input', change);
+  currencyInput.addEventListener('change', change);
   update();
 }
 
@@ -507,8 +516,8 @@ function _updateFxHint(overlay: HTMLElement, record: FxRateRecord | null): void 
   const rateInput = overlay.querySelector('#txd-fxrate') as HTMLInputElement | null;
   // Auto-populate only when the field is empty
   if (rateInput && !rateInput.value.trim()) {
-    rateInput.value = String(record.rate);
+    rateInput.value = formatNumberInput(record.rate, 'decimal');
   }
-  hintEl.textContent = `ECB rate for ${record.effectiveDate}: 1 ${record.base} = ${record.rate.toFixed(4)} ${record.target}`;
+  hintEl.textContent = `ECB rate for ${record.effectiveDate}: 1 ${record.base} = ${fmtFixed(record.rate, 4)} ${record.target}`;
   hintEl.style.display = '';
 }

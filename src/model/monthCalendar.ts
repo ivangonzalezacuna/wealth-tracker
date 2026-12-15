@@ -1,4 +1,5 @@
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
+import { formatEnglishMonth } from '../dateFormat';
 
 type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
@@ -28,18 +29,7 @@ export function dueMonths(snapDates: string[], now: Date = new Date()): string[]
   const months = snapDates.map((d) => d.slice(0, 7));
   if (months.includes(last)) return [];
   const latest = months.reduce((a, b) => (a > b ? a : b));
-  const out: string[] = [];
-  let [y, m] = latest.split('-').map(Number);
-  for (;;) {
-    m += 1;
-    if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-    const key = `${y}-${String(m).padStart(2, '0')}`;
-    if (key > last) return out;
-    out.push(key);
-  }
+  return monthRange(latest, last).slice(1);
 }
 
 /** First and last year worth showing in the strip (latest logged or loggable month). */
@@ -71,4 +61,35 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
     else if (first && month > first && month < last) state = 'empty';
     return { month, label, state };
   });
+}
+
+/** "2026-03" shifted by -3 is "2025-12". */
+export function shiftMonth(month: string, by: number): string {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
+  return Number.isNaN(+date) ? month : date.toISOString().slice(0, 7);
+}
+
+/** Months with no snapshot between the first and the last one. */
+export function missingMonths(snapDates: string[]): string[] {
+  const logged = new Set(snapDates.map((d) => d.slice(0, 7)));
+  if (logged.size < 2) return [];
+  const sorted = [...logged].sort();
+  return monthRange(sorted[0]!, sorted[sorted.length - 1]!).filter((m) => !logged.has(m));
+}
+
+/** "Aug to Oct 2025" for a run of months, "Apr 2026" for a single one. */
+export function monthRunLabel(first: string, last: string): string {
+  if (first === last) return formatEnglishMonth(first);
+  const from =
+    first.slice(0, 4) === last.slice(0, 4)
+      ? formatEnglishMonth(first).slice(0, 3)
+      : formatEnglishMonth(first);
+  return `${from} to ${formatEnglishMonth(last)}`;
+}
+
+/** Every month from `from` to `to`, both included. */
+export function monthRange(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = shiftMonth(m, 1)) months.push(m);
+  return months;
 }

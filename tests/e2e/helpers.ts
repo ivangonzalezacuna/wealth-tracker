@@ -267,6 +267,7 @@ export async function addSnapshot(
   await page.click('#btn-add-snap');
   await expect(page.locator('#snapd-date')).toBeVisible();
   await page.fill('#snapd-date', opts.month);
+  await expect(page.locator('#snapd-date')).toHaveValue(opts.month);
   if (opts.note) await page.fill('#snapd-notes', opts.note);
   if (await page.locator('#snapd-eur').count()) await page.check('#snapd-eur');
   for (const input of await page.locator('[data-account-key]').all()) {

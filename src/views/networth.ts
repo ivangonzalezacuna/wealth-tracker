@@ -1,4 +1,5 @@
 import { formatNumberInput, parseNumberInput } from '../number';
+import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
 import { parseGoalAmount } from '../model/goals';
 import {
@@ -12,6 +13,9 @@ import {
   esc,
   safeColor,
   currentMonth,
+  showNote,
+  missingMonthsNote,
+  OVERDRAWN_BADGE,
 } from '../utils';
 import {
   getAccounts,
@@ -43,6 +47,7 @@ import {
   monthToTime,
   nearestMonth,
   renderChart,
+  gappedLine,
 } from './charts';
 import { drillToSnapshot } from './drill';
 import { renderPropertyOverview } from './properties';
@@ -456,10 +461,7 @@ function _renderGoalCards(): void {
     }
 
     const title = goal.label ? esc(goal.label) : 'Goal';
-    const etaTipText =
-      'Estimated dates assume your current return and contribution settings.' +
-      (nw._inflationRate > 0 ? ' Dates are in nominal terms; inflation is not factored in.' : '');
-    const etaLine = `<p class="note goal-eta">${etaText}${infoTip(etaTipText)}</p>`;
+    const etaLine = `<p class="note goal-eta">${etaText}</p>`;
     const pct = fmtPctVal(Math.min(100, (liquidTotal / target) * 100));
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
     const ticks = (goal.milestones ?? [])
@@ -486,11 +488,23 @@ function _renderGoalCards(): void {
     return;
   }
 
-  const lockedFoot =
+  const monthly = Math.round(accountInputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
+  const assumption =
+    monthly > 0
+      ? `your planned ${fmtEur(monthly)} a month and expected returns`
+      : 'your expected returns and no monthly contributions';
+  const nominal = nw._inflationRate > 0 ? ' Dates ignore inflation.' : '';
+  const foot = [
+    goals.some((g) => parseGoalAmount(g.targetNetWorth) > liquidTotal)
+      ? `Estimates assume ${assumption}.${nominal}`
+      : '',
     lockedTotal > 0
-      ? `<p class="note goal-foot">Locked accounts (${fmtEur(lockedTotal)}) are not counted until their unlock year.</p>`
-      : '';
-  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">Goals</div>${panels.join('')}${lockedFoot}</div>`;
+      ? `Locked accounts (${fmtEur(lockedTotal)}) are not counted until their unlock year.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">Goals</div>${panels.join('')}${foot ? `<p class="note goal-foot">${foot}</p>` : ''}</div>`;
   attachInfoTips(goalEl);
 }
 
@@ -622,22 +636,24 @@ export function renderNW(snaps: Snapshot[]): void {
         ' (add more snapshots to see growth over time)'
       : 'Net worth over time';
 
+  showNote('nw-gap-warn', gapWarning(snaps));
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
   else _renderNWHistChart(snaps, chartA);
 
-  const bkA = ACCTS.filter((a) => ((s[a.key] as number) || 0) > 0).sort(
+  const bkA = ACCTS.filter((a) => s[a.key]).sort(
     (x, y) => ((s[y.key] as number) || 0) - ((s[x.key] as number) || 0),
   );
 
   const accountById = new Map(getAccounts().map((x) => [x.id, x]));
   const yearAgoMonth = `${Number(s.date.slice(0, 4)) - 1}${s.date.slice(4)}`;
   const yearBefore = snaps.find((snap) => snap.date === yearAgoMonth);
+  const positive = bkA.reduce((sum, a) => sum + Math.max(0, (s[a.key] as number) || 0), 0);
   let det = bkA
     .map((a) => {
       const val = (s[a.key] as number) || 0;
       const currency = acctCurrencyMap.get(a.key) || 'EUR';
       const account = accountById.get(a.key);
-      const share = fmtPctVal(total > 0 ? (val / total) * 100 : 0);
+      const pct = val > 0 ? (val / positive) * 100 : 0;
       const meta = account?.locked
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
         : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
@@ -647,12 +663,13 @@ export function renderNW(snaps: Snapshot[]): void {
       const before = (yearBefore?.[a.key] as number) || 0;
       const change = val - before;
       const changeHtml = before
-        ? ` · <span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
+        ? `<span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
         : '';
+      const detail = [val > 0 ? fmtPctVal(pct) : '', changeHtml].filter(Boolean).join(' · ');
       return `<div class="row nw-acct-row">
-        <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${changeHtml}</span></div>
-        <span class="nw-acct-share" aria-hidden="true"><span style="width:${total > 0 ? ((val / total) * 100).toFixed(1) : 0}%;background:${safeColor(a.color)}"></span></span></div>`;
+        <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}${val < 0 ? OVERDRAWN_BADGE : ''}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
+        <div class="row-val${val < 0 ? ' neg' : ''}">${fmtEur2(val)}<span class="nw-acct-meta">${detail}</span></div>
+        <span class="nw-acct-share" aria-hidden="true"><span style="width:${pct.toFixed(1)}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');
   if (s.notes) det += `<p class="note u-mt-3">${esc(s.notes)}</p>`;
@@ -668,6 +685,23 @@ export function renderNW(snaps: Snapshot[]): void {
   _renderPlanningCard(snaps, accounts);
 
   attachInfoTips(document.getElementById('networth')!);
+}
+
+/** Names the missing months while there are few enough runs to read. */
+function gapWarning(snaps: Snapshot[]): string {
+  const missing = missingMonths(snaps.map((s) => s.date));
+  if (!missing.length) return '';
+  const runs: string[][] = [];
+  for (const m of missing) {
+    const run = runs[runs.length - 1];
+    if (run && shiftMonth(run[run.length - 1]!, 1) === m) run.push(m);
+    else runs.push([m]);
+  }
+  const names =
+    runs.length <= 3
+      ? ` (${runs.map((r) => monthRunLabel(r[0]!, r[r.length - 1]!)).join(', ')})`
+      : '';
+  return missingMonthsNote(missing.length, names, 'the line skips {them}');
 }
 
 // ── History chart (total + per-account lines) ──
@@ -723,12 +757,17 @@ function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
 }
 
 function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
-  const times = snaps.map((sn) => monthToTime(sn.date));
   const notes = new Map(
-    snaps.map((sn, i) => [times[i], String(sn.notes || '').trim()] as [number, string]),
+    snaps.map((sn) => [monthToTime(sn.date), String(sn.notes || '').trim()] as [number, string]),
   );
   const totalName = 'Total net worth';
-  const months = snaps.map((sn) => sn.date);
+  const byMonth = new Map(snaps.map((sn) => [sn.date.slice(0, 7), sn]));
+  const calendar = monthRange(snaps[0]!.date, snaps[snaps.length - 1]!.date);
+  const line = (value: (sn: Snapshot) => number) =>
+    gappedLine(calendar, (m) => {
+      const sn = byMonth.get(m);
+      return sn ? value(sn) : null;
+    });
 
   renderChart(
     'c-nw-hist',
@@ -761,8 +800,8 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
           name: totalName,
           type: 'line',
           z: 3,
-          data: snaps.map((sn, i) => [times[i], snapTotal(sn)]),
           showSymbol: false,
+          ...line(snapTotal),
           smooth: 0.3,
           lineStyle: { width: 2.5, color: t.brand },
           itemStyle: { color: t.brand },
@@ -771,8 +810,8 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
         ...(chartA.length > 1 ? chartA : []).map((a) => ({
           name: a.label,
           type: 'line' as const,
-          data: snaps.map((sn, i) => [times[i], (sn[a.key] as number) || 0]),
           showSymbol: false,
+          ...line((sn) => (sn[a.key] as number) || 0),
           smooth: 0.3,
           lineStyle: { width: 1.25, color: safeColor(a.color) },
           itemStyle: { color: safeColor(a.color) },
@@ -784,7 +823,10 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
       zoom: true,
       xAxisType: 'time',
       valueFormatter: fmtEur2,
-      drill: { resolve: (v) => nearestMonth(v, months), select: drillToSnapshot },
+      drill: {
+        resolve: (v) => byMonth.get(nearestMonth(v, calendar) ?? '')?.date ?? null,
+        select: drillToSnapshot,
+      },
     },
   );
 }

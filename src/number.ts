@@ -60,7 +60,9 @@ export function formatNumberInput(value: number | undefined | null, kind: Number
 }
 
 export function numberError(raw: string): string {
-  return /^[-+−]?[\d.,\s€]*\d[\d.,\s€]*$/.test(raw.trim()) ? UNCLEAR_NUMBER : 'Must be a number.';
+  return /^[-+−]?[\d.,\s€]*\d[\d.,\s€]*$/.test(raw.trim())
+    ? UNCLEAR_NUMBER
+    : 'Enter a number, for example 1234,56.';
 }
 
 /** Message for a text field that holds a number, or '' when it is empty or acceptable. */

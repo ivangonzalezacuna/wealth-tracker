@@ -15,7 +15,7 @@ vi.mock('./store/config', async (importOriginal) => ({
   }),
 }));
 
-const { computePD } = await import('./portfolio');
+const { computePD, throughLatestSnapshot } = await import('./portfolio');
 
 /** Helpers */
 function buyTx(isin: string, date: string, shares: number, amount: number, fee = 0): Transaction {
@@ -640,5 +640,20 @@ describe('computePD: mixed-currency FX normalization', () => {
     expect(pd.monthlyBy['2024-03'][ISIN]).toBeCloseTo(450);
     expect(pd.monthlyBy['2024-03']['IE00BKM4GZ66']).toBeCloseTo(720);
     expect(pd.monthly['2024-03']).toBeCloseTo(1170);
+  });
+});
+
+describe('throughLatestSnapshot', () => {
+  const tx = (date: string, type: string) => ({ date, type }) as never;
+  const txs = [tx('2026-11-30', 'BUY'), tx('2026-12-02', 'BUY'), tx('2026-12-03', 'DEPOSIT')];
+
+  it('leaves out what happened after the latest snapshot month', () => {
+    const result = throughLatestSnapshot(txs, [{ date: '2026-11' }]);
+    expect(result.through).toEqual([txs[0]]);
+    expect(result.later).toBe(1);
+  });
+
+  it('keeps everything without a snapshot', () => {
+    expect(throughLatestSnapshot(txs, []).through).toBe(txs);
   });
 });

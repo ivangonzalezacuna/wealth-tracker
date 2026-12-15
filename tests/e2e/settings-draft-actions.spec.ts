@@ -1,7 +1,10 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import {
+  addAccount,
+  addSnapshot,
   ensureCardExpanded,
   gotoApp,
+  monthOffsetValue,
   openTab,
   preparePage,
   saveSettings,
@@ -148,3 +151,37 @@ for (const theme of ['light', 'dark']) {
     });
   }
 }
+
+test('one bar sums the drafts of every card and saves them all', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  const bar = page.locator('#draft-bar');
+  await expect(bar).toBeHidden();
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await page.click('#btn-add-acct');
+  await page.fill('#acctd-label', 'Giro');
+  await page.click('.js-acctd-submit');
+  await expect(bar).toContainText('1 unsaved change');
+  await expect(bar).toContainText('1 account');
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(1);
+  await openTab(page, 'tab-settings');
+  await expect(bar).toContainText('1 account');
+  await bar.getByRole('button', { name: 'Save all' }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
+  await expect(page.locator('#settings-card-accounts')).toContainText('Giro');
+});
+
+test('a missing backup shows as a chip on its card, not as a dot on Settings', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await addAccount(page, { label: 'Giro' });
+  await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Giro: '100' } });
+  await openTab(page, 'tab-settings');
+  await page.click('#settings-tab-advanced');
+  await expect(page.locator('#settings-heading-backup .attn-badge')).toHaveText('No backup');
+  await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
+  await expect(page.locator('#settings-tab-advanced .attn-dot')).toHaveCount(0);
+});

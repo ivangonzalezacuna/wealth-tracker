@@ -1,6 +1,6 @@
 import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
-import { showMsg, esc, fmtEur } from '../../utils';
+import { showMsg, esc, fmtEur, plural } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
 import { formatEnglishMonth } from '../../dateFormat';
 import { goalDialog } from '../../ui/goalDialog';
@@ -59,7 +59,7 @@ export function renderGoalCard(_settings: Settings): string {
   const rows = goals.map((g, i) => renderGoalRow(g, i)).join('');
   return `
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
-      ${settingsCardHeader('goal', 'Goals', `${goals.length} goal${goals.length === 1 ? '' : 's'}`)}
+      ${settingsCardHeader('goal', 'Goals', plural(goals.length, 'goal'))}
       <div class="card-body">
         <p class="note u-mb-3">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
         <div id="settings-goals-tbl" class="settings-items settings-list">
@@ -78,7 +78,7 @@ export function renderGoalCard(_settings: Settings): string {
 export function rerenderGoalsTable(root: HTMLElement, goals: NamedGoal[]): void {
   ss._goals = goals.slice();
   const summary = root.querySelector('#settings-heading-goal .settings-card-summary');
-  if (summary) summary.textContent = `${goals.length} goal${goals.length === 1 ? '' : 's'}`;
+  if (summary) summary.textContent = plural(goals.length, 'goal');
   const tbl = root.querySelector('#settings-goals-tbl') as HTMLElement | null;
   if (!tbl) return;
   tbl.innerHTML = goals.map((g, i) => renderGoalRow(g, i)).join('');

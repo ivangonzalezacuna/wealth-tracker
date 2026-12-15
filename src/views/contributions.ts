@@ -1,4 +1,5 @@
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
+import { monthRange } from '../model/monthCalendar';
 import { readSeriesPalette } from '../theme';
 import {
   getAccounts,
@@ -245,7 +246,9 @@ function renderDCAChart(
   ISIN: Record<string, string>,
   META: Record<string, { color: string }>,
 ): void {
-  const months = pd.months;
+  const months = pd.months.length
+    ? monthRange(pd.months[0]!, pd.months[pd.months.length - 1]!)
+    : [];
   const view = periodView('c-dca-bar', months, () => renderDCAChart(pd, ordSyms, ISIN, META));
   const values = ordSyms.map((sym) =>
     view.sum(months.map((mo) => (pd.monthlyBy[mo] || {})[sym] || 0)),

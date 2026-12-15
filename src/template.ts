@@ -44,7 +44,7 @@ export function appTemplate(): string {
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">Log your first month</div>
     <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
-    <div class="empty-actions"><button class="btn btn-primary" data-goto="log">Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
+    <div class="empty-actions"><button class="btn btn-primary" data-first-snapshot>Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
   </div></div></div>
   <div id="nw-content" style="display:none">
     <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>+ Add snapshot</button>
@@ -52,6 +52,7 @@ export function appTemplate(): string {
     <div class="nw-grid">
     <div class="card">
       <div class="card-title" id="nw-chart-title">Net worth by account</div>
+      <p class="status-bar status-warn" id="nw-gap-warn" role="note" hidden></p>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
     </div>
     <div class="card">
@@ -81,6 +82,7 @@ export function appTemplate(): string {
       <button class="btn btn-primary" data-goto="log">Import CSV</button>
     </div></div></div>
     <div id="port-content" style="display:none">
+      <p class="note u-mb-4" id="port-asof-note" hidden></p>
       <div class="kpi-row" id="port-kpis"></div>
       <div class="two-col port-two">
         <div class="card" id="port-return-card">
@@ -153,17 +155,19 @@ export function appTemplate(): string {
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
     <div class="empty-title">No snapshots yet</div>
-    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 consecutive monthly investment periods plus deposit/withdrawal history.</p>
-    <button class="btn btn-primary" data-goto="log">Add first snapshot</button>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 recorded months plus deposit/withdrawal history.</p>
+    <button class="btn btn-primary" data-first-snapshot>Add first snapshot</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
 
+    <p class="status-bar status-warn" id="an-gap-warn" role="note" hidden></p>
     <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="Analytics view">
       <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">Returns</button>
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="allocation" aria-pressed="false">Allocation</button>
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="risk" aria-pressed="false">Risk</button>
       <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">Income</button>
     </div>
+    <p class="note u-mb-4" id="an-asof-note" hidden></p>
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
     <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
@@ -233,7 +237,7 @@ export function appTemplate(): string {
 
       <div class="card" id="an-income" data-an-panel="income" style="display:none">
         <h2 class="card-title">What income did I get?</h2>
-        <p class="note analytics-scope-note">Dividends and interest before separate tax entries, up to your latest transaction.</p>
+        <p class="note analytics-scope-note">Dividends and interest, net, after tax withheld, up to your latest transaction.</p>
         <div id="an-kpis-income"></div>
         <div class="card-title-row"><div class="card-title">Income</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="Group income by" style="display:none"></div></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
@@ -246,6 +250,11 @@ export function appTemplate(): string {
 <!-- ════ SETTINGS ════ -->
 <div id="settings" class="section" role="tabpanel" aria-labelledby="tab-settings">
   <div id="settings-content"></div>
+  <div id="draft-bar" class="card draft-bar" role="region" aria-label="Unsaved changes" hidden>
+    <div class="draft-bar-text"><b></b><span class="note"></span></div>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-draft-discard-all">Discard</button>
+    <button type="button" class="btn btn-primary btn-sm" id="btn-draft-save-all">Save all</button>
+  </div>
 </div>
 
 <!-- ════ LOG ════ -->
@@ -279,7 +288,7 @@ export function appTemplate(): string {
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
-          <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, source…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
+          <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, date, amount…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
           </div>

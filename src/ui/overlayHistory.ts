@@ -12,6 +12,12 @@ export function replaceRoute(url: string): void {
   routeURL = location.href;
   routeState = history.state;
 }
+/** A new history entry, so Back returns to the route before it. */
+export function pushRoute(url: string): void {
+  history.pushState(history.state, '', url);
+  routeURL = location.href;
+  routeState = history.state;
+}
 const waiting: OverlayEntry[] = [];
 const settled: (() => void)[] = [];
 export function whenOverlayHistorySettled(): Promise<void> {

@@ -1,3 +1,4 @@
+import { plural } from '../utils';
 /** Runtime config store - loads Accounts, Holdings, and Settings from local SQLite DB. */
 
 import {
@@ -237,7 +238,7 @@ export async function setAccounts(accounts: Account[]): Promise<void> {
   _accounts = accounts;
   try {
     await dbSaveAccounts(accounts);
-    await logConfigChange('Accounts', `updated ${accounts.length} accounts`);
+    await logConfigChange('Accounts', `updated ${plural(accounts.length, 'account')}`);
     scheduleUpload();
     if (_onChange) _onChange('accounts');
   } catch (err) {
@@ -261,7 +262,7 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   _holdings = holdings;
   try {
     await dbSaveHoldings(holdings);
-    await logConfigChange('Holdings', `updated ${holdings.length} holdings`);
+    await logConfigChange('Holdings', `updated ${plural(holdings.length, 'holding')}`);
     scheduleUpload();
     if (_onChange) _onChange('holdings');
   } catch (err) {

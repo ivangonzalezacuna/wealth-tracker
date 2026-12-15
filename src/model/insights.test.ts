@@ -4,6 +4,7 @@ import {
   findYoYSnapshot,
   normalizeExternalCashFlows,
   buildInvestmentPerformanceData,
+  toMonthlySteps,
   lacksExternalFlows,
   xirr,
   annualizedVolatility,
@@ -282,8 +283,6 @@ describe('investment performance', () => {
 
       const result = buildInvestmentPerformanceData(snaps, txs, accounts);
 
-      expect(result.skippedGapPeriods).toBe(0);
-      expect(result.skippedMissingValuePeriods).toBe(0);
       expect(result.latestInvestmentValue).toBe(1270);
       expect(result.monthlyReturns).toHaveLength(2);
       expect(result.monthlyReturns[0]).toMatchObject({
@@ -296,19 +295,27 @@ describe('investment performance', () => {
       expect(result.monthlyReturns[1].return).toBeCloseTo(0.1, 6);
     });
 
-    it('tracks missing values and month gaps for gating', () => {
+    it('bridges missing months and values, counting the deposits in between', () => {
       const accounts: Account[] = [{ id: 'broker', label: 'Broker', moneyType: 'investment' }];
       const snaps: Snapshot[] = [
         { date: '2024-01', broker: 1000 },
-        { date: '2024-03', broker: 1100 },
-        { date: '2024-04', cash: 100 },
+        { date: '2024-02', cash: 100 },
+        { date: '2024-03', broker: 1310 },
       ];
+      const txs = [{ date: '2024-02-10', type: 'DEPOSIT', amount: 100 }] as Transaction[];
 
-      const result = buildInvestmentPerformanceData(snaps, [], accounts);
+      const { monthlyReturns } = buildInvestmentPerformanceData(snaps, txs, accounts);
 
-      expect(result.monthlyReturns).toEqual([]);
-      expect(result.skippedGapPeriods).toBe(1);
-      expect(result.skippedMissingValuePeriods).toBe(1);
+      expect(monthlyReturns).toHaveLength(1);
+      expect(monthlyReturns[0]).toMatchObject({ date: '2024-03', months: 2, externalFlow: 100 });
+      expect(monthlyReturns[0].return).toBeCloseTo(0.21, 6);
+
+      const steps = toMonthlySteps(monthlyReturns);
+      expect(steps.map((p) => [p.date, p.filled ?? false])).toEqual([
+        ['2024-02', true],
+        ['2024-03', false],
+      ]);
+      expect(steps[0].return).toBeCloseTo(0.1, 6);
     });
   });
 

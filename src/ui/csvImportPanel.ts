@@ -3,14 +3,14 @@
  * unknown types start excluded, and SELLs beyond holdings block Confirm.
  */
 import type { ImportProfile, ParseResult, Transaction } from '../types';
-import { parseWithProfile, previewSummary } from '../import/parse';
+import { missingColumns, parseWithProfile, previewSummary } from '../import/parse';
 import {
   classifyPreviewRows,
   defaultExcluded,
   findOversells,
   type PreviewRow,
 } from '../import/previewRows';
-import { esc, fmtDay, fmtShares } from '../utils';
+import { esc, fmtDay, fmtShares, plural } from '../utils';
 import { TX_PAGE_SIZES, createTxDetail, fmtTxMoney, txDetailId, txTypeLabel } from '../views/log';
 import type { ColumnDef } from '../views/tableColumns';
 import { renderTableHeader, renderTableRow } from '../views/tableColumns';
@@ -58,15 +58,12 @@ export function refreshCsvImportPreview(): void {
   active?.refresh();
 }
 
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
-
 /**
  * When every row of a recognised file is already in the ledger (and none failed to parse),
  * the preview would have nothing to act on: return a notice to show instead of opening it.
  */
 export function nothingNewNotice(source: CsvImportSource, existing: Transaction[]): string | null {
-  if (!source.profile) return null;
+  if (!source.profile || missingColumns(source.csvText, source.profile).length) return null;
   const parsed = parseWithProfile(source.csvText, source.profile);
   if (parsed.errorLines.length) return null;
   const rows = classifyPreviewRows(existing, parsed.transactions, parsed.numberErrorRows);
@@ -160,8 +157,11 @@ export function openCsvImportPreview(
   const selectBtn = $<HTMLButtonElement>('#btn-import-select');
   const clearBtn = $<HTMLButtonElement>('#btn-import-clear');
 
+  let missing: string[] = [];
+
   function parse(): void {
-    if (!profile) {
+    missing = profile ? missingColumns(source.csvText, profile) : [];
+    if (!profile || missing.length) {
       parsed = null;
       rows = [];
       excluded = new Set();
@@ -342,6 +342,14 @@ export function openCsvImportPreview(
   }
 
   function renderIssues(oversells: Set<Transaction>): void {
+    if (missing.length) {
+      issuesEl.innerHTML = `<div class="status-bar status-err import-issues u-fs-6" role="alert">
+        <p><strong>Nothing was imported. Your data is unchanged.</strong></p>
+        <p>Missing ${missing.length === 1 ? 'column' : 'columns'}: <code>${esc(missing.join(', '))}</code></p>
+        <p>${esc(profile!.label)} may have changed its export. Download it again, or use Add transaction for now.</p>
+      </div>`;
+      return;
+    }
     if (!parsed) {
       const reason = source.csvText.trim()
         ? 'Couldn\u2019t detect the format of this file. Choose the matching export format above.'
@@ -545,7 +553,8 @@ export function openCsvImportPreview(
     cancelBtn.disabled = saving;
     profileSelect.disabled = saving;
     let hint: string;
-    if (!parsed) hint = 'Choose a format to preview the rows.';
+    if (missing.length) hint = '';
+    else if (!parsed) hint = 'Choose a format to preview the rows.';
     else if (blockedReason) hint = blockedReason;
     else if (oversells.size) hint = 'Exclude the rows that exceed holdings to continue.';
     else if (!rows.length) hint = 'Nothing to import.';

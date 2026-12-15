@@ -1,19 +1,19 @@
 /** Attention trail: a dot on the tab and sub-tab chip, and a warning state on the affected card. */
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
-import { fmtMon, fmtPctVal } from '../utils';
-import { dueMonths } from '../model/monthCalendar';
+import { fmtPctVal } from '../utils';
+import { dueMonths, monthRunLabel } from '../model/monthCalendar';
 import { attachInfoTips, hideInfoTip } from './infoTip';
 
 type AttentionLevel = 'warn' | 'alert';
 
 interface AttentionItem {
-  id: 'drift' | 'backup' | 'snapshot';
+  id: 'drift' | 'backup' | 'snapshot' | 'drafts';
   level: AttentionLevel;
-  /** Main navigation tab that leads to the item. */
-  tabId: string;
+  /** Main navigation tab that gets the dot; omit for items shown only on their card. */
+  tabId?: string;
   /** Sub-tab chip inside that section. */
-  chipId: string;
+  chipId?: string;
   /** Card that shows the warning state. */
   cardId: string;
   /** Header badge, for cards with no status of their own. */
@@ -29,6 +29,8 @@ export interface AttentionInput {
   /** Snapshot dates; omit when the user cannot edit. */
   snapshotDates?: string[];
   now?: Date;
+  /** Settings sub-tab chips that hold unsaved changes. */
+  draftChipIds?: string[];
 }
 
 function driftAttention(
@@ -48,11 +50,7 @@ function driftAttention(
 }
 
 function dueLabel(due: string[]): string {
-  const first = due[0];
-  const last = due[due.length - 1];
-  if (due.length === 1) return `${fmtMon(first)} snapshot`;
-  const from = first.slice(0, 4) === last.slice(0, 4) ? fmtMon(first).slice(0, 3) : fmtMon(first);
-  return `${from} to ${fmtMon(last)} snapshots`;
+  return `${monthRunLabel(due[0]!, due[due.length - 1]!)} snapshot${due.length === 1 ? '' : 's'}`;
 }
 
 export function collectAttention(input: AttentionInput): AttentionItem[] {
@@ -72,10 +70,8 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
     items.push({
       id: 'backup',
       level: 'warn',
-      tabId: 'tab-settings',
-      chipId: 'settings-tab-advanced',
       cardId: 'settings-card-backup',
-      badge: 'Backup due',
+      badge: backup.lastBackupAt ? 'Backup due' : 'No backup',
       text: backup.lastBackupAt ? 'Last backup is over 30 days old' : 'No backup yet',
     });
   }
@@ -88,6 +84,16 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       chipId: 'log-tab-snapshots',
       cardId: 'snap-strip',
       text: `${dueLabel(due)} not logged yet`,
+    });
+  }
+  for (const chipId of input.draftChipIds ?? []) {
+    items.push({
+      id: 'drafts',
+      level: 'warn',
+      tabId: 'tab-settings',
+      chipId,
+      cardId: '',
+      text: 'Unsaved changes',
     });
   }
   return items;
@@ -126,7 +132,7 @@ function clear(root: Document): void {
 
 function markWithDot(el: HTMLElement, items: AttentionItem[]): void {
   const level: AttentionLevel = items.some((i) => i.level === 'alert') ? 'alert' : 'warn';
-  const text = items.map((i) => i.text).join('. ');
+  const text = [...new Set(items.map((i) => i.text))].join('. ');
   const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
   el.dataset.attnLabel = el.getAttribute('aria-label') ?? NO_LABEL;
   el.setAttribute('aria-label', `${name}, needs attention: ${text}`);
@@ -148,7 +154,10 @@ function tipTrigger(className: string, text: string, level: AttentionLevel): HTM
 
 function group(items: AttentionItem[], key: 'tabId' | 'chipId'): Map<string, AttentionItem[]> {
   const map = new Map<string, AttentionItem[]>();
-  for (const item of items) map.set(item[key], [...(map.get(item[key]) ?? []), item]);
+  for (const item of items) {
+    const id = item[key];
+    if (id) map.set(id, [...(map.get(id) ?? []), item]);
+  }
   return map;
 }
 
@@ -165,11 +174,11 @@ export function applyAttention(root: Document = document): void {
     const card = root.getElementById(item.cardId);
     if (!card) continue;
     card.classList.add('attn-card', `attn-card--${item.level}`);
-    const title = card.querySelector('.card-title');
-    if (!item.badge || !title) continue;
-    const badge = tipTrigger(`badge attn-badge attn-badge--${item.level}`, item.text, item.level);
+    const chevron = card.querySelector('.card-chevron');
+    if (!item.badge || !chevron) continue;
+    const badge = tipTrigger('badge attn-badge', item.text, item.level);
     badge.textContent = item.badge;
-    title.append(badge);
+    chevron.before(badge);
   }
   const note = root.getElementById('settings-attn-note');
   if (note) {

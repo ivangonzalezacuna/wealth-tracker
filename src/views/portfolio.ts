@@ -1,5 +1,5 @@
 import { DEFAULT_ITEM_COLOR } from '../colors';
-import { holdingColor } from '../utils';
+import { holdingColor, plural } from '../utils';
 import {
   fmtEur,
   fmtEur2,
@@ -13,6 +13,7 @@ import {
   esc,
   safeColor,
   kpiTile,
+  showNote,
 } from '../utils';
 import {
   getAccounts,
@@ -733,18 +734,34 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   return panel;
 }
 
+/** Held positions that have a value in the snapshot, with what they are worth and what they cost. */
+export function valuedPositions<T extends { isin: string; cost: number }>(
+  held: T[],
+  values: Record<string, number>,
+): { valued: T[]; value: number; cost: number } {
+  const valued = held.filter((e) => values[e.isin] !== undefined);
+  return {
+    valued,
+    value: valued.reduce((sum, e) => sum + (values[e.isin] || 0), 0),
+    cost: valued.reduce((sum, e) => sum + e.cost, 0),
+  };
+}
+
 /**
  * Renders the Portfolio tab: KPI row, holdings table, cost-basis donut/bar,
  * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
  */
-export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): void {
+export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asOfNote = ''): void {
   const ISIN_ORDER = getISIN_ORDER();
   const latest = snaps.length > 0 ? snaps[snaps.length - 1] : null;
   const has =
-    (pd && Object.keys(pd.etfs).length > 0) || Object.keys(extractSnapEtfValues(latest)).length > 0;
+    asOfNote !== '' ||
+    (pd && Object.keys(pd.etfs).length > 0) ||
+    Object.keys(extractSnapEtfValues(latest)).length > 0;
   document.getElementById('port-empty')!.style.display = has ? 'none' : 'block';
   document.getElementById('port-content')!.style.display = has ? 'block' : 'none';
   if (!has) return;
+  showNote('port-asof-note', asOfNote);
   pd ??= {
     etfs: {},
     divHist: [],
@@ -784,9 +801,11 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     .filter((e): e is EtfPosition => !!e)
     .concat(Object.values(pd.etfs).filter((e) => !ISIN_ORDER.includes(e.isin)));
   const { held } = splitHoldings(allEtfs as (EtfPosition & { [key: string]: unknown })[]);
-  const heldWithMarket = held.filter((e) => snapEtfValues[e.isin] !== undefined);
-  const marketValueKnown = heldWithMarket.reduce((sum, e) => sum + (snapEtfValues[e.isin] || 0), 0);
-  const costKnown = heldWithMarket.reduce((sum, e) => sum + e.cost, 0);
+  const {
+    valued: heldWithMarket,
+    value: marketValueKnown,
+    cost: costKnown,
+  } = valuedPositions(held, snapEtfValues);
   const hasValuationOnly = holdingRows(pd, latSnap).some((row) => row.kind === 'valuation');
   const hasKnownPositionValues = !hasValuationOnly && heldWithMarket.length > 0;
   const hasPartialPositionValues = heldWithMarket.length > 0 && heldWithMarket.length < held.length;
@@ -868,12 +887,12 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[]): vo
     kpiTile(
       feeDrag !== null
         ? {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Already reflected in their price. Holdings without a TER are left out.')}`,
+            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Already reflected in their price. Holdings without a TER are left out.')}`,
             value: fmtEur2(feeDrag.annualCost),
             sub: `${fmtPctVal(feeDrag.costPct * 100)}/yr · in fund prices${feeDrag.coveredCount < openCount ? ' (partial)' : ''}`,
           }
         : {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0.20%). Add TER values to your holdings in Settings to see it.')}`,
+            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Add TER values to your holdings in Settings to see it.')}`,
             value: '-',
             sub: 'add TER in Settings',
           },
@@ -1116,7 +1135,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     // Fold the €0 rows only when there are several; a single one reads fine inline.
     const foldZero = unfunded.length > 1 && funded.length > 0;
     const zeroRows = foldZero
-      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${unfunded.length} holdings get ${fmtEur2(0)} this period</summary>${unfunded.map(rowHtml).join('')}</details>`
+      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${plural(unfunded.length, 'holding')} ${unfunded.length === 1 ? 'gets' : 'get'} ${fmtEur2(0)} this period</summary>${unfunded.map(rowHtml).join('')}</details>`
       : unfunded.map(rowHtml).join('');
 
     const disclaimer = `What-if for new contributions only: routing the suggested amounts for ${periodLabel} with a ${fmtEur(monthlyBudget)}/mo budget. It assumes no selling and no market movement, so actual results will vary. It is not buy or sell advice.${legacyScopeNote}`;

@@ -1,7 +1,19 @@
 import { renderMonthStrip } from './monthStrip';
 import { quarterKey } from './charts/periods';
 import { bindRowGestures } from '../ui/rowGestures';
-import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
+import {
+  snapTotal,
+  fmtEur2,
+  fmtMon,
+  fmtDay,
+  fmtPctVal,
+  fmtShares,
+  esc,
+  safeColor,
+  plural,
+  OVERDRAWN_BADGE,
+} from '../utils';
+import { monthsBetween } from '../model/insights';
 import { sourceLabel } from '../import/profiles/index';
 import { accountPositionValues } from '../model/snapshotPositions';
 import { getACCTS, getHoldings } from '../store/config';
@@ -278,7 +290,17 @@ function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transacti
   if (txSource && skip !== 'source') filtered = filtered.filter((t) => sourceOf(t) === txSource);
   if (txSearch) {
     filtered = filtered.filter((t) =>
-      [t.date, quarterKey(t.date), t.name, t.isin, t.source, t.type]
+      [
+        t.date,
+        fmtDay(t.date),
+        t.date.split('-').reverse().join('.'),
+        quarterKey(t.date),
+        t.name,
+        t.isin,
+        t.source,
+        t.type,
+      ]
+        .concat(fmtEur2(t.amount), String(t.amount).replace('.', ','))
         .join(' ')
         .toLowerCase()
         .includes(txSearch),
@@ -456,12 +478,22 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       i ? snapTotal(s) - snapTotal(chronological[i - 1]) : undefined,
     ]),
   );
+  const skipped = new Map(
+    chronological.map((s, i) => [
+      s.date,
+      i ? monthsBetween(chronological[i - 1]!.date, s.date) - 1 : 0,
+    ]),
+  );
+  const gapNote = (date: string) =>
+    skipped.get(date)
+      ? `<span class="snap-gap">${plural(skipped.get(date)!, 'month')} missing before</span>`
+      : '';
   const snapSub = (s: Snapshot) => {
     const delta = change.get(s.date);
     const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';
     const text =
       delta === undefined ? 'First snapshot' : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
-    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ' · Note' : ''}</span>`;
+    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ' · Note' : ''}${gapNote(s.date)}</span>`;
   };
   if (_snapBulkMode && !_readOnly && !!_lastOnBulkDel) {
     columns.push({
@@ -528,7 +560,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       label: 'Note',
       mobileHidden: true,
       cellClass: () => 'snap-note',
-      cell: (s) => esc(String(s.notes || '')),
+      cell: (s) => gapNote(s.date) + esc(String(s.notes || '')),
     },
   );
   return columns;
@@ -718,11 +750,15 @@ function _createSnapDetail(
   onEdit: (d: string) => void,
   onDel: (d: string, btn?: HTMLButtonElement) => void,
 ): HTMLElement {
-  const detailRows = snapShares(snap)
-    .map(
-      ({ a, share }) =>
-        `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}</span><span class="hold-detail-value">${fmtEur2(snap[a.key] as number)}<span class="snap-detail-share" title="Share of positive account balances">${fmtPctVal(share * 100, 'auto')}</span></span></div>`,
-    )
+  const shares = new Map(snapShares(snap).map(({ a, share }) => [a.key, share]));
+  const balance = (key: string) => (snap[key] as number) || 0;
+  const detailRows = getACCTS()
+    .filter((a) => balance(a.key))
+    .sort((x, y) => balance(y.key) - balance(x.key))
+    .map((a) => {
+      const share = shares.get(a.key);
+      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}${balance(a.key) < 0 ? OVERDRAWN_BADGE : ''}</span><span class="hold-detail-value${balance(a.key) < 0 ? ' neg' : ''}">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="Share of positive account balances">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
+    })
     .join('');
   const holdingNames = new Map(
     getHoldings().map((holding) => [holding.isin, holding.shortName || holding.name]),
@@ -832,7 +868,7 @@ export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   parts.push(
     field('Amount', fmtTxMoney(tx.amount || 0, tx.currency), (tx.amount || 0) < 0 ? 'neg' : 'pos'),
   );
-  if (tx.shares) parts.push(field('Shares', esc(String(tx.shares))));
+  if (tx.shares) parts.push(field('Shares', fmtShares(tx.shares)));
   if (tx.price) parts.push(field('Price', fmtTxMoney(tx.price, tx.currency)));
   if (tx.fee) parts.push(field('Fee', fmtTxMoney(tx.fee, tx.currency)));
   if (tx.tax) parts.push(field('Tax', fmtTxMoney(tx.tax, tx.currency)));

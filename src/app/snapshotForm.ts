@@ -1,4 +1,5 @@
 import { ledgerProblem } from '../model/ledgerError';
+import { whenOverlayHistorySettled } from '../ui/overlayHistory';
 import { notify } from '../ui/toast';
 import { app } from './state';
 import {
@@ -24,7 +25,8 @@ import { parsePositionKey } from '../model/snapshotPositions';
 import { isAccountClosedInMonth } from '../model/accounts';
 import { computePD } from '../portfolio';
 import { accountCurrencyList } from '../model/accountSuggestions';
-import { fmtMon, showMsg, currentMonth } from '../utils';
+import { fmtMon, showMsg, currentMonth, fmtDay, plural } from '../utils';
+import { lastLoggableMonth, monthRange } from '../model/monthCalendar';
 import {
   setCachedSnapshots,
   setCachedTransactions,
@@ -93,22 +95,37 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   });
 }
 
-/** Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate. */
-async function saveMonthlyUpdate(editDate?: string, month?: string) {
+/**
+ * Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate.
+ * `switchable`: the app chose the month, so choosing another one reopens the dialog for it.
+ */
+async function saveMonthlyUpdate(editDate?: string, month?: string, switchable = !editDate) {
   if (!(await ensureWriteAccess('snap-msg'))) return;
 
   const accounts = getAccounts();
+  if (!editDate && !month) {
+    const saved = state.snaps.map((s) => s.date.slice(0, 7));
+    const last = lastLoggableMonth();
+    if (saved.includes(last)) {
+      month = monthRange(saved[0]!, last)
+        .reverse()
+        .find((m) => !saved.includes(m));
+      if (!month) editDate = state.snaps.find((s) => s.date.startsWith(last))?.date;
+    }
+  }
   const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
+  const target = month ?? lastLoggableMonth();
 
   await snapshotDialog({
     mode: existing ? 'edit' : 'add',
     existing,
-    prefill: existing ? undefined : prefillSnapFormFromLatest(month),
+    prefill: existing ? undefined : prefillSnapForm(target),
     accounts,
     holdings: state.pd?.etfs || {},
     configHoldings: getHoldings(),
     existingMonths: state.snaps.map((s) => s.date),
-    copiedFromMonth: existing ? undefined : state.snaps[state.snaps.length - 1]?.date,
+    onSwitchMonth: switchable ? (next) => void switchMonth(next) : undefined,
+    copiedFromMonth: existing ? undefined : snapshotBefore(target)?.date,
     onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
     importAccounts: getAccounts,
     importMapping: (type) =>
@@ -122,6 +139,12 @@ async function saveMonthlyUpdate(editDate?: string, month?: string) {
     },
     onSave: saveSnapshot,
   });
+}
+
+async function switchMonth(month: string) {
+  await whenOverlayHistorySettled();
+  const saved = state.snaps.find((s) => s.date.startsWith(month))?.date;
+  await saveMonthlyUpdate(saved, saved ? undefined : month, true);
 }
 
 function prefetchSnapshotFxMonth(
@@ -188,7 +211,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
     summaryItems.join(', ') +
     (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
   const ok = await confirmDialog({
-    title: `Delete ${selectedDates.length} snapshots?`,
+    title: `Delete ${plural(selectedDates.length, 'snapshot')}?`,
     body: `This cannot be undone. Selected months: ${summary}.`,
     confirmLabel: 'Delete',
     danger: true,
@@ -215,7 +238,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    onlineMessage: `${selectedDates.length} snapshots deleted.`,
+    onlineMessage: `${plural(selectedDates.length, 'snapshot')} deleted.`,
     offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
   });
 }
@@ -321,7 +344,7 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
   }
 
   const ok = await confirmDialog({
-    title: `Delete transaction on ${tx.date}?`,
+    title: `Delete transaction on ${fmtDay(tx.date)}?`,
     body: `${tx.type} ${tx.isin || tx.name || ''}`.trim() || 'This cannot be undone.',
     confirmLabel: 'Delete',
     danger: true,
@@ -377,7 +400,7 @@ export async function delTransactionsBulk(
   }
   const nextPd = computePdOrThrow(candidate);
   const ok = await confirmDialog({
-    title: `Delete ${uniqueIds.length} transactions?`,
+    title: `Delete ${plural(uniqueIds.length, 'transaction')}?`,
     body: `This cannot be undone. Selected transactions: ${summary}.`,
     confirmLabel: 'Delete',
     danger: true,
@@ -395,24 +418,19 @@ export async function delTransactionsBulk(
       scheduleUpload();
       renderAll();
     },
-    onlineMessage: `${uniqueIds.length} transactions deleted.`,
+    onlineMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
     offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
   });
 }
 
-function getLatestSnapshotValues(): Record<string, number | string | undefined> | null {
-  if (state.snaps.length === 0) return null;
-  return state.snaps[state.snaps.length - 1];
+/** The last snapshot before `month`: a gap is never filled from a later one. */
+function snapshotBefore(month: string): Snapshot | undefined {
+  return state.snaps.filter((s) => s.date.slice(0, 7) < month).at(-1);
 }
 
-function prefillSnapFormFromLatest(month?: string): Snapshot | undefined {
-  const latest = getLatestSnapshotValues();
-  const d = new Date();
-  d.setDate(1);
-  d.setMonth(d.getMonth() - 1);
-  const prefill: Snapshot = {
-    date: month ?? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-  };
+function prefillSnapForm(month: string): Snapshot {
+  const latest = snapshotBefore(month);
+  const prefill: Snapshot = { date: month };
   if (!latest) return prefill;
 
   for (const a of getACCTS()) {

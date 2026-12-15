@@ -270,6 +270,14 @@ describe('transactionDialog', () => {
     expect(tx!.fxRate).toBeCloseTo(0.9);
   });
 
+  it('stores a typed tax as a charge', async () => {
+    const p = transactionDialog();
+    fillRequired();
+    setField('txd-tax', '10');
+    getSubmit()!.click();
+    expect((await p)!.tax).toBe(-10);
+  });
+
   it('canonicalizes TAX transactions so tax falls back to amount when tax is empty', async () => {
     const p = transactionDialog();
     setField('txd-date', '2024-06-01');
@@ -480,9 +488,9 @@ describe('transactionDialog', () => {
 
     const rateInput = document.querySelector('#txd-fxrate') as HTMLInputElement;
     const hintEl = document.querySelector('#txd-fxrate-hint') as HTMLElement;
-    expect(rateInput.value).toBe('0.9234');
+    expect(rateInput.value).toBe('0,9234');
     expect(hintEl.style.display).not.toBe('none');
-    expect(hintEl.textContent).toContain('1 USD = 0.9234 EUR');
+    expect(hintEl.textContent).toContain('1 USD = 0,9234 EUR');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
@@ -510,7 +518,7 @@ describe('transactionDialog', () => {
     // User's value must be preserved
     expect(rateInput.value).toBe('1.05');
     const hintEl = document.querySelector('#txd-fxrate-hint') as HTMLElement;
-    expect(hintEl.textContent).toContain('0.9234');
+    expect(hintEl.textContent).toContain('0,9234');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 

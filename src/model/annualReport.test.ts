@@ -180,7 +180,7 @@ describe('annual report money flows', () => {
     const bad = tx({ type: 'INTEREST', date: '2024-09-01', currency: 'USD', fxRate: 0, amount: 9 });
     const flagged = build(2024, [...baseTxs, bad]);
     expect(flagged.now.int.net).toBe(0);
-    expect(flagged.issues).toContain('1 entries without exchange rate are left out');
+    expect(flagged.issues).toContain('1 entry without exchange rate is left out');
   });
 });
 

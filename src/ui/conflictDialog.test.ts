@@ -13,6 +13,7 @@ function open(overrides: Partial<Parameters<typeof conflictDialog>[0]> = {}) {
     lastSyncedAt: '2026-12-09T19:05:00.000Z',
     lastLocalChangeAt: '2026-12-11T21:14:00.000Z',
     onExport,
+    summaries: { local: Promise.resolve(null), cloud: Promise.resolve(null) },
     ...overrides,
   });
 }
@@ -22,6 +23,20 @@ const find = (selector: string) => document.querySelector<HTMLButtonElement>(sel
 describe('conflictDialog', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('fills each card with the figures of that copy', async () => {
+    const summary = { month: '2026-11', netWorth: 1234.5, snapshots: 1, transactions: 2 };
+    void open({
+      summaries: { local: Promise.resolve(summary), cloud: Promise.resolve(null) },
+    });
+    await vi.waitFor(() =>
+      expect(find('.js-conflict-keep-local').textContent).toContain('1.234,50'),
+    );
+    expect(find('.js-conflict-keep-local').textContent).toContain('1 snapshot · 2 transactions');
+    expect(find('.js-conflict-keep-cloud .conflict-summary').textContent).toBe(
+      'Could not read this copy',
+    );
   });
 
   it('starts with nothing picked and focus on the export action', () => {

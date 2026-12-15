@@ -32,6 +32,8 @@ import { normalizeCountry } from '../model/countryCurrency';
 
 interface AccountDialogOptions {
   existing?: Account;
+  /** Preselected for a new item. */
+  color?: string;
   /** Suggestions for the institution autocomplete. */
   institutionSuggestions?: string[];
   /** Country of each known institution (only when unambiguous), filled when one is picked. */
@@ -47,6 +49,8 @@ interface AccountDialogOptions {
   existingLabels?: string[];
   onLifecycle?: (mode: AccountLifecycleOptions['mode']) => void;
   onRemove?: () => void;
+  /** Set on a new user's first account; offers restoring a backup instead. */
+  onRestore?: () => void;
 }
 
 let _activeExisting: Account | undefined = undefined;
@@ -99,6 +103,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       <div class="dialog-card acct-dialog-card">
         <div class="dialog-header">
           <div class="dialog-title" id="acct-dialog-title">${esc(title)}</div>
+          ${opts.onRestore ? '<p class="note">Step 1 of 2: add an account, then your first snapshot. Already have a backup? <button type="button" class="btn-link js-acctd-restore">Restore it instead</button></p>' : ''}
         </div>
         <div class="dialog-fields">
           <div class="dialog-row">
@@ -221,9 +226,9 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   <label class="dialog-label" for="acctd-color-hex">Color</label>
                   <div class="color-picker-wrap">
                     <input type="color" id="acctd-color" class="color-picker-swatch"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
                     <input type="text" id="acctd-color-hex" class="form-input dialog-input color-picker-hex"
-                      value="${esc(existing?.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
+                      value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                   </div>
                 </div>
               </div>
@@ -294,6 +299,10 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       onRemove: existing ? opts.onRemove : undefined,
     });
     attachInfoTips(overlay);
+    overlay.querySelector('.js-acctd-restore')?.addEventListener('click', () => {
+      _dismiss(null);
+      opts.onRestore?.();
+    });
     bindColorInputs(overlay, 'acctd-color', 'acctd-color-hex');
     overlay.querySelectorAll<HTMLButtonElement>('.js-acctd-lifecycle').forEach((button) => {
       button.addEventListener('click', () => {

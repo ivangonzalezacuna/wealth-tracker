@@ -872,8 +872,9 @@
     border-radius: var(--radius-none);
     background: var(--surface-2);
   }
+  #tx-ledger-list .snap-detail-actions,
   #snaps-list .snap-detail-actions {
-    display: none;
+    padding-inline: var(--space-3);
   }
 }
 

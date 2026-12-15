@@ -613,6 +613,11 @@ body.chart-expanded-open {
   background: var(--ok-bg);
   color: var(--ok-fg);
 }
+.b-overdrawn {
+  margin-left: var(--space-2);
+  background: var(--err-bg);
+  color: var(--err-fg);
+}
 .b-closed {
   background: var(--surface-3);
   color: var(--ink-2);

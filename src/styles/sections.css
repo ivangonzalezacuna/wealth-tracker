@@ -502,9 +502,10 @@
 }
 
 /* Settings */
-/* Status chips sit at the end of a card's header row. */
-.settings-card-label .attn-badge {
-  margin-left: auto;
+/* Status chips sit between a card's text and its arrow. */
+.settings-card-heading .attn-badge {
+  margin-inline: auto var(--space-3);
+  flex: none;
 }
 @media (width >= 1000px) and (min-height: 501px) {
   #settings-content:has(.settings-tabs) {
@@ -932,6 +933,12 @@ body.signed-out {
   #log-content :is(.log-filter-bar) .filter-search {
     flex: 1 1 0;
     max-width: none;
+  }
+  /* The setup banner takes the space beside the title. */
+  body:has(#setup-banner[style*='block']) #log-content .log-toolbar-actions {
+    position: static;
+    justify-content: flex-end;
+    margin-bottom: var(--space-3);
   }
 }
 

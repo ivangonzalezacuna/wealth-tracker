@@ -217,7 +217,6 @@ test('all dismissal routes preserve data and allow reopening; reload redetects t
   await page.reload();
   await expect(page.locator('.conflict-overlay')).toBeVisible();
   expect(server.uploads).toBe(0);
-  expect(server.downloads).toBe(0);
 });
 
 test('keep local explains checking and uploading until the operation really completes', async ({
@@ -241,7 +240,7 @@ test('keep local explains checking and uploading until the operation really comp
   await expect(page.locator('#sync-status')).toContainText('Synced');
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'false');
   expect((await snapshots(page)).some((row) => row.notes?.includes('local-only'))).toBe(true);
-  expect(server.downloads).toBe(0);
+  expect(server.downloads).toBe(1);
 });
 
 test('going offline during recovery stays offline after successful completion', async ({
@@ -276,11 +275,14 @@ test('keep cloud shows downloading and replaces local data only after confirmati
 }) => {
   const server = await setup(page);
   await detectConflict(page);
+  await expect(page.locator('.js-conflict-keep-cloud .conflict-summary')).toContainText(
+    '0 transactions',
+  );
   await page.click('.js-conflict-keep-cloud');
   await page.click('.js-conflict-ok');
   await page.click('.js-confirm-cancel');
   await expect(page.locator('.conflict-overlay')).toBeVisible();
-  expect(server.downloads).toBe(0);
+  expect(server.downloads).toBe(1);
   const downloading = deferred();
   server.downloading = downloading.promise;
   await resolveWith(page, 'cloud');
@@ -289,7 +291,7 @@ test('keep cloud shows downloading and replaces local data only after confirmati
   downloading.resolve();
   await expect(page.locator('#sync-status')).toContainText('Synced');
   expect(await snapshots(page)).toEqual([]);
-  expect(server.downloads).toBe(1);
+  expect(server.downloads).toBe(2);
   expect(server.uploads).toBe(0);
 });
 
@@ -315,7 +317,7 @@ for (const view of ['active', 'inactive', 'unrelated draft'] as const) {
     if (view === 'inactive') await page.click('#tab-settings');
     await expect(page.locator('#set-contrib-budget')).toHaveValue('205');
     await expect(page.locator('#btn-save-contributions')).toHaveAttribute('data-dirty', 'false');
-    expect(server.downloads).toBe(1);
+    expect(server.downloads).toBe(2);
     expect(server.uploads).toBe(0);
     if (view === 'unrelated draft') {
       await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('4.5');
@@ -337,12 +339,12 @@ test('failed uploads and missing cloud copies remain actionable conflicts', asyn
   await expect(page.locator('#sync-status')).toContainText('Sync failed');
   await expect(page.locator('#sync-status')).toHaveAttribute('data-action', 'resolve');
   expect((await snapshots(page)).length).toBe(1);
-  await page.click('#sync-status');
   server.deleted = true;
+  await page.click('#sync-status');
   await resolveWith(page, 'cloud');
   await expect(page.locator('#sync-status')).toContainText('Sync failed');
   expect((await snapshots(page)).length).toBe(1);
-  expect(server.downloads).toBe(0);
+  expect(server.downloads).toBe(1);
   server.deleted = false;
   server.uploadFailure = false;
   await page.click('#sync-status');
@@ -527,7 +529,7 @@ test('queued uploads show pending, detect conflict, and stay paused across focus
   await expect(page.locator('.conflict-overlay')).toHaveCount(0);
   await expect(page.locator('#sync-status')).toContainText('Sync paused');
   expect(server.uploads).toBe(0);
-  expect(server.downloads).toBe(0);
+  expect(server.downloads).toBe(1);
 });
 
 test('a successful CSV push clears its uploading chip when the import releases the lock', async ({

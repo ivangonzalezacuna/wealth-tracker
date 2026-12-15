@@ -4,21 +4,21 @@ const COMPACT = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-/** Compact euro axis label: `950 €`, `1.2k €`, `120k €`, `1.3M €`; U+2212 for negatives. */
+/** Compact euro axis label: `950 €`, `1,2k €`, `120k €`, `1,3M €`; U+2212 for negatives. */
 export function fmtEurCompact(value: number): string {
   const n = Number(value);
   if (!isFinite(n)) return '–';
   if (n === 0) return '0\u00A0€';
-  const body = COMPACT.format(Math.abs(n)).replace('K', 'k');
+  const body = COMPACT.format(Math.abs(n)).replace('K', 'k').replace('.', ',');
   return `${n < 0 ? '\u2212' : ''}${body}\u00A0€`;
 }
 
-/** Axis percent label without decimals for whole values: `-12%`, `4.5%`. */
+/** Axis percent label without decimals for whole values: `-12%`, `4,5%`. */
 export function fmtPctAxis(value: number): string {
   const n = Number(value);
   if (!isFinite(n)) return '–';
   const r = Math.round(n * 10) / 10;
-  const body = Math.abs(r) % 1 === 0 ? Math.abs(r).toFixed(0) : Math.abs(r).toFixed(1);
+  const body = Math.abs(r).toLocaleString('de-DE', { maximumFractionDigits: 1 });
   return `${r < 0 ? '\u2212' : ''}${body}%`;
 }
 
@@ -26,6 +26,33 @@ export function fmtPctAxis(value: number): string {
 export function monthToTime(ym: string): number {
   const [y, m] = ym.split('-').map(Number);
   return Date.UTC(y, (m || 1) - 1, 1);
+}
+
+/**
+ * Time-series line data that breaks where a month has no value. A value with a gap on both sides
+ * has no line to sit on, so it is drawn as a dot; the other points keep their dot for hovering.
+ * `showAll` is for short series that dot every point anyway.
+ */
+export function gappedLine(
+  months: string[],
+  valueOf: (month: string) => number | null,
+  showAll = false,
+) {
+  const values = months.map(valueOf);
+  const alone = values.map(
+    (v, i) => v !== null && (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null,
+  );
+  const points = months.map((m, i) => [monthToTime(m), values[i]] as [number, number | null]);
+  if (showAll || !alone.some(Boolean)) return { data: points };
+  return {
+    showSymbol: true,
+    symbolSize: 5,
+    data: points.map((value, i) =>
+      alone[i]
+        ? value
+        : { value, itemStyle: { opacity: 0 }, emphasis: { itemStyle: { opacity: 1 } } },
+    ),
+  };
 }
 
 /** UTC timestamp → `YYYY-MM`. */

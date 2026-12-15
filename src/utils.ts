@@ -5,8 +5,10 @@ import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
 export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
 
-export function snapTotal(s: Snapshot): number {
-  const accts: Array<{ key?: string; id?: string }> = getACCTS();
+export function snapTotal(
+  s: Snapshot,
+  accts: Array<{ key?: string; id?: string }> = getACCTS(),
+): number {
   return accts.reduce((sum: number, a) => {
     const k = a.key ?? a.id ?? '';
     if (!k) console.warn('[snapTotal] account with no key or id will be skipped');
@@ -60,21 +62,23 @@ export function fmtPctSigned(n: number, d = 1): string {
   return sign + abs + '%';
 }
 
+/** de-DE with exactly `decimals` decimals. */
+export const fmtFixed = (n: number, decimals: number): string =>
+  n.toLocaleString('de-DE', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+
 /** Unsigned percentage. One decimal only when needed; `decimals` is 2 for fixed or 'auto' for minimal. */
 export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
-  if (decimals === 'auto') {
-    const r2 = Math.round(n * 100) / 100;
-    const r1 = Math.round(n * 10) / 10;
-    if (r2 % 1 !== 0 && r2 !== r1) return r2.toFixed(2) + '%';
-    if (r1 % 1 !== 0) return r1.toFixed(1) + '%';
-    return Math.round(n).toFixed(0) + '%';
-  }
-  if (decimals === 2) {
-    const rounded = Math.round(n * 100) / 100;
-    return rounded.toFixed(2) + '%';
-  }
-  const rounded = Math.round(n * 10) / 10;
-  return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + '%';
+  const digits = decimals === 1 ? 1 : 2;
+  // `|| 0` keeps a tiny negative from showing as -0%.
+  const rounded = Math.round(n * 10 ** digits) / 10 ** digits || 0;
+  const min = decimals === 2 ? 2 : 0;
+  return (
+    rounded.toLocaleString('de-DE', { minimumFractionDigits: min, maximumFractionDigits: digits }) +
+    '%'
+  );
 }
 
 /** Share count, de-DE, up to 4 decimals. Non-finite shows an en dash; tiny amounts show `<0,0001`. Display only. */
@@ -228,3 +232,22 @@ export function holdingColor(color: string | undefined, index: number): string {
   const palette = readSeriesPalette();
   return palette[index % palette.length];
 }
+
+/** A one-line note that is only there when it has something to say. */
+export function showNote(id: string, text: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+export const OVERDRAWN_BADGE = '<span class="badge b-overdrawn">Overdrawn</span>';
+
+/** "2 months have no snapshot (Aug to Oct 2025), so the line skips them. Add them in Log data, under Snapshots." */
+export function missingMonthsNote(count: number, names: string, effect: string): string {
+  const [verb, them] = count === 1 ? ['has', 'it'] : ['have', 'them'];
+  return `${plural(count, 'month')} ${verb} no snapshot${names}, so ${effect.replace('{them}', them)}. Add ${them} in Log data, under Snapshots.`;
+}
+
+export const plural = (n: number, one: string, many = `${one}s`): string =>
+  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;

@@ -1,6 +1,7 @@
 import { getHoldings, setHoldings } from '../../store/config';
+import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
-import { showMsg, esc, fmtPctNeg } from '../../utils';
+import { showMsg, esc, fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { holdingDialog } from '../../ui/holdingDialog';
@@ -29,7 +30,7 @@ import {
   createEditableListController,
 } from './editableList';
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
-import { randomColor, parseHoldingName, subtractMonths } from './helpers';
+import { parseHoldingName, subtractMonths } from './helpers';
 
 /** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
 
@@ -74,7 +75,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
-      ${settingsCardHeader('holdings', 'Holdings (ETFs)', `${holdings.length} holdings · ${activeCount} active for allocation`)}
+      ${settingsCardHeader('holdings', 'Holdings (ETFs)', `${plural(holdings.length, 'holding')} · ${activeCount} active for allocation`)}
       <div class="card-body">
         <p class="note u-mb-3">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
@@ -86,7 +87,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
           })}
           <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
         </div>
-        ${holdings.length ? '' : '<p class="note">No holdings yet. Auto-fill creates them from your transactions.</p>'}
+        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Auto-fill creates them from your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list">
           ${rows}
         </div>
@@ -105,7 +106,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const statusBadge = h.active
     ? '<span class="badge b-active">Active</span>'
     : '<span class="badge b-closed">Closed</span>';
-  const color = h.color || 'var(--ink-3)';
+  const color = holdingColor(h.color, i);
   const name = esc(h.shortName) || esc(h.isin) || 'New holding';
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)
@@ -186,6 +187,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
         controller.items().map((h) => h.isin),
       ),
       order,
+      color: nextColor(controller.items().map((h) => h.color)),
       existingIsins: controller.items().map((h) => h.isin),
     });
     if (!draft) return;
@@ -255,7 +257,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
               isin,
               shortName: parsed.shortName,
               name,
-              color: randomColor(),
+              color: nextColor(holds.map((h) => h.color)),
               acc: parsed.acc,
               active: isActive,
               assetClass: parsed.assetClass,
@@ -285,7 +287,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
           toastResult(
             'holds-msg',
             added > 0
-              ? `Added ${added} holding(s) from transactions. Review and save.`
+              ? `Added ${plural(added, 'holding')} from transactions. Review and save.`
               : 'All transaction ISINs already configured.',
             'info',
           );
@@ -345,7 +347,8 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   if (search) search.value = '';
   const summary = root.querySelector('#settings-heading-holdings .settings-card-summary');
   if (summary)
-    summary.textContent = `${holdings.length} holdings · ${holdings.filter((h) => h.active).length} active for allocation`;
+    summary.textContent = `${plural(holdings.length, 'holding')} · ${holdings.filter((h) => h.active).length} active for allocation`;
+  root.querySelector('.js-no-holdings')?.toggleAttribute('hidden', holdings.length > 0);
   const tbl = root.querySelector('#settings-holdings-tbl');
   if (!tbl) return;
   const rows = holdings.map((h, i) => renderHoldingRow(h, i)).join('');
