@@ -176,7 +176,7 @@ export function applyAttention(root: Document = document): void {
     card.classList.add('attn-card', `attn-card--${item.level}`);
     const chevron = card.querySelector('.card-chevron');
     if (!item.badge || !chevron) continue;
-    const badge = tipTrigger(`badge attn-badge attn-badge--${item.id}`, item.text, item.level);
+    const badge = tipTrigger('badge attn-badge', item.text, item.level);
     badge.textContent = item.badge;
     chevron.before(badge);
   }

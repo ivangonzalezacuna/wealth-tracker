@@ -478,13 +478,16 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       i ? snapTotal(s) - snapTotal(chronological[i - 1]) : undefined,
     ]),
   );
-  const gapNote = (date: string) => {
-    const i = chronological.findIndex((s) => s.date === date);
-    const skipped = i > 0 ? monthsBetween(chronological[i - 1]!.date, date) - 1 : 0;
-    return skipped > 0
-      ? `<span class="snap-gap">${plural(skipped, 'month')} missing before</span>`
+  const skipped = new Map(
+    chronological.map((s, i) => [
+      s.date,
+      i ? monthsBetween(chronological[i - 1]!.date, s.date) - 1 : 0,
+    ]),
+  );
+  const gapNote = (date: string) =>
+    skipped.get(date)
+      ? `<span class="snap-gap">${plural(skipped.get(date)!, 'month')} missing before</span>`
       : '';
-  };
   const snapSub = (s: Snapshot) => {
     const delta = change.get(s.date);
     const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';

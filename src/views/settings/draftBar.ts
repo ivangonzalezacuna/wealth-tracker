@@ -60,9 +60,10 @@ const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
 /** Clicks a card's Save and waits. False when the draft is still there afterwards. */
 export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
   save.click();
-  do {
+  for (let waited = 0; waited < 30_000; waited += 100) {
     await new Promise((resolve) => setTimeout(resolve, 100));
-  } while (!settled());
+    if (settled()) break;
+  }
   return !dirtySaves().some((b) => b.id === save.id);
 }
 

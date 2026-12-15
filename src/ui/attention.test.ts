@@ -204,3 +204,20 @@ describe('attention trail', () => {
     expect(el('tab-holdings').getAttribute('aria-label')).toMatch(/^Holdings, needs attention/);
   });
 });
+
+describe('unsaved Settings chips', () => {
+  it('turns each chip with a draft into one unsaved-changes item on Settings', () => {
+    const items = collectAttention({
+      maxDrift: null,
+      draftChipIds: ['settings-tab-planning'],
+      now: NOW,
+    });
+    expect(items).toEqual([
+      expect.objectContaining({
+        id: 'drafts',
+        tabId: 'tab-settings',
+        chipId: 'settings-tab-planning',
+      }),
+    ]);
+  });
+});

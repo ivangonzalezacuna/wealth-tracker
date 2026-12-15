@@ -96,7 +96,9 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     let importBusy = false;
     const draft = opts.existing || opts.prefill;
     const mode = opts.mode || (opts.existing ? 'edit' : 'add');
-    const title = mode === 'edit' && draft ? `Edit ${fmtMon(draft.date)}` : 'Add monthly snapshot';
+    const titleFor = (month: string, saved: boolean) =>
+      saved ? `Edit ${fmtMon(month)}` : 'Add monthly snapshot';
+    const title = titleFor(draft?.date ?? '', mode === 'edit' && !!draft);
 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay snap-dialog-overlay';
@@ -461,10 +463,10 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       const month = monthInput?.value || '';
       const titleEl = overlay.querySelector('#snap-dialog-title');
       if (titleEl && month)
-        titleEl.textContent =
-          opts.existingMonths?.includes(month) || (mode === 'edit' && month === draft?.date)
-            ? `Edit ${fmtMon(month)}`
-            : 'Add monthly snapshot';
+        titleEl.textContent = titleFor(
+          month,
+          !!opts.existingMonths?.includes(month) || (mode === 'edit' && month === draft?.date),
+        );
       const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
       const savedNote =
         mode === 'edit' && month === lastLoggableMonth()

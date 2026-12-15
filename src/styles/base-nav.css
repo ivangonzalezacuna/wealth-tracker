@@ -232,8 +232,6 @@ code,
   vertical-align: middle;
   text-transform: none;
   letter-spacing: normal;
-}
-.attn-badge--backup {
   background: var(--info-bg);
   color: var(--info-fg);
 }
