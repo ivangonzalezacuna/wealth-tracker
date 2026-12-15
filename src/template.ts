@@ -52,6 +52,7 @@ export function appTemplate(): string {
     <div class="nw-grid">
     <div class="card">
       <div class="card-title" id="nw-chart-title">Net worth by account</div>
+      <p class="status-bar status-warn" id="nw-gap-warn" role="note" hidden></p>
       <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
     </div>
     <div class="card">

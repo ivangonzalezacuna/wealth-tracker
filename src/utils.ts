@@ -241,5 +241,9 @@ export function showNote(id: string, text: string): void {
   el.hidden = !text;
 }
 
+/** The verb and pronoun for a count: "has", "it" for one, "have", "them" otherwise. */
+export const hasThem = (n: number) =>
+  n === 1 ? (['has', 'it'] as const) : (['have', 'them'] as const);
+
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;

@@ -1,5 +1,5 @@
 import { formatNumberInput, parseNumberInput } from '../number';
-import { monthRange } from '../model/monthCalendar';
+import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
 import { parseGoalAmount } from '../model/goals';
 import {
@@ -13,6 +13,9 @@ import {
   esc,
   safeColor,
   currentMonth,
+  showNote,
+  plural,
+  hasThem,
 } from '../utils';
 import {
   getAccounts,
@@ -633,6 +636,7 @@ export function renderNW(snaps: Snapshot[]): void {
         ' (add more snapshots to see growth over time)'
       : 'Net worth over time';
 
+  showNote('nw-gap-warn', gapWarning(snaps));
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
   else _renderNWHistChart(snaps, chartA);
 
@@ -680,6 +684,24 @@ export function renderNW(snaps: Snapshot[]): void {
   _renderPlanningCard(snaps, accounts);
 
   attachInfoTips(document.getElementById('networth')!);
+}
+
+/** Names the missing months while there are few enough runs to read. */
+function gapWarning(snaps: Snapshot[]): string {
+  const missing = missingMonths(snaps.map((s) => s.date));
+  if (!missing.length) return '';
+  const runs: string[][] = [];
+  for (const m of missing) {
+    const run = runs[runs.length - 1];
+    if (run && shiftMonth(run[run.length - 1]!, 1) === m) run.push(m);
+    else runs.push([m]);
+  }
+  const names =
+    runs.length <= 3
+      ? ` (${runs.map((r) => monthRunLabel(r[0]!, r[r.length - 1]!)).join(', ')})`
+      : '';
+  const [has, them] = hasThem(missing.length);
+  return `${plural(missing.length, 'month')} ${has} no snapshot${names}, so the line skips ${them}. Add ${them} in Log data, under Snapshots.`;
 }
 
 // ── History chart (total + per-account lines) ──

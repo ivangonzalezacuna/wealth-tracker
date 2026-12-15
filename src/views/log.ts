@@ -1,7 +1,18 @@
 import { renderMonthStrip } from './monthStrip';
 import { quarterKey } from './charts/periods';
 import { bindRowGestures } from '../ui/rowGestures';
-import { snapTotal, fmtEur2, fmtMon, fmtDay, fmtPctVal, fmtShares, esc, safeColor } from '../utils';
+import {
+  snapTotal,
+  fmtEur2,
+  fmtMon,
+  fmtDay,
+  fmtPctVal,
+  fmtShares,
+  esc,
+  safeColor,
+  plural,
+} from '../utils';
+import { monthsBetween } from '../model/insights';
 import { sourceLabel } from '../import/profiles/index';
 import { accountPositionValues } from '../model/snapshotPositions';
 import { getACCTS, getHoldings } from '../store/config';
@@ -466,12 +477,19 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       i ? snapTotal(s) - snapTotal(chronological[i - 1]) : undefined,
     ]),
   );
+  const gapNote = (date: string) => {
+    const i = chronological.findIndex((s) => s.date === date);
+    const skipped = i > 0 ? monthsBetween(chronological[i - 1]!.date, date) - 1 : 0;
+    return skipped > 0
+      ? `<span class="snap-gap">${plural(skipped, 'month')} missing before</span>`
+      : '';
+  };
   const snapSub = (s: Snapshot) => {
     const delta = change.get(s.date);
     const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';
     const text =
       delta === undefined ? 'First snapshot' : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
-    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ' · Note' : ''}</span>`;
+    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ' · Note' : ''}${gapNote(s.date)}</span>`;
   };
   if (_snapBulkMode && !_readOnly && !!_lastOnBulkDel) {
     columns.push({
@@ -538,7 +556,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       label: 'Note',
       mobileHidden: true,
       cellClass: () => 'snap-note',
-      cell: (s) => esc(String(s.notes || '')),
+      cell: (s) => gapNote(s.date) + esc(String(s.notes || '')),
     },
   );
   return columns;

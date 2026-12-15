@@ -2,8 +2,8 @@ import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
 import { renderReturns } from './returns';
 import { valuedPositions } from './portfolio';
 import { aggregatePositionValues } from '../model/snapshotPositions';
-import { shiftMonth, monthRange } from '../model/monthCalendar';
-import { holdingColor, fmtFixed, plural } from '../utils';
+import { shiftMonth, monthRange, missingMonths } from '../model/monthCalendar';
+import { holdingColor, fmtFixed, plural, hasThem } from '../utils';
 import {
   snapTotal,
   fmtEur2,
@@ -140,11 +140,12 @@ export function renderAnalytics(
   }
 
   showNote('an-asof-note', asOfNote);
-  const missing = monthsBetween(snaps[0].date, snaps[snaps.length - 1].date) + 1 - snaps.length;
+  const missing = missingMonths(snaps.map((s) => s.date)).length;
+  const [verb, them] = hasThem(missing);
   showNote(
     'an-gap-warn',
     missing > 0
-      ? `${plural(missing, 'month')} ${missing === 1 ? 'has' : 'have'} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${missing === 1 ? 'it' : 'them'} in Log data, under Snapshots.`
+      ? `${plural(missing, 'month')} ${verb} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${them} in Log data, under Snapshots.`
       : '',
   );
   const accounts = getAccounts();

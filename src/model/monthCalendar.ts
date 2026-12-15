@@ -1,4 +1,5 @@
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
+import { formatEnglishMonth } from '../dateFormat';
 
 type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
@@ -66,6 +67,24 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
 export function shiftMonth(month: string, by: number): string {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
   return date.toISOString().slice(0, 7);
+}
+
+/** Months with no snapshot between the first and the last one. */
+export function missingMonths(snapDates: string[]): string[] {
+  const logged = new Set(snapDates.map((d) => d.slice(0, 7)));
+  if (logged.size < 2) return [];
+  const sorted = [...logged].sort();
+  return monthRange(sorted[0]!, sorted[sorted.length - 1]!).filter((m) => !logged.has(m));
+}
+
+/** "Aug to Oct 2025" for a run of months, "Apr 2026" for a single one. */
+export function monthRunLabel(first: string, last: string): string {
+  if (first === last) return formatEnglishMonth(first);
+  const from =
+    first.slice(0, 4) === last.slice(0, 4)
+      ? formatEnglishMonth(first).slice(0, 3)
+      : formatEnglishMonth(first);
+  return `${from} to ${formatEnglishMonth(last)}`;
 }
 
 /** Every month from `from` to `to`, both included. */

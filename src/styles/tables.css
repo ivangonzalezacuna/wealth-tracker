@@ -356,6 +356,16 @@
 .snap-sub > .neg {
   color: var(--neg);
 }
+.snap-gap {
+  color: var(--warn-fg);
+  font-weight: 600;
+}
+.snap-sub > .snap-gap {
+  display: block;
+}
+.snap-note > .snap-gap {
+  margin-right: var(--space-3);
+}
 .snap-segbar {
   display: flex;
   width: 56px;
