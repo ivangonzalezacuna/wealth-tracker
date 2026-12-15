@@ -66,7 +66,7 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
 /** "2026-03" shifted by -3 is "2025-12". */
 export function shiftMonth(month: string, by: number): string {
   const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
-  return date.toISOString().slice(0, 7);
+  return Number.isNaN(+date) ? month : date.toISOString().slice(0, 7);
 }
 
 /** Months with no snapshot between the first and the last one. */

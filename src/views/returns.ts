@@ -190,7 +190,7 @@ export function renderReturns(points: InvestmentReturnPoint[]): void {
   const el = document.getElementById('an-returns');
   if (!el) return;
   const card = el.closest('.card');
-  const count = points.length;
+  const count = points.reduce((sum, p) => sum + p.months, 0);
   const locked = count < MIN_MONTHS;
   card?.classList.toggle('card-locked', locked);
   if (locked) {

@@ -14,8 +14,7 @@ import {
   safeColor,
   currentMonth,
   showNote,
-  plural,
-  hasThem,
+  missingMonthsNote,
   OVERDRAWN_BADGE,
 } from '../utils';
 import {
@@ -702,8 +701,7 @@ function gapWarning(snaps: Snapshot[]): string {
     runs.length <= 3
       ? ` (${runs.map((r) => monthRunLabel(r[0]!, r[r.length - 1]!)).join(', ')})`
       : '';
-  const [has, them] = hasThem(missing.length);
-  return `${plural(missing.length, 'month')} ${has} no snapshot${names}, so the line skips ${them}. Add ${them} in Log data, under Snapshots.`;
+  return missingMonthsNote(missing.length, names, 'the line skips {them}');
 }
 
 // ── History chart (total + per-account lines) ──

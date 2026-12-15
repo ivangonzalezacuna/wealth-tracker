@@ -5,6 +5,7 @@ import {
   missingMonths,
   monthRunLabel,
   monthStrip,
+  shiftMonth,
   stripYearRange,
 } from './monthCalendar';
 
@@ -103,5 +104,11 @@ describe('missingMonths', () => {
     expect(monthRunLabel('2025-08', '2025-10')).toBe('Aug to Oct 2025');
     expect(monthRunLabel('2026-04', '2026-04')).toBe('Apr 2026');
     expect(monthRunLabel('2025-11', '2026-02')).toBe('Nov 2025 to Feb 2026');
+  });
+});
+
+describe('shiftMonth', () => {
+  it('returns an unreadable month unchanged', () => {
+    expect(shiftMonth('abc', 1)).toBe('abc');
   });
 });

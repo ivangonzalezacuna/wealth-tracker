@@ -3,7 +3,7 @@ import { renderReturns } from './returns';
 import { valuedPositions } from './portfolio';
 import { aggregatePositionValues } from '../model/snapshotPositions';
 import { shiftMonth, monthRange, missingMonths } from '../model/monthCalendar';
-import { holdingColor, fmtFixed, plural, hasThem } from '../utils';
+import { holdingColor, fmtFixed, plural, missingMonthsNote } from '../utils';
 import {
   snapTotal,
   fmtEur2,
@@ -141,12 +141,9 @@ export function renderAnalytics(
 
   showNote('an-asof-note', asOfNote);
   const missing = missingMonths(snaps.map((s) => s.date)).length;
-  const [verb, them] = hasThem(missing);
   showNote(
     'an-gap-warn',
-    missing > 0
-      ? `${plural(missing, 'month')} ${verb} no snapshot, so returns and risk may not be 100% accurate. To fix this, add ${them} in Log data, under Snapshots.`
-      : '',
+    missing > 0 ? missingMonthsNote(missing, '', 'returns and risk may not be 100% accurate') : '',
   );
   const accounts = getAccounts();
   const holdings = getHoldings();
@@ -160,8 +157,8 @@ export function renderAnalytics(
   const monthsSpan = monthsBetween(firstDate, latestDate);
 
   const perfData = buildInvestmentPerformanceData(snaps, txs, accounts);
-  const investmentReturnCount = perfData.monthlyReturns.length;
   const monthlySteps = toMonthlySteps(perfData.monthlyReturns);
+  const investmentReturnCount = monthlySteps.length;
   const sufficientInvestmentHistory = investmentReturnCount >= 24;
 
   // Compute investment-side value once (used for both absolute gain and IRR)
