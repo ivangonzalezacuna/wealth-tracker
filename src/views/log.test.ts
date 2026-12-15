@@ -1277,6 +1277,23 @@ describe('chart drill-down targets', () => {
     expect(document.getElementById('tx-ledger-list')!.textContent).not.toContain('JanBuy');
   });
 
+  it('drops a type filter that no longer exists', () => {
+    render(
+      [],
+      [
+        makeTx(1n, { name: 'A', type: 'BUY' }),
+        makeTx(2n, { name: 'B', type: 'DIVIDEND', shares: 0 }),
+      ],
+    );
+    resetRenderedFilters();
+    document.querySelector<HTMLButtonElement>('[data-tx-type="DIVIDEND"]')!.click();
+    expect(document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)')).toHaveLength(1);
+    render([], [makeTx(1n, { name: 'A', type: 'BUY' }), makeTx(3n, { name: 'C', type: 'BUY' })]);
+    expect(document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)')).toHaveLength(2);
+    expect(document.getElementById('tx-filter-status')!.hidden).toBe(true);
+    resetRenderedFilters();
+  });
+
   it('shows type chips with counts and clears all filters from the status line', () => {
     render(
       [],
