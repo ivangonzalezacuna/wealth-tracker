@@ -31,6 +31,12 @@ const monthIndex = (ym: string): number => Number(ym.slice(0, 4)) * 12 + Number(
 export const quarterKey = (date: string): string =>
   `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
 
+/** Search text for the quarter of a date, in both orders: "2025-Q1 Q1-2025". */
+export const quarterSearchText = (date: string): string => {
+  const key = quarterKey(date);
+  return `${key} ${key.slice(5)}-${key.slice(0, 4)}`;
+};
+
 /** Group ascending YYYY-MM months. `through` is the latest month the data covers. */
 export function bucketMonths(months: string[], period: Period, through?: string): Bucket[] {
   if (!months.length) return [];

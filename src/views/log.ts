@@ -1,5 +1,5 @@
 import { renderMonthStrip } from './monthStrip';
-import { quarterKey } from './charts/periods';
+import { quarterSearchText } from './charts/periods';
 import { bindRowGestures } from '../ui/rowGestures';
 import {
   snapTotal,
@@ -271,7 +271,8 @@ function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
       (s) =>
         s.date.includes(searchTerm) ||
         (s.notes || '').toLowerCase().includes(searchTerm) ||
-        fmtMon(s.date).toLowerCase().includes(searchTerm),
+        fmtMon(s.date).toLowerCase().includes(searchTerm) ||
+        quarterSearchText(s.date).toLowerCase().includes(searchTerm),
     );
   }
   return filtered;
@@ -294,7 +295,7 @@ function getFilteredTxs(txs: Transaction[], skip?: 'type' | 'source'): Transacti
         t.date,
         fmtDay(t.date),
         t.date.split('-').reverse().join('.'),
-        quarterKey(t.date),
+        quarterSearchText(t.date),
         t.name,
         t.isin,
         t.source,

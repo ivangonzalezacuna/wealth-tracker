@@ -396,6 +396,28 @@ describe('renderLog', () => {
     expect(dates).toEqual(['2025-06-01']);
   });
 
+  it('search finds snapshots by quarter in either order', () => {
+    const snaps = [makeSnap('2026-01-01'), makeSnap('2026-03-01'), makeSnap('2026-04-01')];
+    renderLog({
+      txs: [],
+      snaps,
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    const input = document.getElementById('snap-search') as HTMLInputElement;
+    const dates = (term: string) => {
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      return [
+        ...document.querySelectorAll<HTMLElement>('#snaps-list .snap-row-compact:not(.th)'),
+      ].map((r) => r.dataset.date);
+    };
+    expect(dates('2026-Q1')).toEqual(['2026-03-01', '2026-01-01']);
+    expect(dates('q1-2026')).toEqual(['2026-03-01', '2026-01-01']);
+    expect(dates('2026-Q2')).toEqual(['2026-04-01']);
+  });
+
   it('search filters snapshots by date/notes', () => {
     const snaps = [{ ...makeSnap('2026-01-01'), notes: 'bonus payment' }, makeSnap('2026-06-01')];
     renderLog({
@@ -1248,6 +1270,8 @@ describe('chart drill-down targets', () => {
     expect(status.textContent).toContain('1 of 3 transactions');
 
     showTransactions({ search: '2026-Q1' });
+    expect(document.getElementById('tx-ledger-list')!.textContent).toContain('JanBuy');
+    showTransactions({ search: 'q1-2026' });
     expect(document.getElementById('tx-ledger-list')!.textContent).toContain('JanBuy');
     showTransactions({ search: '2026-Q2' });
     expect(document.getElementById('tx-ledger-list')!.textContent).not.toContain('JanBuy');
