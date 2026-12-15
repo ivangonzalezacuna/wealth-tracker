@@ -26,7 +26,7 @@ function mount(): void {
     <div class="card" id="port-alloc-card"><div class="card-title">Allocation drift</div></div>
     <button id="settings-tab-advanced">Advanced</button>
     <div class="card" id="settings-card-backup">
-      <button id="settings-heading-backup"><span class="card-title">Backup &amp; restore</span></button>
+      <button id="settings-heading-backup"><span class="card-title">Backup &amp; restore</span><span class="card-chevron"></span></button>
     </div>`;
 }
 
@@ -104,7 +104,7 @@ describe('collectAttention', () => {
   it('flags a missing or old backup only when there is data to back up', () => {
     expect(
       collectAttention({ maxDrift: null, backup: { hasData: true }, now: NOW })[0],
-    ).toMatchObject({ id: 'backup', badge: 'Backup due', text: 'No backup yet' });
+    ).toMatchObject({ id: 'backup', badge: 'No backup', text: 'No backup yet' });
     expect(
       collectAttention({
         maxDrift: null,
@@ -136,12 +136,17 @@ describe('attention trail', () => {
     expect(el('tab-settings').querySelector('.attn-dot')).toBeNull();
   });
 
-  it('adds a header badge to the backup card and dots on Settings and Advanced', () => {
-    show({ maxDrift: null, backup: { hasData: true } });
-    expect(el('tab-settings').querySelector('.attn-dot')).not.toBeNull();
-    expect(el('settings-tab-advanced').querySelector('.attn-dot')).not.toBeNull();
-    const badge = el('settings-heading-backup').querySelector('.card-title .attn-badge');
+  it('shows a backup chip on its card without a dot on Settings or Advanced', () => {
+    show({ maxDrift: null, backup: { lastBackupAt: OLD, hasData: true } });
+    expect(el('tab-settings').querySelector('.attn-dot')).toBeNull();
+    expect(el('settings-tab-advanced').querySelector('.attn-dot')).toBeNull();
+    const badge = el('settings-heading-backup').querySelector('.attn-badge');
     expect(badge?.textContent).toBe('Backup due');
+    expect(badge?.nextElementSibling?.className).toContain('card-chevron');
+    show({ maxDrift: null, backup: { hasData: true } });
+    expect(el('settings-heading-backup').querySelector('.attn-badge')?.textContent).toBe(
+      'No backup',
+    );
   });
 
   it('clears the trail and restores the original labels once resolved', () => {

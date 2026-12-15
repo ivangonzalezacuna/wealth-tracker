@@ -233,13 +233,9 @@ code,
   text-transform: none;
   letter-spacing: normal;
 }
-.attn-badge--warn {
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-}
-.attn-badge--alert {
-  background: var(--err-bg);
-  color: var(--err-fg);
+.attn-badge--backup {
+  background: var(--info-bg);
+  color: var(--info-fg);
 }
 .attn-card--warn {
   border-color: var(--warn);
