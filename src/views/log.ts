@@ -1015,16 +1015,22 @@ function txColumns(): ColumnDef<Transaction>[] {
   ];
 }
 
+const _moneyFormats = new Map<string, Intl.NumberFormat>();
+
 export function fmtTxMoney(n: number, currency: string | undefined): string {
   const code = (currency || 'EUR').toUpperCase();
   const safeCode = /^[A-Z]{3}$/.test(code) ? code : 'EUR';
-  const value = Number.isFinite(n) ? n : 0;
-  return new Intl.NumberFormat('de-DE', {
-    style: 'currency',
-    currency: safeCode,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  let format = _moneyFormats.get(safeCode);
+  if (!format) {
+    format = new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: safeCode,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    _moneyFormats.set(safeCode, format);
+  }
+  return format.format(Number.isFinite(n) ? n : 0);
 }
 
 function attachTxListeners(): void {
