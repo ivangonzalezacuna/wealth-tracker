@@ -11,6 +11,7 @@ import {
   esc,
   safeColor,
   plural,
+  OVERDRAWN_BADGE,
 } from '../utils';
 import { monthsBetween } from '../model/insights';
 import { sourceLabel } from '../import/profiles/index';
@@ -753,7 +754,7 @@ function _createSnapDetail(
     .sort((x, y) => balance(y.key) - balance(x.key))
     .map((a) => {
       const share = shares.get(a.key);
-      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}</span><span class="hold-detail-value">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="Share of positive account balances">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
+      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}${balance(a.key) < 0 ? OVERDRAWN_BADGE : ''}</span><span class="hold-detail-value${balance(a.key) < 0 ? ' neg' : ''}">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="Share of positive account balances">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
     })
     .join('');
   const holdingNames = new Map(

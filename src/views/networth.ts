@@ -16,6 +16,7 @@ import {
   showNote,
   plural,
   hasThem,
+  OVERDRAWN_BADGE,
 } from '../utils';
 import {
   getAccounts,
@@ -647,13 +648,13 @@ export function renderNW(snaps: Snapshot[]): void {
   const accountById = new Map(getAccounts().map((x) => [x.id, x]));
   const yearAgoMonth = `${Number(s.date.slice(0, 4)) - 1}${s.date.slice(4)}`;
   const yearBefore = snaps.find((snap) => snap.date === yearAgoMonth);
+  const positive = bkA.reduce((sum, a) => sum + Math.max(0, (s[a.key] as number) || 0), 0);
   let det = bkA
     .map((a) => {
       const val = (s[a.key] as number) || 0;
       const currency = acctCurrencyMap.get(a.key) || 'EUR';
       const account = accountById.get(a.key);
-      const pct = total > 0 && val > 0 ? (val / total) * 100 : 0;
-      const share = val < 0 ? '' : fmtPctVal(pct);
+      const pct = val > 0 ? (val / positive) * 100 : 0;
       const meta = account?.locked
         ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
         : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
@@ -663,11 +664,12 @@ export function renderNW(snaps: Snapshot[]): void {
       const before = (yearBefore?.[a.key] as number) || 0;
       const change = val - before;
       const changeHtml = before
-        ? ` · <span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
+        ? `<span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
         : '';
+      const detail = [val > 0 ? fmtPctVal(pct) : '', changeHtml].filter(Boolean).join(' · ');
       return `<div class="row nw-acct-row">
-        <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val">${fmtEur2(val)}<span class="nw-acct-meta">${share}${changeHtml}</span></div>
+        <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}${val < 0 ? OVERDRAWN_BADGE : ''}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
+        <div class="row-val${val < 0 ? ' neg' : ''}">${fmtEur2(val)}<span class="nw-acct-meta">${detail}</span></div>
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${pct.toFixed(1)}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');

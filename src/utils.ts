@@ -241,6 +241,8 @@ export function showNote(id: string, text: string): void {
   el.hidden = !text;
 }
 
+export const OVERDRAWN_BADGE = '<span class="badge b-overdrawn">Overdrawn</span>';
+
 /** The verb and pronoun for a count: "has", "it" for one, "have", "them" otherwise. */
 export const hasThem = (n: number) =>
   n === 1 ? (['has', 'it'] as const) : (['have', 'them'] as const);
