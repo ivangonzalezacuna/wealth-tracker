@@ -17,6 +17,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 
@@ -212,6 +213,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
       onCancel: () => _dismiss(null),
       onSubmit: _submit,
       cancelSelector: '.js-holdd-cancel',
+      confirmDiscard,
       submitSelector: '.js-holdd-submit',
       initialFocusSelector: '#holdd-isin',
       onRemove: existing ? opts.onRemove : undefined,

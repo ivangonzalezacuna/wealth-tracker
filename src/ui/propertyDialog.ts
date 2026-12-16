@@ -16,6 +16,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 import { attachInfoTips, infoTip } from './infoTip';
 
 const dialog = createDialogController(false, { overlaySelector: '.property-dialog-overlay' });
@@ -245,6 +246,7 @@ export function propertyDialog(options: {
       onDismiss: dismiss,
       onCancel: dismiss,
       cancelSelector: '.js-property-cancel',
+      confirmDiscard,
       initialFocusSelector: '#property-name',
       onRemove: options.onRemove,
     });
