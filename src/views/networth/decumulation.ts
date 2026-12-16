@@ -1,6 +1,7 @@
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { nw } from './state';
-import { fmtEur, fmtEur2, fmtMon, esc } from '../../utils';
+import { fmtEur, fmtEur2, fmtMon, esc, currentMonth } from '../../utils';
+import { shiftMonth } from '../../model/monthCalendar';
 import {
   forecastMultiAccountSeries,
   decumulationSeries,
@@ -22,6 +23,9 @@ import type { Pt } from '../networth';
 import {
   dd,
   DD_WITHDRAWAL_KEYS,
+  DD_RETIRED_WITHDRAWAL_KEYS,
+  _monthDiff,
+  renderNW,
   _persistDrawdownSetting,
   _deflateByInflation,
   _buildAccountForecastInputs,
@@ -158,9 +162,6 @@ function _buildCorpusAtRetirement(
   const latestSnap = snaps[snaps.length - 1];
   const latestDate = latestSnap.date;
 
-  // retirementDate must be strictly after latest snapshot (compare month-only to handle YYYY-MM-DD dates)
-  if (retirementDate <= latestDate.substring(0, 7)) return null;
-
   const retirementYear = parseInt(retirementDate.split('-')[0], 10);
 
   // Partition accounts
@@ -169,24 +170,21 @@ function _buildCorpusAtRetirement(
   );
   const stillLockedAccounts = accounts.filter((a) => !liquidAccounts.includes(a));
 
-  // Count months from latestDate to retirementDate
-  const [ly, lm] = latestDate.split('-').map(Number);
-  const [ry, rm] = retirementDate.split('-').map(Number);
-  const monthsToRetirement = (ry - ly) * 12 + (rm - lm);
-  if (monthsToRetirement <= 0) return null;
+  // A plan must start after the latest snapshot; once retired it starts from that snapshot.
+  const rm = Number(retirementDate.split('-')[1]);
+  const monthsToRetirement = _monthDiff(latestDate, retirementDate);
+  if (monthsToRetirement < 0 || (monthsToRetirement === 0 && !dd.retired)) return null;
 
-  // Project liquid accounts forward
-  const liquidInputs = _buildAccountForecastInputs(latestSnap, liquidAccounts);
-  const liquidSeries = forecastMultiAccountSeries(liquidInputs, monthsToRetirement, latestDate);
-  const liquidCorpus = liquidSeries.length > 0 ? liquidSeries[liquidSeries.length - 1].value : 0;
-
-  // Project still-locked accounts forward (so user can see the future total)
-  const lockedInputs = _buildAccountForecastInputs(latestSnap, stillLockedAccounts);
-  const lockedSeries =
-    lockedInputs.length > 0
-      ? forecastMultiAccountSeries(lockedInputs, monthsToRetirement, latestDate)
-      : [];
-  const lockedCorpus = lockedSeries.length > 0 ? lockedSeries[lockedSeries.length - 1].value : 0;
+  type Inputs = ReturnType<typeof _buildAccountForecastInputs>;
+  const valueAtRetirement = (inputs: Inputs): number => {
+    if (monthsToRetirement === 0) return inputs.reduce((sum, i) => sum + i.current, 0);
+    return forecastMultiAccountSeries(inputs, monthsToRetirement, latestDate).at(-1)?.value ?? 0;
+  };
+  const liquidCorpus = valueAtRetirement(_buildAccountForecastInputs(latestSnap, liquidAccounts));
+  // Still-locked accounts too, so the user can see the future total.
+  const lockedCorpus = valueAtRetirement(
+    _buildAccountForecastInputs(latestSnap, stillLockedAccounts),
+  );
 
   // Group still-locked by unlock year
   const unlockYears = [
@@ -196,9 +194,9 @@ function _buildCorpusAtRetirement(
     const grpAccounts = stillLockedAccounts.filter((a) => a.lockedUntil === yr);
     const grpInputs = _buildAccountForecastInputs(latestSnap, grpAccounts);
     // Contributions stop at retirement; each account keeps its own return until it unlocks.
-    const monthsLocked = (parseInt(yr, 10) - ry) * 12 + 1 - rm;
+    const monthsLocked = (parseInt(yr, 10) - retirementYear) * 12 + 1 - rm;
     const atStart = grpInputs.map((input) => ({
-      value: forecastMultiAccountSeries([input], monthsToRetirement, latestDate).at(-1)?.value ?? 0,
+      value: valueAtRetirement([input]),
       returnPct: input.annualReturnPct,
     }));
     const corpus = atStart.reduce((sum, a) => sum + a.value, 0);
@@ -223,6 +221,14 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
 
   const latestSnap = snaps[snaps.length - 1];
   _ensureRetirementDate(latestSnap);
+  const latestMonth = latestSnap.date.substring(0, 7);
+  const retired = dd.retired;
+  const since = dd.retiredSince || latestMonth;
+  // Someone who retired after the latest snapshot starts from their retirement month.
+  const startMonth = retired ? (since > latestMonth ? since : latestMonth) : dd.retirementDate;
+  const plannedDateReached = !retired && dd.retirementDate <= currentMonth();
+  // Older retirements would leave nothing of the 40-year model.
+  const earliestSince = shiftMonth(latestMonth, -468);
 
   // Derive return % from the value-weighted average of configured account returns,
   // unless the user has manually edited the field.
@@ -238,21 +244,32 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     dd.returnPct = derived > 0 ? derived : 4; // fall back to 4% if no return configured
   }
 
-  const corpus = _buildCorpusAtRetirement(snaps, accounts, dd.retirementDate);
+  const corpus = plannedDateReached ? null : _buildCorpusAtRetirement(snaps, accounts, startMonth);
   const liquid = corpus?.liquidCorpus ?? 0;
 
   // A typed value is kept per strategy; otherwise the suggestion follows the balance at retirement.
   const suggestedWithdrawal =
     dd.strategy === 'pct' ? 4 : liquid > 0 ? Math.round((liquid * 0.04) / 12) : 0;
-  const manualWithdrawal = nw._ddManualWithdrawal[dd.strategy];
-  const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
+  const typed = retired ? nw._ddRetiredWithdrawal : nw._ddManualWithdrawal;
+  const manualWithdrawal = typed[dd.strategy];
+  // A rate means the same before and after retiring, so the plan's rate carries over.
+  const fallback =
+    retired && dd.strategy === 'pct'
+      ? (nw._ddManualWithdrawal.pct ?? suggestedWithdrawal)
+      : suggestedWithdrawal;
+  const withdrawal = manualWithdrawal ?? fallback;
+  // Once retired the amount must not follow the balance, so the first suggestion is saved.
+  if (retired && manualWithdrawal == null && dd.strategy !== 'pct' && withdrawal > 0) {
+    typed[dd.strategy] = withdrawal;
+    _persistDrawdownSetting(DD_RETIRED_WITHDRAWAL_KEYS[dd.strategy], String(withdrawal));
+  }
 
   const unlocks = (corpus?.lockedGroups ?? [])
     .filter((g) => g.atUnlock > 0)
     .map((g) => ({ month: `${g.unlockYear}-01`, value: g.atUnlock }));
 
   // Horizon: simulate up to 40 years after retirement (480 months)
-  const DD_MONTHS = 480;
+  const DD_MONTHS = 480 - (retired ? Math.max(0, _monthDiff(since, latestMonth)) : 0);
 
   let ddSeries: ReturnType<typeof decumulationSeries> = [];
   let endMonth: string | null = null;
@@ -269,7 +286,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       withdrawal,
       dd.returnPct,
       DD_MONTHS,
-      dd.retirementDate,
+      startMonth,
       nw._inflationRate,
       unlocks,
     );
@@ -279,24 +296,26 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     );
     if (endMonth) {
       const [ey, em] = endMonth.split('-').map(Number);
-      const [ry, rm] = dd.retirementDate.split('-').map(Number);
+      const [ry, rm] = (retired ? since : dd.retirementDate).split('-').map(Number);
       const totalMonths = (ey - ry) * 12 + (em - rm);
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
-          <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
+          <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m ${retired ? `after retiring in ${fmtMon(since)}` : 'after retiring'}${lastsTip}</span></div>`;
       const later = unlocks.find((u) => u.month > endMonth!);
       if (later) {
         answerHtml += `<p class="note">More money unlocks in ${fmtMon(later.month)}, after this gap.</p>`;
       }
     } else {
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
-          <span class="proj-answer-delta">after retiring in ${fmtMon(dd.retirementDate)}${lastsTip}</span></div>`;
+          <span class="proj-answer-delta">${retired ? `retired since ${fmtMon(since)}` : `after retiring in ${fmtMon(dd.retirementDate)}`}${lastsTip}</span></div>`;
     }
   }
 
   const firstMonthWithdrawal = ddSeries.length > 0 ? ddSeries[0].withdrawal : 0;
   const withdrawalCaption =
     dd.strategy === 'pct'
-      ? 'first year; shrinks as balance falls'
+      ? retired
+        ? 'next 12 months; shrinks as balance falls'
+        : 'first year; shrinks as balance falls'
       : dd.strategy === 'four-pct'
         ? nw._inflationRate > 0
           ? `rises ${nw._inflationRate}% each year`
@@ -326,7 +345,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       )
     : [];
   const balanceLine = corpus
-    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> available in ${fmtMon(dd.retirementDate)}</span>${lockedParts.join('')}</div>`
+    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> available ${retired && startMonth === latestMonth ? `today (${fmtMon(latestMonth)})` : `in ${fmtMon(startMonth)}`}</span>${lockedParts.join('')}</div>`
     : '';
 
   const isPct = dd.strategy === 'pct';
@@ -342,18 +361,28 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
 
   const strategyBtn = (id: DecumulationStrategy, label: string) =>
     `<button class="btn btn-sm btn-ghost${dd.strategy === id ? ' active' : ''}" type="button" data-dd-strategy="${id}" aria-pressed="${dd.strategy === id}">${label}</button>`;
+  const statusBtn = (value: boolean, label: string) =>
+    `<button class="btn btn-sm btn-ghost${retired === value ? ' active' : ''}" type="button" data-dd-retired="${value}" aria-pressed="${retired === value}">${label}</button>`;
   const resetBtn = (id: string, title: string) =>
     `<button id="${id}" class="btn btn-sm btn-ghost proj-reset" type="button" title="${title}" aria-label="${title}">↺</button>`;
 
   _setPanelHtml(
     el,
     `
+      <div class="range-toggle segmented u-mb-4" id="dd-status-toggle" role="group" aria-label="Status">
+        ${statusBtn(false, 'Still working')}${statusBtn(true, 'Already retired')}
+      </div>
+      ${
+        plannedDateReached
+          ? `<p class="proj-warn" role="note">Your planned start, ${fmtMon(dd.retirementDate)}, has been reached. If you have retired, switch to Already retired. If not, choose a later start.</p>`
+          : ''
+      }
       ${answerHtml ? `<div class="proj-answer" id="nw-dd-answer">${answerHtml}</div>` : ''}
       ${
         liquid > 0 && withdrawal > 0
           ? `<div class="proj-stats">
               <div class="proj-stat">
-                <span class="proj-stat-label">First withdrawal</span>
+                <span class="proj-stat-label">${retired ? 'Next withdrawal' : 'First withdrawal'}</span>
                 <span class="proj-stat-value">${fmtEur(firstMonthWithdrawal)}/mo</span>
                 <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
               </div>
@@ -371,10 +400,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       }
       <div class="proj-controls">
         <div class="proj-field">
-          <label class="planning-label" for="dd-retirement-date">Start</label>
+          <label class="planning-label" for="dd-retirement-date">${retired ? 'Retired since' : 'Start'}</label>
           <input id="dd-retirement-date" class="planning-input" type="month"
-                 value="${dd.retirementDate}" min="${latestSnap.date.substring(0, 7)}"
-                 aria-label="Retirement start date">
+                 value="${retired ? since : dd.retirementDate}"
+                 ${retired ? `min="${earliestSince}" max="${currentMonth()}"` : `min="${shiftMonth(latestMonth, 1)}"`}
+                 aria-label="${retired ? 'Retired since' : 'Retirement start date'}">
         </div>
         <div class="proj-field proj-field-wide">
           <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
@@ -388,7 +418,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
             <input id="dd-withdrawal" class="planning-input" type="text" inputmode="decimal"
                    value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}"
                    aria-label="${withdrawalLabel} (${withdrawalUnit})">
-            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', 'Reset to suggested (4% of balance)') : ''}
+            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? "Reset to your plan's rate" : 'Reset to suggested (4% of balance)') : ''}
           </div>
         </div>
         <div class="proj-field">
@@ -414,7 +444,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           : `<p class="u-ink-3 note">
               ${
                 liquid <= 0
-                  ? 'Set a retirement date that is after your latest snapshot to project the starting balance.'
+                  ? plannedDateReached
+                    ? ''
+                    : retired
+                      ? 'No money is available yet to withdraw from.'
+                      : 'Set a retirement date that is after your latest snapshot to project the starting balance.'
                   : 'Enter a withdrawal amount to see the retirement withdrawal projection.'
               }
              </p>`
@@ -425,6 +459,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <ul class="proj-limits">
           <li>Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.</li>
           <li>One fixed return every year: no sequence-of-returns risk. A market fall early in retirement would deplete the balance faster than shown.</li>
+          ${retired ? `<li>The monthly withdrawal is what you take out now. Update it when your spending changes.</li>` : ''}
           <li>Locked accounts join in January of their unlock year; without an unlock year they never join. The return defaults to the value-weighted average of your configured account returns.</li>
         </ul>
       </details>
@@ -444,24 +479,47 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const strategyToggle = document.getElementById('dd-strategy-toggle') as HTMLElement | null;
 
   const rerender = () => _renderDecumulationCard(snaps, accounts);
+  const keys = retired ? DD_RETIRED_WITHDRAWAL_KEYS : DD_WITHDRAWAL_KEYS;
+  const setRetired = (value: boolean) => {
+    if (value === dd.retired) return;
+    dd.retired = value;
+    _persistDrawdownSetting('dd_retired', value ? '1' : null);
+    if (value) {
+      dd.retiredSince = dd.retirementDate <= currentMonth() ? dd.retirementDate : latestMonth;
+      _persistDrawdownSetting('dd_retired_since', dd.retiredSince);
+    } else {
+      // Switching back is the undo, so nothing of the retirement is kept.
+      dd.retiredSince = '';
+      _persistDrawdownSetting('dd_retired_since', null);
+      nw._ddRetiredWithdrawal = {};
+      for (const key of Object.values(DD_RETIRED_WITHDRAWAL_KEYS))
+        _persistDrawdownSetting(key, null);
+    }
+    renderNW(snaps);
+  };
+  el.querySelectorAll<HTMLButtonElement>('[data-dd-retired]').forEach((btn) =>
+    btn.addEventListener('click', () => setRetired(btn.dataset.ddRetired === 'true')),
+  );
   const saveManualWithdrawal = (value: string): boolean => {
     const v = parseNumberInput(value, isPct ? 'decimal' : 'money');
     if (!isFinite(v) || v <= 0 || (isPct && v > 100)) return false;
     withdrawalInput?.removeAttribute('aria-invalid');
-    nw._ddManualWithdrawal[dd.strategy] = v;
-    _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[dd.strategy], String(v));
+    typed[dd.strategy] = v;
+    _persistDrawdownSetting(keys[dd.strategy], String(v));
     return true;
   };
 
   dateInput?.addEventListener('change', () => {
     const v = dateInput.value.trim();
-    if (/^\d{4}-\d{2}$/.test(v) && v > latestSnap.date.substring(0, 7)) {
-      dd.retirementDate = v;
-      _persistDrawdownSetting('dd_retirement_date', dd.retirementDate);
+    const valid = retired ? v >= earliestSince && v <= currentMonth() : v > latestMonth;
+    if (/^\d{4}-\d{2}$/.test(v) && valid) {
+      if (retired) dd.retiredSince = v;
+      else dd.retirementDate = v;
+      _persistDrawdownSetting(retired ? 'dd_retired_since' : 'dd_retirement_date', v);
       rerender();
     } else {
       // Show the date the figures are still based on, not the one that was ignored.
-      dateInput.value = dd.retirementDate;
+      dateInput.value = retired ? since : dd.retirementDate;
     }
   });
 
@@ -478,8 +536,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   });
 
   document.getElementById('dd-withdrawal-reset')?.addEventListener('click', () => {
-    delete nw._ddManualWithdrawal[dd.strategy];
-    _persistDrawdownSetting(DD_WITHDRAWAL_KEYS[dd.strategy], null);
+    delete typed[dd.strategy];
+    _persistDrawdownSetting(keys[dd.strategy], null);
     rerender();
   });
 
