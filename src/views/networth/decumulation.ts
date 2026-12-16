@@ -479,6 +479,26 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const strategyToggle = document.getElementById('dd-strategy-toggle') as HTMLElement | null;
 
   const rerender = () => _renderDecumulationCard(snaps, accounts);
+  // Leaving a field by pressing one of the card's buttons fires `change` before the
+  // click. Replacing the card at that point would swallow the click.
+  let pressing = false;
+  el.querySelectorAll<HTMLButtonElement>('button:not(.info-tip)').forEach((button) =>
+    button.addEventListener('pointerdown', () => {
+      pressing = true;
+      const release = () =>
+        setTimeout(() => {
+          pressing = false;
+          // Still there if the press did not end in a click that redrew the card.
+          if (button.isConnected) rerender();
+        });
+      window.addEventListener('pointerup', release, { once: true });
+    }),
+  );
+  const rerenderUnlessPressing = () =>
+    queueMicrotask(() => {
+      if (!pressing) rerender();
+    });
+
   const keys = retired ? DD_RETIRED_WITHDRAWAL_KEYS : DD_WITHDRAWAL_KEYS;
   const setRetired = (value: boolean) => {
     if (value === dd.retired) return;
@@ -528,11 +548,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       withdrawalInput.setAttribute('aria-invalid', 'true');
       return;
     }
-    // A change can fire while focus moves to a strategy button. Let its click
-    // handler run before replacing the card.
-    queueMicrotask(() => {
-      if (!strategyToggle?.contains(document.activeElement)) rerender();
-    });
+    rerenderUnlessPressing();
   });
 
   document.getElementById('dd-withdrawal-reset')?.addEventListener('click', () => {
@@ -548,7 +564,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       dd.returnPct = Math.min(v, 20);
       dd.returnPctManual = true;
       _persistDrawdownSetting('dd_return_pct', String(dd.returnPct));
-      rerender();
+      rerenderUnlessPressing();
     } else {
       returnInput.setAttribute('aria-invalid', 'true');
     }

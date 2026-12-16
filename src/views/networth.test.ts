@@ -883,6 +883,18 @@ describe('renderNW', () => {
       expect(card.textContent).toContain('available in Mar 2026');
     });
 
+    it('keeps the card while a button is pressed, so the click lands', async () => {
+      open();
+      const button = document.querySelector('[data-dd-retired="true"]') as HTMLElement;
+      button.dispatchEvent(new Event('pointerdown'));
+      field('dd-withdrawal').value = '900';
+      field('dd-withdrawal').dispatchEvent(new Event('change'));
+      await Promise.resolve();
+      expect(button.isConnected).toBe(true);
+      button.click();
+      expect(mockSettings['dd_retired']).toBe('1');
+    });
+
     it('saves the suggested amount once, apart from the amount in the plan', () => {
       open();
       field('dd-withdrawal').value = '5000';
