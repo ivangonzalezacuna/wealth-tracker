@@ -142,6 +142,8 @@ interface DriftValuationPolicy {
   hasHeldPositions: boolean;
   hasAnySnapshotEtfValues: boolean;
   hasPartialSnapshotCoverage: boolean;
+  /** Investment accounts left out of market drift because they have no ETF values. */
+  leftOut: string[];
 }
 
 function getDriftValuationPolicy(pd: PortfolioData, snaps: Snapshot[]): DriftValuationPolicy {
@@ -157,8 +159,21 @@ function getDriftValuationPolicy(pd: PortfolioData, snaps: Snapshot[]): DriftVal
   const hasPartialSnapshotCoverage = hasAnySnapshotEtfValues && !hasFullCoverage;
   const mode: DriftValuationMode = hasFullCoverage ? 'market' : 'cost';
   const primaryInvTotal = allInvestmentAccountsValue(latestSnapshot, getAccounts());
-  const totalValue =
+  let totalValue =
     !hasHeldPositions || mode === 'market' ? (primaryInvTotal ?? pd.totalInv) : pd.totalInv;
+  let leftOut: string[] = [];
+  if (mode === 'market') {
+    const investment = getAccounts().filter((a) => a.moneyType?.toLowerCase() === 'investment');
+    const broken = investment.filter(
+      (a) => Object.keys(accountPositionValues(latestSnapshot, a.id || a.key || '')).length > 0,
+    );
+    if (broken.length) {
+      totalValue = allInvestmentAccountsValue(latestSnapshot, broken) ?? totalValue;
+      leftOut = investment
+        .filter((a) => !broken.includes(a) && allInvestmentAccountsValue(latestSnapshot, [a]))
+        .map((a) => a.label);
+    }
+  }
   const driftValues = mode === 'market' ? { ...snapEtfValues } : undefined;
 
   return {
@@ -170,6 +185,7 @@ function getDriftValuationPolicy(pd: PortfolioData, snaps: Snapshot[]): DriftVal
     hasHeldPositions,
     hasAnySnapshotEtfValues,
     hasPartialSnapshotCoverage,
+    leftOut,
   };
 }
 
@@ -1053,6 +1069,9 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   const targetSum = getHoldings()
     .filter((h) => h.active)
     .reduce((sum, h) => sum + (h.targetPct ?? 0), 0);
+  const leftOutNote = valuation.leftOut.length
+    ? `<p class="note">Not counted, no ETF values in this snapshot: ${esc(valuation.leftOut.join(', '))}.</p>`
+    : '';
   const scaledNote =
     Math.abs(targetSum - 100) > 0.05
       ? `<p class="note">Your targets add up to ${Math.round(targetSum * 10) / 10}%, so each one is scaled to make 100%.</p>`
@@ -1194,7 +1213,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   driftEl.innerHTML = `
     <div id="port-drift-card">
       <div class="card-title drift-title">Allocation<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span>${infoTip(driftTip)}</div>
-      ${costModeBanner}${scaledNote}
+      ${costModeBanner}${scaledNote}${leftOutNote}
       <p class="note drift-legend">Bar = share ${valuation.mode === 'market' ? 'of market value' : 'of purchase cost'}, tick = target</p>
       <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="Allocation drift per holding: ${esc(status.label)}, max ${esc(fmtPctVal(max))}"></div></div>
       ${rebalanceSection}
