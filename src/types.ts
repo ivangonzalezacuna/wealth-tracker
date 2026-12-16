@@ -277,6 +277,8 @@ export interface PortfolioData {
   totalDivNet: number;
   totalTax: number;
   totalFees: number;
+  /** Fees not tied to a position; trade fees are already in cost and realized gain. */
+  standaloneFees: number;
   totalInterest: number;
   totalIntGross: number;
   totalIntTax: number;

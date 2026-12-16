@@ -72,6 +72,7 @@ function makePD(overrides: Partial<PortfolioData> = {}): PortfolioData {
     totalDivNet: 0,
     totalTax: 0,
     totalFees: 0,
+    standaloneFees: 0,
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
