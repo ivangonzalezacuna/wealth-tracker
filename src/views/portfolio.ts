@@ -824,7 +824,8 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     value: marketValueKnown,
     cost: costKnown,
   } = valuedPositions(held, snapEtfValues);
-  const hasValuationOnly = holdingRows(pd, latSnap).some((row) => row.kind === 'valuation');
+  const unbought = holdingRows(pd, latSnap).filter((row) => row.kind === 'valuation');
+  const hasValuationOnly = unbought.length > 0;
   const hasKnownPositionValues = !hasValuationOnly && heldWithMarket.length > 0;
   const hasPartialPositionValues = heldWithMarket.length > 0 && heldWithMarket.length < held.length;
   const snapMarketValue = snapHasEtfValues
@@ -866,11 +867,15 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
   // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
   const allSold = pd.totalInv === 0 && allEtfs.some((e) => e.exited);
+  const balanceLooksLikeGain =
+    !allSold && !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv;
   showNote(
     'port-balance-note',
-    !allSold && !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv
-      ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
-      : '',
+    hasValuationOnly
+      ? `Unrealized gain and total return are hidden: ${unbought.map((row) => row.shortName).join(', ')} has a value in the latest snapshot but no recorded purchase. Add the buy under Log data, or remove the value from the snapshot.`
+      : balanceLooksLikeGain
+        ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
+        : '',
   );
   const realizedTip = 'Profit or loss from shares you already sold, after fees.';
   const valueNote =
