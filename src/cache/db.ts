@@ -15,34 +15,13 @@ const _lastWritten = new Map<string, string>();
 
 /** Compute a cheap fingerprint for dedup (not cryptographic). */
 function _fingerprint(value: unknown): string {
-  if (Array.isArray(value)) {
-    const len = value.length;
-    if (len === 0) return 'arr:0';
-    // Hash all elements so middle-row changes are detected.
-    // djb2-style: cheap, deterministic, good enough for cache dedup.
-    let hash = 5381;
-    for (const item of value) {
-      const s = JSON.stringify(item, (_k, v) => (typeof v === 'bigint' ? v.toString() : v));
-      for (let i = 0; i < s.length; i++) {
-        hash = ((hash << 5) + hash + s.charCodeAt(i)) >>> 0;
-      }
-    }
-    return `arr:${len}:${hash}`;
-  }
-  if (value && typeof value === 'object') {
-    // Include stringified scalar values so changes in numeric totals
-    // (e.g. totalInterest after an import) are detected. Without
-    // this, two objects with identical keys but different values would
-    // produce the same fingerprint and the IDB write would be skipped.
-    const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj).sort();
-    const scalars = keys
-      .filter((k) => typeof obj[k] !== 'object' || obj[k] === null)
-      .map((k) => `${k}=${String(obj[k])}`)
-      .join('&');
-    return `obj:${keys.length}:${scalars}`;
-  }
-  return String(value);
+  // Hash the whole value: nested changes (monthly totals, a middle row) must be detected.
+  const s =
+    JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)) ?? 'undefined';
+  // djb2-style: cheap, deterministic, good enough for cache dedup.
+  let hash = 5381;
+  for (let i = 0; i < s.length; i++) hash = ((hash << 5) + hash + s.charCodeAt(i)) >>> 0;
+  return `${s.length}:${hash}`;
 }
 
 /** set() wrapper that skips the write if the fingerprint hasn't changed. */
@@ -232,12 +211,12 @@ export async function setInputsHash(hash: string): Promise<boolean> {
 
 /** Deterministic hash of aggregate computation inputs. */
 export function computeInputsHash(
-  txCount: number,
-  lastTxDate: string,
+  txs: Transaction[],
   costBasisMethod: string,
   holdingsSignature: string,
 ): string {
-  return `${txCount}|${lastTxDate}|${costBasisMethod}|${holdingsSignature}`;
+  // Every field counts: an edited amount or date leaves the number of rows unchanged.
+  return `${txs.length}|${_fingerprint(txs)}|${costBasisMethod}|${holdingsSignature}`;
 }
 
 /** Signature of every holding field that computePD output reflects, so edits invalidate the cache. */

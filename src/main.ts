@@ -1172,12 +1172,7 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
 
   const method = getCostBasisMethod();
   const holdings = getHoldings();
-  const currentHash = computeInputsHash(
-    txs.length,
-    txs[txs.length - 1]?.date || '',
-    method,
-    holdingsSignature(holdings),
-  );
+  const currentHash = computeInputsHash(txs, method, holdingsSignature(holdings));
 
   // Check if cached aggregates are still valid
   const storedHash = await getInputsHash();
