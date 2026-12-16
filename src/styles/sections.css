@@ -754,6 +754,13 @@ body.signed-out {
     top: -52px;
     right: 0;
   }
+  /* With the setup card above, the raised button would cover its actions. */
+  #setup-banner:not([style*='none']) ~ #networth .nw-add {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: 0 0 var(--space-3) auto;
+  }
 }
 .goal-block + .goal-block {
   margin-top: var(--space-4);
