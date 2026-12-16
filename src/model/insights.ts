@@ -1,6 +1,6 @@
 import type { Snapshot, Account, Transaction } from '../types';
 import { TxType } from '../types';
-import { snapTotal } from '../utils';
+import { fmtMon, snapTotal } from '../utils';
 import { allInvestmentAccountsValue } from './accounts';
 import { toBase } from '../fx';
 import { shiftMonth } from './monthCalendar';
@@ -220,6 +220,15 @@ export function irrCashFlows(
       .map(({ date, amount }) => ({ date, amount })),
     { date: monthEndDate(latest.date)!, amount: perf.latestInvestmentValue },
   ];
+}
+
+/** A warning when one month grew more than markets usually do beyond the recorded deposits. */
+export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
+  const jumps = returns.filter((r) => r.months === 1 && r.return > 0.2);
+  const last = jumps.at(-1);
+  if (!last) return '';
+  const more = jumps.length > 1 ? ` (and ${jumps.length - 1} more)` : '';
+  return `Your investments grew more than 20% beyond recorded deposits in ${fmtMon(last.date)}${more}. If you added money then, record the deposit under Log data, or it counts as return.`;
 }
 
 /** One entry per calendar month: a return across missing months is spread evenly over them. */

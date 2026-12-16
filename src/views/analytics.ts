@@ -45,6 +45,7 @@ import {
   toMonthlySteps,
   monthsBetween,
   lacksExternalFlows,
+  unexplainedJumpNote,
   annualizedReturnFromMonthlyReturns,
 } from '../model/insights';
 import { getAccounts, getHoldings, getNumberSetting } from '../store/config';
@@ -192,7 +193,9 @@ export function renderAnalytics(
   // Net worth absolute gain (always available once we have 2+ snapshots)
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;
 
-  document.getElementById('an-deposits-note')!.hidden = !lacksExternalFlows(perfData, txs);
+  const noDeposits = lacksExternalFlows(perfData, txs);
+  document.getElementById('an-deposits-note')!.hidden = !noDeposits;
+  showNote('an-jumps-note', noDeposits ? '' : unexplainedJumpNote(perfData.monthlyReturns));
 
   document.getElementById('an-kpis-l1')!.innerHTML = `
     ${kpiTile({

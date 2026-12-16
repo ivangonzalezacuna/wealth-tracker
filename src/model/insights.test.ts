@@ -1,3 +1,4 @@
+import type { InvestmentReturnPoint } from './insights';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   cagr,
@@ -18,6 +19,7 @@ import {
   rollingAnnualizedReturnFromMonthlyReturns,
   ytdBaseline,
   irrCashFlows,
+  unexplainedJumpNote,
 } from './insights';
 import type { Snapshot, Account, Transaction } from '../types';
 import * as utils from '../utils';
@@ -654,5 +656,17 @@ describe('irrCashFlows', () => {
       { date: '2025-01-31', amount: -1000 },
       { date: '2026-01-31', amount: 1100 },
     ]);
+  });
+});
+
+describe('unexplainedJumpNote', () => {
+  const step = (date: string, ret: number, months = 1) =>
+    ({ date, return: ret, months }) as InvestmentReturnPoint;
+
+  it('warns only about a single month that grew more than 20%', () => {
+    expect(unexplainedJumpNote([step('2026-01', 0.19), step('2026-04', 0.5, 3)])).toBe('');
+    expect(unexplainedJumpNote([step('2026-01', 0.3), step('2026-02', 0.4)])).toContain(
+      'Feb 2026 (and 1 more)',
+    );
   });
 });
