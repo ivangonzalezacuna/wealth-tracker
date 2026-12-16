@@ -6,7 +6,9 @@ import {
   getContributionBudgetAmount,
   getContributionInterval,
   getCalibrationInterval,
+  getAccounts,
 } from '../../store/config';
+import { isAccountOpenNow } from '../../model/accounts';
 import { INTERVAL_LABELS } from '../../model/contributions';
 import { showMsg, esc } from '../../utils';
 import type { Settings } from '../../types';
@@ -63,6 +65,14 @@ export function renderContributionsCard(_settings: Settings): string {
     )
     .join('');
 
+  const hasPrimary = getAccounts().some(
+    (a) =>
+      a.isPrimaryInvestment && a.moneyType?.toLowerCase() === 'investment' && isAccountOpenNow(a),
+  );
+  const primaryNote = hasPrimary
+    ? ''
+    : '<p class="note">Goals and the forecast do not use this amount yet. To use it, open Accounts and mark one investment account as primary.</p>';
+
   return `
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
       ${settingsCardHeader('contributions', 'Portfolio contributions', '')}
@@ -73,6 +83,7 @@ export function renderContributionsCard(_settings: Settings): string {
           </label>
           <input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
             value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">
+          ${primaryNote}
         </div>
         <div class="u-mt-4 form-group">
           <label class="form-label" for="set-contribution-interval">
