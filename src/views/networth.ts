@@ -36,7 +36,7 @@ import {
   forecastMonthsToTargetMulti,
 } from '../model/forecast';
 import type { AccountForecastInput, DecumulationStrategy } from '../model/forecast';
-import type { Snapshot, Account, GoalMilestone } from '../types';
+import type { Snapshot, Account, GoalMilestone, Settings } from '../types';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import {
   axisTooltip,
@@ -131,6 +131,8 @@ export const dd = {
   strategy: 'fixed' as DecumulationStrategy,
   returnPct: 0, // annual return % during retirement; 0 = derive from accounts on each render
   returnPctManual: false, // true once user has edited the return-rate input
+  retired: false,
+  retiredSince: '', // e.g. "2026-03"; kept apart from retirementDate so switching back restores the plan
 };
 // Typed withdrawal per strategy (€/month for fixed/four-pct, annual % for pct). Strategies
 // without a typed value use the suggestion derived from the balance at retirement.
@@ -139,22 +141,45 @@ export const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
   'four-pct': 'dd_withdrawal_four_pct',
   pct: 'dd_withdrawal_pct',
 };
+// The same once retired, so that switching back leaves the plan's amounts as they were.
+export const DD_RETIRED_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
+  fixed: 'dd_retired_withdrawal_fixed',
+  'four-pct': 'dd_retired_withdrawal_four_pct',
+  pct: 'dd_retired_withdrawal_pct',
+};
 // Stage fast planning edits synchronously so a reload cannot outrun IndexedDB.
 const DD_PENDING_SETTING_PREFIX = 'wealth-tracker-pending-drawdown-';
 const DD_UNSET_SETTING = '__unset__';
+
+const DD_SETTING_KEYS = [
+  'dd_retirement_date',
+  'dd_strategy',
+  ...Object.values(DD_WITHDRAWAL_KEYS),
+  'dd_return_pct',
+  'dd_retired',
+  'dd_retired_since',
+  ...Object.values(DD_RETIRED_WITHDRAWAL_KEYS),
+];
+
+function _readWithdrawals(
+  s: Settings,
+  keys: Record<DecumulationStrategy, string>,
+): Partial<Record<DecumulationStrategy, number>> {
+  const result: Partial<Record<DecumulationStrategy, number>> = {};
+  for (const [strategy, key] of Object.entries(keys)) {
+    const v = Number(s[key]);
+    if (isFinite(v) && v > 0 && (strategy !== 'pct' || v <= 100))
+      result[strategy as DecumulationStrategy] = v;
+  }
+  return result;
+}
 
 /** Load persisted drawdown + inflation settings from the Settings store (runs once). */
 function _loadPersistedState(): void {
   if (nw._stateLoaded) return;
   nw._stateLoaded = true;
   const s = getSettings();
-  const pendingSettings = [
-    'dd_retirement_date',
-    'dd_strategy',
-    ...Object.values(DD_WITHDRAWAL_KEYS),
-    'dd_return_pct',
-  ];
-  for (const key of pendingSettings) {
+  for (const key of DD_SETTING_KEYS) {
     const pending = sessionStorage.getItem(DD_PENDING_SETTING_PREFIX + key);
     if (pending === null) continue;
     const saved = pending === DD_UNSET_SETTING ? undefined : pending;
@@ -173,12 +198,11 @@ function _loadPersistedState(): void {
   if (/^\d{4}-\d{2}$/.test(ddDate)) dd.retirementDate = ddDate;
   const ddStrat = (s['dd_strategy'] || '').trim() as DecumulationStrategy;
   if (ddStrat === 'fixed' || ddStrat === 'four-pct' || ddStrat === 'pct') dd.strategy = ddStrat;
-  nw._ddManualWithdrawal = {};
-  for (const [strategy, key] of Object.entries(DD_WITHDRAWAL_KEYS)) {
-    const v = Number(s[key]);
-    if (isFinite(v) && v > 0 && (strategy !== 'pct' || v <= 100))
-      nw._ddManualWithdrawal[strategy as DecumulationStrategy] = v;
-  }
+  nw._ddManualWithdrawal = _readWithdrawals(s, DD_WITHDRAWAL_KEYS);
+  nw._ddRetiredWithdrawal = _readWithdrawals(s, DD_RETIRED_WITHDRAWAL_KEYS);
+  dd.retired = s['dd_retired'] === '1';
+  const since = (s['dd_retired_since'] || '').trim();
+  if (/^\d{4}-\d{2}$/.test(since)) dd.retiredSince = since;
   // The old single value did not record its unit (€ or %), so it cannot be trusted.
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
   const ddRet = Number(s['dd_return_pct']);
@@ -229,7 +253,8 @@ export function _buildAccountForecastInputs(
       ? annualizeContrib(globalContribAmount, globalContribInterval)
       : annualizeContrib(a.contribAmount || 0, accountContribInterval);
     const extraContribAnnual = annualizeContrib(a.extraContrib || 0, accountContribInterval);
-    const annualContrib = isAccountOpenNow(a) ? personalContribAnnual + extraContribAnnual : 0;
+    const annualContrib =
+      !dd.retired && isAccountOpenNow(a) ? personalContribAnnual + extraContribAnnual : 0;
     const contribInterval = isPrimaryInvestment ? globalContribInterval : accountContribInterval;
     return { current, annualContrib, annualReturnPct, contribInterval };
   });
@@ -307,7 +332,7 @@ export function _applyScenarioToAccountInputs(
 }
 
 /** Whole months from `from` to `to` (both YYYY-MM); negative when `to` is earlier. */
-function _monthDiff(from: string, to: string): number {
+export function _monthDiff(from: string, to: string): number {
   const [fy, fm] = from.split('-').map(Number);
   const [ty, tm] = to.split('-').map(Number);
   return (ty - fy) * 12 + (tm - fm);
@@ -532,12 +557,7 @@ export function resetPlanningTabForTests(): void {
   ];
   nw._showScenarioComparison = false;
   forgetPlanningSettings();
-  for (const key of [
-    'dd_retirement_date',
-    'dd_strategy',
-    ...Object.values(DD_WITHDRAWAL_KEYS),
-    'dd_return_pct',
-  ]) {
+  for (const key of DD_SETTING_KEYS) {
     sessionStorage.removeItem(DD_PENDING_SETTING_PREFIX + key);
   }
 }
@@ -549,8 +569,11 @@ export function forgetPlanningSettings(): void {
   dd.retirementDate = '';
   dd.strategy = 'fixed';
   nw._ddManualWithdrawal = {};
+  nw._ddRetiredWithdrawal = {};
   dd.returnPct = 0;
   dd.returnPctManual = false;
+  dd.retired = false;
+  dd.retiredSince = '';
 }
 
 export function renderNW(snaps: Snapshot[]): void {
@@ -918,6 +941,10 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       _renderPlanningCard(nw._lastSnaps, nw._lastAccounts);
     });
   }
+
+  // The forecast only shows growth from saving, which ends at retirement.
+  if (dd.retired) nw._planningTab = 'drawdown';
+  el.querySelector<HTMLElement>('[data-planning-tab="forecast"]')!.hidden = dd.retired;
 
   el.querySelectorAll<HTMLElement>('[data-planning-tab]').forEach((btn) => {
     const active = btn.dataset.planningTab === nw._planningTab;
