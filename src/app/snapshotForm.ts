@@ -126,6 +126,7 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switchable =
     holdings: state.pd?.etfs || {},
     configHoldings: getHoldings(),
     existingMonths: state.snaps.map((s) => s.date),
+    previous: snapshotBefore(existing?.date.slice(0, 7) ?? target),
     onSwitchMonth: switchable ? (next) => void switchMonth(next) : undefined,
     copiedFromMonth: existing ? undefined : snapshotBefore(target)?.date,
     onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
