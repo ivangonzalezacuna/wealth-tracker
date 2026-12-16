@@ -73,7 +73,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   }
 
   const btn = document.getElementById('btn-add-snap') as HTMLButtonElement;
-  return performWriteAction({
+  const saved = await performWriteAction({
     msgId: 'snap-msg',
     button: btn,
     busyText: 'Saving...',
@@ -92,9 +92,11 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
       // Show the saved month in the history right away.
       if (app._activeSection === 'log') showLogView('snapshots');
     },
-    onlineMessage: 'Saved ✓',
-    offlineMessage: 'Saved locally. Will sync to Drive when back online.',
+    successMessage: `Snapshot for ${fmtMon(date)} saved.`,
   });
+  // Its errors sit in the snapshot card, which the + button can be pressed away from.
+  if (!saved) showLogView('snapshots');
+  return saved;
 }
 
 /**
@@ -102,7 +104,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
  * `switchable`: the app chose the month, so choosing another one reopens the dialog for it.
  */
 async function saveMonthlyUpdate(editDate?: string, month?: string, switchable = !editDate) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
+  if (!(await ensureWriteAccess('snap-msg'))) return showLogView('snapshots');
 
   const accounts = getAccounts();
   if (!editDate && !month) {
@@ -200,8 +202,7 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    onlineMessage: 'Snapshot deleted.',
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
+    successMessage: `Snapshot for ${fmtMon(date)} deleted.`,
   });
 }
 
@@ -242,8 +243,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    onlineMessage: `${plural(selectedDates.length, 'snapshot')} deleted.`,
-    offlineMessage: 'Deleted locally. Will sync to Drive when back online.',
+    successMessage: `${plural(selectedDates.length, 'snapshot')} deleted.`,
   });
 }
 
@@ -292,8 +292,7 @@ export async function addManualTransaction(): Promise<void> {
         await persistTransactionsState(nextPd);
         renderAll();
       },
-      onlineMessage: 'Transaction added.',
-      offlineMessage: 'Transaction saved locally. Will sync to Drive when back online.',
+      successMessage: 'Transaction added.',
     });
   } catch (err) {
     showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
@@ -330,8 +329,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
         await persistTransactionsState(nextPd);
         renderAll();
       },
-      onlineMessage: 'Transaction updated.',
-      offlineMessage: 'Transaction updated locally. Will sync to Drive when back online.',
+      successMessage: 'Transaction updated.',
     });
   } catch (err) {
     showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
@@ -372,8 +370,7 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
       await persistTransactionsState(nextPd);
       renderAll();
     },
-    onlineMessage: 'Transaction deleted.',
-    offlineMessage: 'Transaction deleted locally. Will sync to Drive when back online.',
+    successMessage: 'Transaction deleted.',
   });
 }
 
@@ -421,8 +418,7 @@ export async function delTransactionsBulk(
       scheduleUpload();
       renderAll();
     },
-    onlineMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
-    offlineMessage: 'Transactions deleted locally. Will sync to Drive when back online.',
+    successMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
   });
 }
 

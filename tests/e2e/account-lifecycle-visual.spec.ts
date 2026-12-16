@@ -238,7 +238,7 @@ for (const theme of ['light', 'dark'] as const) {
       });
       await waitForSynced(page);
       await page.click('.js-snapd-submit');
-      await expect(page.locator('#snap-msg')).toContainText('Saved');
+      await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
       await page.locator(`.snap-row-compact[data-date="${monthOffsetValue(-1)}"]`).click();
       await expect(page.locator('.snap-detail-positions')).not.toHaveAttribute('open', '');
       await capture(page, info, 'snapshot-optional-breakdown', '.snap-detail');

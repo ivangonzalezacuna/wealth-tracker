@@ -61,6 +61,8 @@ test('production CSP permits the local PDF worker and installed PWA imports offl
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toContainText('ETF breakdown');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved locally');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'saved. It will sync' }).first(),
+  ).toBeVisible();
   expect(violations).toEqual([]);
 });

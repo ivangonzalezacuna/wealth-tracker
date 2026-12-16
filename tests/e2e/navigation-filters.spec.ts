@@ -30,7 +30,7 @@ test('transaction type filter narrows displayed rows', async ({ page }) => {
   await page.fill('#txd-name', 'Test ETF');
   await page.fill('#txd-amount', '5');
   await page.click('.js-txd-submit');
-  await expect(page.locator('#tx-msg')).toContainText('Transaction');
+  await expect(page.locator('.toast').filter({ hasText: 'Transaction' }).first()).toBeVisible();
 
   // Switch away and back to ensure full list render with filter options
   await openTab(page, 'tab-networth');

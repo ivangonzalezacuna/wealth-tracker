@@ -1,4 +1,3 @@
-import { isSignedIn } from '../auth/google';
 import { mergeTransactions, selectNewTransactions, saveImportMeta } from '../db';
 import { pushToCloud, markLocalChange } from '../sync/engine';
 import { detectProfile } from '../import/parse';
@@ -6,6 +5,7 @@ import { builtInProfiles } from '../import/profiles/index';
 import { nothingNewNotice, openCsvImportPreview, type CsvImportResult } from '../ui/csvImportPanel';
 import { setImportPanelOpen } from '../views/log';
 import { showMsg } from '../utils';
+import { notify } from '../ui/toast';
 import { setCachedImportMeta } from '../cache/db';
 import type { PortfolioData } from '../types';
 import {
@@ -18,6 +18,7 @@ import {
   isReadOnly,
   computePdOrThrow,
   persistTransactionsState,
+  syncNote,
   renderAll,
   showCacheWriteWarning,
 } from '../main';
@@ -89,7 +90,7 @@ async function handleCSVFile(file: File) {
     if (input) input.value = '';
     // The message sits on the ledger, behind the import dialog.
     setImportPanelOpen(false);
-    showMsg('import-msg', notice, true);
+    notify(notice);
     return;
   }
   openCsvImportPreview(container, source, {
@@ -114,7 +115,7 @@ async function handleCSVFile(file: File) {
       const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
       if (input) input.value = '';
     },
-    onCancel: () => showMsg('import-msg', 'Import cancelled. Nothing was saved.', false),
+    onCancel: () => notify('Import cancelled. Nothing was saved.'),
   });
 }
 
@@ -123,7 +124,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
   if (!(await ensureWriteAccess('import-msg'))) return false;
   const newTxs = selectNewTransactions(state.txs, result.rows);
   if (!newTxs.length) {
-    showMsg('import-msg', 'Nothing new to import.', false);
+    notify('Nothing new to import.');
     return false;
   }
   let nextPd: PortfolioData | null;
@@ -145,24 +146,12 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
     if (!metaCached) showCacheWriteWarning();
     renderAll();
     const added = state.txs.length - before;
-    const parts = [
-      `\u2713 Imported ${added.toLocaleString('de-DE')} new transaction${added === 1 ? '' : 's'}`,
-    ];
-    if (result.duplicateCount)
-      parts.push(`${result.duplicateCount.toLocaleString('de-DE')} already in ledger`);
-    if (result.excludedCount)
-      parts.push(`${result.excludedCount.toLocaleString('de-DE')} excluded`);
-    const offline = state.offline || !navigator.onLine;
-    showMsg(
-      'import-msg',
-      parts.join(' \u00B7 ') +
-        (offline
-          ? '. Saved locally; will sync to Drive when back online.'
-          : isSignedIn()
-            ? '.'
-            : '. Saved on this device; select the sync status at the top to sync to Drive.'),
-      true,
-    );
+    const count = (n: number) => n.toLocaleString('de-DE');
+    const was = (n: number) => `${count(n)} ${n === 1 ? 'was' : 'were'}`;
+    const parts = [`${count(added)} transaction${added === 1 ? '' : 's'} imported.`];
+    if (result.duplicateCount) parts.push(`${was(result.duplicateCount)} already there.`);
+    if (result.excludedCount) parts.push(`${was(result.excludedCount)} left out.`);
+    notify(parts.join(' ') + syncNote(), { variant: 'success' });
     // Push now so a reload can't pull the older cloud DB over the new rows;
     // if that's not possible they go up on the next sync.
     markLocalChange();

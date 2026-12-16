@@ -51,7 +51,7 @@ test('mixed-currency snapshot flow stays stable when FX integration is disabled'
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
   await expect(snapshotRow(page, month)).toContainText(formatUiMoney(1200));
 });
 
@@ -125,7 +125,7 @@ test('unavailable native FX blocks review, keeps draft and permits explicit EUR 
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 });
 
 test('net worth KPI shows "in USD" indicator for a non-EUR account', async ({ page }) => {

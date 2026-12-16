@@ -539,7 +539,9 @@ test('a successful CSV push clears its uploading chip when the import releases t
   await gotoApp(page);
   await openCsvImportPreview(page);
   await page.click('#btn-confirm-import');
-  await expect(page.locator('#import-msg')).toContainText('Imported 1 new transaction');
+  await expect(
+    page.locator('.toast').filter({ hasText: '1 transaction imported.' }).first(),
+  ).toBeVisible();
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('#sync-status')).toContainText('Synced');
 });

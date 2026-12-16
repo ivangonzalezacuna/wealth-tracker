@@ -1235,13 +1235,6 @@ body.signed-out {
     flex: 1 1 calc(100% - 90px);
   }
 }
-@media (width < 360px) {
-  .log-toolbar-actions .btn-add-snap {
-    width: 26px;
-    min-width: 26px;
-    padding: 0;
-  }
-}
 
 /* Projection card */
 #nw-planning-card .proj-head {
