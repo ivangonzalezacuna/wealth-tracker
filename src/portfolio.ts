@@ -77,6 +77,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       if (etfs[isin]) {
         if (!etfs[isin].name && tx.name) etfs[isin].name = tx.name;
       }
+      otherTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
       // DCA monthly - BUYs only. Fee is included so this figure matches
       // pd.totalInv (costbasis.ts uses |amount| + fee) - the fee is cash
       // that genuinely left the account for this purchase.

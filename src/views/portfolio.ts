@@ -872,7 +872,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   showNote(
     'port-balance-note',
     hasValuationOnly
-      ? `Unrealized gain and total return are hidden: ${unbought.map((row) => row.shortName).join(', ')} has a value in the latest snapshot but no recorded purchase. Add the buy under Log data, or remove the value from the snapshot.`
+      ? `Unrealized gain and total return are hidden. No purchase recorded up to ${latSnap ? fmtMon(latSnap.date) : 'now'} for: ${unbought.map((row) => row.shortName).join(', ')}. Add the buy under Log data, or remove the value from the snapshot.`
       : balanceLooksLikeGain
         ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
         : '',
@@ -1017,7 +1017,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
     ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross))}
     ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
-    ${summaryRow(`Fees and taxes ${infoTip('Tax on sales, dividends, savings interest and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
+    ${summaryRow(`Fees and taxes ${infoTip('Tax on trades, dividends, savings interest and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
     <div class="sum-recon">${phoneRow('Purchase cost', fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
     <p class="note">${valueNote}</p>

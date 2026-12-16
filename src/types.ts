@@ -282,7 +282,7 @@ export interface PortfolioData {
   totalInterest: number;
   totalIntGross: number;
   totalIntTax: number;
-  /** Tax on sales and separate tax entries, positive when paid. Not in realized gain. */
+  /** Tax on trades and separate tax entries, positive when paid. Not in realized gain. */
   otherTax: number;
   realizedPnL: number;
   interestBySource: Record<string, number>;
