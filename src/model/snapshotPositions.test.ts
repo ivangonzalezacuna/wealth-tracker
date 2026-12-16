@@ -3,6 +3,7 @@ import type { Account } from '../types';
 import {
   positionKey,
   parsePositionKey,
+  accountsWithStaleEtfValues,
   aggregatePositionValues,
   validateSnapshotPositions,
 } from './snapshotPositions';
@@ -72,5 +73,17 @@ describe('account-linked ETF valuations', () => {
       [isin]: 0,
     });
     expect(validateSnapshotPositions({ date: '2026-01', spain: 100 }, accounts)).toBeNull();
+  });
+});
+
+describe('accountsWithStaleEtfValues', () => {
+  const accounts = [{ key: 'depot', label: 'Depot' }];
+  const before = { date: '2026-01', depot: 100, 'position:depot:IE00B4L5Y983': 90 };
+
+  it('names an account whose total moved while its ETF values did not', () => {
+    expect(accountsWithStaleEtfValues(accounts, { ...before, depot: 120 }, before)).toEqual([
+      'Depot',
+    ]);
+    expect(accountsWithStaleEtfValues(accounts, { ...before }, before)).toEqual([]);
   });
 });
