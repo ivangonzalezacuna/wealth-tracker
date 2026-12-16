@@ -1005,6 +1005,10 @@ async function _submit(): Promise<void> {
 
   if (!valid) {
     focusFirstInvalid(overlay);
+    // The ETF message can be far below the field that gets focus.
+    Array.from(overlay.querySelectorAll('[id^="snapd-etf-"][id$="-err"]'))
+      .find((el) => el.textContent)
+      ?.scrollIntoView?.({ block: 'nearest' });
     return;
   }
 
