@@ -429,7 +429,7 @@ function _renderGoalCards(): void {
       continue;
     }
 
-    const pctComplete = Math.min(100, Math.round((liquidTotal / target) * 100));
+    const pctComplete = Math.max(0, Math.min(100, Math.round((liquidTotal / target) * 100)));
     const remaining = Math.max(0, target - liquidTotal);
     const etaMonths = forecastMonthsToTargetMulti(accountInputs, target);
     const targetDate = (goal.targetDate || '').trim();
@@ -462,7 +462,7 @@ function _renderGoalCards(): void {
 
     const title = goal.label ? esc(goal.label) : 'Goal';
     const etaLine = `<p class="note goal-eta">${etaText}</p>`;
-    const pct = fmtPctVal(Math.min(100, (liquidTotal / target) * 100));
+    const pct = fmtPctVal(Math.max(0, Math.min(100, (liquidTotal / target) * 100)));
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
     const ticks = (goal.milestones ?? [])
       .map((ms) => {
