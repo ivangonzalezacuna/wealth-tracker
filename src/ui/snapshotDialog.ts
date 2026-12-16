@@ -994,8 +994,9 @@ async function _submit(): Promise<void> {
     if (sameCurrency && Number.isFinite(totalVal) && allocated - totalVal > 0.005) {
       _setSectionOpen(acct.key, true);
       _updateRecon(acct.key);
-      setSectionErr(
-        acct.key,
+      // Under the total, which is the field that gets focus.
+      setErr(
+        `snapd-acc-${acct.key}`,
         `${acct.label}: ETF values (${fmtEur2(allocated)}) cannot exceed the account total (${fmtEur2(totalVal)}). Reduce ETF values or increase the account total.`,
       );
       totalInput?.setAttribute('aria-invalid', 'true');
@@ -1005,9 +1006,11 @@ async function _submit(): Promise<void> {
 
   if (!valid) {
     focusFirstInvalid(overlay);
-    // The ETF message can be far below the field that gets focus.
+    // Focus alone only brings the field into view, not the message under it.
     overlay
-      .querySelector('[id^="snapd-etf-"][id$="-err"]:not(:empty)')
+      .querySelector(
+        '[aria-invalid="true"] ~ .dialog-error:not(:empty), [id^="snapd-etf-"][id$="-err"]:not(:empty)',
+      )
       ?.scrollIntoView?.({ block: 'nearest' });
     return;
   }

@@ -594,13 +594,13 @@ describe('snapshotDialog', () => {
     getSubmit()!.click();
     await Promise.resolve();
     expect(settled).toBe(false);
-    expect((document.querySelector('#snapd-etf-broker-err') as HTMLElement).textContent).toContain(
+    expect((document.querySelector('#snapd-acc-broker-err') as HTMLElement).textContent).toContain(
       'cannot exceed the account total',
     );
     expect(document.activeElement?.id).toBe('snapd-acc-broker');
     expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement?.getAttribute('aria-describedby')).toContain(
-      'snapd-etf-broker-err',
+      'snapd-acc-broker-err',
     );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await p;
