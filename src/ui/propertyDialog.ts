@@ -221,6 +221,7 @@ export function propertyDialog(options: {
       try {
         serializeProperties([property]);
         saving = true;
+        overlay.setAttribute('aria-busy', 'true');
         overlay.querySelector<HTMLButtonElement>('.js-property-cancel')!.disabled = true;
         const remove = overlay.querySelector<HTMLButtonElement>('.dialog-remove');
         if (remove) remove.disabled = true;
@@ -235,6 +236,7 @@ export function propertyDialog(options: {
           (reason instanceof Error ? reason.message : String(reason));
       } finally {
         saving = false;
+        overlay.removeAttribute('aria-busy');
         overlay.querySelector<HTMLButtonElement>('.js-property-cancel')!.disabled = false;
         const remove = overlay.querySelector<HTMLButtonElement>('.dialog-remove');
         if (remove) remove.disabled = false;

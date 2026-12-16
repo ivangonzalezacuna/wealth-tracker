@@ -762,7 +762,7 @@ describe('snapshotDialog', () => {
     ['100000', 'over 10 times higher'],
     ['10', 'over 10 times lower'],
   ])('points out a likely typo (%s) in Review and still saves it', async (typed, text) => {
-    const p = snapshotDialog(baseOpts({ previous: { date: '2024-05-01', cash: 1000 } }));
+    const p = snapshotDialog(baseOpts({ previousFor: () => ({ date: '2024-05-01', cash: 1000 }) }));
     setField('snapd-date', '2024-06');
     setField('snapd-acc-cash', typed);
     setField('snapd-acc-broker', '1000');

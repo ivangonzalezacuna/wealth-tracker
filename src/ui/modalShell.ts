@@ -130,7 +130,9 @@ function guardDiscard(
   overlay.addEventListener('pointerdown', remember, true);
   overlay.addEventListener('keydown', remember, true);
   return (close) => () => {
-    if (before === null || before === formValues(overlay)) return close();
+    // While saving, close() itself refuses, so there is nothing to ask about.
+    const busy = overlay.getAttribute('aria-busy') === 'true';
+    if (busy || before === null || before === formValues(overlay)) return close();
     void confirmDiscard().then((discard) => {
       if (discard && overlay.isConnected) close();
     });
