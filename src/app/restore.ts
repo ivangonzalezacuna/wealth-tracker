@@ -126,12 +126,7 @@ export async function refreshStateFromLocalDb(
     state.pd ? setCachedAggregates(state.pd) : Promise.resolve(true),
     state.pd
       ? setInputsHash(
-          computeInputsHash(
-            txs.length,
-            txs[txs.length - 1]?.date || '',
-            getCostBasisMethod(),
-            holdingsSignature(getHoldings()),
-          ),
+          computeInputsHash(txs, getCostBasisMethod(), holdingsSignature(getHoldings())),
         )
       : Promise.resolve(true),
   ]);
@@ -257,12 +252,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
       state.pd ? setCachedAggregates(state.pd) : Promise.resolve(),
       state.pd
         ? setInputsHash(
-            computeInputsHash(
-              transactions.length,
-              transactions[transactions.length - 1]?.date || '',
-              getCostBasisMethod(),
-              holdingsSignature(getHoldings()),
-            ),
+            computeInputsHash(transactions, getCostBasisMethod(), holdingsSignature(getHoldings())),
           )
         : Promise.resolve(),
     ]);

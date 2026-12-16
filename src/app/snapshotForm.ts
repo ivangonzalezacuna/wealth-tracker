@@ -259,12 +259,7 @@ export async function persistTransactionsState(nextPd: PortfolioData | null): Pr
   const aggCached = nextPd ? await setCachedAggregates(nextPd) : true;
   const hashCached = nextPd
     ? await setInputsHash(
-        computeInputsHash(
-          state.txs.length,
-          state.txs[state.txs.length - 1]?.date || '',
-          getCostBasisMethod(),
-          holdingsSignature(getHoldings()),
-        ),
+        computeInputsHash(state.txs, getCostBasisMethod(), holdingsSignature(getHoldings())),
       )
     : true;
   if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();

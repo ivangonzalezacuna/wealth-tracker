@@ -52,7 +52,7 @@ import { parseProperties, PROPERTIES_KEY } from './model/properties';
 import { validateFinancialData } from './db/accountData';
 import { computePD, throughLatestSnapshot } from './portfolio';
 import { refreshCsvImportPreview } from './ui/csvImportPanel';
-import { renderNW } from './views/networth';
+import { renderNW, forgetPlanningSettings } from './views/networth';
 import { renderAnalytics } from './views/analytics';
 import { renderPortfolio, getMaxDrift } from './views/portfolio';
 import { renderDCA } from './views/contributions';
@@ -1103,6 +1103,8 @@ async function syncInBackground({ userInitiated = false } = {}) {
 
     // Load from local SQLite
     await loadConfig();
+    // A downloaded copy may carry other retirement and inflation settings.
+    if (forceRender) forgetPlanningSettings();
     // Restore UI prefs if IDB was empty (new device)
     if (restoreCollapseFromSettings()) forceRender = true;
     const [snaps, txs, meta] = await Promise.all([
@@ -1172,12 +1174,7 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
 
   const method = getCostBasisMethod();
   const holdings = getHoldings();
-  const currentHash = computeInputsHash(
-    txs.length,
-    txs[txs.length - 1]?.date || '',
-    method,
-    holdingsSignature(holdings),
-  );
+  const currentHash = computeInputsHash(txs, method, holdingsSignature(holdings));
 
   // Check if cached aggregates are still valid
   const storedHash = await getInputsHash();

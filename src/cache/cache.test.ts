@@ -70,28 +70,23 @@ describe('Cache: aggregate cache with inputsHash', () => {
     mockStore.clear();
   });
 
-  it('recomputes when transaction count changes', () => {
-    const hash1 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig1');
-    const hash2 = computeInputsHash(11, '2024-04-15', 'avgco', 'sig1');
-    expect(hash1).not.toBe(hash2);
-  });
+  const tx = { date: '2024-03-15', type: 'BUY', amount: -100 } as unknown as Transaction;
 
-  it('recomputes when costBasisMethod changes', () => {
-    const hash1 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig1');
-    const hash2 = computeInputsHash(10, '2024-03-15', 'fifo', 'sig1');
-    expect(hash1).not.toBe(hash2);
-  });
-
-  it('recomputes when holdings change', () => {
-    const hash1 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig1');
-    const hash2 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig2');
-    expect(hash1).not.toBe(hash2);
+  it.each([
+    ['a row is added', [tx, tx], 'avgco', 'sig1'],
+    ['only an amount changes', [{ ...tx, amount: -200 }], 'avgco', 'sig1'],
+    ['the cost basis method changes', [tx], 'fifo', 'sig1'],
+    ['holdings change', [tx], 'avgco', 'sig2'],
+  ])('recomputes when %s', (_, txs, method, signature) => {
+    expect(computeInputsHash(txs, method, signature)).not.toBe(
+      computeInputsHash([tx], 'avgco', 'sig1'),
+    );
   });
 
   it('does NOT recompute when nothing changed (same hash)', () => {
-    const hash1 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig1');
-    const hash2 = computeInputsHash(10, '2024-03-15', 'avgco', 'sig1');
-    expect(hash1).toBe(hash2);
+    expect(computeInputsHash([{ ...tx }], 'avgco', 'sig1')).toBe(
+      computeInputsHash([tx], 'avgco', 'sig1'),
+    );
   });
 
   it('holdingsSignature changes when holdings config changes', () => {
@@ -163,6 +158,14 @@ describe('Cache: aggregate cache with inputsHash', () => {
     await setCachedAggregates(fakePd);
     const result = await getCachedAggregates();
     expect(result).toEqual(fakePd);
+  });
+
+  it('rewrites aggregates when only a nested value changes', async () => {
+    mockStore.set('meta:schemaVersion', CACHE_VERSION);
+    const pd = { otherTax: 0, monthly: { '2024-01': 5 } } as any;
+    await setCachedAggregates(pd);
+    await setCachedAggregates({ ...pd, monthly: { '2024-02': 5 } });
+    await expect(getCachedAggregates()).resolves.toMatchObject({ monthly: { '2024-02': 5 } });
   });
 
   it('ignores aggregates cached before standalone fees existed', async () => {
