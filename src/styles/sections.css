@@ -139,6 +139,10 @@
   #port-content > .two-col {
     display: contents;
   }
+  #port-asof-note,
+  #port-balance-note {
+    order: -4;
+  }
   #port-kpis {
     order: -3;
     grid-template-columns: minmax(0, 1fr);
