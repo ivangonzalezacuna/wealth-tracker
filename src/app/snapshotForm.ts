@@ -52,6 +52,7 @@ import {
   showLogView,
   renderAll,
   showCacheWriteWarning,
+  isSyncBusy,
 } from '../main';
 
 export function initSnapForm() {
@@ -266,6 +267,10 @@ export async function persistTransactionsState(nextPd: PortfolioData | null): Pr
   if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();
 }
 
+/** Keeps the dialog, and what was typed, open while a write would be refused. */
+const writeProblem = (ledger: Transaction[]): string | null =>
+  isSyncBusy() ? 'A sync or save is in progress. Try again in a moment.' : ledgerProblem(ledger);
+
 export async function addManualTransaction(): Promise<void> {
   if (!(await ensureWriteAccess('tx-msg'))) return;
   try {
@@ -276,7 +281,7 @@ export async function addManualTransaction(): Promise<void> {
         getAccounts(),
         state.txs.map((t) => t.currency),
       ),
-      check: (next) => ledgerProblem([...state.txs, next]),
+      check: (next) => writeProblem([...state.txs, next]),
     });
     if (!draft) return;
     const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
@@ -310,7 +315,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
     const draft = await transactionDialog({
       existing,
       suggestions,
-      check: (next) => ledgerProblem(state.txs.map((t) => (t.rowId === rowId ? next : t))),
+      check: (next) => writeProblem(state.txs.map((t) => (t.rowId === rowId ? next : t))),
       currencySuggestions: accountCurrencyList(
         getAccounts(),
         state.txs.map((t) => t.currency),
