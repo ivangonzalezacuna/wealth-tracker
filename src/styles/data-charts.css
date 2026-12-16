@@ -353,6 +353,23 @@ body.chart-expanded-open {
 .chart-expanded-bar > .chart-dataview-close {
   align-self: center;
 }
+/* Keyboard twins of the canvas toolbox: they take its place while one of them has focus. */
+.chart-keys {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  background: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+.chart-keys:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
 /* HTML legend over the chart header (wraps instead of paging). */
 .chart-legend {
   position: absolute;
