@@ -124,6 +124,7 @@ test('milestone removal within goal dialog works', async ({ page }) => {
 
   // Cancel - nothing is saved
   await page.click('.js-goald-cancel');
+  await page.click('.js-confirm-ok');
   await expect(page.locator('.goal-dialog-overlay')).toHaveCount(0);
 });
 

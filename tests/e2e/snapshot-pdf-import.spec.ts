@@ -236,6 +236,7 @@ test('automatically replaces values, remembers mapping across dialogs, and suppo
   await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
   await expect(page.locator('[data-pdf-select]')).toHaveCount(0);
   await page.click('.js-snapd-cancel');
+  await page.click('.js-confirm-ok');
   await openImport(page);
   await upload(page);
   await expect(page.locator('.snap-pdf-status')).toContainText('filled automatically');
@@ -307,6 +308,7 @@ test('Settings can change and reset mapping without keeping a snapshot', async (
   await upload(page);
   await mapCombined(page);
   await page.click('.js-snapd-cancel');
+  await page.click('.js-confirm-ok');
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.selectOption('#settings-statement-mode', 'positions');
