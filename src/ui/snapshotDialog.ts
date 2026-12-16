@@ -35,6 +35,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 
 let _activeOpts: SnapshotDialogOptions | null = null;
 let _reviewed: Snapshot | null = null;
@@ -69,6 +70,8 @@ export interface SnapshotDialogOptions {
   /** Choosing another month opens that month instead. */
   onSwitchMonth?: (month: string) => void;
   copiedFromMonth?: string;
+  /** The saved month before this one, to point out likely typos. */
+  previousFor?: (date: string) => Snapshot | undefined;
   importAccounts?: () => Account[];
   importMapping?: (type: string) => SnapshotMapping | undefined;
   onSaveImportMapping?: (type: string, mapping: SnapshotMapping) => Promise<void>;
@@ -162,6 +165,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         if (!importBusy) void _submit();
       },
       cancelSelector: '.js-snapd-cancel',
+      confirmDiscard,
       submitSelector: '.js-snapd-submit',
       initialFocusSelector: '#snapd-date',
     });
@@ -1060,6 +1064,14 @@ async function _submit(): Promise<void> {
     const rateSummary = Object.entries(result.rates || {})
       .map(([currency, rate]) => `1 ${esc(currency)} = ${rate} EUR`)
       .join(': ');
+    // A slipped or doubled digit. Zero is left out: it is how closed accounts are recorded.
+    const previous = opts.previousFor?.(date);
+    const outliers = numeric.filter(([key, value]) => {
+      const before = Number(previous?.[key]) || 0;
+      const now = Number(value);
+      const [low, high] = before < now ? [before, now] : [now, before];
+      return low > 0 && high >= 100 && high >= low * 10;
+    });
     const sourceReview = importReviews.get(overlay);
     const fieldStatuses = _fieldStatuses.get(overlay)?.();
     const missingValues = [...(fieldStatuses?.values() || [])].filter(
@@ -1073,19 +1085,24 @@ async function _submit(): Promise<void> {
           ),
         }
       : undefined;
+    const labelFor = (key: string): string => {
+      const position = parsePositionKey(key);
+      const isin = position?.isin || '';
+      const baseLabel =
+        accountByKey.get(key)?.label ||
+        opts.configHoldings?.find((h) => h.isin === isin)?.name ||
+        imported?.fields.get(key)?.name ||
+        (isin ? `ETF ${isin}` : key);
+      return position
+        ? `${accountByKey.get(position.accountId)?.label || position.accountId} · ${baseLabel}`
+        : baseLabel;
+    };
     const renderValues = (entries: typeof numeric): string =>
       entries
         .map(([key, value]) => {
-          const acct = accountByKey.get(key);
-          const position = parsePositionKey(key);
-          const isin = position?.isin || '';
-          const holding = opts.configHoldings?.find((h) => h.isin === isin);
+          const isin = parsePositionKey(key)?.isin || '';
           const source = imported?.fields.get(key);
-          const baseLabel =
-            acct?.label || holding?.name || source?.name || (isin ? `ETF ${isin}` : key);
-          const label = position
-            ? `${accountByKey.get(position.accountId)?.label || position.accountId} · ${baseLabel}`
-            : baseLabel;
+          const label = labelFor(key);
           const detail = isin ? `<span class="snapd-review-isin">${esc(isin)}</span>` : '';
           const provenance = source
             ? `${source.before ? `Previously ${esc(source.before)} ${esc(source.beforeCurrency)} → ` : 'Added · '}${Number(value) === source.value ? 'Imported EUR' : 'Edited after import'}`
@@ -1106,6 +1123,7 @@ async function _submit(): Promise<void> {
         <div class="dialog-title">Review snapshot: ${esc(fmtMon(date))}</div>
         <p class="snapd-review-context">Month-end balances · EUR</p>
       </div>
+      ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${esc(labelFor(key))}: ${fmtEur2(Number(value))} is over 10 times ${Number(value) > Number(previous![key]) ? 'higher' : 'lower'} than ${fmtEur2(Number(previous![key]))} in ${esc(fmtMon(previous!.date))}. Check for a typo.</p>`).join('')}
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(opts.copiedFromMonth)}. Values are unchanged; check before saving.</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its ETF values did not. Update them, or the gain will be off.</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} ETF fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}

@@ -758,6 +758,20 @@ describe('snapshotDialog', () => {
     },
   );
 
+  it.each([
+    ['100000', 'over 10 times higher'],
+    ['10', 'over 10 times lower'],
+  ])('points out a likely typo (%s) in Review and still saves it', async (typed, text) => {
+    const p = snapshotDialog(baseOpts({ previousFor: () => ({ date: '2024-05-01', cash: 1000 }) }));
+    setField('snapd-date', '2024-06');
+    setField('snapd-acc-cash', typed);
+    setField('snapd-acc-broker', '1000');
+    await reviewDraft();
+    expect(document.querySelector('.snapd-review')!.textContent).toContain(text);
+    getSubmit()!.click();
+    expect((await p)!.cash).toBe(Number(typed));
+  });
+
   it('reviews canonical amounts once, warns about replacement and Back preserves draft', async () => {
     const onReview = vi.fn(async (draft: Snapshot) => ({ snapshot: { ...draft, broker: 900 } }));
     const p = snapshotDialog(

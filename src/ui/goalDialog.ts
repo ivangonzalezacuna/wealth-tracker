@@ -13,6 +13,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 import { infoTip, attachInfoTips } from './infoTip';
 import { validateMonthInput, wireMonthInputs } from './monthInput';
 import { CLEAR_ICON, DELETE_ICON } from '../views/icons';
@@ -245,6 +246,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
       onCancel: () => _dismiss(null),
       onSubmit: () => _submit(msList),
       cancelSelector: '.js-goald-cancel',
+      confirmDiscard,
       submitSelector: '.js-goald-submit',
       initialFocusSelector: '#goald-label',
       onRemove: opts.existing ? opts.onRemove : undefined,

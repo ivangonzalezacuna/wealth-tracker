@@ -18,6 +18,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 import { infoTip, attachInfoTips } from './infoTip';
 import {
   attachCombobox,
@@ -297,6 +298,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       onCancel: () => _dismiss(null),
       onSubmit: _submit,
       cancelSelector: '.js-acctd-cancel',
+      confirmDiscard,
       submitSelector: '.js-acctd-submit',
       initialFocusSelector: '#acctd-label',
       onRemove: existing ? opts.onRemove : undefined,

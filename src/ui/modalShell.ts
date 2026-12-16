@@ -19,6 +19,8 @@ interface DialogBootstrapOptions {
   submitWhenActive?: (active: HTMLElement | null) => boolean;
   /** Adds a Remove button to the dialog footer; the dialog closes before it runs. */
   onRemove?: () => void;
+  /** Asked before Cancel, Escape, Back or a swipe close a form with changed values. */
+  confirmDiscard?: () => Promise<boolean>;
 }
 
 /** Fields where Enter submits the dialog. */
@@ -108,16 +110,43 @@ export function activateModalShell(opts: ModalShellOptions): () => void {
   };
 }
 
+function formValues(root: HTMLElement): string {
+  const fields = root.querySelectorAll<HTMLInputElement>(
+    'input:not([type="search"], [type="file"]), select, textarea',
+  );
+  return JSON.stringify(Array.from(fields, (el) => [el.value, el.checked]));
+}
+
+/** Wraps a close handler so it asks first once the user has changed a value. */
+function guardDiscard(
+  overlay: HTMLElement,
+  confirmDiscard: () => Promise<boolean>,
+): (close: () => void) => () => void {
+  // Taken at the first interaction, so values filled in while opening do not count.
+  let before: string | null = null;
+  const remember = (): void => {
+    before ??= formValues(overlay);
+  };
+  overlay.addEventListener('pointerdown', remember, true);
+  overlay.addEventListener('keydown', remember, true);
+  return (close) => () => {
+    // While saving, close() itself refuses, so there is nothing to ask about.
+    const busy = overlay.getAttribute('aria-busy') === 'true';
+    if (busy || before === null || before === formValues(overlay)) return close();
+    void confirmDiscard().then((discard) => {
+      if (discard && overlay.isConnected) close();
+    });
+  };
+}
+
 function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
-  const {
-    overlay,
-    onDismiss,
-    onCancel,
-    onSubmit,
-    cancelSelector,
-    submitSelector,
-    initialFocusSelector,
-  } = opts;
+  const { overlay, confirmDiscard } = opts;
+  const guard = confirmDiscard
+    ? guardDiscard(overlay, confirmDiscard)
+    : (close: () => void) => close;
+  const onDismiss = guard(opts.onDismiss);
+  const onCancel = opts.onCancel && guard(opts.onCancel);
+  const { onSubmit, cancelSelector, submitSelector, initialFocusSelector } = opts;
 
   const cancelEl = cancelSelector
     ? (overlay.querySelector(cancelSelector) as HTMLElement | null)
@@ -140,7 +169,7 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
     remove.className = 'btn btn-sm btn-danger dialog-remove';
     remove.textContent = 'Remove';
     remove.addEventListener('click', () => {
-      (onCancel ?? onDismiss)();
+      (opts.onCancel ?? opts.onDismiss)();
       opts.onRemove!();
     });
     overlay.querySelector('.dialog-actions')?.prepend(remove);

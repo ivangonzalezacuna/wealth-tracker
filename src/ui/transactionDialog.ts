@@ -17,6 +17,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { confirmDiscard } from './discardDialog';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 import { attachCombobox, toComboOptions } from './combobox';
 import { resolveRate } from '../fx';
@@ -215,6 +216,7 @@ export function transactionDialog(
       onCancel: () => _dismiss(null),
       onSubmit: _submit,
       cancelSelector: '.js-txd-cancel',
+      confirmDiscard,
       submitSelector: '.js-txd-submit',
       initialFocusSelector: '#txd-date',
     });
