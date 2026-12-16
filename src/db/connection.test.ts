@@ -338,7 +338,7 @@ describe('db importDb local-preservation merge', () => {
     const migratedDb = await getDb();
     expect(
       migratedDb.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].values[0][0],
-    ).toBe('16');
+    ).toBe('17');
     expect(
       migratedDb
         .exec('PRAGMA table_info(accounts)')[0]

@@ -42,10 +42,8 @@ import {
 } from './settings/integrations';
 import { ss } from './settings/state';
 import {
-  rulesFromSettings,
   renderPortfolioBehaviorCard,
   attachPortfolioBehaviorListeners,
-  rerenderRulesTable,
 } from './settings/portfolioBehavior';
 import { renderGoalCard, rerenderGoalsTable, attachGoalListeners } from './settings/goals';
 import {
@@ -186,7 +184,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
       </section>
       <section class="settings-adv-group" aria-labelledby="adv-behaviour">
         <h3 class="settings-adv-label" id="adv-behaviour">Behaviour and connections</h3>
-        ${cardHtml('portfolio-behavior', () => renderPortfolioBehaviorCard(settings))}
+        ${cardHtml('portfolio-behavior', () => renderPortfolioBehaviorCard())}
         ${cardHtml('integrations', () => renderFxIntegrationsCard(settings))}
       </section>
       <section class="settings-adv-group" aria-labelledby="adv-trouble">
@@ -357,13 +355,6 @@ function refreshHoldingsData(): void {
     rerenderHoldingsTable(root, getHoldings());
 }
 
-function refreshRulesData(): void {
-  const root = document.getElementById('settings-card-portfolio-behavior');
-  if (root?.classList.contains('settings-dirty')) return;
-  if (root) rerenderRulesTable(root, rulesFromSettings(getSettings()));
-  _formDirty.get('rules')?.commit();
-}
-
 function refreshCostBasisData(): void {
   const el = document.getElementById('settings-costbasis-fields');
   if (el?.closest('.settings-dirty')) return;
@@ -389,7 +380,7 @@ function refreshFxIntegrationsData(): void {
 }
 
 /** Dispatch a config-change notification to the narrowest correct refresh.
- *  'settings' backs cost-basis, goal, rules, and backup's nudge (all
+ *  'settings' backs cost-basis, goal and backup's nudge (all
  *  confirmed via source to read getSettings()); accounts/holdings are
  *  excluded, confirmed not to. */
 export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
@@ -403,7 +394,6 @@ export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
     refreshHoldingsData();
     return;
   }
-  refreshRulesData();
   refreshCostBasisData();
   refreshGoalData();
   refreshBackupData();

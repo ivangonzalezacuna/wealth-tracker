@@ -5,7 +5,7 @@ import { validateClosedPeriods, validateAccountLifecycle } from '../model/accoun
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
 
-export const BACKUP_SCHEMA_VERSION = 5;
+export const BACKUP_SCHEMA_VERSION = 6;
 
 export interface BackupFile {
   schemaVersion: number;
@@ -86,6 +86,13 @@ export const MIGRATIONS: Record<number, Migration> = {
       return { ...data, fxRates: [] } as unknown as typeof data;
     }
     return data;
+  },
+  5: (data) => {
+    // v5->v6: reinvestment rules were removed.
+    const settings = Object.fromEntries(
+      Object.entries(data.settings).filter(([key]) => !/^rule_\d+_(label|value)$/.test(key)),
+    );
+    return { ...data, settings };
   },
 };
 

@@ -208,7 +208,6 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
         mappingRoot,
         'statement-mapping',
         '[data-statement-details]',
-        undefined,
         // A suggested, never-saved mapping is worth saving as-is.
         () => !mappingRemembered(mappingRoot.dataset.documentType!),
       )

@@ -105,14 +105,8 @@ for (const theme of ['light', 'dark']) {
       await capture(page, info, 'calc-assumptions', 'assumptions-clean');
 
       await ensureCardExpanded(page, 'settings-card-portfolio-behavior');
-      const rules = await page.locator('.settings-rule-row').count();
       await page.fill('#alert-drift-threshold', '8');
-      await page.click('#btn-add-rule');
-      await capture(page, info, 'portfolio-behavior', 'rules-and-alert-drafts');
-      await page.click('#btn-discard-rules');
-      await expect(page.locator('.settings-rule-row')).toHaveCount(rules);
-      await expect(page.locator('#alert-drift-threshold')).toHaveValue('8');
-      await expect(page.locator('#btn-save-rules')).toBeHidden();
+      await capture(page, info, 'portfolio-behavior', 'alert-draft');
       await page.click('#btn-discard-alerts');
       await expect(page.locator('#btn-save-alerts')).toBeHidden();
 

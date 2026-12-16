@@ -681,10 +681,6 @@ input[type='color'] {
   color: var(--neg);
   border-color: var(--neg);
 }
-.settings-item-fields-col {
-  flex-direction: column;
-}
-
 /* One bar for every unsaved Settings draft, kept in view above the tabs. */
 .draft-bar {
   position: sticky;
