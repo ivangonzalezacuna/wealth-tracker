@@ -164,13 +164,13 @@ function getDriftValuationPolicy(pd: PortfolioData, snaps: Snapshot[]): DriftVal
   let leftOut: string[] = [];
   if (mode === 'market') {
     const investment = getAccounts().filter((a) => a.moneyType?.toLowerCase() === 'investment');
-    const broken = investment.filter(
+    const valued = investment.filter(
       (a) => Object.keys(accountPositionValues(latestSnapshot, a.id || a.key || '')).length > 0,
     );
-    if (broken.length) {
-      totalValue = allInvestmentAccountsValue(latestSnapshot, broken) ?? totalValue;
+    if (valued.length) {
+      totalValue = allInvestmentAccountsValue(latestSnapshot, valued) ?? totalValue;
       leftOut = investment
-        .filter((a) => !broken.includes(a) && allInvestmentAccountsValue(latestSnapshot, [a]))
+        .filter((a) => !valued.includes(a) && allInvestmentAccountsValue(latestSnapshot, [a]))
         .map((a) => a.label);
     }
   }
@@ -865,9 +865,10 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
   // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
+  const allSold = pd.totalInv === 0 && allEtfs.some((e) => e.exited);
   showNote(
     'port-balance-note',
-    !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv
+    !allSold && !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv
       ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
       : '',
   );

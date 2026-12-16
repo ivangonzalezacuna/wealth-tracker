@@ -195,18 +195,17 @@ function _buildCorpusAtRetirement(
   const lockedGroups = unlockYears.map((yr) => {
     const grpAccounts = stillLockedAccounts.filter((a) => a.lockedUntil === yr);
     const grpInputs = _buildAccountForecastInputs(latestSnap, grpAccounts);
-    const grpSeries =
-      grpInputs.length > 0
-        ? forecastMultiAccountSeries(grpInputs, monthsToRetirement, latestDate)
-        : [];
-    const corpus = grpSeries.length > 0 ? grpSeries[grpSeries.length - 1].value : 0;
     // Contributions stop at retirement; each account keeps its own return until it unlocks.
     const monthsLocked = (parseInt(yr, 10) - ry) * 12 + 1 - rm;
-    const atUnlock = grpInputs.reduce((sum, input) => {
-      const atStart = forecastMultiAccountSeries([input], monthsToRetirement, latestDate);
-      const growth = Math.pow(1 + input.annualReturnPct / 100, monthsLocked / 12);
-      return sum + (atStart.at(-1)?.value ?? 0) * growth;
-    }, 0);
+    const atStart = grpInputs.map((input) => ({
+      value: forecastMultiAccountSeries([input], monthsToRetirement, latestDate).at(-1)?.value ?? 0,
+      returnPct: input.annualReturnPct,
+    }));
+    const corpus = atStart.reduce((sum, a) => sum + a.value, 0);
+    const atUnlock = atStart.reduce(
+      (sum, a) => sum + a.value * Math.pow(1 + a.returnPct / 100, monthsLocked / 12),
+      0,
+    );
     return { unlockYear: yr, corpus, atUnlock };
   });
 
@@ -248,10 +247,9 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const manualWithdrawal = nw._ddManualWithdrawal[dd.strategy];
   const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
 
-  const unlocks = (corpus?.lockedGroups ?? []).map((g) => ({
-    month: `${g.unlockYear}-01`,
-    value: g.atUnlock,
-  }));
+  const unlocks = (corpus?.lockedGroups ?? [])
+    .filter((g) => g.atUnlock > 0)
+    .map((g) => ({ month: `${g.unlockYear}-01`, value: g.atUnlock }));
 
   // Horizon: simulate up to 40 years after retirement (480 months)
   const DD_MONTHS = 480;
