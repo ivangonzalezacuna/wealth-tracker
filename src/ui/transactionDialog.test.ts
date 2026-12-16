@@ -30,6 +30,7 @@ function fillRequired() {
   setField('txd-name', 'Test Fund');
   setField('txd-shares', '1');
   setField('txd-amount', '100');
+  setField('txd-isin', 'IE00B4L5Y983');
 }
 
 const suggestions: SecuritySuggestions = {
@@ -134,6 +135,16 @@ describe('transactionDialog', () => {
     await p;
   });
 
+  it('does not accept a trade without an ISIN', () => {
+    void transactionDialog();
+    (document.querySelector('#txd-name') as HTMLInputElement).value = 'World';
+    (document.querySelector('#txd-amount') as HTMLInputElement).value = '100';
+    (document.querySelector('#txd-shares') as HTMLInputElement).value = '1';
+    getSubmit()!.click();
+    expect(document.querySelector('#txd-isin-err')!.textContent).toContain('required');
+    expect(document.querySelector('.tx-dialog-overlay')).not.toBeNull();
+  });
+
   it('blocks submit and shows ISIN format error when ISIN is invalid', async () => {
     const p = transactionDialog();
     fillRequired();
@@ -166,6 +177,7 @@ describe('transactionDialog', () => {
       name.value = 'Corrected Fund';
       setField('txd-shares', '1');
       setField('txd-amount', '100');
+      setField('txd-isin', 'IE00B4L5Y983');
       name.dispatchEvent(new Event(event));
       expect(error.textContent).toBe('');
       expect(name.hasAttribute('aria-invalid')).toBe(false);

@@ -42,6 +42,11 @@ const SECURITY_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.FEE,
   TxType.TAX,
 ]);
+const ISIN_REQUIRED: ReadonlySet<Transaction['type']> = new Set([
+  TxType.BUY,
+  TxType.SELL,
+  TxType.SPLIT,
+]);
 const SHARES_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.BUY,
   TxType.SELL,
@@ -298,7 +303,11 @@ function _submit(): void {
     setErr('txd-name', 'Name is required.');
     valid = false;
   }
-  if (securityVisible && isinVal && !isValidISIN(isinVal)) {
+  if (!isinVal && ISIN_REQUIRED.has(typeVal as Transaction['type'])) {
+    // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
+    setErr('txd-isin', 'ISIN is required for this type.');
+    valid = false;
+  } else if (securityVisible && isinVal && !isValidISIN(isinVal)) {
     setErr('txd-isin', ISIN_HINT);
     valid = false;
   }
@@ -428,7 +437,7 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
   if (!isin) {
     setErr(
       'txd-isin',
-      mode === 'blur' ? 'Optional. If provided, use 12-character ISIN format.' : '',
+      mode === 'blur' ? 'Use the 12-character ISIN. Required for buys, sells and splits.' : '',
     );
     return;
   }
