@@ -390,3 +390,17 @@ describe('isBackupStale', () => {
     expect(isBackupStale(twentyNine, now)).toBe(false);
   });
 });
+
+describe('validateBackup duplicate months', () => {
+  it('names the month that appears twice', () => {
+    const backup = buildBackup({
+      accounts: [],
+      holdings: [],
+      settings: {},
+      snapshots: [{ date: '2024-01' }, { date: '2024-01' }],
+      transactions: [],
+      importMeta: {},
+    });
+    expect(() => validateBackup(backup)).toThrow('two snapshots for 2024-01');
+  });
+});
