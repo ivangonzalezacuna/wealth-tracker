@@ -247,8 +247,6 @@ export function propertyDialog(options: {
       cancelSelector: '.js-property-cancel',
       initialFocusSelector: '#property-name',
       onRemove: options.onRemove,
-      focusablesSelector:
-        'input:not([disabled]), select:not([disabled]), button:not([disabled]), summary, .info-tip',
     });
     attachInfoTips(overlay);
   });

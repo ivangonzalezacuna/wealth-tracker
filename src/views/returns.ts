@@ -1,10 +1,6 @@
 import { annualReturnsFromMonthlyReturns, type InvestmentReturnPoint } from '../model/insights';
 import { attachInfoTips, infoTip } from '../ui/infoTip';
-import {
-  createDialogController,
-  DIALOG_BUTTON_FOCUSABLES,
-  openDialogShell,
-} from '../ui/modalShell';
+import { createDialogController, openDialogShell } from '../ui/modalShell';
 import { esc, fmtEurSigned, fmtFixed } from '../utils';
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
@@ -181,7 +177,6 @@ function openYear(year: number): void {
     onDismiss: () => dialog.dismiss(),
     onCancel: () => dialog.dismiss(),
     cancelSelector: '.js-ret-close',
-    focusablesSelector: DIALOG_BUTTON_FOCUSABLES,
     initialFocusSelector: '.js-ret-close',
   });
 }

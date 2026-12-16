@@ -6,7 +6,6 @@ interface ModalShellOptions {
   onDismiss: () => void;
   onSubmitEnter?: () => void;
   submitWhenActive?: (active: HTMLElement | null) => boolean;
-  focusablesSelector?: string;
 }
 
 interface DialogBootstrapOptions {
@@ -16,7 +15,6 @@ interface DialogBootstrapOptions {
   onSubmit?: () => void;
   cancelSelector?: string;
   submitSelector?: string;
-  focusablesSelector?: string;
   initialFocusSelector?: string;
   submitWhenActive?: (active: HTMLElement | null) => boolean;
   /** Adds a Remove button to the dialog footer; the dialog closes before it runs. */
@@ -26,12 +24,9 @@ interface DialogBootstrapOptions {
 /** Fields where Enter submits the dialog. */
 const TEXT_FIELDS =
   'input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="search"], [data-add-existing])';
-const DEFAULT_FOCUSABLES =
-  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])';
-export const DIALOG_FOCUSABLES =
-  'input:not([disabled]), select:not([disabled]), button:not([disabled])';
-export const DIALOG_INPUT_FOCUSABLES = 'input:not([disabled]), button:not([disabled])';
-export const DIALOG_BUTTON_FOCUSABLES = 'button:not([disabled])';
+/** Everything Tab can reach. A partial list traps focus: an unlisted element wraps to the start. */
+const FOCUSABLES =
+  'a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), summary, [tabindex]';
 
 interface DialogController<Result> {
   begin(resolve: (value: Result) => void): void;
@@ -77,13 +72,13 @@ export function activateModalShell(opts: ModalShellOptions): () => void {
       return;
     }
     if (e.key !== 'Tab') return;
-    const focusables = Array.from(
-      overlay.querySelectorAll(opts.focusablesSelector || DEFAULT_FOCUSABLES),
-    ).filter((el) => {
-      if (el.closest('[hidden]')) return false;
-      const closedDetails = el.closest('details:not([open])');
-      return !closedDetails || el === closedDetails.querySelector('summary');
-    }) as HTMLElement[];
+    const focusables = Array.from(overlay.querySelectorAll<HTMLElement>(FOCUSABLES)).filter(
+      (el) => {
+        if (el.tabIndex < 0 || el.closest('[hidden], [style*="display: none"]')) return false;
+        const closedDetails = el.closest('details:not([open])');
+        return !closedDetails || el === closedDetails.querySelector('summary');
+      },
+    );
     if (!focusables.length) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -121,7 +116,6 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
     onSubmit,
     cancelSelector,
     submitSelector,
-    focusablesSelector,
     initialFocusSelector,
   } = opts;
 
@@ -161,7 +155,6 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
       (onSubmit && submitSelector
         ? (active) => !!active?.matches(`${submitSelector}, ${TEXT_FIELDS}`)
         : undefined),
-    focusablesSelector,
   });
 
   const initial = initialFocusSelector

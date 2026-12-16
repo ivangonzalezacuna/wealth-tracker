@@ -13,7 +13,6 @@ import { TxType } from '../types';
 import type { Transaction, FxRateRecord } from '../types';
 import {
   createDialogController,
-  DIALOG_FOCUSABLES,
   focusFirstInvalid,
   makeDialogHelpers,
   openDialogShell,
@@ -221,7 +220,6 @@ export function transactionDialog(
       onSubmit: _submit,
       cancelSelector: '.js-txd-cancel',
       submitSelector: '.js-txd-submit',
-      focusablesSelector: DIALOG_FOCUSABLES,
       initialFocusSelector: '#txd-date',
     });
 

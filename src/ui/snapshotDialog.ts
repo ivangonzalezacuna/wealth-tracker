@@ -162,8 +162,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       },
       cancelSelector: '.js-snapd-cancel',
       submitSelector: '.js-snapd-submit',
-      focusablesSelector:
-        'input:not([disabled]):not([hidden]), select:not([disabled]), button:not([disabled]):not([hidden]), summary, .info-tip',
       initialFocusSelector: '#snapd-date',
     });
     attachInfoTips(overlay);

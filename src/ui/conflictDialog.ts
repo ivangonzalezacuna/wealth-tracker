@@ -2,7 +2,7 @@ import { formatEnglishDateTime, formatEnglishMonth } from '../dateFormat';
 import type { DbSummary } from '../db';
 import { fmtEur2, plural } from '../utils';
 import { bindExportButton } from './exportButton';
-import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
+import { createDialogController, openDialogShell } from './modalShell';
 
 export type ConflictChoice = 'keep-local' | 'keep-cloud';
 
@@ -110,7 +110,6 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
       },
       cancelSelector: '.js-conflict-cancel',
       submitSelector: '.js-conflict-ok',
-      focusablesSelector: DIALOG_BUTTON_FOCUSABLES,
       initialFocusSelector: '.js-export',
     });
   });

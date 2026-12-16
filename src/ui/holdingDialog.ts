@@ -13,7 +13,6 @@ import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
 import {
   bindColorInputs,
   createDialogController,
-  DIALOG_FOCUSABLES,
   focusFirstInvalid,
   makeDialogHelpers,
   openDialogShell,
@@ -214,7 +213,6 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
       onSubmit: _submit,
       cancelSelector: '.js-holdd-cancel',
       submitSelector: '.js-holdd-submit',
-      focusablesSelector: `${DIALOG_FOCUSABLES}, textarea:not([disabled]), summary`,
       initialFocusSelector: '#holdd-isin',
       onRemove: existing ? opts.onRemove : undefined,
     });

@@ -14,7 +14,6 @@ import type { AccountLifecycleOptions } from './accountLifecycleDialog';
 import {
   bindColorInputs,
   createDialogController,
-  DIALOG_FOCUSABLES,
   focusFirstInvalid,
   makeDialogHelpers,
   openDialogShell,
@@ -297,7 +296,6 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       onSubmit: _submit,
       cancelSelector: '.js-acctd-cancel',
       submitSelector: '.js-acctd-submit',
-      focusablesSelector: `${DIALOG_FOCUSABLES}, summary`,
       initialFocusSelector: '#acctd-label',
       onRemove: existing ? opts.onRemove : undefined,
     });

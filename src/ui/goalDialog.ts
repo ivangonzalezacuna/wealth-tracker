@@ -9,7 +9,6 @@ import {
 } from '../model/goals';
 import {
   createDialogController,
-  DIALOG_INPUT_FOCUSABLES,
   focusFirstInvalid,
   makeDialogHelpers,
   openDialogShell,
@@ -247,7 +246,6 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
       onSubmit: () => _submit(msList),
       cancelSelector: '.js-goald-cancel',
       submitSelector: '.js-goald-submit',
-      focusablesSelector: DIALOG_INPUT_FOCUSABLES,
       initialFocusSelector: '#goald-label',
       onRemove: opts.existing ? opts.onRemove : undefined,
     });
