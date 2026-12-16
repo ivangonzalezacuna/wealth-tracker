@@ -120,7 +120,14 @@ describe('computePD', () => {
     const buy = buyTx('X', '2025-01-01', 10, -100);
     const paid = { ...sellTx('X', '2025-02-01', 5, 80), tax: -7 };
     const refund = { ...sellTx('X', '2025-03-01', 5, 80), tax: 2 };
-    expect(computePD([buy, paid, refund])!.saleTax).toBe(5);
+    expect(computePD([buy, paid, refund])!.otherTax).toBe(5);
+  });
+
+  it('keeps a dividend tax refund negative and counts separate tax entries', () => {
+    const refund = { ...divTx('X', '2025-01-01', 10), tax: 2 };
+    const entry = { ...interestTx('2025-02-01', 0), type: TxType.TAX, tax: 20 };
+    const pd = computePD([refund, entry])!;
+    expect([pd.totalTax, pd.otherTax]).toEqual([-2, -20]);
   });
 
   it('accumulates dividends and tax', () => {

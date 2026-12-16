@@ -793,7 +793,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
-    saleTax: 0,
+    otherTax: 0,
     realizedPnL: 0,
     interestBySource: {},
     taxBySource: {},
@@ -860,7 +860,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     pd.totalDivNet +
     pd.totalInterest -
     pd.standaloneFees -
-    pd.saleTax;
+    pd.otherTax;
   const unrealizedTip = hasKnownPositionValues
     ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
@@ -910,7 +910,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
         .join(' · '),
     }),
     kpiTile({
-      label: `Total return${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − tax on sales − account fees.')}`,
+      label: `Total return${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees.')}`,
       value: unrealized !== null ? fmtEurSigned(totalReturn, 2) : '-',
       valueClass: unrealized === null ? '' : totalReturn >= 0 ? 'pos' : 'neg',
       sub: 'incl. income and costs',
@@ -995,14 +995,14 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const toneOf = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − tax on sales − account fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
+      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
   // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
   // See README "Known limitations".
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
-  const costsNet = -pd.totalTax - pd.totalIntTax - pd.saleTax - pd.standaloneFees;
+  const costsNet = -pd.totalTax - pd.totalIntTax - pd.otherTax - pd.standaloneFees;
   const unrealizedRow =
     unrealized !== null
       ? `<div class="row"><div class="row-label">${gainLabel} ${infoTip(unrealizedTip)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div><div class="row-val ${toneOf(unrealized)}">${fmtEurSigned(unrealized, 2) || fmtEur2(0)}</div></div>`
@@ -1012,7 +1012,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
     ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross))}
     ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
-    ${summaryRow(`Fees and taxes ${infoTip('Tax withheld on sales, dividends and savings interest, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
+    ${summaryRow(`Fees and taxes ${infoTip('Tax on sales, dividends, savings interest and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
     <div class="sum-recon">${phoneRow('Purchase cost', fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
     <p class="note">${valueNote}</p>

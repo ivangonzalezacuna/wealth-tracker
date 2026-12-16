@@ -43,7 +43,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
   const interestBySource: Record<string, number> = {};
   const taxBySource: Record<string, number> = {};
   let standaloneFees = 0;
-  let saleTax = 0;
+  let otherTax = 0;
 
   // Ensure all ISINs from basis engine are represented
   for (const [isin, basis] of Object.entries(basisByIsin)) {
@@ -88,7 +88,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       if (!monthlyBy[m]) monthlyBy[m] = {};
       monthlyBy[m][isin] = (monthlyBy[m][isin] || 0) + cost;
     } else if (tx.type === TxType.SELL) {
-      saleTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
+      otherTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
       // Fill name for SELL events too
       if (etfs[isin] && !etfs[isin].name && tx.name) etfs[isin].name = tx.name;
     } else if (tx.type === TxType.DIVIDEND) {
@@ -111,17 +111,18 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
         };
       }
       if (!etfs[isin].name && tx.name) etfs[isin].name = tx.name;
-      const taxAbs = Math.abs(toBase(tx.tax || 0, tx.currency, tx.fxRate));
+      // Withheld tax is stored negative, so a refund comes out negative here.
+      const taxPaid = 0 - toBase(tx.tax || 0, tx.currency, tx.fxRate);
       const divNet = toBase(tx.amount, tx.currency, tx.fxRate);
       etfs[isin].divNet += divNet;
-      etfs[isin].taxPaid += taxAbs;
+      etfs[isin].taxPaid += taxPaid;
       divHist.push({
         date: tx.date,
         isin,
         shortName: shortName || isin,
-        gross: divNet + taxAbs,
+        gross: divNet + taxPaid,
         net: divNet,
-        tax: taxAbs,
+        tax: taxPaid,
         color: meta.color || DEFAULT_ITEM_COLOR,
       });
     } else if (tx.type === TxType.INTEREST) {
@@ -146,6 +147,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       const taxVal = toBase(canonicalTax, tx.currency, tx.fxRate);
       const src = tx.source || 'unknown';
       taxBySource[src] = (taxBySource[src] || 0) + taxVal;
+      otherTax -= taxVal;
     } else if (tx.type === TxType.FEE) {
       // Standalone FEE rows (e.g. TR custody fees) that are not embedded in a
       // BUY/SELL row. The cost-basis engine already captures fees inside trades.
@@ -216,7 +218,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     totalInterest,
     totalIntGross,
     totalIntTax,
-    saleTax,
+    otherTax,
     totalFees,
     standaloneFees,
     realizedPnL,
