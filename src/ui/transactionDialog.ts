@@ -164,6 +164,7 @@ export function transactionDialog(
               <input type="text" inputmode="decimal" id="txd-tax" class="form-input dialog-input"
                 value="${esc(formatNumberInput(existing?.tax, 'money'))}"
                 placeholder="0">
+              <span class="note" id="txd-tax-hint">Negative = paid, positive = refund.</span>
               <span class="dialog-error dialog-error-compact" id="txd-tax-err"></span>
             </div>
           </div>
@@ -416,6 +417,7 @@ function _applyTypeVisibility(type: Transaction['type']): void {
   setDisplay('txd-field-shares', SHARES_TYPES.has(type));
   setDisplay('txd-field-fee', FEE_TYPES.has(type));
   setDisplay('txd-field-tax', TAX_TYPES.has(type));
+  setDisplay('txd-tax-hint', type === TxType.TAX);
   setDisplay('txd-row-fx', FX_TYPES.has(type));
 }
 

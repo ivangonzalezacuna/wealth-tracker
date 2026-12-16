@@ -1,4 +1,5 @@
 import { renderSettings } from '../views/settings';
+import { forgetPlanningSettings } from '../views/networth';
 import { ledgerProblem } from '../model/ledgerError';
 import { registerBridge } from './bridge';
 import { isSignedIn } from '../auth/google';
@@ -100,6 +101,7 @@ export async function refreshStateFromLocalDb(
   if (opts.clearCaches) await clearCache();
 
   await loadConfig();
+  forgetPlanningSettings();
   restoreCollapseFromSettings();
   const [snaps, txs, meta] = await Promise.all([
     loadSnapshots(),
@@ -212,6 +214,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
 
     // Reload in-memory config store from the freshly written SQLite tables.
     await loadConfig();
+    forgetPlanningSettings();
     await logConfigChange('Restore', 'restored from backup');
 
     // Reapply collapse/expand UI state from the backup

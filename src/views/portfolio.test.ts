@@ -101,7 +101,7 @@ function makePD(overrides: Partial<PortfolioData> = {}): PortfolioData {
     totalTax: 5,
     totalFees: 2,
     standaloneFees: 2,
-    saleTax: 0,
+    otherTax: 0,
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
@@ -263,6 +263,16 @@ describe('renderPortfolio', () => {
       '2',
     );
     expect(document.querySelector('.hold-total')).toBeNull();
+  });
+
+  it('says which ETF hides the gain when it has a value but no purchase', () => {
+    document
+      .getElementById('port-content')!
+      .insertAdjacentHTML('afterbegin', '<div id="port-balance-note"></div>');
+    renderPortfolio(makePD(), [
+      { date: '2026-06', acct1: 1400, 'position:acct1:IE00BK5BQT80': 100 },
+    ]);
+    expect(document.getElementById('port-balance-note')!.textContent).toContain('IE00BK5BQT80');
   });
 
   it('keeps Unrealized gain visible on phones and moves Div (net) into the detail', () => {
