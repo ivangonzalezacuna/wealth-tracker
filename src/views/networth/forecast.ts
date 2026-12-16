@@ -155,6 +155,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
           inp.annualContrib > 0
             ? `${fmtEur(globalContribAmount)} ${esc(globalContribIntervalLabel)} (from Holdings)`
             : 'no contributions configured';
+        if (a.extraContrib) contribStr += ` + ${fmtEur(a.extraContrib)} extra`;
       } else {
         const amt = a.contribAmount ?? 0;
         const extra = a.extraContrib ?? 0;

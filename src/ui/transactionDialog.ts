@@ -13,7 +13,6 @@ import { TxType } from '../types';
 import type { Transaction, FxRateRecord } from '../types';
 import {
   createDialogController,
-  DIALOG_FOCUSABLES,
   focusFirstInvalid,
   makeDialogHelpers,
   openDialogShell,
@@ -216,7 +215,6 @@ export function transactionDialog(
       onSubmit: _submit,
       cancelSelector: '.js-txd-cancel',
       submitSelector: '.js-txd-submit',
-      focusablesSelector: DIALOG_FOCUSABLES,
       initialFocusSelector: '#txd-date',
     });
 
@@ -298,7 +296,11 @@ function _submit(): void {
     setErr('txd-name', 'Name is required.');
     valid = false;
   }
-  if (securityVisible && isinVal && !isValidISIN(isinVal)) {
+  if (!isinVal && SHARES_TYPES.has(typeVal as Transaction['type'])) {
+    // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
+    setErr('txd-isin', 'ISIN is required for this type.');
+    valid = false;
+  } else if (securityVisible && isinVal && !isValidISIN(isinVal)) {
     setErr('txd-isin', ISIN_HINT);
     valid = false;
   }
@@ -329,6 +331,13 @@ function _submit(): void {
       setErr(`txd-${field}`, 'Must be above 0.');
       valid = false;
     }
+  }
+
+  // Imported rows may store a negative fee, so an untouched one stays editable.
+  const feeValue = _parseNum(feeRaw, 'money');
+  if (feeVisible && feeValue < 0 && feeValue !== _activeExisting?.fee) {
+    setErr('txd-fee', 'Fee cannot be negative.');
+    valid = false;
   }
 
   if (!valid) {
@@ -428,7 +437,7 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
   if (!isin) {
     setErr(
       'txd-isin',
-      mode === 'blur' ? 'Optional. If provided, use 12-character ISIN format.' : '',
+      mode === 'blur' ? 'Use the 12-character ISIN. Required for buys, sells and splits.' : '',
     );
     return;
   }

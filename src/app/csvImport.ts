@@ -87,6 +87,8 @@ async function handleCSVFile(file: File) {
   if (notice) {
     const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
     if (input) input.value = '';
+    // The message sits on the ledger, behind the import dialog.
+    setImportPanelOpen(false);
     showMsg('import-msg', notice, true);
     return;
   }

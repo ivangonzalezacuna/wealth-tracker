@@ -28,6 +28,7 @@ import {
   drawdownFromMonthlyReturns,
   totalReturn,
   ytdReturn,
+  ytdBaseline,
   absoluteGain,
   avgDrawdown,
   drawdownDuration,
@@ -254,8 +255,7 @@ export function renderAnalytics(
         valueClass: ytdVal === null ? '' : ytdVal >= 0 ? 'pos' : 'neg',
         sub:
           ytdVal !== null
-            ? // January, or the first month when the data starts later.
-              `since ${fmtMon([snaps[0].date, `${snaps[snaps.length - 1].date.slice(0, 4)}-01`].sort()[1])}`
+            ? `since ${fmtMon(ytdBaseline(snaps)!.date)}`
             : 'needs prior-year snapshot',
       },
       {

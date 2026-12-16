@@ -1,3 +1,4 @@
+import { renderSettings } from '../views/settings';
 import { ledgerProblem } from '../model/ledgerError';
 import { registerBridge } from './bridge';
 import { isSignedIn } from '../auth/google';
@@ -263,6 +264,8 @@ async function applyBackup(backup: BackupFile): Promise<true> {
         : Promise.resolve(),
     ]);
     await setSetting('last_backup_at', new Date().toISOString());
+    // Unsaved Settings edits belong to the replaced data: rebuild the cards without them.
+    renderSettings();
     renderAll();
     return true;
   } finally {

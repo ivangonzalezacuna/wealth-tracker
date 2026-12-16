@@ -162,8 +162,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       },
       cancelSelector: '.js-snapd-cancel',
       submitSelector: '.js-snapd-submit',
-      focusablesSelector:
-        'input:not([disabled]):not([hidden]), select:not([disabled]), button:not([disabled]):not([hidden]), summary, .info-tip',
       initialFocusSelector: '#snapd-date',
     });
     attachInfoTips(overlay);
@@ -419,10 +417,19 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     const convertFields = (fields: HTMLInputElement[], toEur: boolean) => {
       for (const field of fields) {
+        // An untouched conversion goes back to the exact previous figure.
+        if (field.value === field.dataset.converted) {
+          field.value = field.dataset.original!;
+          delete field.dataset.converted;
+          continue;
+        }
         const value = parseAmountStrict(field.value);
         if (!Number.isFinite(value)) continue;
         const rate = fxRates[fieldCurrency(field)];
-        field.value = formatNumberInput(toEur ? value * rate : value / rate, 'money');
+        const converted = toEur ? value * rate : value / rate;
+        field.dataset.original = field.value;
+        field.value = formatNumberInput(Math.round(converted * 100) / 100, 'money');
+        field.dataset.converted = field.value;
       }
     };
     const triggerFxPrefetch = (yearMonth: string): void => {
@@ -987,8 +994,9 @@ async function _submit(): Promise<void> {
     if (sameCurrency && Number.isFinite(totalVal) && allocated - totalVal > 0.005) {
       _setSectionOpen(acct.key, true);
       _updateRecon(acct.key);
-      setSectionErr(
-        acct.key,
+      // Under the total, which is the field that gets focus.
+      setErr(
+        `snapd-acc-${acct.key}`,
         `${acct.label}: ETF values (${fmtEur2(allocated)}) cannot exceed the account total (${fmtEur2(totalVal)}). Reduce ETF values or increase the account total.`,
       );
       totalInput?.setAttribute('aria-invalid', 'true');
@@ -998,6 +1006,12 @@ async function _submit(): Promise<void> {
 
   if (!valid) {
     focusFirstInvalid(overlay);
+    // Focus alone only brings the field into view, not the message under it.
+    overlay
+      .querySelector(
+        '[aria-invalid="true"] ~ .dialog-error:not(:empty), [id^="snapd-etf-"][id$="-err"]:not(:empty)',
+      )
+      ?.scrollIntoView?.({ block: 'nearest' });
     return;
   }
 

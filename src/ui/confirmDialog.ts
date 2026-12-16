@@ -1,7 +1,7 @@
 /** Promise-based confirmation dialog. Resolves true on confirm, false on cancel/dismiss. Single instance. */
 
 import { esc } from '../utils';
-import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
+import { createDialogController, openDialogShell } from './modalShell';
 
 const _dialog = createDialogController(false, {
   overlaySelector: '.confirm-overlay, .choice-overlay',
@@ -40,7 +40,6 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
       onSubmit: () => _dismiss(true),
       cancelSelector: '.js-confirm-cancel',
       submitSelector: '.js-confirm-ok',
-      focusablesSelector: DIALOG_BUTTON_FOCUSABLES,
       initialFocusSelector: '.js-confirm-cancel',
     });
   });

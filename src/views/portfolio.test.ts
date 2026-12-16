@@ -100,6 +100,7 @@ function makePD(overrides: Partial<PortfolioData> = {}): PortfolioData {
     totalDivNet: 25,
     totalTax: 5,
     totalFees: 2,
+    standaloneFees: 2,
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
@@ -598,6 +599,12 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('223,00');
+  });
+
+  it('does not subtract trade fees again from Total return', () => {
+    const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
+    renderPortfolio(makePD({ totalFees: 40, standaloneFees: 2 }), [snap]);
+    expect(document.getElementById('port-summary')!.textContent).toContain('223,00');
   });
 
   it('shows Total return as an amount only, without a percentage', () => {

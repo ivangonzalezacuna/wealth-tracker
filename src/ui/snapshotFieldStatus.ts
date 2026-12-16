@@ -41,7 +41,9 @@ export function trackSnapshotFieldStatus(
         label: 'Missing',
         description: 'No current value entered. Blank ETF values are omitted, not zero.',
       };
-    const value = parse(raw);
+    // Switching the display currency is not an edit: judge the EUR figure it came from.
+    const onlyConverted = input.value === input.dataset.converted && currency(input) !== 'EUR';
+    const value = parse(onlyConverted ? input.dataset.original! : raw);
     if (!Number.isFinite(value))
       return {
         kind: 'missing',
@@ -63,7 +65,11 @@ export function trackSnapshotFieldStatus(
         label: 'New',
         description: 'No value for this field in the starting snapshot.',
       };
-    if (Number.isFinite(value) && value === previous && currency(input) === 'EUR') {
+    if (
+      Number.isFinite(value) &&
+      value === previous &&
+      (onlyConverted || currency(input) === 'EUR')
+    ) {
       return copiedFrom
         ? {
             kind: 'copied',

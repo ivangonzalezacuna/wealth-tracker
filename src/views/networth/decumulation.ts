@@ -162,11 +162,9 @@ function _buildCorpusAtRetirement(
 
   // Partition accounts
   const liquidAccounts = accounts.filter(
-    (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= retirementYear : true),
+    (a) => !a.locked || (!!a.lockedUntil && parseInt(a.lockedUntil, 10) <= retirementYear),
   );
-  const stillLockedAccounts = accounts.filter(
-    (a) => a.locked && a.lockedUntil && parseInt(a.lockedUntil, 10) > retirementYear,
-  );
+  const stillLockedAccounts = accounts.filter((a) => !liquidAccounts.includes(a));
 
   // Count months from latestDate to retirementDate
   const [ly, lm] = latestDate.split('-').map(Number);
@@ -441,6 +439,9 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       dd.retirementDate = v;
       _persistDrawdownSetting('dd_retirement_date', dd.retirementDate);
       rerender();
+    } else {
+      // Show the date the figures are still based on, not the one that was ignored.
+      dateInput.value = dd.retirementDate;
     }
   });
 

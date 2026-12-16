@@ -2,7 +2,7 @@ import type { BackupSummary } from '../backup/exportImport';
 import { formatEnglishDateTime } from '../dateFormat';
 import { esc } from '../utils';
 import { bindExportButton } from './exportButton';
-import { createDialogController, DIALOG_BUTTON_FOCUSABLES, openDialogShell } from './modalShell';
+import { createDialogController, openDialogShell } from './modalShell';
 
 interface RestoreDialogOptions {
   fileName: string;
@@ -74,7 +74,6 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
       onSubmit: () => _dialog.dismiss(true),
       cancelSelector: '.js-restore-cancel',
       submitSelector: '.js-restore-ok',
-      focusablesSelector: DIALOG_BUTTON_FOCUSABLES,
       initialFocusSelector: '.js-restore-cancel',
     });
   });

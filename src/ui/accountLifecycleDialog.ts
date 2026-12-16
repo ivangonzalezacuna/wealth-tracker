@@ -225,8 +225,6 @@ export function accountLifecycleDialog(
       cancelSelector: '.js-cancel',
       submitSelector: '.js-submit',
       initialFocusSelector: '.month-cell[aria-pressed="true"]',
-      focusablesSelector:
-        'a[href], button:not([disabled]), select, input:not([disabled]):not([type="hidden"])',
       onSubmit: () => {
         const dateError = checkDates();
         if (dateError) return fail(dateError);

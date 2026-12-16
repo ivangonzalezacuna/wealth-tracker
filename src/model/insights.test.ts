@@ -16,6 +16,7 @@ import {
   annualizedReturnFromMonthlyReturns,
   annualReturnsFromMonthlyReturns,
   rollingAnnualizedReturnFromMonthlyReturns,
+  ytdBaseline,
 } from './insights';
 import type { Snapshot, Account, Transaction } from '../types';
 import * as utils from '../utils';
@@ -625,5 +626,17 @@ describe('lacksExternalFlows', () => {
     expect(
       lacksExternalFlows(buildInvestmentPerformanceData(snaps.slice(0, 1), one, accounts), one),
     ).toBe(false);
+  });
+});
+
+describe('ytdBaseline', () => {
+  it('is the prior December when there is one', () => {
+    const snaps = [
+      { date: '2025-11' },
+      { date: '2025-12' },
+      { date: '2026-01' },
+      { date: '2026-03' },
+    ];
+    expect(ytdBaseline(snaps)!.date).toBe('2025-12');
   });
 });

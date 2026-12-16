@@ -213,6 +213,23 @@ describe('accountDialog', () => {
     expect(draft?.group).toBe('Retirement');
   });
 
+  it('keeps the extra contribution and unlock year when the account is not locked', async () => {
+    const result = accountDialog({
+      existing: {
+        id: 'vl',
+        label: 'VL plan',
+        moneyType: 'savings',
+        institution: '',
+        locked: true,
+        lockedUntil: '2055',
+        extraContrib: 40,
+      } as Account,
+    });
+    document.querySelector<HTMLInputElement>('#acctd-locked')!.click();
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(await result).toMatchObject({ locked: false, lockedUntil: '2055', extraContrib: 40 });
+  });
+
   it('renders color picker in the final dialog row', () => {
     accountDialog();
     const rows = Array.from(
@@ -254,5 +271,21 @@ describe('accountDialog', () => {
     const details = document.querySelector('details.dialog-optional') as HTMLDetailsElement;
     expect(details.open).toBe(true);
     expect(document.activeElement?.id).toBe('acctd-return');
+  });
+
+  it('rejects a currency that is not a three-letter code', () => {
+    accountDialog();
+    document.querySelector<HTMLInputElement>('#acctd-label')!.value = 'Broker';
+    document.querySelector<HTMLInputElement>('#acctd-currency')!.value = 'eu';
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(document.querySelector('#acctd-currency-err')!.textContent).toContain('3-letter');
+  });
+
+  it('requires a four-digit year for a locked account', () => {
+    accountDialog({ existing: EXISTING_ACCOUNT });
+    document.querySelector<HTMLInputElement>('#acctd-locked')!.click();
+    document.querySelector<HTMLInputElement>('#acctd-locked-until')!.value = '';
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(document.querySelector('#acctd-locked-until-err')!.textContent).toContain('four-digit');
   });
 });

@@ -773,6 +773,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     totalDivNet: 0,
     totalTax: 0,
     totalFees: 0,
+    standaloneFees: 0,
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
@@ -837,7 +838,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       ? 'from account balance, may include cash'
       : '';
   const totalReturn =
-    (unrealized ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.totalFees;
+    (unrealized ?? 0) + pd.realizedPnL + pd.totalDivNet + pd.totalInterest - pd.standaloneFees;
   const unrealizedTip = hasKnownPositionValues
     ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
@@ -879,7 +880,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
         .join(' · '),
     }),
     kpiTile({
-      label: `Total return${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees.')}`,
+      label: `Total return${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − account fees.')}`,
       value: unrealized !== null ? fmtEurSigned(totalReturn, 2) : '-',
       valueClass: unrealized === null ? '' : totalReturn >= 0 ? 'pos' : 'neg',
       sub: 'incl. income and costs',
@@ -964,14 +965,14 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const toneOf = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
+      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − account fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
   // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
   // See README "Known limitations".
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
-  const costsNet = -pd.totalTax - pd.totalIntTax - pd.totalFees;
+  const costsNet = -pd.totalTax - pd.totalIntTax - pd.standaloneFees;
   const unrealizedRow =
     unrealized !== null
       ? `<div class="row"><div class="row-label">${gainLabel} ${infoTip(unrealizedTip)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div><div class="row-val ${toneOf(unrealized)}">${fmtEurSigned(unrealized, 2) || fmtEur2(0)}</div></div>`
@@ -981,7 +982,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
     ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross))}
     ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
-    ${summaryRow(`Fees and taxes ${infoTip('Tax withheld on dividends and on savings interest, plus fees. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
+    ${summaryRow(`Fees and taxes ${infoTip('Tax withheld on dividends and on savings interest, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
     <div class="sum-recon">${phoneRow('Purchase cost', fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
     <p class="note">${valueNote}</p>
@@ -1043,6 +1044,13 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         ? `Actual from purchase cost (partial ETF snapshot coverage). Legacy = inactive positions still held.`
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
+  const targetSum = getHoldings()
+    .filter((h) => h.active)
+    .reduce((sum, h) => sum + (h.targetPct ?? 0), 0);
+  const scaledNote =
+    Math.abs(targetSum - 100) > 0.05
+      ? `<p class="note">Your targets add up to ${Math.round(targetSum * 10) / 10}%, so each one is scaled to make 100%.</p>`
+      : '';
   const costModeBanner = hasCostMode
     ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
@@ -1180,7 +1188,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   driftEl.innerHTML = `
     <div id="port-drift-card">
       <div class="card-title drift-title">Allocation<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span>${infoTip(driftTip)}</div>
-      ${costModeBanner}
+      ${costModeBanner}${scaledNote}
       <p class="note drift-legend">Bar = share ${valuation.mode === 'market' ? 'of market value' : 'of purchase cost'}, tick = target</p>
       <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="Allocation drift per holding: ${esc(status.label)}, max ${esc(fmtPctVal(max))}"></div></div>
       ${rebalanceSection}
@@ -1355,6 +1363,8 @@ function _renderDriftChart(
           data: rows.map((d, i) => ({
             value: [Math.ceil(top * 1.12), i],
             label: { color: levelColor(t, d) },
+            // The point only positions the label; the data table needs the drift itself.
+            tableValue: d.driftPct,
           })),
         },
       ],

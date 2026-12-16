@@ -358,8 +358,8 @@ export function totalReturn(first: number, current: number): number | null {
   return (current - first) / first;
 }
 
-/** Return from the snapshot nearest 1 Jan to the latest, or since inception. `null` under 2 snapshots. */
-export function ytdReturn(snaps: Snapshot[]): number | null {
+/** The snapshot "this year" is measured from: the one closest to the prior December. */
+export function ytdBaseline(snaps: Snapshot[]): Snapshot | null {
   if (snaps.length < 2) return null;
   const latest = snaps[snaps.length - 1];
   const latestIdx = _yearMonthToIndex(latest.date);
@@ -380,7 +380,14 @@ export function ytdReturn(snaps: Snapshot[]): number | null {
       ytdSnap = sn;
     }
   }
+  return ytdSnap;
+}
+
+/** Change from that snapshot to the latest. `null` under 2 snapshots. */
+export function ytdReturn(snaps: Snapshot[]): number | null {
+  const ytdSnap = ytdBaseline(snaps);
   if (!ytdSnap) return null;
+  const latest = snaps[snaps.length - 1];
   const ytdTotal = snapTotal(ytdSnap);
   if (ytdTotal <= 0) return null;
   return (snapTotal(latest) - ytdTotal) / ytdTotal;

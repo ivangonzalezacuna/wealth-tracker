@@ -26,6 +26,13 @@ interface MonthStripOptions {
 }
 
 let _year: number | null = null;
+let _rerender: (() => void) | null = null;
+
+/** Turn the strip to the year of a snapshot that was opened from elsewhere. */
+export function showStripYear(month: string): void {
+  _year = Number(month.slice(0, 4));
+  _rerender?.();
+}
 
 function cellLabel(c: MonthCell, readOnly: boolean): string {
   const name = `${MONTH_NAMES[Number(c.month.slice(5)) - 1]} ${c.month.slice(0, 4)}`;
@@ -47,6 +54,7 @@ export function renderMonthStrip(
     return;
   }
   host.hidden = false;
+  _rerender = () => renderMonthStrip(host, snapDates, opts);
   const latestYear = Number(
     snapDates
       .map((d) => d.slice(0, 4))

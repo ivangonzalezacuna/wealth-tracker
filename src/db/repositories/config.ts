@@ -297,7 +297,8 @@ function rowToHolding(row: unknown[]): Holding {
     region: String(row[8] ?? ''),
     foldInto: String(row[9] ?? ''),
     order: Number(row[10]) || 0,
-    ter: Number(row[11]) || 0,
+    // Unknown is stored as 0; reading it back as missing avoids showing "TER 0%".
+    ter: Number(row[11]) || undefined,
     ...(notes ? { notes } : {}),
   };
 }

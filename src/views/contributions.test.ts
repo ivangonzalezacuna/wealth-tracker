@@ -72,6 +72,7 @@ function makePD(overrides: Partial<PortfolioData> = {}): PortfolioData {
     totalDivNet: 0,
     totalTax: 0,
     totalFees: 0,
+    standaloneFees: 0,
     totalInterest: 0,
     totalIntGross: 0,
     totalIntTax: 0,
@@ -157,6 +158,14 @@ describe('renderDCA', () => {
     expect(opt.series[0].data.map((d: AnyRec) => d.value)).toEqual([100, 150, 200]);
     // Only the top segment of each stack is rounded.
     expect(opt.series[0].data[0].itemStyle.borderRadius).toEqual([3, 3, 0, 0]);
+  });
+
+  it('keeps cumulative contributions after shares were sold', () => {
+    // Bought 450 in total, only 100 of it still held.
+    renderDCA(makePD({ totalInv: 100 }));
+    const { series } = chartFor('c-dca-proj')!.option as AnyRec;
+    expect(series[0].data.at(-1)[1]).toBe(450);
+    expect(series[1].data[0][1]).toBe(450);
   });
 
   it('DCA bars stack the largest purchase of each month at the bottom', () => {

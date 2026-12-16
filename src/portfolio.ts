@@ -215,6 +215,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     totalIntGross,
     totalIntTax,
     totalFees,
+    standaloneFees,
     realizedPnL,
     interestBySource,
     taxBySource,
