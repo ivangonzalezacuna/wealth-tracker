@@ -531,12 +531,7 @@ export function resetPlanningTabForTests(): void {
     },
   ];
   nw._showScenarioComparison = false;
-  // Re-read persisted settings on the next render, as after a page reload.
-  nw._stateLoaded = false;
-  nw._inflationRate = 0;
-  dd.retirementDate = '';
-  dd.strategy = 'fixed';
-  nw._ddManualWithdrawal = {};
+  forgetPlanningSettings();
   for (const key of [
     'dd_retirement_date',
     'dd_strategy',
@@ -545,6 +540,15 @@ export function resetPlanningTabForTests(): void {
   ]) {
     sessionStorage.removeItem(DD_PENDING_SETTING_PREFIX + key);
   }
+}
+
+/** Makes the next render read the planning settings again, after the stored data was replaced. */
+export function forgetPlanningSettings(): void {
+  nw._stateLoaded = false;
+  nw._inflationRate = 0;
+  dd.retirementDate = '';
+  dd.strategy = 'fixed';
+  nw._ddManualWithdrawal = {};
   dd.returnPct = 0;
   dd.returnPctManual = false;
 }
