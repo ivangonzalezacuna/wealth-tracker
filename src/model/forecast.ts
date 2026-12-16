@@ -28,6 +28,7 @@ export function decumulationSeries(
   months: number,
   startDate: string,
   annualInflationPct = 0,
+  unlocks: Array<{ month: string; value: number }> = [],
 ): DecumulationPoint[] {
   if (startBalance <= 0 || months <= 0) return [];
 
@@ -66,8 +67,10 @@ export function decumulationSeries(
       }
     }
 
-    // 1. Apply growth
+    // 1. Apply growth, then add money that unlocks this month
     balance = balance * (1 + monthlyRate);
+    const month = `${year}-${String(mon).padStart(2, '0')}`;
+    for (const unlock of unlocks) if (unlock.month === month) balance += unlock.value;
 
     // 2. Compute withdrawal and subtract
     const monthlyAmount = strategy === 'four-pct' ? swrMonthly : fixedMonthly;
@@ -80,12 +83,12 @@ export function decumulationSeries(
     // the fill-zero trigger below (avoids off-by-one-month for sub-cent balances).
     const roundedBalance = Math.round(balance);
     result.push({
-      month: `${year}-${String(mon).padStart(2, '0')}`,
+      month,
       value: roundedBalance,
       withdrawal: Math.round(actualWithdrawal),
     });
 
-    if (roundedBalance === 0) {
+    if (roundedBalance === 0 && !unlocks.some((unlock) => unlock.month > month)) {
       // Portfolio is depleted; fill remaining months as zero
       for (let j = i + 1; j < months; j++) {
         mon++;

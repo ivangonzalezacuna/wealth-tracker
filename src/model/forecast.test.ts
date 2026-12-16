@@ -297,6 +297,12 @@ describe('forecastMonthsToTargetMulti', () => {
 // ── decumulationSeries ─────────────────────────────────────────────────────
 
 describe('decumulationSeries', () => {
+  it('adds unlocked money in its month, also after the balance was empty', () => {
+    const unlocks = [{ month: '2060-06', value: 5_000 }];
+    const series = decumulationSeries(2_000, 'fixed', 1_000, 0, 8, '2060-01', 0, unlocks);
+    expect(series.map((p) => p.value)).toEqual([1000, 0, 0, 0, 4000, 3000, 2000, 1000]);
+  });
+
   it('returns empty array for zero or negative startBalance', () => {
     expect(decumulationSeries(0, 'fixed', 1000, 5, 12, '2060-01')).toHaveLength(0);
     expect(decumulationSeries(-100, 'fixed', 1000, 5, 12, '2060-01')).toHaveLength(0);

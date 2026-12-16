@@ -43,6 +43,9 @@ function _renderDecumulationChart(
   const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
   const depletion = endMonth ? monthToTime(endMonth) : null;
+  // The empty stretch ends early if locked money arrives after it.
+  const refill = endMonth ? ddSeries.find((p) => p.month > endMonth && p.value > 0) : undefined;
+  const depletedEnd = refill ? monthToTime(refill.month) : last;
 
   renderChart(
     'c-nw-decumulation',
@@ -83,7 +86,7 @@ function _renderDecumulationChart(
                   itemStyle: { color: toRgba(t.neg, 0.07) },
                   // Centred in the empty zone: the top is taken by the starting-balance label.
                   label: { show: true, position: 'inside', color: t.neg, fontSize: 10 },
-                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: last }]],
+                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: depletedEnd }]],
                 }
               : undefined,
           markLine: {
@@ -149,7 +152,7 @@ function _buildCorpusAtRetirement(
 ): {
   liquidCorpus: number;
   lockedCorpus: number;
-  lockedGroups: Array<{ unlockYear: string; corpus: number }>;
+  lockedGroups: Array<{ unlockYear: string; corpus: number; atUnlock: number }>;
 } | null {
   if (snaps.length === 0) return null;
   const latestSnap = snaps[snaps.length - 1];
@@ -197,7 +200,14 @@ function _buildCorpusAtRetirement(
         ? forecastMultiAccountSeries(grpInputs, monthsToRetirement, latestDate)
         : [];
     const corpus = grpSeries.length > 0 ? grpSeries[grpSeries.length - 1].value : 0;
-    return { unlockYear: yr, corpus };
+    // Contributions stop at retirement; each account keeps its own return until it unlocks.
+    const monthsLocked = (parseInt(yr, 10) - ry) * 12 + 1 - rm;
+    const atUnlock = grpInputs.reduce((sum, input) => {
+      const atStart = forecastMultiAccountSeries([input], monthsToRetirement, latestDate);
+      const growth = Math.pow(1 + input.annualReturnPct / 100, monthsLocked / 12);
+      return sum + (atStart.at(-1)?.value ?? 0) * growth;
+    }, 0);
+    return { unlockYear: yr, corpus, atUnlock };
   });
 
   return { liquidCorpus, lockedCorpus, lockedGroups };
@@ -238,6 +248,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const manualWithdrawal = nw._ddManualWithdrawal[dd.strategy];
   const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
 
+  const unlocks = (corpus?.lockedGroups ?? []).map((g) => ({
+    month: `${g.unlockYear}-01`,
+    value: g.atUnlock,
+  }));
+
   // Horizon: simulate up to 40 years after retirement (480 months)
   const DD_MONTHS = 480;
 
@@ -258,6 +273,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       DD_MONTHS,
       dd.retirementDate,
       nw._inflationRate,
+      unlocks,
     );
     endMonth = decumulationDuration(ddSeries);
     const lastsTip = infoTip(
@@ -269,6 +285,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const totalMonths = (ey - ry) * 12 + (em - rm);
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
           <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
+      const later = unlocks.find((u) => u.month > endMonth!);
+      if (later) {
+        answerHtml += `<p class="note">More money unlocks in ${fmtMon(later.month)}, after this gap.</p>`;
+      }
     } else {
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
           <span class="proj-answer-delta">after retiring in ${fmtMon(dd.retirementDate)}${lastsTip}</span></div>`;
@@ -299,7 +319,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   );
 
   const lockedTip = infoTip(
-    'Locked accounts (e.g. pensions) that are still locked at retirement are projected but left out of the withdrawal simulation.',
+    'Money still locked at retirement (e.g. pensions) joins the withdrawal simulation in January of its unlock year, grown at its own return and without further contributions.',
   );
   const lockedParts = corpus
     ? corpus.lockedGroups.map(
@@ -407,7 +427,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <ul class="proj-limits">
           <li>Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.</li>
           <li>One fixed return every year: no sequence-of-returns risk. A market fall early in retirement would deplete the balance faster than shown.</li>
-          <li>Only accounts accessible at the start date are drawn down; the return defaults to the value-weighted average of your configured account returns.</li>
+          <li>Locked accounts join in January of their unlock year; without an unlock year they never join. The return defaults to the value-weighted average of your configured account returns.</li>
         </ul>
       </details>
     `,
