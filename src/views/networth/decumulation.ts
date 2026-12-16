@@ -291,10 +291,12 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
 
   // Break-even (sustainable) monthly withdrawal: the amount where growth exactly offsets withdrawals.
   // Above this level the balance declines; near this level small changes have an outsized effect.
-  const breakEvenMonthly =
-    liquid > 0 && dd.returnPct > 0
-      ? Math.round(liquid * (Math.pow(1 + dd.returnPct / 100, 1 / 12) - 1))
-      : 0;
+  // An inflation-linked withdrawal only lasts forever if growth also covers its yearly rise.
+  const indexedBy = dd.strategy === 'four-pct' ? nw._inflationRate : 0;
+  const breakEvenMonthly = Math.max(
+    0,
+    Math.round(liquid * (Math.pow((1 + dd.returnPct / 100) / (1 + indexedBy / 100), 1 / 12) - 1)),
+  );
 
   const lockedTip = infoTip(
     'Locked accounts (e.g. pensions) that are still locked at retirement are projected but left out of the withdrawal simulation.',
@@ -338,11 +340,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
                 <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
               </div>
               ${
-                breakEvenMonthly > 0 && !isPct
+                liquid > 0 && dd.returnPct > 0 && !isPct
                   ? `<div class="proj-stat">
-                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
-                      <span class="proj-stat-value">${fmtEur(breakEvenMonthly)}/mo</span>
-                      <span class="proj-stat-sub">${withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
+                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. For an inflation-linked withdrawal it is the starting amount that growth can also raise every year. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
+                      <span class="proj-stat-value">${breakEvenMonthly > 0 ? `${fmtEur(breakEvenMonthly)}/mo` : 'None'}</span>
+                      <span class="proj-stat-sub">${breakEvenMonthly <= 0 ? 'return does not beat inflation' : withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
                     </div>`
                   : ''
               }
