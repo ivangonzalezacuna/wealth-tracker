@@ -148,8 +148,9 @@ export function validateBackup(raw: unknown): BackupFile | null {
       (!Array.isArray(d.fxRates) || !d.fxRates.every(isValidFxRateRecord)))
   )
     return null;
-  const months = d.snapshots.map((snapshot) => snapshot.date);
-  const repeated = months.find((month, i) => months.indexOf(month) !== i);
+  const repeated = d.snapshots.find(
+    (s, i, all) => all.findIndex((x) => x.date === s.date) !== i,
+  )?.date;
   if (repeated)
     throw new Error(
       `This backup has two snapshots for ${repeated}. Remove one from the file and try again.`,

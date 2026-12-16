@@ -159,10 +159,16 @@ describe('Cache: aggregate cache with inputsHash', () => {
     // Set schema version so cache is valid
     mockStore.set('meta:schemaVersion', CACHE_VERSION);
 
-    const fakePd = { etfs: {}, totalInv: 1000 } as any;
+    const fakePd = { etfs: {}, totalInv: 1000, standaloneFees: 0 } as any;
     await setCachedAggregates(fakePd);
     const result = await getCachedAggregates();
     expect(result).toEqual(fakePd);
+  });
+
+  it('ignores aggregates cached before standalone fees existed', async () => {
+    mockStore.set('meta:schemaVersion', CACHE_VERSION);
+    await setCachedAggregates({ etfs: {}, totalInv: 1000 } as any);
+    expect(await getCachedAggregates()).toBeNull();
   });
 
   it('stores and retrieves inputsHash', async () => {

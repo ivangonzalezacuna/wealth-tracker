@@ -272,9 +272,7 @@ describe('accountDialog', () => {
     expect(details.open).toBe(true);
     expect(document.activeElement?.id).toBe('acctd-return');
   });
-});
 
-describe('accountDialog validation', () => {
   it('rejects a currency that is not a three-letter code', () => {
     accountDialog();
     document.querySelector<HTMLInputElement>('#acctd-label')!.value = 'Broker';
@@ -282,11 +280,8 @@ describe('accountDialog validation', () => {
     document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
     expect(document.querySelector('#acctd-currency-err')!.textContent).toContain('3-letter');
   });
-});
 
-describe('accountDialog unlock year', () => {
   it('requires a four-digit year for a locked account', () => {
-    document.body.innerHTML = '';
     accountDialog({ existing: EXISTING_ACCOUNT });
     document.querySelector<HTMLInputElement>('#acctd-locked')!.click();
     document.querySelector<HTMLInputElement>('#acctd-locked-until')!.value = '';

@@ -41,11 +41,6 @@ const SECURITY_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.FEE,
   TxType.TAX,
 ]);
-const ISIN_REQUIRED: ReadonlySet<Transaction['type']> = new Set([
-  TxType.BUY,
-  TxType.SELL,
-  TxType.SPLIT,
-]);
 const SHARES_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.BUY,
   TxType.SELL,
@@ -301,7 +296,7 @@ function _submit(): void {
     setErr('txd-name', 'Name is required.');
     valid = false;
   }
-  if (!isinVal && ISIN_REQUIRED.has(typeVal as Transaction['type'])) {
+  if (!isinVal && SHARES_TYPES.has(typeVal as Transaction['type'])) {
     // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
     setErr('txd-isin', 'ISIN is required for this type.');
     valid = false;

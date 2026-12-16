@@ -88,10 +88,10 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
 
   // Monthly contribution rate: sum of all investment + pension contributions (personal + extra)
   const monthlyContrib = forecastAccounts.reduce((sum, a) => {
-    if (a.isPrimaryInvestment && (a.moneyType || '').toLowerCase() === 'investment') {
-      return sum + getMonthlyContribBudget();
-    }
-    const personal = annualizeContrib(a.contribAmount || 0, a.contribInterval || 'monthly') / 12;
+    const isPrimary = a.isPrimaryInvestment && (a.moneyType || '').toLowerCase() === 'investment';
+    const personal = isPrimary
+      ? getMonthlyContribBudget()
+      : annualizeContrib(a.contribAmount || 0, a.contribInterval || 'monthly') / 12;
     const extra = annualizeContrib(a.extraContrib || 0, a.contribInterval || 'monthly') / 12;
     return sum + personal + extra;
   }, 0);
@@ -145,6 +145,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
           monthly > 0
             ? `${fmtEur(Math.round(monthly))}/mo (from Settings → Contributions)`
             : 'no monthly budget configured';
+        if (a.extraContrib) contribStr += ` + ${fmtEur(a.extraContrib)} extra`;
       } else {
         const amt = a.contribAmount ?? 0;
         const empAmt = a.extraContrib ?? 0;
