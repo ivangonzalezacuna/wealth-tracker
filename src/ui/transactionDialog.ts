@@ -338,6 +338,13 @@ function _submit(): void {
     }
   }
 
+  // Imported rows may store a negative fee, so an untouched one stays editable.
+  const feeValue = _parseNum(feeRaw, 'money');
+  if (feeVisible && feeValue < 0 && feeValue !== _activeExisting?.fee) {
+    setErr('txd-fee', 'Fee cannot be negative.');
+    valid = false;
+  }
+
   if (!valid) {
     focusFirstInvalid(overlay);
     return;

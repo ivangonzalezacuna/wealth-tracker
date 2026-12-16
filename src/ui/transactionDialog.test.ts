@@ -135,6 +135,15 @@ describe('transactionDialog', () => {
     await p;
   });
 
+  it('does not accept a negative fee', () => {
+    void transactionDialog();
+    fillRequired();
+    setField('txd-fee', '-1');
+    getSubmit()!.click();
+    expect(document.querySelector('#txd-fee-err')!.textContent).toBe('Fee cannot be negative.');
+    getCancel()!.click();
+  });
+
   it('does not accept a trade without an ISIN', () => {
     void transactionDialog();
     (document.querySelector('#txd-name') as HTMLInputElement).value = 'World';
