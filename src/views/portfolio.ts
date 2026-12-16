@@ -1044,6 +1044,13 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
         ? `Actual from purchase cost (partial ETF snapshot coverage). Legacy = inactive positions still held.`
         : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
+  const targetSum = getHoldings()
+    .filter((h) => h.active)
+    .reduce((sum, h) => sum + (h.targetPct ?? 0), 0);
+  const scaledNote =
+    Math.abs(targetSum - 100) > 0.05
+      ? `<p class="note">Your targets add up to ${Math.round(targetSum * 10) / 10}%, so each one is scaled to make 100%.</p>`
+      : '';
   const costModeBanner = hasCostMode
     ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
     : '';
@@ -1181,7 +1188,7 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   driftEl.innerHTML = `
     <div id="port-drift-card">
       <div class="card-title drift-title">Allocation<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span>${infoTip(driftTip)}</div>
-      ${costModeBanner}
+      ${costModeBanner}${scaledNote}
       <p class="note drift-legend">Bar = share ${valuation.mode === 'market' ? 'of market value' : 'of purchase cost'}, tick = target</p>
       <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="Allocation drift per holding: ${esc(status.label)}, max ${esc(fmtPctVal(max))}"></div></div>
       ${rebalanceSection}
