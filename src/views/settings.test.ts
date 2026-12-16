@@ -704,23 +704,19 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
     expect(document.getElementById('settings-costbasis-fields')!.innerHTML).toBe(cbBefore);
   });
 
-  it('refreshSettingsAfterChange("settings") updates cost-basis, goal, rules, and backup-nudge without touching buttons/messages', () => {
+  it('refreshSettingsAfterChange("settings") updates cost-basis, goal and backup-nudge without touching buttons/messages', () => {
     const costBasisBtn = document.getElementById('btn-save-cost-basis');
     const goalBtn = document.getElementById('btn-save-goal');
-    const rulesBtn = document.getElementById('btn-save-rules');
     const costBasisMsg = document.getElementById('costbasis-msg');
     const goalMsg = document.getElementById('goal-msg');
-    const rulesMsg = document.getElementById('rules-msg');
 
     refreshSettingsAfterChange('settings');
 
     // Buttons and messages are the same DOM node references (not replaced)
     expect(document.getElementById('btn-save-cost-basis')).toBe(costBasisBtn);
     expect(document.getElementById('btn-save-goal')).toBe(goalBtn);
-    expect(document.getElementById('btn-save-rules')).toBe(rulesBtn);
     expect(document.getElementById('costbasis-msg')).toBe(costBasisMsg);
     expect(document.getElementById('goal-msg')).toBe(goalMsg);
-    expect(document.getElementById('rules-msg')).toBe(rulesMsg);
     // Data regions still exist (were refreshed)
     expect(document.getElementById('settings-costbasis-fields')).not.toBeNull();
     expect(document.getElementById('settings-goals-tbl')).not.toBeNull();
@@ -1523,100 +1519,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
     });
   });
 
-  describe('#btn-save-rules (rules card)', () => {
-    it('disables synchronously and prevents double-click', async () => {
-      const { setSettings } = await import('../store/config');
-      (setSettings as ReturnType<typeof vi.fn>).mockClear();
-      let resolveWrite!: (value?: void) => void;
-      (setSettings as ReturnType<typeof vi.fn>).mockImplementationOnce(
-        () =>
-          new Promise((r) => {
-            resolveWrite = r;
-          }),
-      );
-
-      const btn = document.getElementById('btn-save-rules') as HTMLButtonElement;
-      stageChanges(btn);
-      btn.click();
-      await tick();
-
-      expect(btn.disabled).toBe(true);
-      expect(btn.textContent).toBe('Saving...');
-
-      btn.click();
-      await tick();
-      expect((setSettings as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
-
-      resolveWrite();
-      await tick();
-      expect(btn.disabled).toBe(true);
-      expect(btn.textContent).toBe('Save');
-    });
-
-    it('re-enables and shows error on failure', async () => {
-      const { setSettings } = await import('../store/config');
-      const { showMsg } = await import('../utils');
-      (setSettings as ReturnType<typeof vi.fn>).mockClear();
-      (showMsg as ReturnType<typeof vi.fn>).mockClear();
-      (setSettings as ReturnType<typeof vi.fn>).mockImplementationOnce(() =>
-        Promise.reject(new Error('Write failed')),
-      );
-
-      const btn = document.getElementById('btn-save-rules') as HTMLButtonElement;
-      stageChanges(btn);
-      btn.click();
-      await tick();
-
-      expect(btn.disabled).toBe(false);
-      expect(notify).toHaveBeenCalledWith('Could not save rules: Write failed', {
-        variant: 'error',
-        source: 'rules-msg',
-      });
-    });
-  });
-
-  describe('.js-del-rule (rules delete)', () => {
-    it('stages the removal, supports Undo, and only Save rules persists', async () => {
-      const { setSettings } = await import('../store/config');
-      (setSettings as ReturnType<typeof vi.fn>).mockClear();
-
-      const add = document.getElementById('btn-add-rule') as HTMLButtonElement;
-      add.click();
-      add.click();
-      const inputs = document.querySelectorAll<HTMLInputElement>('.settings-rule-row input');
-      inputs[0].value = 'Keep';
-      inputs[2].value = 'Drop';
-      inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
-
-      const del = () =>
-        document.querySelectorAll<HTMLButtonElement>('.settings-rule-row .js-del-rule')[1];
-      del().click();
-      const row = document.querySelectorAll<HTMLElement>('.settings-rule-row')[1];
-      expect(row.dataset.removed).toBe('true');
-      expect(row.querySelector<HTMLInputElement>('input')!.disabled).toBe(true);
-      expect(del().textContent).toBe('Undo remove');
-      expect(setSettings as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
-
-      del().click();
-      expect(document.querySelectorAll<HTMLElement>('.settings-rule-row')[1].dataset.removed).toBe(
-        undefined,
-      );
-      expect(document.querySelectorAll<HTMLInputElement>('.settings-rule-row input')[2].value).toBe(
-        'Drop',
-      );
-      del().click();
-
-      (document.getElementById('btn-save-rules') as HTMLButtonElement).click();
-      await tick();
-      expect(setSettings as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
-        expect.objectContaining({ rule_1_label: 'Keep' }),
-      );
-      const updates = (setSettings as ReturnType<typeof vi.fn>).mock.calls[0][0];
-      expect(updates).not.toHaveProperty('rule_2_label');
-      expect(document.querySelectorAll('.settings-rule-row')).toHaveLength(1);
-    });
-  });
-
   describe('#btn-save-cost-basis (cost-basis card)', () => {
     it('disables synchronously and prevents double-click', async () => {
       const { setSetting } = await import('../store/config');
@@ -2387,20 +2289,6 @@ describe('Settings accessible controls and report states', () => {
         .getElementById('settings-card-calc-assumptions')!
         .classList.contains('settings-dirty'),
     ).toBe(false);
-  });
-
-  it('discards structural rule edits and leaves unrelated alert edits intact', () => {
-    renderSettings();
-    const threshold = document.getElementById('alert-drift-threshold') as HTMLInputElement;
-    threshold.value = '9';
-    threshold.dispatchEvent(new Event('input', { bubbles: true }));
-    const initialRows = document.querySelectorAll('.settings-rule-row').length;
-    document.getElementById('btn-add-rule')!.click();
-    expect((document.getElementById('btn-discard-rules') as HTMLButtonElement).hidden).toBe(false);
-    document.getElementById('btn-discard-rules')!.click();
-    expect(document.querySelectorAll('.settings-rule-row')).toHaveLength(initialRows);
-    expect((document.getElementById('btn-save-rules') as HTMLButtonElement).hidden).toBe(true);
-    expect(threshold.value).toBe('9');
   });
 
   it('discards new account, holding and goal drafts independently', async () => {

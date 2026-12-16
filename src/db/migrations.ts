@@ -183,4 +183,6 @@ export const MIGRATIONS: string[][] = [
   ],
   // [16] version 15 -> 16: preserve account closure/reopening intervals.
   [`ALTER TABLE accounts ADD COLUMN closed_periods_json TEXT NOT NULL DEFAULT '[]'`],
+  // [17] version 16 -> 17: reinvestment rules were removed; delete their saved entries.
+  [`DELETE FROM settings WHERE key GLOB 'rule_[0-9]*_label' OR key GLOB 'rule_[0-9]*_value'`],
 ];

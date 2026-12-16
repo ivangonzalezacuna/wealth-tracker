@@ -105,12 +105,10 @@ export function trackFormDirty(
   root: HTMLElement,
   button: string,
   selector: string | HTMLElement | null,
-  read?: () => string,
   forceDirty: () => boolean = () => false,
-  restore?: () => void,
 ): FormDirtyTracker {
   const scope = typeof selector === 'string' ? root.querySelector<HTMLElement>(selector) : selector;
-  const snapshot = read ?? (() => fieldValues(scope));
+  const snapshot = () => fieldValues(scope);
   let baseline = snapshot();
   const fields = () =>
     Array.from(
@@ -132,24 +130,21 @@ export function trackFormDirty(
   scope?.addEventListener('input', refresh);
   scope?.addEventListener('change', refresh);
   const discardDraft = () => {
-    if (restore) restore();
-    else {
-      const currentFields = fields();
-      if (currentFields.length !== savedFields.length) {
-        notify('Settings fields changed. Reload before discarding this draft.', {
-          variant: 'error',
-        });
-        return;
-      }
-      currentFields.forEach((field, index) => {
-        const saved = savedFields[index];
-        field.value = saved.value;
-        if (field instanceof HTMLInputElement) field.checked = saved.checked;
+    const currentFields = fields();
+    if (currentFields.length !== savedFields.length) {
+      notify('Settings fields changed. Reload before discarding this draft.', {
+        variant: 'error',
       });
-      currentFields.forEach((field) => {
-        field.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      return;
     }
+    currentFields.forEach((field, index) => {
+      const saved = savedFields[index];
+      field.value = saved.value;
+      if (field instanceof HTMLInputElement) field.checked = saved.checked;
+    });
+    currentFields.forEach((field) => {
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     refresh();
   };
   const bindActions = () =>
@@ -255,7 +250,6 @@ export async function withCardGuard<T>(
 export const SYNC_LOCK_EXEMPT_IDS = new Set([
   'btn-add-acct',
   'btn-add-hold',
-  'btn-add-rule',
   'btn-add-goal',
   'btn-add-property',
   'btn-retry-report',
