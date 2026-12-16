@@ -198,6 +198,30 @@ export function buildInvestmentPerformanceData(
   };
 }
 
+/**
+ * Cash flows for the yearly return: the first recorded investment balance counts as the opening
+ * investment, then deposits and withdrawals up to the latest balance.
+ */
+export function irrCashFlows(
+  snaps: Snapshot[],
+  accounts: Account[],
+  perf: InvestmentPerformanceData,
+): XirrCashFlow[] {
+  const first = snaps.find((snap) => (allInvestmentAccountsValue(snap, accounts) ?? 0) > 0);
+  const latest = snaps.at(-1);
+  if (!first || !latest || perf.latestInvestmentValue === null) return [];
+  const from = monthKey(first.date);
+  const to = monthKey(latest.date);
+  if (!from || !to || from === to) return [];
+  return [
+    { date: monthEndDate(first.date)!, amount: -allInvestmentAccountsValue(first, accounts)! },
+    ...perf.externalCashFlows
+      .filter((flow) => flow.month > from && flow.month <= to)
+      .map(({ date, amount }) => ({ date, amount })),
+    { date: monthEndDate(latest.date)!, amount: perf.latestInvestmentValue },
+  ];
+}
+
 /** One entry per calendar month: a return across missing months is spread evenly over them. */
 export function toMonthlySteps(points: InvestmentReturnPoint[]): MonthlyStep[] {
   return points.flatMap(({ date, startValue, return: total, months }) => {

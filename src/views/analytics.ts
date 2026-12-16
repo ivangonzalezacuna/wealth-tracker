@@ -24,6 +24,7 @@ import {
   findYoYSnapshot,
   twrFromMonthlyReturns,
   xirr,
+  irrCashFlows,
   annualizedVolatilityFromMonthlyReturns,
   drawdownFromMonthlyReturns,
   totalReturn,
@@ -45,7 +46,6 @@ import {
   monthsBetween,
   lacksExternalFlows,
   annualizedReturnFromMonthlyReturns,
-  monthEndDate,
 } from '../model/insights';
 import { getAccounts, getHoldings, getNumberSetting } from '../store/config';
 import { allInvestmentAccountsValue } from '../model/accounts';
@@ -187,15 +187,7 @@ export function renderAnalytics(
 
   // Level 2 performance KPIs (TWR + IRR)
   const twrVal = twrFromMonthlyReturns(perfData.monthlyReturns);
-  const terminalDate = monthEndDate(s.date) || s.date;
-  const investmentFlows = perfData.externalCashFlows.map((cf) => ({
-    date: cf.date,
-    amount: cf.amount,
-  }));
-  if (latestInvestmentValue !== null) {
-    investmentFlows.push({ date: terminalDate, amount: latestInvestmentValue });
-  }
-  const irrVal = latestInvestmentValue !== null ? xirr(investmentFlows) : null;
+  const irrVal = xirr(irrCashFlows(snaps, getAccounts(), perfData));
 
   // Net worth absolute gain (always available once we have 2+ snapshots)
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;

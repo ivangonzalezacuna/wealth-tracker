@@ -17,6 +17,7 @@ import {
   annualReturnsFromMonthlyReturns,
   rollingAnnualizedReturnFromMonthlyReturns,
   ytdBaseline,
+  irrCashFlows,
 } from './insights';
 import type { Snapshot, Account, Transaction } from '../types';
 import * as utils from '../utils';
@@ -638,5 +639,20 @@ describe('ytdBaseline', () => {
       { date: '2026-03' },
     ];
     expect(ytdBaseline(snaps)!.date).toBe('2025-12');
+  });
+});
+
+describe('irrCashFlows', () => {
+  it('counts the first balance as the opening investment', () => {
+    const accounts = [{ id: 'a', label: 'A', moneyType: 'investment' }] as unknown as Account[];
+    const snaps = [
+      { date: '2025-01', a: 1000 },
+      { date: '2026-01', a: 1100 },
+    ] as Snapshot[];
+    const perf = buildInvestmentPerformanceData(snaps, [], accounts);
+    expect(irrCashFlows(snaps, accounts, perf)).toEqual([
+      { date: '2025-01-31', amount: -1000 },
+      { date: '2026-01-31', amount: 1100 },
+    ]);
   });
 });
