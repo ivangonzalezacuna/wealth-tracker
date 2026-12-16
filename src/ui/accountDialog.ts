@@ -142,6 +142,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
               <input type="text" id="acctd-currency" class="form-input dialog-input dialog-input-uppercase"
                 value="${esc(existing?.currency || 'EUR')}" placeholder="EUR" maxlength="10"
                 autocomplete="off">
+              <span class="dialog-error" id="acctd-currency-err"></span>
             </div>
           </div>
           ${existing ? `<p class="note" id="acctd-history-warning">Edits apply to all months${infoTip('Changing type, country or currency also changes how past months are shown. It does not move any money.')}</p>` : ''}
@@ -346,7 +347,7 @@ function _submit(): void {
 
   const { get, getChecked, setErr } = makeDialogHelpers(overlay);
 
-  ['acctd-label', 'acctd-return'].forEach((f) => setErr(f, ''));
+  ['acctd-label', 'acctd-return', 'acctd-currency'].forEach((f) => setErr(f, ''));
 
   const labelVal = get('acctd-label');
   const typeVal = get('acctd-type') || 'cash';
@@ -379,6 +380,11 @@ function _submit(): void {
       setErr('acctd-label', 'This account name is already defined in another account.');
       valid = false;
     }
+  }
+
+  if (!/^[A-Z]{3}$/.test(currencyVal)) {
+    setErr('acctd-currency', '3-letter code (e.g. EUR).');
+    valid = false;
   }
 
   const returnPct = returnRaw !== '' ? parseNumberInput(returnRaw, 'decimal') : 0;

@@ -273,3 +273,13 @@ describe('accountDialog', () => {
     expect(document.activeElement?.id).toBe('acctd-return');
   });
 });
+
+describe('accountDialog validation', () => {
+  it('rejects a currency that is not a three-letter code', () => {
+    accountDialog();
+    document.querySelector<HTMLInputElement>('#acctd-label')!.value = 'Broker';
+    document.querySelector<HTMLInputElement>('#acctd-currency')!.value = 'eu';
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(document.querySelector('#acctd-currency-err')!.textContent).toContain('3-letter');
+  });
+});
