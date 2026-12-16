@@ -417,10 +417,19 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     const convertFields = (fields: HTMLInputElement[], toEur: boolean) => {
       for (const field of fields) {
+        // An untouched conversion goes back to the exact previous figure.
+        if (field.value === field.dataset.converted) {
+          field.value = field.dataset.original!;
+          delete field.dataset.converted;
+          continue;
+        }
         const value = parseAmountStrict(field.value);
         if (!Number.isFinite(value)) continue;
         const rate = fxRates[fieldCurrency(field)];
-        field.value = formatNumberInput(toEur ? value * rate : value / rate, 'money');
+        const converted = toEur ? value * rate : value / rate;
+        field.dataset.original = field.value;
+        field.value = formatNumberInput(Math.round(converted * 100) / 100, 'money');
+        field.dataset.converted = field.value;
       }
     };
     const triggerFxPrefetch = (yearMonth: string): void => {

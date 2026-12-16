@@ -933,7 +933,7 @@ describe('snapshotDialog', () => {
         .parentElement!.querySelector<HTMLElement>('.snap-field-status')!.dataset.fieldStatus;
     expect(badge()).toBe('unchanged');
     (document.querySelector('#snapd-eur') as HTMLInputElement).click();
-    expect(badge()).toBe('modified');
+    expect(badge()).toBe('unchanged');
     expect((document.querySelector('#snapd-acc-broker') as HTMLInputElement).value).toBe('1000');
     expect(
       (document.querySelector('#snapd-etf-broker-IE00B4L5Y983') as HTMLInputElement).value,
@@ -946,6 +946,26 @@ describe('snapshotDialog', () => {
     expect(
       (document.querySelector('#snapd-etf-broker-IE00B4L5Y983') as HTMLInputElement).value,
     ).toBe('450');
+    getCancel()!.click();
+  });
+
+  it('rounds converted figures and returns the exact EUR figure', async () => {
+    snapshotDialog(
+      baseOpts({
+        prefill: { date: '2024-06', cash: 0, broker: 900 },
+        onFxPrefetchMonth: async () => fxPrefetchResult({ rates: { USD: 0.92 } }),
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
+    );
+    const broker = document.querySelector<HTMLInputElement>('#snapd-acc-broker')!;
+    const toggle = document.querySelector<HTMLInputElement>('#snapd-eur')!;
+    toggle.click();
+    expect(broker.value).toBe('978,26');
+    expect(broker.dataset.fieldStatus).toBe('unchanged');
+    toggle.click();
+    expect(broker.value).toBe('900');
     getCancel()!.click();
   });
 
