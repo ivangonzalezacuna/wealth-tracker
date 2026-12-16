@@ -154,6 +154,18 @@ describe('transactionDialog', () => {
     expect(document.querySelector('.tx-dialog-overlay')).not.toBeNull();
   });
 
+  it('saves a tax with no name or ISIN, without asking for either', async () => {
+    const p = transactionDialog();
+    const type = document.querySelector('#txd-type') as HTMLSelectElement;
+    type.value = 'TAX';
+    type.dispatchEvent(new Event('change'));
+    setField('txd-amount', '3,44');
+    document.querySelector('#txd-isin')!.dispatchEvent(new Event('blur'));
+    expect(document.querySelector('#txd-isin-err')!.textContent).toBe('');
+    getSubmit()!.click();
+    expect(await p).toMatchObject({ type: 'TAX', name: '', isin: '', tax: 3.44 });
+  });
+
   it('blocks submit and shows ISIN format error when ISIN is invalid', async () => {
     const p = transactionDialog();
     fillRequired();
