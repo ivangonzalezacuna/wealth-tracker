@@ -194,6 +194,7 @@ interface UnitOption {
 }
 
 function cellValue(d: unknown): unknown {
+  if (d && typeof d === 'object' && 'tableValue' in d) return d.tableValue;
   if (d && typeof d === 'object' && !Array.isArray(d) && 'value' in d)
     return (d as { value: unknown }).value;
   return d;

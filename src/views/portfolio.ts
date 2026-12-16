@@ -1356,6 +1356,8 @@ function _renderDriftChart(
           data: rows.map((d, i) => ({
             value: [Math.ceil(top * 1.12), i],
             label: { color: levelColor(t, d) },
+            // The point only positions the label; the data table needs the drift itself.
+            tableValue: d.driftPct,
           })),
         },
       ],

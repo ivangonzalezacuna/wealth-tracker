@@ -638,6 +638,18 @@ describe('data table overlay', () => {
 });
 
 describe('dataViewTable', () => {
+  it('shows a point value given for the table instead of its plot position', () => {
+    const el = dataViewTable(
+      {
+        xAxis: [{ type: 'value' }],
+        yAxis: [{ type: 'category', data: ['World'] }],
+        series: [{ type: 'line', name: 'Drift', data: [{ value: [56, 0], tableValue: -4 }] }],
+      },
+      (v) => String(v),
+    );
+    expect(el.querySelector('td.num')!.textContent).toBe('-4');
+  });
+
   it('renders time series as a formatted table using textContent', () => {
     const el = dataViewTable(
       {
