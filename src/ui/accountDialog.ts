@@ -174,6 +174,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 </label>
                 <input type="number" id="acctd-locked-until" class="form-input dialog-input"
                   value="${esc(existing?.lockedUntil || '')}" min="2025" max="2100" step="1" placeholder="e.g. 2055">
+                <span class="dialog-error" id="acctd-locked-until-err"></span>
               </div>
             </div>
           </div>
@@ -347,7 +348,9 @@ function _submit(): void {
 
   const { get, getChecked, setErr } = makeDialogHelpers(overlay);
 
-  ['acctd-label', 'acctd-return', 'acctd-currency'].forEach((f) => setErr(f, ''));
+  ['acctd-label', 'acctd-return', 'acctd-currency', 'acctd-locked-until'].forEach((f) =>
+    setErr(f, ''),
+  );
 
   const labelVal = get('acctd-label');
   const typeVal = get('acctd-type') || 'cash';
@@ -384,6 +387,11 @@ function _submit(): void {
 
   if (!/^[A-Z]{3}$/.test(currencyVal)) {
     setErr('acctd-currency', '3-letter code (e.g. EUR).');
+    valid = false;
+  }
+
+  if (isLocked && !/^20\d{2}$/.test(lockedUntilVal)) {
+    setErr('acctd-locked-until', 'Enter the four-digit year, e.g. 2055.');
     valid = false;
   }
 

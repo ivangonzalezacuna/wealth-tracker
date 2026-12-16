@@ -162,11 +162,9 @@ function _buildCorpusAtRetirement(
 
   // Partition accounts
   const liquidAccounts = accounts.filter(
-    (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= retirementYear : true),
+    (a) => !a.locked || (!!a.lockedUntil && parseInt(a.lockedUntil, 10) <= retirementYear),
   );
-  const stillLockedAccounts = accounts.filter(
-    (a) => a.locked && a.lockedUntil && parseInt(a.lockedUntil, 10) > retirementYear,
-  );
+  const stillLockedAccounts = accounts.filter((a) => !liquidAccounts.includes(a));
 
   // Count months from latestDate to retirementDate
   const [ly, lm] = latestDate.split('-').map(Number);

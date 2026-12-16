@@ -283,3 +283,14 @@ describe('accountDialog validation', () => {
     expect(document.querySelector('#acctd-currency-err')!.textContent).toContain('3-letter');
   });
 });
+
+describe('accountDialog unlock year', () => {
+  it('requires a four-digit year for a locked account', () => {
+    document.body.innerHTML = '';
+    accountDialog({ existing: EXISTING_ACCOUNT });
+    document.querySelector<HTMLInputElement>('#acctd-locked')!.click();
+    document.querySelector<HTMLInputElement>('#acctd-locked-until')!.value = '';
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(document.querySelector('#acctd-locked-until-err')!.textContent).toContain('four-digit');
+  });
+});
