@@ -170,7 +170,7 @@ export async function getCachedAggregates(): Promise<PortfolioData | null> {
     if (!(await isCacheValid())) return null;
     const val = await get<PortfolioData>(KEYS.AGGREGATES, cacheStore);
     // Aggregates cached by an older build lack newer fields: recompute them.
-    if (!val || val.standaloneFees === undefined) return null;
+    if (!val || val.saleTax === undefined) return null;
     _lastWritten.set(KEYS.AGGREGATES, _fingerprint(val));
     return val;
   } catch {
