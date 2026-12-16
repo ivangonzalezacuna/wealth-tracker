@@ -213,6 +213,23 @@ describe('accountDialog', () => {
     expect(draft?.group).toBe('Retirement');
   });
 
+  it('keeps the extra contribution and unlock year when the account is not locked', async () => {
+    const result = accountDialog({
+      existing: {
+        id: 'vl',
+        label: 'VL plan',
+        moneyType: 'savings',
+        institution: '',
+        locked: true,
+        lockedUntil: '2055',
+        extraContrib: 40,
+      } as Account,
+    });
+    document.querySelector<HTMLInputElement>('#acctd-locked')!.click();
+    document.querySelector<HTMLButtonElement>('.js-acctd-submit')!.click();
+    expect(await result).toMatchObject({ locked: false, lockedUntil: '2055', extraContrib: 40 });
+  });
+
   it('renders color picker in the final dialog row', () => {
     accountDialog();
     const rows = Array.from(

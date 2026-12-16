@@ -95,6 +95,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
       !!existing &&
       ((existing.annualReturnPct ?? 0) !== 0 ||
         (existing.contribAmount ?? 0) !== 0 ||
+        (existing.extraContrib ?? 0) !== 0 ||
         (existing.contribInterval || 'monthly') !== 'monthly' ||
         !!existing.group ||
         (existing.color || DEFAULT_ITEM_COLOR).toLowerCase() !== DEFAULT_ITEM_COLOR);
@@ -174,14 +175,6 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 <input type="number" id="acctd-locked-until" class="form-input dialog-input"
                   value="${esc(existing?.lockedUntil || '')}" min="2025" max="2100" step="1" placeholder="e.g. 2055">
               </div>
-              <div class="dialog-field">
-                <label class="dialog-label" for="acctd-extra-contrib">
-                  Extra contribution (€)${infoTip('Additional contribution per execution (employer match, state subsidy, etc.).')}
-                </label>
-                <input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input dialog-input"
-                  value="${esc(formatNumberInput(existing?.extraContrib ?? 0, 'money'))}" placeholder="0">
-                <span class="dialog-error" id="acctd-extra-contrib-err"></span>
-              </div>
             </div>
           </div>
           <details class="dialog-optional"${advancedOpen ? ' open' : ''}>
@@ -212,6 +205,16 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                     <label class="dialog-label" for="acctd-interval">Interval</label>
                     <select id="acctd-interval" class="form-input dialog-input">${intervalOptions}</select>
                   </div>
+                </div>
+              </div>
+              <div class="dialog-row">
+                <div class="dialog-field">
+                <label class="dialog-label" for="acctd-extra-contrib">
+                  Extra contribution (€)${infoTip('Added on top each time, at the same interval (monthly for the primary investment): employer match, state subsidy, etc.')}
+                </label>
+                <input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input dialog-input"
+                  value="${esc(formatNumberInput(existing?.extraContrib ?? 0, 'money'))}" placeholder="0">
+                <span class="dialog-error" id="acctd-extra-contrib-err"></span>
                 </div>
               </div>
               <div class="dialog-subhead">Chart grouping &amp; appearance</div>
@@ -384,7 +387,7 @@ function _submit(): void {
   for (const [id, error] of [
     ['acctd-return', numberFieldError(returnRaw, 'decimal', -100, 100)],
     ['acctd-contrib', isPrimary ? '' : numberFieldError(contribRaw, 'money', 0)],
-    ['acctd-extra-contrib', isLocked ? numberFieldError(extraContribRaw, 'money', 0) : ''],
+    ['acctd-extra-contrib', numberFieldError(extraContribRaw, 'money', 0)],
   ]) {
     setErr(id, error);
     if (error) valid = false;
@@ -411,8 +414,9 @@ function _submit(): void {
     contribAmount: isPrimary ? 0 : parseNumberInput(contribRaw, 'money') || 0,
     contribInterval: isPrimary ? 'monthly' : ((intervalVal || 'monthly') as ContribInterval),
     locked: isLocked,
-    lockedUntil: isLocked ? lockedUntilVal : '',
-    extraContrib: isLocked ? parseNumberInput(extraContribRaw, 'money') || 0 : 0,
+    // Kept when unlocked, so ticking Locked again brings the year back.
+    lockedUntil: lockedUntilVal,
+    extraContrib: parseNumberInput(extraContribRaw, 'money') || 0,
     currency: currencyVal,
     closedPeriods: existing?.closedPeriods?.map((period) => ({ ...period })),
   };
