@@ -814,4 +814,104 @@ describe('renderNW', () => {
     // min should be YYYY-MM (7 chars), not YYYY-MM-DD (10 chars)
     expect(dateInput?.getAttribute('min')).toMatch(/^\d{4}-\d{2}$/);
   });
+
+  describe('already retired', () => {
+    const snaps = () => [makeSnap('2026-01', 300_000, 60_000)];
+    const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const press = (selector: string) => (document.querySelector(selector) as HTMLElement).click();
+    const retire = () => press('[data-dd-retired="true"]');
+    const open = () => {
+      renderNW(snaps());
+      return switchToDrawdownTab();
+    };
+    const reload = () => {
+      document.body.innerHTML = DOM_FIXTURE;
+      resetPlanningTabForTests();
+      return open();
+    };
+
+    it('projects from the latest snapshot and hides the forecast', () => {
+      const card = open();
+      retire();
+      expect(card.textContent).toMatch(/360\.000\s€ available today/);
+      expect(card.textContent).toContain('Next withdrawal');
+      expect((document.querySelector('[data-planning-tab="forecast"]') as HTMLElement).hidden).toBe(
+        true,
+      );
+      expect(mockSettings['dd_retired']).toBe('1');
+    });
+
+    it('accepts a past date and keeps the planned one for switching back', () => {
+      open();
+      field('dd-retirement-date').value = '2050-01';
+      field('dd-retirement-date').dispatchEvent(new Event('change'));
+      retire();
+      field('dd-retirement-date').value = '2024-03';
+      field('dd-retirement-date').dispatchEvent(new Event('change'));
+      expect(reload().textContent).toContain('retired since Mar 2024');
+
+      press('[data-dd-retired="false"]');
+      expect(field('dd-retirement-date').value).toBe('2050-01');
+      expect(mockSettings['dd_retired']).toBeUndefined();
+      expect((document.querySelector('[data-planning-tab="forecast"]') as HTMLElement).hidden).toBe(
+        false,
+      );
+    });
+
+    it('keeps nothing of the retirement after switching back', () => {
+      open();
+      retire();
+      press('[data-dd-retired="false"]');
+      expect(mockSettings['dd_retired']).toBeUndefined();
+      expect(mockSettings['dd_retired_since']).toBeUndefined();
+      expect(mockSettings['dd_retired_withdrawal_fixed']).toBeUndefined();
+    });
+
+    it('rejects a date too old to model', () => {
+      open();
+      retire();
+      field('dd-retirement-date').value = '1970-01';
+      field('dd-retirement-date').dispatchEvent(new Event('change'));
+      expect(mockSettings['dd_retired_since']).toBe('2026-01');
+    });
+
+    it('starts from a retirement month after the latest snapshot', () => {
+      const card = open();
+      retire();
+      field('dd-retirement-date').value = '2026-03';
+      field('dd-retirement-date').dispatchEvent(new Event('change'));
+      expect(card.textContent).toContain('available in Mar 2026');
+    });
+
+    it('keeps the card while a button is pressed, so the click lands', async () => {
+      open();
+      const button = document.querySelector('[data-dd-retired="true"]') as HTMLElement;
+      button.dispatchEvent(new Event('pointerdown'));
+      field('dd-withdrawal').value = '900';
+      field('dd-withdrawal').dispatchEvent(new Event('change'));
+      await Promise.resolve();
+      expect(button.isConnected).toBe(true);
+      button.click();
+      expect(mockSettings['dd_retired']).toBe('1');
+    });
+
+    it('saves the suggested amount once, apart from the amount in the plan', () => {
+      open();
+      field('dd-withdrawal').value = '5000';
+      field('dd-withdrawal').dispatchEvent(new Event('change'));
+      retire();
+      expect(field('dd-withdrawal').value).toBe('1200');
+      expect(mockSettings['dd_retired_withdrawal_fixed']).toBe('1200');
+      press('[data-dd-retired="false"]');
+      expect(field('dd-withdrawal').value).toBe('5000');
+    });
+
+    it('asks once the planned start is reached', () => {
+      mockSettings['dd_retirement_date'] = '2025-12';
+      const card = open();
+      expect(card.textContent).toContain('has been reached');
+      retire();
+      expect(card.textContent).toContain('retired since Dec 2025');
+    });
+  });
 });

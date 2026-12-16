@@ -11,6 +11,7 @@ export const nw = {
   _activeGoalIdx: 0, // which goal tab is selected in the consolidated goals card
   _scenarios: [] as ForecastScenario[] as ForecastScenario[],
   _ddManualWithdrawal: {} as Partial<Record<DecumulationStrategy, number>>,
+  _ddRetiredWithdrawal: {} as Partial<Record<DecumulationStrategy, number>>,
   _stateLoaded: false, // tracks whether persisted settings have been loaded into module state
   _planningTab: 'forecast' as 'forecast' | 'drawdown', // active tab in the combined planning card
   _showScenarioComparison: false, // forecast comparison panel + scenario lines visibility
