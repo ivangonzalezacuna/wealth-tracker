@@ -83,6 +83,7 @@ export function appTemplate(): string {
     </div></div></div>
     <div id="port-content" style="display:none">
       <p class="note u-mb-4" id="port-asof-note" hidden></p>
+      <div class="u-mb-3 status-bar status-warn" id="port-balance-note" hidden></div>
       <div class="kpi-row" id="port-kpis"></div>
       <div class="two-col port-two">
         <div class="card" id="port-return-card">

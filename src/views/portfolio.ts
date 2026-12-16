@@ -864,6 +864,13 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const unrealizedTip = hasKnownPositionValues
     ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
+  // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
+  showNote(
+    'port-balance-note',
+    !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv
+      ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
+      : '',
+  );
   const realizedTip = 'Profit or loss from shares you already sold, after fees.';
   const valueNote =
     snapMarketValue !== null
