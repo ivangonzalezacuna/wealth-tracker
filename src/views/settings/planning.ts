@@ -77,7 +77,7 @@ export function renderContributionsCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
       ${settingsCardHeader('contributions', 'Portfolio contributions', '')}
       <div class="card-body">
-                <div class="form-group">
+        <div class="form-group">
           <label class="form-label" for="set-contrib-budget">
             Contribution amount (€)${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
@@ -85,13 +85,13 @@ export function renderContributionsCard(_settings: Settings): string {
             value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">
           ${primaryNote}
         </div>
-        <div class="u-mt-4 form-group">
+        <div class="form-group">
           <label class="form-label" for="set-contribution-interval">
             How often you invest${infoTip('How often you invest that amount.')}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
-        <div class="u-mt-4 form-group">
+        <div class="form-group">
           <label class="form-label" for="set-calibration-interval">
             Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
           </label>
