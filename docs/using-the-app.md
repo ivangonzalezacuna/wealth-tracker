@@ -16,7 +16,8 @@ has one definition even when held in several accounts.
 Closing an account preserves its history; reopening does not automatically
 restart contributions. Locked pension/retirement balances count toward total
 net worth, but not liquid goal progress or the accumulation forecast. Retirement
-projections release them from their configured unlock year.
+projections release them from their configured unlock year: in the retirement
+drawdown, money still locked at the start joins in January of that year.
 
 The global contribution budget goes to the primary investment account.
 Additional accounts can have their own contribution amounts and cadences.
@@ -126,7 +127,8 @@ they do not produce account-specific transaction cost basis or P&L.
 
 **Analytics** separates net worth growth from investment performance. TWR is
 cumulative and adjusts for external flows; IRR is annualized and also reflects
-their timing. Both require complete balances and cash-flow records.
+their timing, counting the first recorded balance as the opening investment.
+Both require complete balances and cash-flow records.
 
 Account allocation uses snapshot balances; holding allocation uses purchase
 costs, so their totals differ. Risk summaries require 24 recorded months of

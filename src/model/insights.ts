@@ -1,6 +1,6 @@
 import type { Snapshot, Account, Transaction } from '../types';
 import { TxType } from '../types';
-import { snapTotal } from '../utils';
+import { fmtMon, snapTotal } from '../utils';
 import { allInvestmentAccountsValue } from './accounts';
 import { toBase } from '../fx';
 import { shiftMonth } from './monthCalendar';
@@ -196,6 +196,39 @@ export function buildInvestmentPerformanceData(
     monthlyReturns,
     latestInvestmentValue,
   };
+}
+
+/**
+ * Cash flows for the yearly return: the first recorded investment balance counts as the opening
+ * investment, then deposits and withdrawals up to the latest balance.
+ */
+export function irrCashFlows(
+  snaps: Snapshot[],
+  accounts: Account[],
+  perf: InvestmentPerformanceData,
+): XirrCashFlow[] {
+  const first = snaps.find((snap) => (allInvestmentAccountsValue(snap, accounts) ?? 0) > 0);
+  const latest = snaps.at(-1);
+  if (!first || !latest || perf.latestInvestmentValue === null) return [];
+  const from = monthKey(first.date);
+  const to = monthKey(latest.date);
+  if (!from || !to || from === to) return [];
+  return [
+    { date: monthEndDate(first.date)!, amount: -allInvestmentAccountsValue(first, accounts)! },
+    ...perf.externalCashFlows
+      .filter((flow) => flow.month > from && flow.month <= to)
+      .map(({ date, amount }) => ({ date, amount })),
+    { date: monthEndDate(latest.date)!, amount: perf.latestInvestmentValue },
+  ];
+}
+
+/** A warning when one month grew more than markets usually do beyond the recorded deposits. */
+export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
+  const jumps = returns.filter((r) => r.months === 1 && r.return > 0.2);
+  const last = jumps.at(-1);
+  if (!last) return '';
+  const more = jumps.length > 1 ? ` (and ${jumps.length - 1} more)` : '';
+  return `Your investments grew more than 20% beyond recorded deposits in ${fmtMon(last.date)}${more}. If you added money then, record the deposit under Log data, or it counts as return.`;
 }
 
 /** One entry per calendar month: a return across missing months is spread evenly over them. */

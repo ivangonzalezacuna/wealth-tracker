@@ -43,6 +43,9 @@ function _renderDecumulationChart(
   const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
   const depletion = endMonth ? monthToTime(endMonth) : null;
+  // The empty stretch ends early if locked money arrives after it.
+  const refill = endMonth ? ddSeries.find((p) => p.month > endMonth && p.value > 0) : undefined;
+  const depletedEnd = refill ? monthToTime(refill.month) : last;
 
   renderChart(
     'c-nw-decumulation',
@@ -83,7 +86,7 @@ function _renderDecumulationChart(
                   itemStyle: { color: toRgba(t.neg, 0.07) },
                   // Centred in the empty zone: the top is taken by the starting-balance label.
                   label: { show: true, position: 'inside', color: t.neg, fontSize: 10 },
-                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: last }]],
+                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: depletedEnd }]],
                 }
               : undefined,
           markLine: {
@@ -149,7 +152,7 @@ function _buildCorpusAtRetirement(
 ): {
   liquidCorpus: number;
   lockedCorpus: number;
-  lockedGroups: Array<{ unlockYear: string; corpus: number }>;
+  lockedGroups: Array<{ unlockYear: string; corpus: number; atUnlock: number }>;
 } | null {
   if (snaps.length === 0) return null;
   const latestSnap = snaps[snaps.length - 1];
@@ -192,12 +195,18 @@ function _buildCorpusAtRetirement(
   const lockedGroups = unlockYears.map((yr) => {
     const grpAccounts = stillLockedAccounts.filter((a) => a.lockedUntil === yr);
     const grpInputs = _buildAccountForecastInputs(latestSnap, grpAccounts);
-    const grpSeries =
-      grpInputs.length > 0
-        ? forecastMultiAccountSeries(grpInputs, monthsToRetirement, latestDate)
-        : [];
-    const corpus = grpSeries.length > 0 ? grpSeries[grpSeries.length - 1].value : 0;
-    return { unlockYear: yr, corpus };
+    // Contributions stop at retirement; each account keeps its own return until it unlocks.
+    const monthsLocked = (parseInt(yr, 10) - ry) * 12 + 1 - rm;
+    const atStart = grpInputs.map((input) => ({
+      value: forecastMultiAccountSeries([input], monthsToRetirement, latestDate).at(-1)?.value ?? 0,
+      returnPct: input.annualReturnPct,
+    }));
+    const corpus = atStart.reduce((sum, a) => sum + a.value, 0);
+    const atUnlock = atStart.reduce(
+      (sum, a) => sum + a.value * Math.pow(1 + a.returnPct / 100, monthsLocked / 12),
+      0,
+    );
+    return { unlockYear: yr, corpus, atUnlock };
   });
 
   return { liquidCorpus, lockedCorpus, lockedGroups };
@@ -238,6 +247,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const manualWithdrawal = nw._ddManualWithdrawal[dd.strategy];
   const withdrawal = manualWithdrawal ?? suggestedWithdrawal;
 
+  const unlocks = (corpus?.lockedGroups ?? [])
+    .filter((g) => g.atUnlock > 0)
+    .map((g) => ({ month: `${g.unlockYear}-01`, value: g.atUnlock }));
+
   // Horizon: simulate up to 40 years after retirement (480 months)
   const DD_MONTHS = 480;
 
@@ -258,6 +271,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       DD_MONTHS,
       dd.retirementDate,
       nw._inflationRate,
+      unlocks,
     );
     endMonth = decumulationDuration(ddSeries);
     const lastsTip = infoTip(
@@ -269,6 +283,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const totalMonths = (ey - ry) * 12 + (em - rm);
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
           <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m after retiring${lastsTip}</span></div>`;
+      const later = unlocks.find((u) => u.month > endMonth!);
+      if (later) {
+        answerHtml += `<p class="note">More money unlocks in ${fmtMon(later.month)}, after this gap.</p>`;
+      }
     } else {
       answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
           <span class="proj-answer-delta">after retiring in ${fmtMon(dd.retirementDate)}${lastsTip}</span></div>`;
@@ -291,13 +309,15 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
 
   // Break-even (sustainable) monthly withdrawal: the amount where growth exactly offsets withdrawals.
   // Above this level the balance declines; near this level small changes have an outsized effect.
-  const breakEvenMonthly =
-    liquid > 0 && dd.returnPct > 0
-      ? Math.round(liquid * (Math.pow(1 + dd.returnPct / 100, 1 / 12) - 1))
-      : 0;
+  // An inflation-linked withdrawal only lasts forever if growth also covers its yearly rise.
+  const indexedBy = dd.strategy === 'four-pct' ? nw._inflationRate : 0;
+  const breakEvenMonthly = Math.max(
+    0,
+    Math.round(liquid * (Math.pow((1 + dd.returnPct / 100) / (1 + indexedBy / 100), 1 / 12) - 1)),
+  );
 
   const lockedTip = infoTip(
-    'Locked accounts (e.g. pensions) that are still locked at retirement are projected but left out of the withdrawal simulation.',
+    'Money still locked at retirement (e.g. pensions) joins the withdrawal simulation in January of its unlock year, grown at its own return and without further contributions.',
   );
   const lockedParts = corpus
     ? corpus.lockedGroups.map(
@@ -338,11 +358,11 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
                 <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
               </div>
               ${
-                breakEvenMonthly > 0 && !isPct
+                liquid > 0 && dd.returnPct > 0 && !isPct
                   ? `<div class="proj-stat">
-                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
-                      <span class="proj-stat-value">${fmtEur(breakEvenMonthly)}/mo</span>
-                      <span class="proj-stat-sub">${withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
+                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. For an inflation-linked withdrawal it is the starting amount that growth can also raise every year. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
+                      <span class="proj-stat-value">${breakEvenMonthly > 0 ? `${fmtEur(breakEvenMonthly)}/mo` : 'None'}</span>
+                      <span class="proj-stat-sub">${breakEvenMonthly <= 0 ? 'return does not beat inflation' : withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
                     </div>`
                   : ''
               }
@@ -405,7 +425,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <ul class="proj-limits">
           <li>Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.</li>
           <li>One fixed return every year: no sequence-of-returns risk. A market fall early in retirement would deplete the balance faster than shown.</li>
-          <li>Only accounts accessible at the start date are drawn down; the return defaults to the value-weighted average of your configured account returns.</li>
+          <li>Locked accounts join in January of their unlock year; without an unlock year they never join. The return defaults to the value-weighted average of your configured account returns.</li>
         </ul>
       </details>
     `,

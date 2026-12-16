@@ -16,6 +16,26 @@ export function parsePositionKey(key: string): { accountId: string; isin: string
   return match ? { accountId: match[1], isin: match[2] } : null;
 }
 
+export function accountsWithStaleEtfValues(
+  accounts: Array<{ key: string; label: string }>,
+  next: Snapshot,
+  previous: Snapshot,
+): string[] {
+  return accounts
+    .filter(({ key }) => {
+      const before = accountPositionValues(previous, key);
+      const after = accountPositionValues(next, key);
+      const isins = Object.keys(before);
+      return (
+        isins.length > 0 &&
+        isins.length === Object.keys(after).length &&
+        isins.every((isin) => after[isin] === before[isin]) &&
+        next[key] !== previous[key]
+      );
+    })
+    .map((account) => account.label);
+}
+
 export function accountPositionValues(
   snap: Snapshot | null,
   accountId: string,

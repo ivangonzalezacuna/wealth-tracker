@@ -116,6 +116,13 @@ describe('computePD', () => {
     expect(pd.etfs['IE00B4L5Y983'].shares).toBeCloseTo(5);
   });
 
+  it('counts tax on sales, and a refund as negative', () => {
+    const buy = buyTx('X', '2025-01-01', 10, -100);
+    const paid = { ...sellTx('X', '2025-02-01', 5, 80), tax: -7 };
+    const refund = { ...sellTx('X', '2025-03-01', 5, 80), tax: 2 };
+    expect(computePD([buy, paid, refund])!.saleTax).toBe(5);
+  });
+
   it('accumulates dividends and tax', () => {
     const txs = [
       buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000),

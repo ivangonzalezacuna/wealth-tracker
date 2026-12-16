@@ -43,6 +43,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
   const interestBySource: Record<string, number> = {};
   const taxBySource: Record<string, number> = {};
   let standaloneFees = 0;
+  let saleTax = 0;
 
   // Ensure all ISINs from basis engine are represented
   for (const [isin, basis] of Object.entries(basisByIsin)) {
@@ -87,6 +88,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       if (!monthlyBy[m]) monthlyBy[m] = {};
       monthlyBy[m][isin] = (monthlyBy[m][isin] || 0) + cost;
     } else if (tx.type === TxType.SELL) {
+      saleTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
       // Fill name for SELL events too
       if (etfs[isin] && !etfs[isin].name && tx.name) etfs[isin].name = tx.name;
     } else if (tx.type === TxType.DIVIDEND) {
@@ -214,6 +216,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     totalInterest,
     totalIntGross,
     totalIntTax,
+    saleTax,
     totalFees,
     standaloneFees,
     realizedPnL,

@@ -159,7 +159,7 @@ describe('Cache: aggregate cache with inputsHash', () => {
     // Set schema version so cache is valid
     mockStore.set('meta:schemaVersion', CACHE_VERSION);
 
-    const fakePd = { etfs: {}, totalInv: 1000, standaloneFees: 0 } as any;
+    const fakePd = { etfs: {}, totalInv: 1000, standaloneFees: 0, saleTax: 0 } as any;
     await setCachedAggregates(fakePd);
     const result = await getCachedAggregates();
     expect(result).toEqual(fakePd);

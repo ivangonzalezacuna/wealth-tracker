@@ -7,6 +7,7 @@ import {
   positionKey,
   parsePositionKey,
   validateSnapshotPositions,
+  accountsWithStaleEtfValues,
 } from '../model/snapshotPositions';
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
@@ -1052,6 +1053,10 @@ async function _submit(): Promise<void> {
       !!opts.prefill &&
       numeric.length === baseline.length &&
       baseline.every(([key, value]) => _reviewed![key] === value);
+    const staleEtfAccounts =
+      !opts.existing && !replacing && opts.mode !== 'edit' && opts.prefill
+        ? accountsWithStaleEtfValues(_getDialogAccounts(opts.accounts), _reviewed, opts.prefill)
+        : [];
     const rateSummary = Object.entries(result.rates || {})
       .map(([currency, rate]) => `1 ${esc(currency)} = ${rate} EUR`)
       .join(': ');
@@ -1102,6 +1107,7 @@ async function _submit(): Promise<void> {
         <p class="snapd-review-context">Month-end balances · EUR</p>
       </div>
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(opts.copiedFromMonth)}. Values are unchanged; check before saving.</p>` : ''}
+      ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its ETF values did not. Update them, or the gain will be off.</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} ETF fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
       ${rateSummary ? `<p class="snapd-review-context">FX applied: ${rateSummary}</p>` : ''}
       ${replacing ? '<p class="snapd-review-warning" role="alert">Saving will replace the existing snapshot for this month.</p>' : ''}
