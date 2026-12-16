@@ -472,8 +472,7 @@ html {
 
 /* Phone shell. */
 .nav-icon,
-.btn-add-snap-icon,
-.btn-add-snap-short {
+.btn-add-snap-icon {
   display: none;
 }
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
@@ -605,12 +604,11 @@ html {
   .pwa-update-banner {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
   }
-  /* Snapshot action: "+ Snapshot" on the Log sub-tab row, icon-only below 360px. */
+  /* Snapshot action: a square "+" that fits beside the Log tabs and their dot. */
   .btn-add-snap {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 3px var(--space-3) 3px 7px;
+    justify-content: center;
+    width: 26px;
+    padding: 0;
   }
   .btn-add-snap-icon {
     display: block;
@@ -620,9 +618,6 @@ html {
   }
   .btn-add-snap-long {
     display: none;
-  }
-  .btn-add-snap-short {
-    display: inline;
   }
 }
 /* Landscape phone: the dock is one slim row and charts leave room for the page around them. */
@@ -646,17 +641,6 @@ html {
   }
   .chart-h-md {
     height: min(180px, 42vh);
-  }
-}
-@media (width < 360px) {
-  .btn-add-snap {
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-  }
-  .btn-add-snap-short {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

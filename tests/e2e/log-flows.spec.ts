@@ -40,7 +40,7 @@ async function reviewAndSaveSnapshot(page: Page) {
   await expect(page.locator('.snapd-review')).toBeVisible();
   await waitForSynced(page);
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 }
 
 async function captureSnapshotList(
@@ -284,7 +284,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await expect(page.locator('.snapd-review')).not.toContainText('Copied from');
   await waitForSynced(page);
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
   await waitForSyncIdle(page);
   await page.click('.snap-detail .js-edit-snap');
   await expect(page.locator('.snap-etf-extra')).toHaveCount(0);
@@ -338,7 +338,9 @@ test('snapshot create, edit, delete, and bulk delete flows keep log data consist
   await page.getByLabel(`Select ${formatUiMonth(thirdMonth)}`).check();
   await page.click('#btn-del-snaps');
   await page.click('.js-confirm-ok');
-  await expect(page.locator('#snap-msg')).toContainText('2 snapshots deleted.');
+  await expect(
+    page.locator('.toast').filter({ hasText: '2 snapshots deleted.' }).first(),
+  ).toBeVisible();
   await expect(snapshotRow(page, secondMonth)).toHaveCount(0);
   await expect(snapshotRow(page, thirdMonth)).toHaveCount(0);
 
@@ -349,7 +351,7 @@ test('snapshot create, edit, delete, and bulk delete flows keep log data consist
   await expect(snapDeleteButton).toBeVisible();
   await snapDeleteButton.click();
   await page.click('.js-confirm-ok');
-  await expect(page.locator('#snap-msg')).toContainText('Snapshot deleted.');
+  await expect(page.locator('.toast').filter({ hasText: 'deleted.' }).first()).toBeVisible();
   await expect(snapshotRow(page, firstMonth)).toHaveCount(0);
 });
 
@@ -375,7 +377,7 @@ test('deleting the last filtered snapshot clears stale status but preserves sear
   await waitForSynced(page);
   await page.locator('.snap-detail .js-del-snap').click();
   await page.locator('.js-confirm-ok').click();
-  await expect(page.locator('#snap-msg')).toContainText('Snapshot deleted.');
+  await expect(page.locator('.toast').filter({ hasText: 'deleted.' }).first()).toBeVisible();
   await expect(page.locator('#snaps-list .tbl-empty-state')).toContainText('No snapshots yet');
   await expect(page.locator('#snap-search')).toHaveValue('Final filtered');
   await expect(page.locator('#snap-filter-status')).toBeHidden();
@@ -490,14 +492,18 @@ test('transaction create, edit, delete, and bulk delete flows update the ledger'
     tax: '-2.5',
     note: 'First interest payment',
   });
-  await expect(page.locator('#tx-msg')).toContainText('Transaction added.');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'Transaction added.' }).first(),
+  ).toBeVisible();
   await expect(txRow(page, formatUiDay(firstDate))).toContainText(formatUiMoney(12.5));
 
   await txRow(page, formatUiDay(firstDate)).locator('.tx-actions-desktop .js-edit-tx').click();
   await page.fill('#txd-amount', '15');
   await page.fill('#txd-note', 'Updated interest payment');
   await page.click('.js-txd-submit');
-  await expect(page.locator('#tx-msg')).toContainText('Transaction updated.');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'Transaction updated.' }).first(),
+  ).toBeVisible();
   await expect(txRow(page, formatUiDay(firstDate))).toContainText(formatUiMoney(15));
 
   await addManualTransaction(page, { date: secondDate, amount: '20', note: 'Second payment' });
@@ -510,13 +516,17 @@ test('transaction create, edit, delete, and bulk delete flows update the ledger'
   await txRow(page, formatUiDay(thirdDate)).locator('.tx-actions-desktop .js-tx-select').check();
   await page.click('#btn-del-txs');
   await page.click('.js-confirm-ok');
-  await expect(page.locator('#tx-msg')).toContainText('2 transactions deleted.');
+  await expect(
+    page.locator('.toast').filter({ hasText: '2 transactions deleted.' }).first(),
+  ).toBeVisible();
   await expect(txRow(page, formatUiDay(secondDate))).toHaveCount(0);
   await expect(txRow(page, formatUiDay(thirdDate))).toHaveCount(0);
 
   await txRow(page, formatUiDay(firstDate)).locator('.tx-actions-desktop .js-del-tx').click();
   await page.click('.js-confirm-ok');
-  await expect(page.locator('#tx-msg')).toContainText('Transaction deleted.');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'Transaction deleted.' }).first(),
+  ).toBeVisible();
   await openTab(page, 'tab-log');
   await expect(page.locator('#tx-ledger-list')).toContainText('No transactions yet.');
 });

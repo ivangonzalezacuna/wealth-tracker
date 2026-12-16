@@ -606,10 +606,14 @@
   font-size: var(--fs-7);
 }
 .log-inline-msg:not(:empty) {
-  margin-top: 0.5rem;
+  margin: var(--space-4) 0;
 }
-.log-toolbar-actions .log-inline-msg:not(:empty) {
-  margin-top: 0;
+/* The title brings its own space below; together with this it matches the 12px under the error. */
+#balance-card .log-panel-head:has(+ #snap-msg:not(:empty)) {
+  margin-bottom: 0;
+}
+#snap-msg:not(:empty) {
+  margin-top: var(--space-2);
 }
 #log-content .status-bar {
   margin-bottom: 0;

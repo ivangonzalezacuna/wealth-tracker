@@ -288,9 +288,9 @@ export async function addSnapshot(
       const submit = page.locator('.js-snapd-submit');
       if ((await submit.isVisible()) && (await submit.isEnabled())) await submit.click();
       if (await page.locator('.snap-dialog-overlay').count()) return '';
-      return (await page.locator('#snap-msg').textContent()) ?? '';
+      return (await page.locator('.toast').allInnerTexts()).join(' ');
     })
-    .toContain('Saved');
+    .toContain('saved');
   await waitForSyncIdle(page);
 }
 
@@ -351,7 +351,7 @@ export async function importCsvFixture(
 ): Promise<void> {
   await openCsvImportPreview(page, fixturePath);
   await page.click('#btn-confirm-import');
-  await expect(page.locator('#import-msg')).toContainText('Imported');
+  await expect(page.locator('.toast').filter({ hasText: 'imported' }).first()).toBeVisible();
 }
 
 export async function openCsvImportPreview(
@@ -403,7 +403,7 @@ export async function addManualTransaction(
   if (opts.tax != null) await page.fill('#txd-tax', opts.tax);
   if (opts.note) await page.fill('#txd-note', opts.note);
   await page.click('.js-txd-submit');
-  await expect(page.locator('#tx-msg')).toContainText('Transaction');
+  await expect(page.locator('.toast').filter({ hasText: 'Transaction' }).first()).toBeVisible();
 }
 
 /**

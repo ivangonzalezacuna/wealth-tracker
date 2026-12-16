@@ -283,17 +283,17 @@ export async function runSynchronizedWrite(opts: {
   await run();
 }
 
-function showSyncAwareSuccess(msgId: string, onlineMessage: string, offlineMessage: string): void {
-  const offline = state.offline || !navigator.onLine;
-  showMsg(
-    msgId,
-    offline
-      ? offlineMessage
-      : isSignedIn()
-        ? onlineMessage
-        : 'Saved on this device. Select the sync status at the top to sync to Drive.',
-    true,
-  );
+/** Says where a change is, when it has not simply gone to Drive. */
+export function syncNote(): string {
+  if (state.offline || !navigator.onLine)
+    return ' It will sync to Drive when you\u2019re back online.';
+  return isSignedIn() ? '' : ' Saved on this device only. Tap the sync status to sync to Drive.';
+}
+
+/** Results are toasts; only errors stay inline, so drop an earlier one. */
+function showSuccess(msgId: string, message: string): void {
+  showMsg(msgId, '', true);
+  notify(message + syncNote(), { variant: 'success' });
 }
 
 export async function performWriteAction(opts: {
@@ -302,8 +302,7 @@ export async function performWriteAction(opts: {
   button?: HTMLButtonElement;
   busyText?: string;
   keepDisabledOnSuccess?: boolean;
-  onlineMessage?: string;
-  offlineMessage?: string;
+  successMessage?: string;
   errorPrefix?: string;
 }): Promise<boolean> {
   if (!(await ensureWriteAccess(opts.msgId))) return false;
@@ -314,9 +313,7 @@ export async function performWriteAction(opts: {
       busyText: opts.busyText,
       keepDisabledOnSuccess: opts.keepDisabledOnSuccess,
     });
-    if (opts.onlineMessage && opts.offlineMessage) {
-      showSyncAwareSuccess(opts.msgId, opts.onlineMessage, opts.offlineMessage);
-    }
+    if (opts.successMessage) showSuccess(opts.msgId, opts.successMessage);
     return true;
   } catch (err) {
     showMsg(opts.msgId, (opts.errorPrefix || 'Error: ') + (err as Error).message, false);

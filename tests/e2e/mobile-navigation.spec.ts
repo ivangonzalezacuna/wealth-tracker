@@ -154,8 +154,7 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
       action.boundingBox(),
     ]);
     expect(Math.abs(tabs!.y + tabs!.height / 2 - (box!.y + box!.height / 2))).toBeLessThan(2);
-    if (width < 360) expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
-    else await expect(action).toHaveText('Snapshot', { useInnerText: true });
+    expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
     await page.locator('#log-tab-transactions').click();
   }
 

@@ -36,12 +36,16 @@ test('validation, cancellation, duplicate re-import, and sync-related recovery f
   await openTab(page, 'tab-log');
   await openCsvImportPreview(page);
   await page.click('#btn-cancel-import');
-  await expect(page.locator('#import-msg')).toContainText('Import cancelled');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'Import cancelled' }).first(),
+  ).toBeVisible();
 
   await page.setInputFiles('#csv-file-input', []);
   await openCsvImportPreview(page);
   await page.click('#btn-confirm-import');
-  await expect(page.locator('#import-msg')).toContainText('Imported 1 new transaction');
+  await expect(
+    page.locator('.toast').filter({ hasText: '1 transaction imported.' }).first(),
+  ).toBeVisible();
   const txRowsAfterFirstImport = await page.locator('#tx-ledger-list .tx-row').count();
   expect(txRowsAfterFirstImport).toBeGreaterThan(0);
 
@@ -49,7 +53,9 @@ test('validation, cancellation, duplicate re-import, and sync-related recovery f
   await page.setInputFiles('#csv-file-input', []);
   await waitForSyncIdle(page);
   await page.setInputFiles('#csv-file-input', CSV_FIXTURE);
-  await expect(page.locator('#import-msg')).toContainText('already in the ledger');
+  await expect(
+    page.locator('.toast').filter({ hasText: 'already in the ledger' }).first(),
+  ).toBeVisible();
   await expect(page.locator('#import-preview')).toBeHidden();
   await expect(page.locator('#tx-ledger-card')).toBeVisible();
   await expect(page.locator('#tx-ledger-list .tx-row')).toHaveCount(txRowsAfterFirstImport);

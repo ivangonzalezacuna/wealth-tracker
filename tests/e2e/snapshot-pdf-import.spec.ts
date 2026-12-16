@@ -62,14 +62,14 @@ test('actual PDF worker imports fake valuations through review, preserves them a
   const accountId = await page.locator('[data-account-key]').getAttribute('data-account-key');
   await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
   await expect(page.locator('.snap-etf-extra')).toHaveCount(7);
-  await expect(page.locator('#snap-msg')).not.toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' })).toHaveCount(0);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
   for (const isin of FAKE_ISINS) await expect(page.locator('.snapd-review')).toContainText(isin);
   await page.click('.js-snapd-back');
   await page.click('.js-snapd-submit');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
   await waitForSyncIdle(page);
   await page.reload();
   await openTab(page, 'tab-log');
@@ -223,7 +223,7 @@ test('keeps imported review after a busy save and retries without losing the dra
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snap-dialog-overlay')).toHaveCount(0);
   await expect(snapshotRow(page, '2024-01')).toBeVisible();
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 });
 
 test('automatically replaces values, remembers mapping across dialogs, and supports Undo on mobile', async ({
@@ -279,7 +279,7 @@ test('maps separate securities and cash accounts without counting cash twice', a
     'Remainder may be cash or unrecorded ETFs',
   );
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 });
 
 test('fills 200 positions without approvals and keeps final review bounded and searchable', async ({

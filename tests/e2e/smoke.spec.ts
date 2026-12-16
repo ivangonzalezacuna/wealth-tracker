@@ -26,7 +26,7 @@ test('app loads and core tabs are visible', async ({ page }) => {
 test('monthly snapshot flow saves and surfaces success state', async ({ page }) => {
   await gotoApp(page);
   await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Smoke snapshot' });
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 });
 
 test('analytics tab renders after adding a snapshot', async ({ page }) => {
@@ -47,7 +47,9 @@ test('csv import flow supports preview exclusion before confirm', async ({ page 
   await include.check();
   await expect(page.locator('#btn-confirm-import')).toHaveText('Import 1 transaction');
   await page.click('#btn-confirm-import');
-  await expect(page.locator('#import-msg')).toContainText('Imported 1 new transaction');
+  await expect(
+    page.locator('.toast').filter({ hasText: '1 transaction imported.' }).first(),
+  ).toBeVisible();
   await expect(page.locator('#import-preview')).toBeHidden();
   await expect(page.locator('#tx-ledger-card')).toBeVisible();
 });

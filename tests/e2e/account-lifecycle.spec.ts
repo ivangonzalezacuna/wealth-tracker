@@ -153,7 +153,7 @@ test('Spain account closes and reopens with history; a shared ISIN stays one row
   await expect(page.locator('.snapd-review')).toContainText('Spain ETF');
   await expect(page.locator('.snapd-review')).toContainText('France ETF');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('#snap-msg')).toContainText('Saved');
+  await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 
   await openTab(page, 'tab-portfolio');
   const row = page.locator(`#port-table .hold-row[data-etf-key="${ISIN}"]`);

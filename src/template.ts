@@ -276,8 +276,7 @@ export function appTemplate(): string {
         <button id="log-tab-snapshots" class="btn btn-sm btn-ghost" data-logview="snapshots" role="tab" aria-selected="false" aria-controls="balance-card">Snapshots <span class="log-tab-count" id="log-count-snapshots"></span></button>
       </div>
       <div class="log-toolbar-actions" id="snap-add-row">
-        <span id="snap-msg" class="log-inline-msg" role="status" aria-live="polite"></span>
-        <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="Add monthly snapshot" title="Log month-end balances. Saving the same month overwrites the previous entry."><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">Add monthly snapshot</span><span class="btn-add-snap-short" aria-hidden="true">Snapshot</span></button>
+        <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="Add monthly snapshot" title="Log month-end balances. Saving the same month overwrites the previous entry."><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">Add monthly snapshot</span></button>
       </div>
     </div>
 
@@ -287,6 +286,7 @@ export function appTemplate(): string {
         <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
       </div>
       <div id="import-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
+      <div id="tx-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
@@ -309,7 +309,6 @@ export function appTemplate(): string {
           <div id="tx-ledger-wrap"><div id="tx-ledger-list" class="tx-ledger-grid" role="table" aria-label="Transaction ledger"></div></div>
         </div>
         <div id="tx-pagination" class="pagination"></div>
-        <div id="tx-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
       </div>
     </div>
 
@@ -335,6 +334,7 @@ export function appTemplate(): string {
         <div class="card-title">Snapshot history</div>
         <span class="log-panel-meta" id="snap-latest-meta"></span>
       </div>
+      <div id="snap-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
       <div class="log-panel-body">
         <div class="month-strip" id="snap-strip" hidden></div>
         <div class="filter-bar log-filter-bar" id="snap-filter-bar">
