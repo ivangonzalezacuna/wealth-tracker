@@ -1,3 +1,4 @@
+import { showStripYear } from '../views/monthStrip';
 import { ledgerProblem } from '../model/ledgerError';
 import { whenOverlayHistorySettled } from '../ui/overlayHistory';
 import { notify } from '../ui/toast';
@@ -161,6 +162,7 @@ export function editSnap(date: string) {
 
   showSection('log', document.querySelector('.nav button[data-section="log"]'));
   showLogView('snapshots');
+  showStripYear(date);
   void saveMonthlyUpdate(date);
 }
 
