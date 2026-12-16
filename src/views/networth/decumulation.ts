@@ -439,6 +439,9 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       dd.retirementDate = v;
       _persistDrawdownSetting('dd_retirement_date', dd.retirementDate);
       rerender();
+    } else {
+      // Show the date the figures are still based on, not the one that was ignored.
+      dateInput.value = dd.retirementDate;
     }
   });
 
