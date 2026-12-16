@@ -23,7 +23,7 @@
   /* Brand and chart series */
   --brand: light-dark(#0b2d4b, #9dbad1);
   --brand-hover: light-dark(#174268, #b3ccdf);
-  --brand-border: light-dark(#5e7f99, #3c6585);
+  --brand-border: light-dark(#5e7f99, #5b87a8);
   --brand-weak: light-dark(#e5eaec, #163851);
   --brand-bg-hover: light-dark(#eef1f1, #1a3b56);
   --brand-chart: light-dark(#0b2d4b, #d9e1e7);

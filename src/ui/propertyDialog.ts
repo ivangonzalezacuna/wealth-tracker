@@ -155,7 +155,11 @@ export function propertyDialog(options: {
       payoffResult.textContent = !result
         ? ''
         : 'month' in result
-          ? `Estimated payoff: ${fmtMon(result.month)}`
+          ? `Estimated payoff: ${fmtMon(result.month)}${
+              result.month < today.slice(0, 7)
+                ? '. That is in the past: check your remaining debt and statement date.'
+                : ''
+            }`
           : result.reason === 'interest'
             ? 'This payment does not reduce your balance.'
             : 'No payoff estimate within 50 years.';

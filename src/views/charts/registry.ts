@@ -2,7 +2,7 @@ import type { ECElementEvent } from 'echarts/core';
 import type { DataZoomComponentOption } from 'echarts/components';
 import type { ChartInstance, ChartOption } from './core';
 import { buildChartTheme, readChartTokens, type ChartTokens } from './theme';
-import { buildToolbox, closeDataTable, fullscreenIcons } from './toolbox';
+import { addToolboxKeys, buildToolbox, closeDataTable, fullscreenIcons } from './toolbox';
 import { fmtEur2, fmtMon } from '../../utils';
 import { timeToMonth } from './format';
 import { legendItems, renderLegend, syncLegend } from './legend';
@@ -439,6 +439,15 @@ function render(entry: Entry, keepState: boolean): void {
     wrap.classList.toggle('chart-tools', !slider && entry.opts.toolbox !== false);
   }
   entry.chart.setOption(option, { notMerge: true });
+  const feature = (option.toolbox as { feature?: Record<string, unknown> } | undefined)?.feature;
+  if (feature?.myDataTable) {
+    addToolboxKeys(
+      entry.host,
+      feature,
+      () => entry.chart.dispatchAction({ type: 'restore' }),
+      () => entry.chart.getOption(),
+    );
+  }
 }
 
 // Group sync
@@ -853,6 +862,7 @@ export function disposeChart(id: string): void {
   if (!entry) return;
   entry.ro?.disconnect();
   entry.legend?.remove();
+  entry.host.parentElement?.querySelector(':scope > .chart-keys')?.remove();
   closeDataTable(entry.host);
   if (!entry.chart.isDisposed()) entry.chart.dispose();
   openTips.delete(entry.chart);

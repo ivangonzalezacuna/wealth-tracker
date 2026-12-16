@@ -77,6 +77,39 @@ export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; 
   };
 }
 
+/**
+ * The toolbox is drawn on the canvas, out of reach of the keyboard. These buttons sit beside the
+ * chart, stay invisible until tabbed to, and run the same actions.
+ */
+export function addToolboxKeys(
+  host: HTMLElement,
+  feature: Record<string, unknown>,
+  reset: () => void,
+  getOption: () => unknown,
+): void {
+  if (host.parentElement?.querySelector(':scope > .chart-keys')) return;
+  type Click = (ecModel: unknown, api: unknown) => void;
+  const api = { getDom: () => host, getOption };
+  const run = (name: string) => () => (feature[name] as { onclick: Click }).onclick(null, api);
+  const actions: [string, () => void][] = [
+    ['Data table', run('myDataTable')],
+    ['Full screen', run('myFullscreen')],
+  ];
+  if (feature.restore) actions.push(['Reset view', reset]);
+  const bar = document.createElement('div');
+  bar.className = 'chart-keys';
+  for (const [label, action] of actions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm btn-outline';
+    button.textContent = label;
+    button.setAttribute('aria-label', `${label}: ${host.dataset.chartLabel || 'chart'}`);
+    button.addEventListener('click', action);
+    bar.append(button);
+  }
+  host.after(bar);
+}
+
 /** Fullscreen API on the chart card wrapper, falling back to a fixed overlay (e.g. iPhone Safari). */
 function toggleExpanded(dom: HTMLElement): void {
   const target = (dom.closest('.chart-wrap') as HTMLElement | null) ?? dom;
@@ -171,12 +204,17 @@ export function openDataTable(host: HTMLElement, option: unknown, valueFormatter
   close.setAttribute('aria-label', 'Close data table');
   close.title = 'Close';
   close.textContent = '\u00d7';
-  close.addEventListener('click', () => closeDataTable(host));
+  const opener = document.activeElement as HTMLElement | null;
+  const dismiss = (): void => {
+    closeDataTable(host);
+    if (opener?.closest('.chart-keys')) opener.focus();
+  };
+  close.addEventListener('click', dismiss);
   panel.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     // Keep the expanded overlay open: Escape only dismisses the table.
     e.stopPropagation();
-    closeDataTable(host);
+    dismiss();
   });
   panel.append(close, dataViewTable(option, valueFormatter));
   host.appendChild(panel);

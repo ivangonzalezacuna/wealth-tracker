@@ -941,6 +941,38 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
     min-height: 36px;
   }
 }
+/* A landscape phone is too short for a fixed header: the whole card scrolls, actions stay put. */
+@media (max-height: 500px) and (pointer: coarse) {
+  .dialog-overlay:is(
+    .property-dialog-overlay,
+    .acct-dialog-overlay,
+    .hold-dialog-overlay,
+    .goal-dialog-overlay,
+    .tx-dialog-overlay,
+    .settings-dialog-overlay,
+    .snap-dialog-overlay
+  ) {
+    :is(.dialog-fields, .snapd-review) {
+      overflow: visible;
+      flex-shrink: 0;
+    }
+    /* :not() matches all of these; it outranks the phone sheet rule. */
+    &:not(.confirm-overlay) > .dialog-card {
+      max-height: 100dvh;
+      overflow-y: auto;
+      padding-bottom: 0;
+      scroll-padding-bottom: 72px;
+    }
+    .dialog-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      margin-top: 0;
+      padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+    }
+  }
+}
 @media (max-height: 500px) and (pointer: coarse) {
   .restore-columns {
     display: grid;
