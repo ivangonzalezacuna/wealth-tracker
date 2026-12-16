@@ -47,6 +47,8 @@ const SHARES_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.SELL,
   TxType.SPLIT,
 ]);
+/** A tax or fee need not belong to a security: Trade Republic's tax rows carry none. */
+const NAME_TYPES: ReadonlySet<Transaction['type']> = new Set([...SHARES_TYPES, TxType.DIVIDEND]);
 const FEE_TYPES: ReadonlySet<Transaction['type']> = new Set([TxType.BUY, TxType.SELL]);
 const TAX_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.BUY,
@@ -238,6 +240,8 @@ export function transactionDialog(
     const typeEl = overlay.querySelector('#txd-type') as HTMLSelectElement | null;
     typeEl?.addEventListener('change', () => {
       _applyTypeVisibility(typeEl.value as Transaction['type']);
+      if (!NAME_TYPES.has(typeEl.value as Transaction['type']))
+        makeDialogHelpers(overlay).setErr('txd-name', '');
       _validateTransactionIsin(overlay, 'input');
     });
   });
@@ -295,7 +299,7 @@ function _submit(): void {
     setErr('txd-type', 'Select a valid type.');
     valid = false;
   }
-  if (securityVisible && !nameVal) {
+  if (!nameVal && NAME_TYPES.has(typeVal as Transaction['type'])) {
     setErr('txd-name', 'Name is required.');
     valid = false;
   }
@@ -439,9 +443,13 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
   const isinInput = overlay.querySelector('#txd-isin') as HTMLInputElement | null;
   const isin = normalizeISIN(isinInput?.value || '');
   if (!isin) {
+    const type = overlay.querySelector<HTMLSelectElement>('#txd-type')?.value;
+    const required = SHARES_TYPES.has(type as Transaction['type']);
     setErr(
       'txd-isin',
-      mode === 'blur' ? 'Use the 12-character ISIN. Required for buys, sells and splits.' : '',
+      mode === 'blur' && required
+        ? 'Use the 12-character ISIN. Required for buys, sells and splits.'
+        : '',
     );
     return;
   }
