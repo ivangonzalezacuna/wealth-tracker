@@ -250,7 +250,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page.fill('#snapd-date', nextMonth);
   await expect(page.locator('.dialog-fields')).not.toContainText('Copied from');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('.snapd-review')).toContainText(`Copied from ${month}`);
+  await expect(page.locator('.snapd-review')).toContainText(/Copied from [A-Z][a-z]{2} \d{4}/);
   await page.click('.js-snapd-back');
   await openOtherEtfs(page);
   await page

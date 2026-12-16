@@ -12,7 +12,7 @@ import {
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
-import { currentMonth, fmtEur2, fmtMon, safeColor, esc, fmtFixed } from '../utils';
+import { fmtDay, currentMonth, fmtEur2, fmtMon, safeColor, esc, fmtFixed } from '../utils';
 import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
@@ -486,7 +486,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           : '';
       (overlay.querySelector('#snapd-month-note') as HTMLElement).textContent =
         savedNote ||
-        `Month-end balances as of ${month}-${end}.${
+        `Month-end balances as of ${fmtDay(`${month}-${end}`)}.${
           mode !== 'edit' && opts.existingMonths?.includes(month)
             ? ' This month is already saved, saving replaces it.'
             : ''
@@ -1124,7 +1124,7 @@ async function _submit(): Promise<void> {
         <p class="snapd-review-context">Month-end balances · EUR</p>
       </div>
       ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${esc(labelFor(key))}: ${fmtEur2(Number(value))} is over 10 times ${Number(value) > Number(previous![key]) ? 'higher' : 'lower'} than ${fmtEur2(Number(previous![key]))} in ${esc(fmtMon(previous!.date))}. Check for a typo.</p>`).join('')}
-      ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(opts.copiedFromMonth)}. Values are unchanged; check before saving.</p>` : ''}
+      ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(fmtMon(opts.copiedFromMonth!))}. Values are unchanged; check before saving.</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its ETF values did not. Update them, or the gain will be off.</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} ETF fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
       ${rateSummary ? `<p class="snapd-review-context">FX applied: ${rateSummary}</p>` : ''}
