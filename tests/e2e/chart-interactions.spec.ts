@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
-  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.getByRole('button', { name: 'Close notification' }).click();
 });
 
 async function showChart(page: Page, id: string) {
