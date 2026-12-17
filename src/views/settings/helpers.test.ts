@@ -7,7 +7,12 @@ describe('parseHoldingName', () => {
     expect(parseHoldingName('Physical Gold ETC', '').assetClass).toBe('commodity');
   });
 
-  it('keeps sector funds apart from the broad MSCI World', () => {
-    expect(parseHoldingName('MSCI World Information Technology', '').shortName).toBe('World IT');
+  it('shortens names to whole words without provider wording', () => {
+    expect(parseHoldingName('iShares Core MSCI World UCITS ETF USD (Acc)', '').shortName).toBe(
+      'World',
+    );
+    expect(parseHoldingName('iShares Core S&P 500 UCITS ETF', '').shortName).toBe('S&P 500');
+    expect(parseHoldingName('Vanguard FTSE All-World UCITS ETF', '').shortName).toBe('All-World');
+    expect(parseHoldingName('', 'IE00B4L5Y983').shortName).toBe('IE00B4L5Y983');
   });
 });
