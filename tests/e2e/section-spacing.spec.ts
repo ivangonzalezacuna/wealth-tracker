@@ -54,4 +54,12 @@ test('every section keeps the same space around its chip row', async ({ page }) 
       expect(Math.round(b.y - a.y - a.height), view).toBe(12);
     }).toPass({ timeout: 5000 });
   }
+  // Stacked cards keep the normal card margin.
+  await page.locator('#an-tabs').getByRole('button', { name: 'Allocation' }).click();
+  const [first, second] = await page.locator('#an-allocation-card > .card').all();
+  const a = (await first!.boundingBox())!;
+  const b = (await second!.boundingBox())!;
+  const margin = await first!.evaluate((el) => parseFloat(getComputedStyle(el).marginBottom));
+  expect(margin).toBeGreaterThan(0);
+  expect(b.y - a.y - a.height).toBeCloseTo(margin, 0);
 });
