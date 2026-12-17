@@ -75,9 +75,10 @@ export function computeFeeDrag(
   };
 }
 
-/** A short name should be a brief label for charts/legends.
- *  Letters, digits, spaces, dots, and hyphens only; 1-10 characters. */
-const SHORT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,9}$/;
+/** A short name is a brief label for charts and legends. */
+const SHORT_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} .&-]{0,9}$/u;
+export const SHORT_NAME_HINT = 'Use 1-10 letters, digits, spaces, . - &';
+export const isValidShortName = (value: string) => SHORT_NAME_RE.test(value);
 
 interface HoldingValidationError {
   index: number; // index into the holdings array (matches collectHoldings order)
@@ -115,11 +116,11 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
     }
 
     // Short name shape
-    if (!SHORT_NAME_RE.test(h.shortName)) {
+    if (!isValidShortName(h.shortName)) {
       errors.push({
         index: i,
         field: 'shortName',
-        message: `Row ${i + 1}: Short name "${h.shortName}" must be 1-10 characters (letters, digits, spaces, dots, hyphens).`,
+        message: `Row ${i + 1}: Short name "${h.shortName}" is not valid. ${SHORT_NAME_HINT}.`,
       });
     }
   }
