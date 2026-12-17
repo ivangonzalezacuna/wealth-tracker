@@ -8,7 +8,6 @@ import {
   preparePage,
   saveHoldings,
   setContributionsSettings,
-  expectToast,
   saveSettings,
 } from './helpers';
 
@@ -28,7 +27,7 @@ test('holdings CRUD works and contribution/calculation settings persist', async 
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-holdings');
   await page.click('#btn-autofill-holds');
-  await expectToast(page, 'holds-msg', 'Added 1 holding');
+  await page.click('.af-overlay .js-af-ok');
   await saveHoldings(page);
 
   await ensureCardExpanded(page, 'settings-card-holdings');

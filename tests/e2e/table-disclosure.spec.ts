@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
   await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
   await waitForSyncIdle(page);
-  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.getByRole('button', { name: 'Close notification' }).click();
 });
 
 const tables = [

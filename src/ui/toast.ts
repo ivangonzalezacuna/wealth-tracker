@@ -1,6 +1,10 @@
-import { X_ICON } from '../views/icons';
-
 export type ToastVariant = 'success' | 'error' | 'info';
+
+const TITLES: Record<ToastVariant, string> = {
+  success: 'Done',
+  error: 'Something went wrong',
+  info: '',
+};
 
 let host: HTMLElement | null = null;
 
@@ -27,12 +31,22 @@ export function notify(
   const text = document.createElement('span');
   text.className = 'toast-text';
   text.textContent = message;
+  const body = document.createElement('span');
+  body.className = 'toast-body';
+  const title = TITLES[variant];
+  if (title) {
+    const heading = document.createElement('b');
+    heading.className = 'toast-title';
+    heading.textContent = title;
+    body.append(heading);
+  }
+  body.append(text);
 
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'btn btn-ghost btn-sm toast-close';
-  close.setAttribute('aria-label', 'Dismiss notification');
-  close.innerHTML = X_ICON;
+  close.setAttribute('aria-label', 'Close notification');
+  close.textContent = 'Close';
 
   let timer: ReturnType<typeof setTimeout>;
   const dismiss = () => {
@@ -40,7 +54,7 @@ export function notify(
     toast.remove();
   };
   close.addEventListener('click', dismiss);
-  toast.append(text, close);
+  toast.append(body, close);
   ensureHost().appendChild(toast);
   timer = setTimeout(dismiss, variant === 'error' ? 8000 : 5000);
 }

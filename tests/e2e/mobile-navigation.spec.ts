@@ -48,7 +48,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.locator('.js-restore-ok').click();
   await expect(page.locator('.toast-text').last()).toContainText('Restore complete.');
-  await page.getByRole('button', { name: 'Dismiss notification' }).last().click();
+  await page.getByRole('button', { name: 'Close notification' }).last().click();
   await waitForSyncIdle(page);
 });
 
@@ -172,7 +172,7 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
       return box.y + box.height;
     })
     .toBeLessThanOrEqual(dock.y - 8);
-  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await page.getByRole('button', { name: 'Close notification' }).click();
   await page.locator('#btn-add-snap').click();
   await page.locator('.snap-dialog-overlay .dialog-fields').hover();
   await page.mouse.wheel(0, 600);

@@ -8,6 +8,7 @@ import { DEFAULT_ITEM_COLOR } from '../colors';
 import { esc } from '../utils';
 import type { Holding } from '../types';
 import { ASSET_CLASSES, REGIONS } from '../model/accountTypes';
+import { isValidShortName, SHORT_NAME_HINT } from '../model/holdings';
 import { filterSecuritySuggestions, type SecuritySuggestions } from '../model/securitySuggestions';
 import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
 import {
@@ -259,6 +260,9 @@ function _submit(): void {
   }
   if (!shortNameVal) {
     setErr('holdd-short-name', 'Short name is required.');
+    valid = false;
+  } else if (!isValidShortName(shortNameVal)) {
+    setErr('holdd-short-name', SHORT_NAME_HINT);
     valid = false;
   }
 

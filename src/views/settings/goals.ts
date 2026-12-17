@@ -1,6 +1,6 @@
 import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
-import { showMsg, esc, fmtEur, plural } from '../../utils';
+import { esc, fmtEur, plural } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
 import { formatEnglishMonth } from '../../dateFormat';
 import { goalDialog } from '../../ui/goalDialog';
@@ -19,6 +19,8 @@ import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
+  rowErrorHtml,
+  blockInvalidRows,
   draftBadge,
   rowActionsHtml,
   createEditableListController,
@@ -46,6 +48,7 @@ function renderGoalRow(goal: NamedGoal, idx: number): string {
         <span class="settings-item-copy">
           <span class="settings-item-title">${esc(title)}</span>
           ${metaStr ? `<span class="settings-item-meta">${metaStr}</span>` : ''}
+          ${rowErrorHtml(goal)}
         </span>
         ${settingsItemFacts(fmtNW && title !== fmtNW ? [esc(fmtNW)] : [], draftBadge(goal))}
         ${rowActionsHtml(goal, idx, 'goal', 'goal', esc(title))}
@@ -138,11 +141,14 @@ export function attachGoalListeners(root: HTMLElement): void {
     const btn = root.querySelector('#btn-save-goal') as HTMLButtonElement;
     const all = ss._goals ?? [];
     const goals = keptItems(all).filter((g) => g.targetNetWorth);
-    const labelErr = validateGoalLabels(goals);
-    if (labelErr) {
-      showMsg('goal-msg', labelErr, false);
-      return;
-    }
+    const blocked = blockInvalidRows({
+      msgId: 'goal-msg',
+      noun: 'goal',
+      items: goals,
+      check: validateGoalLabels,
+      rerender: () => rerenderGoalsTable(root, all),
+    });
+    if (blocked) return;
     try {
       const saved = await withCardGuard(
         'goal',

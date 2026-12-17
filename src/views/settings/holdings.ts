@@ -1,7 +1,7 @@
 import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
-import { showMsg, esc, fmtPctNeg, holdingColor, plural } from '../../utils';
+import { esc, fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { holdingDialog } from '../../ui/holdingDialog';
@@ -10,6 +10,8 @@ import {
   loadAppSecuritySuggestions,
 } from '../../app/securityData';
 import { ss } from './state';
+import { planAutofill, uniqueShortName } from '../../model/holdingsAutofill';
+import { autofillDialog } from '../../ui/autofillDialog';
 import {
   settingsCardHeader,
   setListDraftState,
@@ -19,20 +21,22 @@ import {
   isCardBusy,
   withCardGuard,
 } from './shared';
-import { _newDrafts } from './editableList';
 import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
+  rowErrorHtml,
+  blockInvalidRows,
   draftBadge,
   rowActionsHtml,
   createEditableListController,
 } from './editableList';
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
-import { parseHoldingName, subtractMonths } from './helpers';
+import { parseHoldingName } from './helpers';
 
-/** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
+/** "No buy since" hints by ISIN. */
+let _quiet = new Map<string, string>();
 
 function filterSettingsHoldings(all: Holding[], omitStatus = false): Holding[] {
   const q = ss._holdingsSettingsSearch.trim().toLowerCase();
@@ -87,13 +91,13 @@ export function renderHoldingsCard(holdings: Holding[]): string {
           })}
           <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
         </div>
-        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Auto-fill creates them from your transactions.</p>'}
+        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Add one, or import your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list">
           ${rows}
         </div>
         <div class="form-actions">
           <button class="btn btn-outline btn-sm" id="btn-add-hold">+ Add holding</button>
-          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds">Auto-fill from transactions</button>
+          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds" hidden>Add from transactions</button>
           <button class="btn btn-primary btn-sm" id="btn-save-holds" data-save-for="holds-msg" data-dirty="false" title="No changes to save" disabled>Save holdings</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="holds-msg" class="form-msg"></span>
@@ -111,6 +115,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)
     .join(' · ');
+  const quiet = h.active ? _quiet.get(h.isin) : undefined;
   const facts = [
     h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
     h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '',
@@ -124,6 +129,8 @@ function renderHoldingRow(h: Holding, i: number): string {
         <span class="settings-item-copy">
           <span class="settings-item-title" title="${name}">${name}</span>
           ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
+          ${quiet ? `<span class="settings-item-meta hold-quiet">${esc(quiet)}</span>` : ''}
+          ${rowErrorHtml(h)}
         </span>
         ${settingsItemFacts(facts, statusBadge + draftBadge(h))}
         ${rowActionsHtml(h, i, 'hold', 'holding', name)}
@@ -151,6 +158,54 @@ function toggleHoldingRemoval(controller: EditableListController<Holding>, idx: 
   controller.toggleRemoval(idx);
 }
 
+/** Updates the button and the row hints, which both come from the transactions. */
+function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
+  const { proposals, quiet } = planAutofill(ss._suggestionTransactions, holdings);
+  _quiet = quiet;
+  const btn = root.querySelector<HTMLButtonElement>('#btn-autofill-holds');
+  if (!btn) return;
+  btn.hidden = !proposals.length;
+  const count = proposals.filter((p) => p.selected).length;
+  btn.textContent = count ? `Add from transactions (${count})` : 'Add from transactions';
+}
+
+/** Previews the securities that are not holdings yet and adds the picked ones as drafts. */
+async function addFromTransactions(
+  root: HTMLElement,
+  controller: EditableListController<Holding>,
+): Promise<void> {
+  const current = controller.items();
+  const { proposals } = planAutofill(ss._suggestionTransactions, current);
+  if (!proposals.length) return applyTransactionPlan(root, current);
+  const taken = new Set(current.map((h) => h.shortName.toLowerCase()));
+  const rows = proposals.map((p) => {
+    const parsed = parseHoldingName(p.name, p.isin);
+    const shortName = uniqueShortName(parsed.shortName, p.isin, taken);
+    taken.add(shortName.toLowerCase());
+    return { ...p, ...parsed, shortName };
+  });
+  const picked = await autofillDialog(
+    rows,
+    current.map((h) => h.shortName),
+  );
+  if (!picked) return;
+  for (const p of picked) {
+    const holdings = controller.items();
+    controller.previewAdd({
+      isin: p.isin,
+      name: p.name,
+      shortName: p.shortName,
+      color: nextColor(holdings.map((h) => h.color)),
+      acc: p.acc,
+      active: p.active,
+      assetClass: p.assetClass,
+      region: p.region,
+      foldInto: '',
+      order: holdings.length + 1,
+    });
+  }
+}
+
 export function attachHoldingListeners(root: HTMLElement): void {
   bindDraftActions(root.querySelector('#btn-save-holds'), () => {
     clearDraftMarks(ss._allHoldings ?? []);
@@ -165,6 +220,8 @@ export function attachHoldingListeners(root: HTMLElement): void {
   void loadAppSecuritySuggestions()
     .then((txs) => {
       ss._suggestionTransactions = txs.transactions;
+      applyTransactionPlan(root, controller.items());
+      applyHoldingsFilter(root);
     })
     .catch(() => undefined);
 
@@ -215,85 +272,18 @@ export function attachHoldingListeners(root: HTMLElement): void {
     controller.previewUpdate(idx, { ...draft, order: existing.order });
   });
 
-  root.querySelector('#btn-autofill-holds')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-autofill-holds') as HTMLButtonElement;
+  root.querySelector('#btn-autofill-holds')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget as HTMLButtonElement;
     try {
-      await withCardGuard(
+      const txs = await withCardGuard(
         'holdings',
         btn,
-        async () => {
-          const txData = await loadAppSecuritySuggestions();
-          const txs = txData.transactions;
-          ss._suggestionTransactions = txs;
-          const buys = txs.filter((t) => t.type === 'BUY' && t.isin);
-          if (buys.length === 0) {
-            showMsg('holds-msg', 'No BUY transactions found. Import a CSV first.', false);
-            return;
-          }
-          // Determine cutoff: ISINs with buys in the last 3 months are "active"
-          const latestDate = buys.reduce((max, t) => (t.date > max ? t.date : max), '');
-          const cutoff = subtractMonths(latestDate, 3);
-          // Extract unique ISIN->name mapping and track latest tx date per ISIN
-          const isinMap: Record<string, string> = {};
-          const isinLatest: Record<string, string> = {};
-          for (const tx of buys) {
-            const sym = tx.isin;
-            if (!isinMap[sym]) {
-              isinMap[sym] = tx.name || '';
-            }
-            if (!isinLatest[sym] || tx.date > isinLatest[sym]) {
-              isinLatest[sym] = tx.date;
-            }
-          }
-          // Merge with existing holdings (skip already-configured ISINs)
-          const holds = controller.items().slice();
-          const existing = new Set(holds.map((h) => h.isin));
-          let added = 0;
-          for (const [isin, name] of Object.entries(isinMap)) {
-            if (existing.has(isin)) continue;
-            const parsed = parseHoldingName(name, isin);
-            const isActive = (isinLatest[isin] || '') >= cutoff;
-            const newHolding: Holding = {
-              isin,
-              shortName: parsed.shortName,
-              name,
-              color: nextColor(holds.map((h) => h.color)),
-              acc: parsed.acc,
-              active: isActive,
-              assetClass: parsed.assetClass,
-              region: parsed.region,
-              foldInto: '',
-              order: holds.length + 1,
-            };
-            _newDrafts.add(newHolding);
-            holds.push(newHolding);
-            added++;
-          }
-          // Deduplicate shortNames: if two auto-generated names collide,
-          // append a distinguishing suffix from the ISIN (last 4 chars)
-          const shortNameCounts = new Map<string, number>();
-          for (const h of holds) {
-            shortNameCounts.set(h.shortName, (shortNameCounts.get(h.shortName) || 0) + 1);
-          }
-          for (const h of holds) {
-            if ((shortNameCounts.get(h.shortName) || 0) > 1) {
-              const suffix = h.isin.slice(-4);
-              const maxBase = 10 - 1 - suffix.length; // 1 for the separator
-              h.shortName = h.shortName.slice(0, maxBase) + '·' + suffix;
-            }
-          }
-          rerenderHoldingsTable(root, holds);
-          if (added > 0) setListDraftState('holds-msg', true);
-          toastResult(
-            'holds-msg',
-            added > 0
-              ? `Added ${plural(added, 'holding')} from transactions. Review and save.`
-              : 'All transaction ISINs already configured.',
-            'info',
-          );
-        },
+        async () => (await loadAppSecuritySuggestions()).transactions,
         { busyText: 'Loading...' },
       );
+      if (!txs) return;
+      ss._suggestionTransactions = txs;
+      await addFromTransactions(root, controller);
     } catch (err) {
       toastResult('holds-msg', 'Could not load transactions: ' + errorText(err), 'error');
     }
@@ -303,15 +293,14 @@ export function attachHoldingListeners(root: HTMLElement): void {
     const btn = root.querySelector('#btn-save-holds') as HTMLButtonElement;
     const all = ss._holdings ?? [];
     const holds = keptItems(all);
-    if (holds.some((h) => !h.isin || !h.shortName)) {
-      showMsg('holds-msg', 'Each holding needs an ISIN and short name.', false);
-      return;
-    }
-    const valErrors = validateHoldings(holds);
-    if (valErrors.length > 0) {
-      showMsg('holds-msg', valErrors[0].message, false);
-      return;
-    }
+    const blocked = blockInvalidRows({
+      msgId: 'holds-msg',
+      noun: 'holding',
+      items: holds,
+      check: (list) => validateHoldings(list)[0]?.message ?? null,
+      rerender: () => rerenderHoldingsTable(root, all),
+    });
+    if (blocked) return;
     try {
       const saved = await withCardGuard(
         'holdings',
@@ -351,6 +340,7 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   root.querySelector('.js-no-holdings')?.toggleAttribute('hidden', holdings.length > 0);
   const tbl = root.querySelector('#settings-holdings-tbl');
   if (!tbl) return;
+  applyTransactionPlan(root, holdings);
   const rows = holdings.map((h, i) => renderHoldingRow(h, i)).join('');
   tbl.innerHTML = rows;
   const toggle = root.querySelector('#hold-filter-toggle');

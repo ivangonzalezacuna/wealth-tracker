@@ -13,7 +13,7 @@ import {
 } from './helpers';
 
 async function capture(page: Page, info: TestInfo, card: string, name: string) {
-  for (const dismiss of await page.getByRole('button', { name: 'Dismiss notification' }).all())
+  for (const dismiss of await page.getByRole('button', { name: 'Close notification' }).all())
     await dismiss.click();
   const target = page.locator(`#settings-card-${card}`);
   await expect(target).toBeVisible();

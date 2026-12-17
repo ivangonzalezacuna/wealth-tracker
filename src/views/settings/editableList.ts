@@ -1,9 +1,12 @@
 import { EDIT_ICON, DELETE_ICON, UNDO_ICON } from '../icons';
-import { setListDraftState } from './shared';
+import { esc, plural } from '../../utils';
+import { setListDraftError, setListDraftState } from './shared';
 
-export const _newDrafts = new WeakSet<object>();
+const _newDrafts = new WeakSet<object>();
 const _editedDrafts = new WeakSet<object>();
 const _removedDrafts = new WeakSet<object>();
+/** Why an item stops its list from being saved. */
+const _rowErrors = new WeakMap<object, string>();
 
 export function isRemovedDraft(item: object): boolean {
   return _removedDrafts.has(item);
@@ -23,7 +26,40 @@ export function clearDraftMarks(items: object[]): void {
     _newDrafts.delete(item);
     _editedDrafts.delete(item);
     _removedDrafts.delete(item);
+    _rowErrors.delete(item);
   }
+}
+
+export function rowErrorHtml(item: object): string {
+  const error = _rowErrors.get(item);
+  return error ? `<span class="settings-item-meta settings-item-error">${esc(error)}</span>` : '';
+}
+
+/**
+ * Checks each item against the valid ones before it, shows the failures on their rows and returns
+ * true when the save has to stop.
+ */
+export function blockInvalidRows<T extends object>(opts: {
+  msgId: string;
+  noun: string;
+  items: T[];
+  check: (items: T[]) => string | null;
+  rerender: () => void;
+}): boolean {
+  const valid: T[] = [];
+  for (const item of opts.items) {
+    const error = opts.check([...valid, item]);
+    if (error) _rowErrors.set(item, error);
+    else {
+      _rowErrors.delete(item);
+      valid.push(item);
+    }
+  }
+  const invalid = opts.items.length - valid.length;
+  if (!invalid) return false;
+  opts.rerender();
+  setListDraftError(opts.msgId, `Fix ${plural(invalid, opts.noun)} to save`);
+  return true;
 }
 
 export function draftRowClass(item: object): string {
@@ -72,6 +108,7 @@ export function createEditableListController<T extends object>(opts: {
   msgId: string;
 }): EditableListController<T> {
   const commit = (updated: T[]) => {
+    for (const item of opts.getItems()) _rowErrors.delete(item);
     opts.apply(updated);
     setListDraftState(opts.msgId, updated.some(hasDraftMark));
     return updated;

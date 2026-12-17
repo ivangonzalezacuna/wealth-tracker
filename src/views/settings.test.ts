@@ -193,7 +193,7 @@ vi.mock('../backup/exportImport', () => ({
 }));
 
 vi.mock('../model/holdings', () => ({
-  validateHoldings: () => [],
+  validateHoldings: vi.fn(() => []),
 }));
 
 vi.mock('../model/goals', async (importOriginal) => ({
@@ -273,6 +273,8 @@ function setupDOM(): void {
   registerBridge({ hasSyncConflict: () => false });
   registerBridge({ openSyncConflictResolver: vi.fn(async () => {}) });
 }
+
+Element.prototype.scrollIntoView = () => {};
 
 describe('statement mapping settings', () => {
   afterEach(() => {
@@ -1487,6 +1489,44 @@ describe('Button-disable verification: synchronous disable and double-click prev
       await tick();
       expect(setHoldings as ReturnType<typeof vi.fn>).toHaveBeenCalledWith([]);
       expect(document.querySelectorAll('.settings-hold-row')).toHaveLength(0);
+    });
+  });
+
+  describe('#btn-save-holds with an invalid row', () => {
+    it('explains it on the row until the row changes', async () => {
+      const { validateHoldings } = await import('../model/holdings');
+      vi.mocked(validateHoldings).mockReturnValueOnce([
+        { index: 0, field: 'shortName', message: 'Short name is not valid.' },
+      ]);
+      const btn = document.getElementById('btn-save-holds') as HTMLButtonElement;
+      stageChanges(btn);
+      btn.click();
+      await tick();
+
+      const card = document.getElementById('settings-card-holdings')!;
+      expect(card.querySelector('.settings-item-error')!.textContent).toBe(
+        'Short name is not valid.',
+      );
+      expect(card.querySelector('.settings-draft-status')!.textContent).toBe(
+        'Fix 1 holding to save',
+      );
+
+      (card.querySelector('.js-del-hold') as HTMLButtonElement).click();
+      expect(card.querySelector('.settings-item-error')).toBeNull();
+    });
+  });
+
+  describe('#btn-save-accts with an invalid row', () => {
+    it('shows the row even when the lifecycle filter would hide it', async () => {
+      const { ss } = await import('./settings/state');
+      ss._accounts = [{ label: '' } as Account];
+      ss._accountsLifecycleFilter = 'closed';
+      const btn = document.getElementById('btn-save-accts') as HTMLButtonElement;
+      stageChanges(btn);
+      btn.click();
+      await tick();
+
+      expect(document.querySelector('#settings-card-accounts .settings-item-error')).not.toBeNull();
     });
   });
 

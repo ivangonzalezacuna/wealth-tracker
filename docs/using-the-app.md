@@ -13,6 +13,13 @@ In **Settings**, add accounts and the ETFs/funds you track. Accounts can carry
 country, currency, group, contribution and expected-return settings. A security
 has one definition even when held in several accounts.
 
+**Add from transactions** previews the securities you bought that are not
+holdings yet, and never changes existing ones. A position without a buy in the
+last 3 months of your transactions starts as Closed, and a sold-out one starts
+unticked. Select the status to switch it, or open a row to change the short name,
+then save the holdings.
+Active holdings without a recent buy show a "No buy since" hint.
+
 Closing an account preserves its history; reopening does not automatically
 restart contributions. Locked pension/retirement balances count toward total
 net worth, but not liquid goal progress or the accumulation forecast. Retirement

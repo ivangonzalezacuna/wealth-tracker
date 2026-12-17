@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { splitHoldings, validateHoldings, computeFeeDrag } from './holdings';
+import { splitHoldings, validateHoldings, computeFeeDrag, isValidShortName } from './holdings';
 import type { Holding } from '../types';
 
 describe('splitHoldings', () => {
@@ -52,6 +52,13 @@ describe('splitHoldings', () => {
     const { held, exited } = splitHoldings([]);
     expect(held).toHaveLength(0);
     expect(exited).toHaveLength(0);
+  });
+});
+
+describe('isValidShortName', () => {
+  it('accepts ampersands and accented letters, rejects other symbols and long names', () => {
+    expect(['S&P 500', 'Zürich'].every(isValidShortName)).toBe(true);
+    expect(['World·DQ92', 'ABCDEFGHIJK', ''].some(isValidShortName)).toBe(false);
   });
 });
 
@@ -135,7 +142,7 @@ describe('validateHoldings', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].field).toBe('isin');
     expect(errors[0].index).toBe(1);
-    expect(errors[0].message).toContain('duplicate');
+    expect(errors[0].message).toContain('Duplicate');
   });
 
   it('returns multiple errors for multiple issues', () => {

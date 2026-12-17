@@ -1018,3 +1018,158 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.af-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  max-height: min(86dvh, 720px);
+}
+.af-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.af-toolbar .log-panel-meta {
+  flex: 1;
+}
+.af-hint {
+  margin: var(--space-1) 0 var(--space-2);
+}
+.af-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.af-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 72px;
+  column-gap: var(--space-3);
+  align-items: center;
+  border-bottom: 1px solid var(--surface-3);
+}
+.af-check {
+  width: 16px;
+  height: 16px;
+}
+.af-head,
+.af-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 220px;
+  gap: var(--space-3);
+  align-items: center;
+}
+.af-head {
+  grid-template-columns: 24px minmax(0, 1fr) 110px 220px 72px;
+  padding: var(--space-1) 0;
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--surface-3);
+}
+.af-summary {
+  background: none;
+  border: 0;
+  padding: 7px 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.af-name,
+.af-short-text,
+.af-reason {
+  font-size: var(--fs-8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-name {
+  font-size: var(--fs-6);
+}
+.af-name small {
+  display: block;
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.af-reason {
+  color: var(--ink-3);
+}
+.af-status {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-self: stretch;
+  align-items: center;
+  cursor: pointer;
+}
+.af-active {
+  position: absolute;
+  opacity: 0;
+}
+.af-active:focus-visible + .badge {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.af-row.is-off :is(.af-summary, .af-status) {
+  opacity: 0.55;
+}
+.af-edit {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.af-edit[hidden],
+.af-count {
+  display: none;
+}
+.af-edit .af-short {
+  width: 140px;
+}
+@media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
+  .af-head,
+  .af-actions .js-af-cancel {
+    display: none;
+  }
+  .af-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'name name'
+      'short reason';
+    gap: 1px 0;
+  }
+  .af-name {
+    grid-area: name;
+  }
+  .af-name small {
+    display: none;
+  }
+  .af-short-text {
+    grid-area: short;
+    color: var(--ink-3);
+  }
+  .af-short-text::after {
+    content: '\00a0\00b7\00a0';
+  }
+  .af-reason {
+    grid-area: reason;
+  }
+  .dialog-actions.af-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .af-count {
+    display: block;
+    font-size: var(--fs-9);
+  }
+  .dialog-actions.af-actions > .js-af-ok {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}

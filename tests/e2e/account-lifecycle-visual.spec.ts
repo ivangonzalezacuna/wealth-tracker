@@ -17,7 +17,7 @@ import {
 
 const ISIN = 'IE00B4L5Y983';
 async function capture(page: Page, info: TestInfo, name: string, selector?: string) {
-  for (const dismiss of await page.getByRole('button', { name: 'Dismiss notification' }).all())
+  for (const dismiss of await page.getByRole('button', { name: 'Close notification' }).all())
     await dismiss.click();
   const target = selector ? page.locator(selector) : page.locator('#app');
   await expect(target).toBeVisible();

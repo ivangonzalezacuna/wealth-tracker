@@ -143,7 +143,7 @@ export function parseHoldingName(
     assetClass = 'bond';
   } else if (/REIT|REAL.?ESTATE|PROPERTY/i.test(name)) {
     assetClass = 'reit';
-  } else if (/GOLD|COMMODITY|COMMODITIES/i.test(name)) {
+  } else if (/\bGOLD\b|COMMODITY|COMMODITIES/i.test(name)) {
     assetClass = 'commodity';
   }
 
@@ -161,176 +161,20 @@ export function parseHoldingName(
     region = 'global';
   }
 
-  // Short name generation
-  // Produce compact, recognizable labels similar to what brokers display.
-  // Strategy: match specific fund characteristics from the cleaned name,
-  // building a short label from [Index/Asset] + [Variant] components.
-  let shortName = isin; // fallback to full ISIN
-
-  // ── Step 1: Try well-known specific patterns (most specific first) ──
-  // These cover the top ~150 ETFs by AUM in Europe (iShares, Vanguard,
-  // Xtrackers, Amundi, SPDR). Labels mimic broker short-name conventions.
-  const INDEX_SHORTCUTS: [RegExp, string][] = [
-    // ── MSCI Equity - specific variants first ──
-    [/MSCI\s+EM\s+IMI/i, 'EM IMI'],
-    [/MSCI\s+World\s+SRI/i, 'World SRI'],
-    [/MSCI\s+World\s+ESG/i, 'World ESG'],
-    [/MSCI\s+World\s+Small/i, 'World SC'],
-    [/MSCI\s+World\s+Mom/i, 'World Mom'],
-    [/MSCI\s+World\s+Val/i, 'World Val'],
-    [/MSCI\s+World\s+Min.*Vol/i, 'World MV'],
-    [/MSCI\s+World\s+Qual/i, 'World Qual'],
-    [/MSCI\s+ACWI\s+SRI/i, 'ACWI SRI'],
-    [/MSCI\s+ACWI/i, 'ACWI'],
-    [/MSCI\s+EM\s+SRI/i, 'EM SRI'],
-    [/MSCI\s+EM(\s|$)/i, 'EM'],
-    [/MSCI\s+World/i, 'World'],
-    [/MSCI\s+Europe\s+SRI/i, 'Eur SRI'],
-    [/MSCI\s+Europe/i, 'Europe'],
-    [/MSCI\s+USA\s+SRI/i, 'USA SRI'],
-    [/MSCI\s+USA/i, 'USA'],
-    [/MSCI\s+Japan/i, 'Japan'],
-    [/MSCI\s+Pacific/i, 'Pacific'],
-
-    // ── FTSE ──
-    [/FTSE\s+All.?World\s+High\s*Div/i, 'FTSE AW HD'],
-    [/FTSE\s+All.?World/i, 'FTSE AW'],
-    [/FTSE\s+Dev.*World/i, 'FTSE Dev'],
-    [/FTSE\s+Dev.*Europe/i, 'FTSE Eur'],
-    [/FTSE\s+Dev.*Asia/i, 'FTSE Asia'],
-    [/FTSE\s+EM/i, 'FTSE EM'],
-    [/FTSE\s+100/i, 'FTSE 100'],
-    [/FTSE\s+250/i, 'FTSE 250'],
-
-    // ── S&P / US ──
-    [/S&P\s*500\s+Info/i, 'SP500 IT'],
-    [/S&P\s*500\s+Health/i, 'SP500 HC'],
-    [/S&P\s*500\s+Financ/i, 'SP500 Fin'],
-    [/S&P\s*500\s+Energy/i, 'SP500 Ene'],
-    [/S&P\s*500\s+ESG/i, 'SP500 ESG'],
-    [/S&P\s*500/i, 'S&P 500'],
-    [/NASDAQ.?100/i, 'Nasdaq100'],
-    [/Dow\s*Jones.*Ind/i, 'DJIA'],
-    [/Russell\s*2000/i, 'Russ 2000'],
-
-    // ── European equity ──
-    [/EURO\s*STOXX\s*50/i, 'EuroSt 50'],
-    [/STOXX\s*Europe\s*600/i, 'Stx Eur600'],
-    [/DAX/i, 'DAX'],
-    [/CAC\s*40/i, 'CAC 40'],
-
-    // ── Asia / Other equity ──
-    [/Nikkei\s*225/i, 'Nikkei'],
-    [/TOPIX/i, 'TOPIX'],
-    [/Hang\s*Seng/i, 'Hang Seng'],
-    [/CSI\s*300/i, 'CSI 300'],
-    [/MSCI\s+China/i, 'China'],
-    [/MSCI\s+India/i, 'India'],
-
-    // ── Bonds - Government ──
-    [/Euro\s+Gov.*?(\d+[-–]\d+\s*(?:yr?|Year))/i, 'EGov $1'],
-    [/Euro\s+Gov(ernment|t)?\s+Bond/i, 'EUR Govt'],
-    [/US\s+Treas.*?(\d+[-–]\d+\s*(?:yr?|Year))/i, 'USTrs $1'],
-    [/US\s+Treas/i, 'US Treas'],
-    [/Glob.*Gov/i, 'Glb Govt'],
-
-    // ── Bonds - Corporate ──
-    [/Euro\s+(Corp|Corporate)\s+Bond/i, 'EUR Corp'],
-    [/USD\s+(Corp|Corporate)\s+Bond/i, 'USD Corp'],
-    [/Glob.*(Corp|Credit)/i, 'Glb Corp'],
-
-    // ── Bonds - Aggregate / Multi ──
-    [/Glob.*Agg.*EUR/i, 'GlbAgg EUR'],
-    [/Glob.*Agg/i, 'Glb Agg'],
-    [/Euro.*Agg/i, 'EUR Agg'],
-    [/US.*Agg/i, 'US Agg'],
-
-    // ── Bonds - High Yield ──
-    [/EUR?.*High\s*Yield/i, 'EUR HY'],
-    [/US.*High\s*Yield/i, 'US HY'],
-    [/Glob.*High\s*Yield/i, 'Glb HY'],
-
-    // ── Bonds - Inflation-linked ──
-    [/Inflation.?Link.*EUR/i, 'EUR IL'],
-    [/Inflation.?Link.*US/i, 'US TIPS'],
-    [/TIPS/i, 'US TIPS'],
-
-    // ── Real estate ──
-    [/Glob.*REIT/i, 'Glb REIT'],
-    [/Develop.*Prop|Dev.*Real/i, 'Dev REIT'],
-    [/US\s+REIT|US.*Prop/i, 'US REIT'],
-    [/Europ.*REIT|Europ.*Prop/i, 'Eur REIT'],
-
-    // ── Commodities ──
-    [/Gold/i, 'Gold'],
-    [/Silver/i, 'Silver'],
-    [/Diversif.*Commod|Broad.*Commod/i, 'Commod'],
-    [/Physic.*Gold/i, 'Phys Gold'],
-
-    // ── Thematic / Sector ──
-    [/Clean\s*Energy/i, 'Clean Ene'],
-    [/Digital.*Security|Cyber/i, 'Cyber'],
-    [/Automat.*Robot/i, 'Robot'],
-    [/Healthcare/i, 'Healthcr'],
-    [/Ageing\s*Pop/i, 'Ageing'],
-    [/Water/i, 'Water'],
-    [/Glob.*Infra/i, 'Infra'],
-  ];
-  for (const [re, label] of INDEX_SHORTCUTS) {
-    if (re.test(name)) {
-      // Handle capture groups (e.g. "7-10yr" in bond maturity patterns)
-      const m = name.match(re);
-      if (m && m[1] && label.includes('$1')) {
-        // Normalize maturity: "7-10yr" / "1-3 Year" → "7-10Y"
-        const normed = m[1].trim().replace(/\s*(Year|yr?)/i, 'Y');
-        shortName = label.replace('$1', normed).slice(0, 10);
-      } else {
-        shortName = label;
-      }
-      return { shortName, acc, assetClass, region };
-    }
-  }
-
-  // Strip the provider prefix, strip "(Acc)"/"(Dist)", strip "UCITS ETF ..."
-  const cleaned = name
-    .replace(/\(Acc\)|\(Dist\)|Accumulating|Distributing/gi, '')
-    .replace(/UCITS\s+ETF.*/i, '')
-    .replace(
-      /^(iShares|Vanguard|Xtrackers|Amundi|SPDR|Invesco|Lyxor|WisdomTree|UBS|HSBC|BNP)\s*(Core\s*)?/i,
-      '',
-    )
-    .trim();
-  if (cleaned) {
-    // Build a compact abbreviation from remaining words
-    const words = cleaned.split(/\s+/).filter((w) => w.length > 0);
-    if (words.length <= 2) {
-      shortName = words.join(' ').slice(0, 10);
-    } else if (words.length === 3) {
-      // Abbreviate third word if needed to fit in 10 chars
-      const joined = words.join(' ');
-      shortName = joined.length <= 10 ? joined : (words[0] + ' ' + words[1]).slice(0, 10);
-    } else {
-      // Take initials of long names
-      shortName = words
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 10);
-    }
-  }
-
-  return { shortName, acc, assetClass, region };
+  return { shortName: shortNameFrom(name, isin), acc, assetClass, region };
 }
 
-/** Subtract N months from a YYYY-MM-DD date string, returning YYYY-MM-DD.
- *  Builds the result from local getFullYear/getMonth/getDate (never
- *  toISOString(), which converts to UTC and can roll the date back a day
- *  in any UTC+ timezone, including Europe/Berlin). */
-export function subtractMonths(dateStr: string, months: number): string {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setMonth(d.getMonth() - months);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+const FILLER =
+  /\([^)]*\)|(?<![\w&-])(iShares|Vanguard|Xtrackers|Amundi|SPDR|Invesco|Lyxor|WisdomTree|UBS|HSBC|BNP|VanEck|Franklin|JPMorgan|L&G|Core|Prime|MSCI|FTSE|UCITS|ETF|ETC|Global|Acc|Dist|Accumulating|Distributing|USD|EUR|Inc\.?|SE|AG|Class|\d[CD])(?![\w&-])/gi;
+
+/** The leading words of the name, without provider and fund wording, that fit 10 characters. */
+function shortNameFrom(name: string, isin: string): string {
+  const words = name.replace(FILLER, ' ').split(/\s+/).filter(Boolean);
+  let short = '';
+  for (const word of words) {
+    const next = short ? `${short} ${word}` : word;
+    if (next.length > 10) break;
+    short = next;
+  }
+  return short || words[0]?.slice(0, 10) || isin;
 }
