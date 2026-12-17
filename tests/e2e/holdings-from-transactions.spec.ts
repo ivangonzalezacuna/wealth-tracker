@@ -40,6 +40,12 @@ test('previews new holdings and leaves existing ones unchanged', async ({ page }
   await expect(button).toHaveText('Add from transactions (2)');
   await button.click();
 
+  // Closing an untouched preview asks nothing.
+  await expect(page.locator('.af-overlay')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.af-overlay')).toHaveCount(0);
+  await button.click();
+
   const rows = page.locator('.af-row');
   await expect(rows).toHaveCount(3);
   await expect(rows.filter({ hasText: 'Sold out' }).locator('.af-check')).not.toBeChecked();
@@ -48,6 +54,10 @@ test('previews new holdings and leaves existing ones unchanged', async ({ page }
   await ftse.locator('.af-status').click();
   await expect(ftse.locator('.af-status')).toContainText('Active');
   await expect(ftse.locator('.af-short')).toBeHidden();
+
+  // A changed status is worth asking about.
+  await page.keyboard.press('Escape');
+  await page.click('.js-confirm-cancel');
 
   const xtrackers = rows.filter({ hasText: 'Xtrackers' });
   await xtrackers.locator('.af-summary').click();
@@ -61,4 +71,13 @@ test('previews new holdings and leaves existing ones unchanged', async ({ page }
   await expect(table).toContainText('World 2');
   await saveHoldings(page);
   await expect(button).toHaveText('Add from transactions');
+});
+
+test('offers nothing to add without transactions', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-holdings');
+  await expect(page.locator('#btn-add-hold')).toBeVisible();
+  await expect(page.locator('#btn-autofill-holds')).toBeHidden();
 });

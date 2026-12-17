@@ -90,13 +90,13 @@ export function renderHoldingsCard(holdings: Holding[]): string {
           })}
           <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
         </div>
-        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Add them from your transactions.</p>'}
+        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Add one, or import your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list">
           ${rows}
         </div>
         <div class="form-actions">
           <button class="btn btn-outline btn-sm" id="btn-add-hold">+ Add holding</button>
-          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds">Add from transactions</button>
+          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds" hidden>Add from transactions</button>
           <button class="btn btn-primary btn-sm" id="btn-save-holds" data-save-for="holds-msg" data-dirty="false" title="No changes to save" disabled>Save holdings</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="holds-msg" class="form-msg"></span>
@@ -156,12 +156,13 @@ function toggleHoldingRemoval(controller: EditableListController<Holding>, idx: 
   controller.toggleRemoval(idx);
 }
 
-/** Updates the button count and the row hints, which both come from the transactions. */
+/** Updates the button and the row hints, which both come from the transactions. */
 function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
   const { proposals, quiet } = planAutofill(ss._suggestionTransactions, holdings);
   _quiet = quiet;
-  const btn = root.querySelector('#btn-autofill-holds');
+  const btn = root.querySelector<HTMLButtonElement>('#btn-autofill-holds');
   if (!btn) return;
+  btn.hidden = !proposals.length;
   const count = proposals.filter((p) => p.selected).length;
   btn.textContent = count ? `Add from transactions (${count})` : 'Add from transactions';
 }
@@ -171,17 +172,9 @@ async function addFromTransactions(
   root: HTMLElement,
   controller: EditableListController<Holding>,
 ): Promise<void> {
-  const txs = ss._suggestionTransactions;
-  if (!txs.some((t) => t.type === 'BUY' && t.isin)) {
-    showMsg('holds-msg', 'No BUY transactions found. Import a CSV first.', false);
-    return;
-  }
   const current = controller.items();
-  const { proposals } = planAutofill(txs, current);
-  if (!proposals.length) {
-    showMsg('holds-msg', 'No new holdings in your transactions.', false);
-    return;
-  }
+  const { proposals } = planAutofill(ss._suggestionTransactions, current);
+  if (!proposals.length) return applyTransactionPlan(root, current);
   const taken = new Set(current.map((h) => h.shortName.toLowerCase()));
   const rows = proposals.map((p) => {
     const parsed = parseHoldingName(p.name, p.isin);
