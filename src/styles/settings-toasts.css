@@ -696,3 +696,7 @@ input[type='color'] {
   flex: 1;
   flex-direction: column;
 }
+
+.settings-item-meta.hold-quiet {
+  color: var(--warn-fg);
+}

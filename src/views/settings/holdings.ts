@@ -34,7 +34,8 @@ import {
 import { holdingFilterHidden, settingsItemFacts } from './accounts';
 import { parseHoldingName } from './helpers';
 
-/** In-memory list of holdings kept in sync by add/edit/delete dialog operations. */
+/** "No buy since" hints by ISIN. */
+let _quiet = new Map<string, string>();
 
 function filterSettingsHoldings(all: Holding[], omitStatus = false): Holding[] {
   const q = ss._holdingsSettingsSearch.trim().toLowerCase();
@@ -113,6 +114,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
     .filter(Boolean)
     .join(' · ');
+  const quiet = h.active ? _quiet.get(h.isin) : undefined;
   const facts = [
     h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
     h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '',
@@ -126,6 +128,7 @@ function renderHoldingRow(h: Holding, i: number): string {
         <span class="settings-item-copy">
           <span class="settings-item-title" title="${name}">${name}</span>
           ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
+          ${quiet ? `<span class="settings-item-meta hold-quiet">${esc(quiet)}</span>` : ''}
         </span>
         ${settingsItemFacts(facts, statusBadge + draftBadge(h))}
         ${rowActionsHtml(h, i, 'hold', 'holding', name)}
@@ -153,10 +156,12 @@ function toggleHoldingRemoval(controller: EditableListController<Holding>, idx: 
   controller.toggleRemoval(idx);
 }
 
-function labelAutofill(root: HTMLElement, holdings: Holding[]): void {
+/** Updates the button count and the row hints, which both come from the transactions. */
+function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
+  const { proposals, quiet } = planAutofill(ss._suggestionTransactions, holdings);
+  _quiet = quiet;
   const btn = root.querySelector('#btn-autofill-holds');
   if (!btn) return;
-  const { proposals } = planAutofill(ss._suggestionTransactions, holdings);
   const count = proposals.filter((p) => p.selected).length;
   btn.textContent = count ? `Add from transactions (${count})` : 'Add from transactions';
 }
@@ -224,7 +229,8 @@ export function attachHoldingListeners(root: HTMLElement): void {
   void loadAppSecuritySuggestions()
     .then((txs) => {
       ss._suggestionTransactions = txs.transactions;
-      labelAutofill(root, controller.items());
+      applyTransactionPlan(root, controller.items());
+      applyHoldingsFilter(root);
     })
     .catch(() => undefined);
 
@@ -344,9 +350,9 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   root.querySelector('.js-no-holdings')?.toggleAttribute('hidden', holdings.length > 0);
   const tbl = root.querySelector('#settings-holdings-tbl');
   if (!tbl) return;
+  applyTransactionPlan(root, holdings);
   const rows = holdings.map((h, i) => renderHoldingRow(h, i)).join('');
   tbl.innerHTML = rows;
-  labelAutofill(root, holdings);
   const toggle = root.querySelector('#hold-filter-toggle');
   if (toggle) toggle.innerHTML = settingsHoldingChips(holdings);
 }
