@@ -388,26 +388,17 @@ code,
   padding-top: 10px;
   min-width: 0;
 }
-/* Allocation: two matching cards; side by side from laptop width, stacked below. The grid owns the
-   spacing, so the cards drop their own bottom margin. */
-.analytics-allocation-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5) var(--space-4);
-  margin-bottom: var(--space-5);
-}
+/* Allocation: two matching cards; side by side from laptop width, stacked below. */
 .alloc-panel {
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-.analytics-allocation-grid > .alloc-panel {
-  margin-bottom: 0;
-}
 @media (width >= 1000px) {
   .analytics-allocation-grid {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
   }
 }
 .alloc-panel-head {
