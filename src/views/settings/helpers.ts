@@ -143,7 +143,7 @@ export function parseHoldingName(
     assetClass = 'bond';
   } else if (/REIT|REAL.?ESTATE|PROPERTY/i.test(name)) {
     assetClass = 'reit';
-  } else if (/GOLD|COMMODITY|COMMODITIES/i.test(name)) {
+  } else if (/\bGOLD\b|COMMODITY|COMMODITIES/i.test(name)) {
     assetClass = 'commodity';
   }
 
@@ -184,6 +184,7 @@ export function parseHoldingName(
     [/MSCI\s+ACWI/i, 'ACWI'],
     [/MSCI\s+EM\s+SRI/i, 'EM SRI'],
     [/MSCI\s+EM(\s|$)/i, 'EM'],
+    [/MSCI\s+World\s+Info/i, 'World IT'],
     [/MSCI\s+World/i, 'World'],
     [/MSCI\s+Europe\s+SRI/i, 'Eur SRI'],
     [/MSCI\s+Europe/i, 'Europe'],
@@ -262,7 +263,7 @@ export function parseHoldingName(
     [/Europ.*REIT|Europ.*Prop/i, 'Eur REIT'],
 
     // ── Commodities ──
-    [/Gold/i, 'Gold'],
+    [/\bGold\b/i, 'Gold'],
     [/Silver/i, 'Silver'],
     [/Diversif.*Commod|Broad.*Commod/i, 'Commod'],
     [/Physic.*Gold/i, 'Phys Gold'],
