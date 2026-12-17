@@ -28,6 +28,7 @@ test('holdings CRUD works and contribution/calculation settings persist', async 
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-holdings');
   await page.click('#btn-autofill-holds');
+  await page.click('.af-overlay .js-af-ok');
   await expectToast(page, 'holds-msg', 'Added 1 holding');
   await saveHoldings(page);
 

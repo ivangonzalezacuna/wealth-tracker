@@ -322,16 +322,3 @@ export function parseHoldingName(
 
   return { shortName, acc, assetClass, region };
 }
-
-/** Subtract N months from a YYYY-MM-DD date string, returning YYYY-MM-DD.
- *  Builds the result from local getFullYear/getMonth/getDate (never
- *  toISOString(), which converts to UTC and can roll the date back a day
- *  in any UTC+ timezone, including Europe/Berlin). */
-export function subtractMonths(dateStr: string, months: number): string {
-  const d = new Date(dateStr + 'T00:00:00');
-  d.setMonth(d.getMonth() - months);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
