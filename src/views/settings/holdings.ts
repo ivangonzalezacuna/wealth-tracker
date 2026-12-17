@@ -1,7 +1,7 @@
 import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
-import { showMsg, esc, fmtPctNeg, holdingColor, plural } from '../../utils';
+import { esc, fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { holdingDialog } from '../../ui/holdingDialog';
@@ -21,12 +21,13 @@ import {
   isCardBusy,
   withCardGuard,
 } from './shared';
-import { _newDrafts } from './editableList';
 import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
+  rowErrorHtml,
+  blockInvalidRows,
   draftBadge,
   rowActionsHtml,
   createEditableListController,
@@ -129,6 +130,7 @@ function renderHoldingRow(h: Holding, i: number): string {
           <span class="settings-item-title" title="${name}">${name}</span>
           ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
           ${quiet ? `<span class="settings-item-meta hold-quiet">${esc(quiet)}</span>` : ''}
+          ${rowErrorHtml(h)}
         </span>
         ${settingsItemFacts(facts, statusBadge + draftBadge(h))}
         ${rowActionsHtml(h, i, 'hold', 'holding', name)}
@@ -187,9 +189,9 @@ async function addFromTransactions(
     current.map((h) => h.shortName),
   );
   if (!picked) return;
-  const holdings = controller.items().slice();
   for (const p of picked) {
-    const holding: Holding = {
+    const holdings = controller.items();
+    controller.previewAdd({
       isin: p.isin,
       name: p.name,
       shortName: p.shortName,
@@ -200,12 +202,8 @@ async function addFromTransactions(
       region: p.region,
       foldInto: '',
       order: holdings.length + 1,
-    };
-    _newDrafts.add(holding);
-    holdings.push(holding);
+    });
   }
-  rerenderHoldingsTable(root, holdings);
-  setListDraftState('holds-msg', true);
 }
 
 export function attachHoldingListeners(root: HTMLElement): void {
@@ -295,15 +293,14 @@ export function attachHoldingListeners(root: HTMLElement): void {
     const btn = root.querySelector('#btn-save-holds') as HTMLButtonElement;
     const all = ss._holdings ?? [];
     const holds = keptItems(all);
-    if (holds.some((h) => !h.isin || !h.shortName)) {
-      showMsg('holds-msg', 'Each holding needs an ISIN and short name.', false);
-      return;
-    }
-    const valErrors = validateHoldings(holds);
-    if (valErrors.length > 0) {
-      showMsg('holds-msg', valErrors[0].message, false);
-      return;
-    }
+    const blocked = blockInvalidRows({
+      msgId: 'holds-msg',
+      noun: 'holding',
+      items: holds,
+      check: (list) => validateHoldings(list)[0]?.message ?? null,
+      rerender: () => rerenderHoldingsTable(root, all),
+    });
+    if (blocked) return;
     try {
       const saved = await withCardGuard(
         'holdings',

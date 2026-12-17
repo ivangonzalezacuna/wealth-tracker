@@ -142,7 +142,7 @@ describe('validateHoldings', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].field).toBe('isin');
     expect(errors[0].index).toBe(1);
-    expect(errors[0].message).toContain('duplicate');
+    expect(errors[0].message).toContain('Duplicate');
   });
 
   it('returns multiple errors for multiple issues', () => {

@@ -99,7 +99,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'isin',
-        message: `Row ${i + 1}: ISIN "${h.isin}" is not a valid 12-character ISO 6166 identifier.`,
+        message: `ISIN "${h.isin}" is not a valid 12-character ISO 6166 identifier.`,
       });
     } else {
       // Duplicate check (only if format is valid)
@@ -108,7 +108,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
         errors.push({
           index: i,
           field: 'isin',
-          message: `Row ${i + 1}: duplicate ISIN "${h.isin}" (first seen in row ${prev + 1}).`,
+          message: `Duplicate ISIN "${h.isin}". Another holding already uses it.`,
         });
       } else {
         seenIsin.set(h.isin, i);
@@ -120,7 +120,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'shortName',
-        message: `Row ${i + 1}: Short name "${h.shortName}" is not valid. ${SHORT_NAME_HINT}.`,
+        message: `Short name "${h.shortName}" is not valid. ${SHORT_NAME_HINT}.`,
       });
     }
   }

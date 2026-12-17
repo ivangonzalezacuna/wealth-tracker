@@ -25,9 +25,22 @@ export function setListDraftState(msgId: string, dirty: boolean): void {
   if (!card) return;
   card.classList.toggle('settings-dirty', dirty);
   const status = card.querySelector<HTMLElement>('.settings-draft-status');
-  if (status) status.textContent = dirty ? 'Unsaved changes' : '';
+  if (status) {
+    status.textContent = dirty ? 'Unsaved changes' : '';
+    status.classList.remove('is-error');
+  }
   const save = card.querySelector<HTMLButtonElement>('button[data-save-for="' + msgId + '"]');
   if (save) setSaveDirty(save, dirty);
+}
+
+/** Puts a reason the list cannot be saved where "Unsaved changes" stands. */
+export function setListDraftError(msgId: string, text: string): void {
+  const card = document.getElementById(msgId)?.closest<HTMLElement>('.card');
+  const status = card?.querySelector<HTMLElement>('.settings-draft-status');
+  if (!status) return;
+  status.textContent = text;
+  status.classList.add('is-error');
+  card!.querySelector('.settings-item-error')?.scrollIntoView({ block: 'nearest' });
 }
 
 const NO_CHANGES_TITLE = 'No changes to save';

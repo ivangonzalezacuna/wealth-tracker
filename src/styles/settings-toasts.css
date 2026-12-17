@@ -700,3 +700,11 @@ input[type='color'] {
 .settings-item-meta.hold-quiet {
   color: var(--warn-fg);
 }
+
+.settings-item-meta.settings-item-error {
+  color: var(--neg);
+  white-space: normal;
+}
+.settings-draft-status.is-error {
+  color: var(--neg);
+}

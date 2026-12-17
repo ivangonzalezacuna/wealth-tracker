@@ -42,6 +42,8 @@ import {
   keptItems,
   clearDraftMarks,
   draftRowClass,
+  rowErrorHtml,
+  blockInvalidRows,
   draftBadge,
   rowActionsHtml,
   createEditableListController,
@@ -257,6 +259,7 @@ function renderAccountRow(a: Account, i: number): string {
         <span class="settings-item-copy">
           <span class="settings-item-title" title="${name}">${name}</span>
           ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
+          ${rowErrorHtml(a)}
         </span>
         ${settingsItemFacts(facts, badge)}
         ${rowActionsHtml(a, i, 'acct', 'account', name)}
@@ -422,15 +425,24 @@ export function attachAccountListeners(root: HTMLElement): void {
       .filter(isRemovedDraft)
       .map((a) => a.id)
       .filter((id): id is string => !!id);
-    if (accounts.some((a) => !a.label)) {
-      showMsg('accts-msg', 'Each account needs a name.', false);
+    const blocked = (check: (list: Account[]) => string | null) =>
+      blockInvalidRows({
+        msgId: 'accts-msg',
+        noun: 'account',
+        items: accounts,
+        check,
+        rerender: () => {
+          // The lifecycle filter survives edits and could hide the invalid rows.
+          ss._accountsLifecycleFilter = 'all';
+          rerenderAccountsTable(root, all);
+        },
+      });
+    if (
+      blocked((list) =>
+        list.some((a) => !a.label) ? 'Each account needs a name.' : validateAccountLabels(list),
+      )
+    )
       return;
-    }
-    const labelErr = validateAccountLabels(accounts);
-    if (labelErr) {
-      showMsg('accts-msg', labelErr, false);
-      return;
-    }
     // Auto-generate IDs for accounts that don't have one
     const taken = new Set([
       ...all.map((a) => (a.id || a.key || '').trim()).filter((id) => !!id),
@@ -443,21 +455,15 @@ export function attachAccountListeners(root: HTMLElement): void {
         taken.add(a.id);
       }
     }
-    const idErr = validateAccountIds(accounts);
-    if (idErr) {
-      showMsg('accts-msg', idErr, false);
+    if (
+      blocked(
+        (list) =>
+          validateAccountIds(list) ??
+          validatePrimaryInvestment(list) ??
+          validateAccountRanges(list),
+      )
+    )
       return;
-    }
-    const primErr = validatePrimaryInvestment(accounts);
-    if (primErr) {
-      showMsg('accts-msg', primErr, false);
-      return;
-    }
-    const rangeErr = validateAccountRanges(accounts);
-    if (rangeErr) {
-      showMsg('accts-msg', rangeErr, false);
-      return;
-    }
     try {
       let message = 'Accounts saved';
       // setAccounts runs before retireAccountIdsSafely so getAccounts() is
