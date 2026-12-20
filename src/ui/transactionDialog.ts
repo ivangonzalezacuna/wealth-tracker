@@ -8,7 +8,7 @@ import { allowSyncWrite } from '../app/bridge';
 import { esc, localToday, fmtFixed } from '../utils';
 import { formatNumberInput, numberError, parseNumberInput, type NumberKind } from '../number';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
-import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
+import { IDENTIFIER_HINT, isValidIdentifier, normalizeISIN } from '../model/isin';
 import { TxType } from '../types';
 import type { Transaction, FxRateRecord } from '../types';
 import {
@@ -307,8 +307,8 @@ function _submit(): void {
     // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
     setErr('txd-isin', 'ISIN is required for this type.');
     valid = false;
-  } else if (securityVisible && isinVal && !isValidISIN(isinVal)) {
-    setErr('txd-isin', ISIN_HINT);
+  } else if (securityVisible && isinVal && !isValidIdentifier(isinVal)) {
+    setErr('txd-isin', IDENTIFIER_HINT);
     valid = false;
   }
   for (const [id, visible, raw, kind] of [
@@ -453,8 +453,8 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
     );
     return;
   }
-  if (!isValidISIN(isin)) {
-    setErr('txd-isin', ISIN_HINT);
+  if (!isValidIdentifier(isin)) {
+    setErr('txd-isin', IDENTIFIER_HINT);
     return;
   }
   setErr('txd-isin', '');

@@ -146,7 +146,7 @@ describe('holdingDialog', () => {
     await Promise.resolve();
     expect(settled).toBe(false);
     expect((document.querySelector('#holdd-isin-err') as HTMLElement).textContent).toContain(
-      'Use 12-character ISIN format',
+      'Use a 12-character ISIN',
     );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await p;

@@ -85,8 +85,8 @@ describe('validateHoldings', () => {
     expect(validateHoldings(holdings)).toHaveLength(0);
   });
 
-  it('rejects invalid ISIN format (too short)', () => {
-    const holdings = [validHolding({ isin: 'IE00B4L5Y98' })];
+  it('rejects an identifier that is neither an ISIN nor a ticker', () => {
+    const holdings = [validHolding({ isin: 'ie00b4l5y98' })];
     const errors = validateHoldings(holdings);
     expect(errors).toHaveLength(1);
     expect(errors[0].field).toBe('isin');
@@ -147,7 +147,7 @@ describe('validateHoldings', () => {
 
   it('returns multiple errors for multiple issues', () => {
     const holdings = [
-      validHolding({ isin: 'BAD', shortName: 'This is way too long for a ticker name' }),
+      validHolding({ isin: 'bad', shortName: 'This is way too long for a ticker name' }),
     ];
     const errors = validateHoldings(holdings);
     expect(errors.length).toBeGreaterThanOrEqual(2);

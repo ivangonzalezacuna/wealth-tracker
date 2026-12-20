@@ -10,7 +10,7 @@ import type { Holding } from '../types';
 import { ASSET_CLASSES, REGIONS } from '../model/accountTypes';
 import { isValidShortName, SHORT_NAME_HINT } from '../model/holdings';
 import { filterSecuritySuggestions, type SecuritySuggestions } from '../model/securitySuggestions';
-import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
+import { IDENTIFIER_HINT, isValidIdentifier, normalizeISIN } from '../model/isin';
 import {
   bindColorInputs,
   createDialogController,
@@ -251,8 +251,8 @@ function _submit(): void {
   if (!isinVal) {
     setErr('holdd-isin', 'ISIN is required.');
     valid = false;
-  } else if (!isValidISIN(isinVal)) {
-    setErr('holdd-isin', ISIN_HINT);
+  } else if (!isValidIdentifier(isinVal)) {
+    setErr('holdd-isin', IDENTIFIER_HINT);
     valid = false;
   } else if (_activeExistingIsins.has(isinVal)) {
     setErr('holdd-isin', 'This ISIN is already defined in another holding.');
@@ -314,8 +314,8 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
       else setErr('holdd-isin', '');
       return;
     }
-    if (!isValidISIN(isin)) {
-      setErr('holdd-isin', ISIN_HINT);
+    if (!isValidIdentifier(isin)) {
+      setErr('holdd-isin', IDENTIFIER_HINT);
       return;
     }
     if (_activeExistingIsins.has(isin)) {
