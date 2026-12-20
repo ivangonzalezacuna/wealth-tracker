@@ -39,3 +39,11 @@ describe('parseHoldingName', () => {
     expect(parseHoldingName('', 'IE00B4L5Y983').shortName).toBe('IE00B4L5Y983');
   });
 });
+
+describe('detectKind', () => {
+  it('does not mistake stock names for bonds and treats IE/LU ISINs as funds', async () => {
+    const { detectKind } = await import('../../model/holdingsAutofill');
+    expect(detectKind('Bondora Group', 'EE3300001239')).toBe('stock');
+    expect(detectKind('Vanguard World Equity', 'IE00B3RBWM25')).toBe('fund');
+  });
+});

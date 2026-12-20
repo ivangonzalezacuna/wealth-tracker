@@ -21,9 +21,9 @@ export function detectKind(name: string, isin: string): HoldingKind {
   if (/\b(ETC|ETP)\b|\bPHYSICAL\b/i.test(name)) return 'etc';
   if (/\bETF\b|UCITS|\bFUND\b|\bFONDS\b|\bINDEX\b/i.test(name)) return 'fund';
   if (/\b(BITCOIN|ETHEREUM|CRYPTO|SOLANA|LITECOIN)\b/i.test(name)) return 'crypto';
-  if (/BOND|ANLEIHE|BUNDESREPUBLIK|TREASURY|KNOCK|TURBO|WARRANT|FACTOR|OPTION/i.test(name))
+  if (/\b(BONDS?|ANLEIHE|BUNDESREPUBLIK|TREASURY|KNOCK|TURBO|WARRANT|FACTOR|OPTION)\b/i.test(name))
     return 'other';
-  return 'stock';
+  return /^(IE|LU)[A-Z0-9]{10}$/.test(isin) ? 'fund' : 'stock';
 }
 
 const month = (date: string) =>
