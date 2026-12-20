@@ -5,7 +5,7 @@ import type { Transaction, Snapshot, PortfolioData, Settings } from '../types';
 import type { Account, Holding } from '../types';
 import { isAccumulating } from '../model/holdingKinds';
 
-export const CACHE_VERSION = 3;
+export const CACHE_VERSION = 4;
 
 const cacheStore = createStore('wealth-tracker-cache', 'kv-store');
 
