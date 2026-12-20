@@ -314,11 +314,12 @@ export async function addHolding(
   await page.fill('#holdd-short-name', opts.shortName);
   await page.fill('#holdd-name', opts.name);
   if (opts.targetPct != null) await page.fill('#holdd-target-pct', String(opts.targetPct));
-  if (opts.ter != null || opts.notes || opts.acc === false)
+  if (opts.ter != null) await page.fill('#holdd-f-ter', String(opts.ter));
+  if (opts.acc === false) await page.uncheck('#holdd-f-acc');
+  if (opts.notes) {
     await openDialogOptional(page, '.hold-dialog-overlay');
-  if (opts.ter != null) await page.fill('#holdd-ter', String(opts.ter));
-  if (opts.notes) await page.fill('#holdd-notes', opts.notes);
-  if (opts.acc === false) await page.uncheck('#holdd-acc');
+    await page.fill('#holdd-notes', opts.notes);
+  }
   if (opts.active === false) await page.uncheck('#holdd-active');
   await page.click('.js-holdd-submit');
   await expect(page.locator('#settings-holdings-tbl')).toContainText(opts.shortName);
