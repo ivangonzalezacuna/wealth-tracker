@@ -290,11 +290,7 @@ export function optionLabel(options: Option[], value: string): string {
 /** Whether a record has a known kind and exactly the valid fields of that kind (extras are ignored). */
 export function holdingFieldsValid(record: Record<string, unknown>): boolean {
   if (!isHoldingKind(record.kind)) return false;
-  const own: Record<string, unknown> = {};
-  for (const field of kindFields(record.kind)) {
-    if (record[field.key] !== undefined) own[field.key] = record[field.key];
-  }
-  return parseDetails(record.kind, own) !== null;
+  return parseDetails(record.kind, holdingDetails(record as unknown as Holding)) !== null;
 }
 
 /** A holding saved before kinds existed, as the current shape. Mirrors the schema 18 SQL migration. */
