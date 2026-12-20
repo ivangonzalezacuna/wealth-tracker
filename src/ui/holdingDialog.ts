@@ -338,7 +338,8 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
     const numeric = field.type === 'number';
     input = `<input type="text" ${numeric ? 'inputmode="decimal"' : ''} id="${id}" class="form-input dialog-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
   }
-  const note = field.type === 'month' ? `<span class="dialog-note" id="${id}-note"></span>` : '';
+  const note =
+    field.type === 'month' ? `<span class="dialog-error dialog-warn" id="${id}-note"></span>` : '';
   return `<div class="dialog-field">${label}${input}${note}${error}</div>`;
 }
 
