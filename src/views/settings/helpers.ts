@@ -130,9 +130,8 @@ export function parseHoldingName(
 ): { shortName: string; details: HoldingDetails } {
   const shortName = shortNameFrom(name, isin);
   const kind = detectKind(name, isin);
-  if (kind === 'crypto') return { shortName, details: { kind } };
+  if (kind === 'crypto' || kind === 'stock') return { shortName, details: { kind } };
   if (kind === 'other') return { shortName, details: { kind, assetClass: 'other' } };
-  if (kind === 'stock') return { shortName, details: { kind } };
   if (kind === 'etc') return { shortName, details: { kind, underlying: underlyingFrom(name) } };
   return { shortName, details: { kind: 'fund', ...fundFields(name) } };
 }

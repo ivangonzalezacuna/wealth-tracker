@@ -94,7 +94,6 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
   for (let i = 0; i < holdings.length; i++) {
     const h = holdings[i];
 
-    // Identifier format
     if (!isValidIdentifier(h.isin)) {
       errors.push({
         index: i,
