@@ -63,11 +63,12 @@ describe('isValidShortName', () => {
 });
 
 describe('validateHoldings', () => {
-  const validHolding = (overrides: Partial<Holding> = {}): Holding => ({
+  const validHolding = (overrides: Partial<Extract<Holding, { kind: 'fund' }>> = {}): Holding => ({
     isin: 'IE00B4L5Y983',
     shortName: 'IWDA',
     name: '',
     color: '#888',
+    kind: 'fund',
     acc: true,
     active: true,
     assetClass: 'equity',
@@ -186,6 +187,7 @@ describe('computeFeeDrag', () => {
     name: '',
     shortName: isin,
     color: '',
+    kind: 'fund',
     acc: true,
     active: true,
     assetClass: 'equity',

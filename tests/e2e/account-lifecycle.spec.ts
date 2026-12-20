@@ -37,6 +37,7 @@ function backup(legacy = false) {
           name: 'World ETF',
           shortName: 'WORLD',
           color: '#123456',
+          kind: 'fund',
           acc: true,
           active: true,
           targetPct: 100,

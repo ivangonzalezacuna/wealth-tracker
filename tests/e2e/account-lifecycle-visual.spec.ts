@@ -111,6 +111,7 @@ for (const theme of ['light', 'dark'] as const) {
                 name: 'iShares Core MSCI World UCITS ETF',
                 shortName: 'IWDA',
                 color: '#185fa5',
+                kind: 'fund',
                 acc: true,
                 active: true,
                 targetPct: 100,

@@ -185,4 +185,38 @@ export const MIGRATIONS: string[][] = [
   [`ALTER TABLE accounts ADD COLUMN closed_periods_json TEXT NOT NULL DEFAULT '[]'`],
   // [17] version 16 -> 17: reinvestment rules were removed; delete their saved entries.
   [`DELETE FROM settings WHERE key GLOB 'rule_[0-9]*_label' OR key GLOB 'rule_[0-9]*_value'`],
+  // [18] version 17 -> 18: holdings get a kind and their kind-specific fields move into one
+  //      JSON column. Commodity and crypto funds become ETCs or ETPs, as in legacyHolding().
+  [
+    `CREATE TABLE holdings_v18 (
+      isin TEXT PRIMARY KEY,
+      name TEXT NOT NULL DEFAULT '',
+      short_name TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT '',
+      kind TEXT NOT NULL DEFAULT 'fund',
+      details TEXT NOT NULL DEFAULT '{}',
+      active INTEGER NOT NULL DEFAULT 1,
+      target_pct REAL NOT NULL DEFAULT 0,
+      fold_into TEXT NOT NULL DEFAULT '',
+      "order" INTEGER NOT NULL DEFAULT 0,
+      notes TEXT NOT NULL DEFAULT ''
+    )`,
+    `INSERT INTO holdings_v18 (isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes)
+     SELECT isin, name, short_name, color,
+       CASE WHEN asset_class IN ('commodity', 'crypto') THEN 'etc' ELSE 'fund' END,
+       json_patch('{}', CASE WHEN asset_class IN ('commodity', 'crypto')
+         THEN json_object(
+           'underlying', CASE asset_class WHEN 'crypto' THEN 'crypto' ELSE 'other_commodity' END,
+           'ter', CASE WHEN ter > 0 AND ter <= 5 THEN ter END)
+         ELSE json_object(
+           'acc', json(CASE acc WHEN 1 THEN 'true' ELSE 'false' END),
+           'assetClass', CASE WHEN asset_class IN ('equity', 'bond', 'money_market', 'reit', 'mixed') THEN asset_class ELSE 'other' END,
+           'region', CASE WHEN region IN ('developed', 'emerging', 'global', 'europe', 'us', 'other') THEN region END,
+           'ter', CASE WHEN ter > 0 AND ter <= 5 THEN ter END)
+         END),
+       active, target_pct, fold_into, "order", notes
+     FROM holdings`,
+    `DROP TABLE holdings`,
+    `ALTER TABLE holdings_v18 RENAME TO holdings`,
+  ],
 ];

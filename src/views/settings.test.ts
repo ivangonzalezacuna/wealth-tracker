@@ -48,6 +48,7 @@ const MOCK_HOLDINGS = [
     shortName: 'IWDA',
     name: '',
     color: '#222222',
+    kind: 'fund' as const,
     acc: true,
     active: true,
     contribAmount: 50,
@@ -241,8 +242,6 @@ vi.mock('../model/accountTypes', async (importOriginal) => ({
     { value: 'investment', label: 'Investment' },
     { value: 'cash', label: 'Cash' },
   ],
-  ASSET_CLASSES: [{ value: 'equity', label: 'Equity' }],
-  REGIONS: [{ value: 'developed', label: 'Developed' }],
 }));
 
 import {
@@ -1864,6 +1863,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
         shortName: 'KNOWN',
         name: 'Known Fund',
         color: '#111111',
+        kind: 'fund' as const,
         acc: true,
         active: true,
         contribAmount: 0,

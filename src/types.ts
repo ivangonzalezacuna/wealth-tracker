@@ -60,21 +60,32 @@ export interface Account {
 
 export type ContribInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly';
 
-export interface Holding {
-  isin: string;
+export type HoldingKind = 'fund' | 'etc' | 'stock' | 'crypto' | 'bond' | 'derivative' | 'other';
+
+/** The fields every holding has, whatever its kind. */
+interface HoldingBase {
+  isin: string; // ISIN, broker ID or ticker: the key everywhere
   name: string;
   shortName: string; // max 10 chars, used in charts/legends
   color: string;
-  acc: boolean;
   active: boolean;
   targetPct?: number; // strategic allocation target in %, optional
-  assetClass: string;
-  region: string;
   foldInto: string;
   order: number;
-  ter?: number; // total expense ratio in %, e.g. 0.2 for 0.20%
   notes?: string; // optional free-text notes about this holding
 }
+
+/** What each kind adds. The kind decides which of these a holding can carry. */
+export type HoldingDetails =
+  | { kind: 'fund'; ter?: number; acc: boolean; assetClass: string; region?: string }
+  | { kind: 'etc'; ter?: number; underlying: string; backing?: string }
+  | { kind: 'stock'; region?: string }
+  | { kind: 'crypto' }
+  | { kind: 'bond'; issuer: string; coupon: number; maturity: string; region?: string }
+  | { kind: 'derivative'; product: string; underlying: string; direction: string; expiry?: string }
+  | { kind: 'other'; assetClass: string; region?: string };
+
+export type Holding = HoldingBase & HoldingDetails;
 
 export interface Snapshot {
   date: string;

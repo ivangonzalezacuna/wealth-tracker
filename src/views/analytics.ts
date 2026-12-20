@@ -1,4 +1,5 @@
 import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
+import { allocationGroup, type AllocationDim } from '../model/allocation';
 import { renderReturns } from './returns';
 import { valuedPositions } from './portfolio';
 import { aggregatePositionValues } from '../model/snapshotPositions';
@@ -71,7 +72,7 @@ let _lastPd: PortfolioData | null = null;
 
 // Allocation panels: account grouping, holding dimension (null = auto) and inactive filter.
 let _acctGroupDim: 'acct' | 'country' | 'type' | 'group' = 'acct';
-let _holdDim: 'class' | 'region' | 'holding' | null = null;
+let _holdDim: HoldDim | null = null;
 let _holdIncludeInactive = false;
 
 function _getCountrySlices(
@@ -551,7 +552,7 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
 
 type AllocSlice = { label: string; value: number; color: string };
 type AcctDim = 'acct' | 'country' | 'group' | 'type';
-type HoldDim = 'class' | 'region' | 'holding';
+type HoldDim = AllocationDim | 'holding';
 
 const _ACCT_DIMS: { id: AcctDim; label: string; noun: string }[] = [
   { id: 'acct', label: 'Account', noun: 'account' },
@@ -562,6 +563,7 @@ const _ACCT_DIMS: { id: AcctDim; label: string; noun: string }[] = [
 const _HOLD_DIMS: { id: HoldDim; label: string; noun: string }[] = [
   { id: 'class', label: 'Asset class', noun: 'asset class' },
   { id: 'region', label: 'Region', noun: 'region' },
+  { id: 'type', label: 'Type', noun: 'type' },
   { id: 'holding', label: 'Holding', noun: 'holding' },
 ];
 
@@ -583,13 +585,7 @@ function _getHoldingSlices(
     if (!h.active && !includeInactive) continue;
     const value = pd.etfs[h.isin]?.cost || 0;
     if (value <= 0) continue;
-    let label: string;
-    if (dim === 'holding') {
-      label = h.shortName || h.name || h.isin;
-    } else {
-      const key = (dim === 'class' ? h.assetClass : h.region) || 'Other';
-      label = key.charAt(0).toUpperCase() + key.slice(1);
-    }
+    const label = dim === 'holding' ? h.shortName || h.name || h.isin : allocationGroup(h, dim);
     const existing = buckets.get(label);
     if (existing) {
       existing.value += value;

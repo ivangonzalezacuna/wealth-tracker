@@ -1,14 +1,14 @@
 import { esc } from '../utils';
 import { isValidShortName, SHORT_NAME_HINT } from '../model/holdings';
 import type { Proposal } from '../model/holdingsAutofill';
+import { KINDS } from '../model/holdingKinds';
+import type { HoldingDetails } from '../types';
 import { createDialogController, openDialogShell } from './modalShell';
 import { confirmDiscard } from './discardDialog';
 
 type AutofillRow = Proposal & {
   shortName: string;
-  acc: boolean;
-  assetClass: string;
-  region: string;
+  details: HoldingDetails;
 };
 
 const _dialog = createDialogController<AutofillRow[] | null>(null, {
@@ -43,7 +43,7 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
           <li class="af-row" data-i="${i}">
             <input type="checkbox" class="af-check" ${r.selected ? 'checked' : ''} aria-label="Add ${esc(r.name || r.isin)}">
             <button type="button" class="af-summary" aria-expanded="false" aria-controls="af-edit-${i}">
-              <span class="af-name">${esc(r.name || r.isin)}<small>${esc(r.isin)}</small></span>
+              <span class="af-name">${esc(r.name || r.isin)}<small>${esc(r.isin)} · ${esc(KINDS[r.details.kind].label)}</small></span>
               <span class="af-short-text">${esc(r.shortName)}</span>
               <span class="af-reason">${esc(r.reason)}</span>
             </button>

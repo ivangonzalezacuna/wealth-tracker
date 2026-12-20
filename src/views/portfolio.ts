@@ -34,6 +34,7 @@ import { splitHoldings, computeFeeDrag } from '../model/holdings';
 import { computeDrift, maxDrift, computeRebalancePlan, driftStatus } from '../model/drift';
 import type { DriftEntry } from '../model/drift';
 import type { PortfolioData, Snapshot, EtfPosition, Holding } from '../types';
+import { isAccumulating, KINDS } from '../model/holdingKinds';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { applyAttention } from '../ui/attention';
 import {
@@ -78,7 +79,8 @@ function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
 
 type HoldingRow =
   | (EtfPosition & { kind: 'ledger' })
-  | (Pick<Holding, 'isin' | 'name' | 'shortName' | 'color' | 'acc' | 'active'> & {
+  | (Pick<Holding, 'isin' | 'name' | 'shortName' | 'color' | 'active'> & {
+      acc: boolean;
       kind: 'valuation';
     });
 
@@ -111,7 +113,7 @@ function holdingRows(pd: PortfolioData, snap: Snapshot | null): HoldingRow[] {
       name: holding?.name || isin,
       shortName: holding?.shortName || isin,
       color: holding?.color || DEFAULT_ITEM_COLOR,
-      acc: holding?.acc ?? true,
+      acc: isAccumulating(holding),
       active: holding?.active ?? false,
     });
   }
@@ -706,8 +708,13 @@ function renderHoldPagination(
 function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const meta = getMETA()[e.isin] || {};
   const allocation = meta.active ? 'Active' : 'Inactive';
-  const acc = e.acc ? 'Accumulating' : 'Distributing';
   const holdCfg = getHoldings().find((h) => h.isin === e.isin);
+  const type =
+    holdCfg && holdCfg.kind !== 'fund'
+      ? KINDS[holdCfg.kind].label
+      : e.acc
+        ? 'Accumulating'
+        : 'Distributing';
   const displayName = holdCfg?.name || e.name || '';
   const detailCols = _currentColumns.filter((c) => c.detail);
   const detailColRows = detailCols
@@ -727,7 +734,7 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
     <div><span class="hold-detail-label">ISIN</span><span class="hold-detail-value hold-detail-isin">${esc(e.isin)}</span></div>
     <div><span class="hold-detail-label">Position</span><span class="hold-detail-value"${e.kind === 'valuation' ? ' title="No transaction data; only saved valuations are available."' : ''}>${e.kind === 'valuation' ? 'Valuation only' : isExitedRow(e) ? 'Closed' : 'Held'}</span></div>
     <div><span class="hold-detail-label">Allocation</span><span class="hold-detail-value">${allocation}</span></div>
-    <div><span class="hold-detail-label">Type</span><span class="hold-detail-value">${acc}</span></div>
+    <div><span class="hold-detail-label">Type</span><span class="hold-detail-value">${type}</span></div>
     ${detailColRows}
     ${
       _holdingSnapshot && positionAccounts(e.isin).length > 1

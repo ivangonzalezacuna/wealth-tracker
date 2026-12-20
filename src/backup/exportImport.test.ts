@@ -30,6 +30,7 @@ const FIXTURE_DATA: BackupFile['data'] = {
       shortName: 'IWDA',
       name: 'iShares MSCI World',
       color: '#4a90d9',
+      kind: 'fund',
       acc: true,
       active: true,
       targetPct: 100,
@@ -402,5 +403,48 @@ describe('validateBackup duplicate months', () => {
       importMeta: {},
     });
     expect(() => validateBackup(backup)).toThrow('two snapshots for 2024-01');
+  });
+});
+
+describe('backup schema 7 holdings', () => {
+  const legacy = {
+    isin: 'IE00B579F325',
+    shortName: 'GLD',
+    name: 'Gold',
+    color: '#c90',
+    acc: false,
+    active: true,
+    ter: 0.12,
+    assetClass: 'commodity',
+    region: '',
+    foldInto: '',
+    order: 1,
+  };
+
+  it('restores a schema 6 backup, turning commodity funds into ETCs', () => {
+    const b = { ...validBackupObj(), schemaVersion: 6 };
+    b.data.holdings = [legacy as never];
+    const parsed = validateBackup(b);
+    expect(parsed).not.toBeNull();
+    const migrated = migrateBackup(parsed!);
+    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.data.holdings[0]).toMatchObject({
+      kind: 'etc',
+      underlying: 'other_commodity',
+      ter: 0.12,
+    });
+    expect(validateBackup(migrated)).not.toBeNull();
+  });
+
+  it('rejects schema 7 holdings with an unknown kind or a missing field', () => {
+    const bad = (patch: Record<string, unknown>) => {
+      const b = validBackupObj();
+      b.data.holdings = [{ ...b.data.holdings[0], ...patch } as never];
+      return validateBackup(b);
+    };
+    expect(bad({})).not.toBeNull();
+    expect(bad({ kind: 'nope' })).toBeNull();
+    expect(bad({ assetClass: undefined })).toBeNull();
+    expect(bad({ coupon: 1 })).not.toBeNull();
   });
 });

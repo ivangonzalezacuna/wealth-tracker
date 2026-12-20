@@ -4,8 +4,9 @@ import { formatEnglishDate } from '../dateFormat';
 import { validateClosedPeriods, validateAccountLifecycle } from '../model/accounts';
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
+import { holdingFieldsValid, legacyHolding } from '../model/holdingKinds';
 
-export const BACKUP_SCHEMA_VERSION = 6;
+export const BACKUP_SCHEMA_VERSION = 7;
 
 export interface BackupFile {
   schemaVersion: number;
@@ -94,6 +95,10 @@ export const MIGRATIONS: Record<number, Migration> = {
     );
     return { ...data, settings };
   },
+  6: (data) => {
+    // v6->v7: holdings got a kind; commodity and crypto funds became ETCs or ETPs.
+    return { ...data, holdings: data.holdings.map(legacyHolding) };
+  },
 };
 
 export function migrateBackup(b: BackupFile): BackupFile {
@@ -142,7 +147,7 @@ export function validateBackup(raw: unknown): BackupFile | null {
     !Array.isArray(d.accounts) ||
     !d.accounts.every(isValidAccount) ||
     !Array.isArray(d.holdings) ||
-    !d.holdings.every(isValidHolding) ||
+    !d.holdings.every((h) => isValidHolding(h, b.schemaVersion!)) ||
     !isValidSettings(d.settings) ||
     !Array.isArray(d.snapshots) ||
     !d.snapshots.every(isValidSnapshot) ||
@@ -304,23 +309,28 @@ function isValidAccount(value: unknown): value is Account {
   );
 }
 
-function isValidHolding(value: unknown): value is Holding {
+function isValidHolding(value: unknown, schemaVersion: number): boolean {
   if (!isRecord(value)) return false;
-  return (
+  const base =
     typeof value.isin === 'string' &&
     typeof value.name === 'string' &&
     typeof value.shortName === 'string' &&
     typeof value.color === 'string' &&
-    typeof value.acc === 'boolean' &&
     typeof value.active === 'boolean' &&
     isOptionalFiniteNumber(value.targetPct) &&
-    typeof value.assetClass === 'string' &&
-    typeof value.region === 'string' &&
     typeof value.foldInto === 'string' &&
     isFiniteNumber(value.order) &&
-    isOptionalFiniteNumber(value.ter) &&
-    isOptionalString(value.notes)
-  );
+    isOptionalString(value.notes);
+  if (!base) return false;
+  if (schemaVersion < 7) {
+    return (
+      typeof value.acc === 'boolean' &&
+      typeof value.assetClass === 'string' &&
+      typeof value.region === 'string' &&
+      isOptionalFiniteNumber(value.ter)
+    );
+  }
+  return holdingFieldsValid(value);
 }
 
 function isValidSnapshot(value: unknown): value is Snapshot {

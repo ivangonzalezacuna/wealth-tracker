@@ -94,6 +94,14 @@ let loadSettings: typeof import('../db').loadSettings;
 let loadSnapshots: typeof import('../db').loadSnapshots;
 let loadTransactions: typeof import('../db').loadTransactions;
 
+const OLD_HOLDINGS_TABLE = `CREATE TABLE holdings (
+  isin TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', short_name TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '', acc INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1,
+  target_pct REAL NOT NULL DEFAULT 0, asset_class TEXT NOT NULL DEFAULT 'equity',
+  region TEXT NOT NULL DEFAULT '', fold_into TEXT NOT NULL DEFAULT '', "order" INTEGER NOT NULL DEFAULT 0,
+  ter REAL NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT ''
+)`;
+
 describe('db importDb local-preservation merge', () => {
   beforeAll(async () => {
     const db = await import('../db');
@@ -186,6 +194,7 @@ describe('db importDb local-preservation merge', () => {
         name: 'Cloud World',
         shortName: 'CWLD',
         color: '#4a90d9',
+        kind: 'fund',
         acc: true,
         active: true,
         assetClass: 'equity',
@@ -244,6 +253,7 @@ describe('db importDb local-preservation merge', () => {
         name: 'Local World Edited',
         shortName: 'LWLD',
         color: '#6aa3e8',
+        kind: 'fund',
         acc: true,
         active: true,
         assetClass: 'equity',
@@ -257,6 +267,7 @@ describe('db importDb local-preservation merge', () => {
         name: 'Local EM',
         shortName: 'LEM',
         color: '#e8a838',
+        kind: 'fund',
         acc: true,
         active: true,
         assetClass: 'equity',
@@ -327,6 +338,8 @@ describe('db importDb local-preservation merge', () => {
   it('persists applied schema migrations so later loads see the upgraded schema', async () => {
     const db = await getDb();
     db.run('ALTER TABLE accounts DROP COLUMN closed_periods_json');
+    db.run('DROP TABLE holdings');
+    db.run(OLD_HOLDINGS_TABLE);
     db.run("UPDATE meta SET value = '14' WHERE key = 'schema_version'");
     await persistDb(db);
 
@@ -338,7 +351,7 @@ describe('db importDb local-preservation merge', () => {
     const migratedDb = await getDb();
     expect(
       migratedDb.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].values[0][0],
-    ).toBe('17');
+    ).toBe('18');
     expect(
       migratedDb
         .exec('PRAGMA table_info(accounts)')[0]
@@ -500,5 +513,37 @@ describe('db importDb local-preservation merge', () => {
     await upsertSnapshot({ date: '2026-01', SPAIN: 1000 });
     await expect(saveAccountConfiguration([], {})).rejects.toThrow('financial history');
     expect((await loadAccounts())[0].id).toBe('spain');
+  });
+
+  it('migrates schema 17 holdings to kinds and keeps their data', async () => {
+    const db = await getDb();
+    db.run('DROP TABLE holdings');
+    db.run(OLD_HOLDINGS_TABLE);
+    db.run(
+      `INSERT INTO holdings (isin, name, short_name, acc, asset_class, region, ter, "order") VALUES
+       ('IE00B4L5Y983', 'World', 'WLD', 1, 'equity', 'global', 0.2, 0),
+       ('IE00B579F325', 'Gold', 'GLD', 0, 'commodity', '', 0.12, 1),
+       ('XF000BTC0017', 'Bitcoin', 'BTC', 0, 'crypto', '', 9, 2),
+       ('IE00BAD', 'Odd', 'ODD', 1, 'fixed income', 'moon', 0, 3)`,
+    );
+    db.run("UPDATE meta SET value = '17' WHERE key = 'schema_version'");
+    await persistDb(db);
+    const old = idbStore.get('main.db')!;
+    await destroyDb();
+    idbStore.set('main.db', old);
+    await getDb();
+    const holdings = await loadHoldings();
+    expect(holdings.map((h) => h.kind)).toEqual(['fund', 'etc', 'etc', 'fund']);
+    expect(holdings[0]).toMatchObject({
+      acc: true,
+      assetClass: 'equity',
+      region: 'global',
+      ter: 0.2,
+    });
+    expect(holdings[1]).toMatchObject({ underlying: 'other_commodity', ter: 0.12 });
+    expect(holdings[2]).toMatchObject({ underlying: 'crypto' });
+    expect('ter' in holdings[2]).toBe(false);
+    expect(holdings[3]).toMatchObject({ assetClass: 'other' });
+    expect('region' in holdings[3]).toBe(false);
   });
 });

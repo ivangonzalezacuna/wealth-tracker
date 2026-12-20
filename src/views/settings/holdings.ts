@@ -1,6 +1,8 @@
 import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
+import { holdingPastDueNote, KINDS, valueLabel } from '../../model/holdingKinds';
+import { formatEnglishMonth } from '../../dateFormat';
 import { esc, fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
@@ -79,7 +81,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
-      ${settingsCardHeader('holdings', 'Holdings (ETFs)', `${plural(holdings.length, 'holding')} · ${activeCount} active for allocation`)}
+      ${settingsCardHeader('holdings', 'Holdings', `${plural(holdings.length, 'holding')} · ${activeCount} active for allocation`)}
       <div class="card-body">
         <p class="note u-mb-3">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
@@ -106,6 +108,29 @@ export function renderHoldingsCard(holdings: Holding[]): string {
     </div>`;
 }
 
+/** The facts a row shows after the target: a fund's TER and income, otherwise its kind and main fields. */
+function holdingFacts(h: Holding): string[] {
+  const ter = 'ter' in h && h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '';
+  switch (h.kind) {
+    case 'fund':
+      return [ter, h.acc ? 'Acc' : 'Dist'];
+    case 'etc':
+      return [ter, valueLabel('etc', 'underlying', h.underlying)];
+    case 'stock':
+      return ['Stock', h.region ? valueLabel('stock', 'region', h.region) : ''];
+    case 'bond':
+      return [
+        'Bond',
+        valueLabel('bond', 'issuer', h.issuer),
+        `Matures ${formatEnglishMonth(h.maturity)}`,
+      ];
+    case 'derivative':
+      return [valueLabel('derivative', 'product', h.product), h.underlying];
+    default:
+      return [KINDS[h.kind].label];
+  }
+}
+
 function renderHoldingRow(h: Holding, i: number): string {
   const statusBadge = h.active
     ? '<span class="badge b-active">Active</span>'
@@ -116,10 +141,10 @@ function renderHoldingRow(h: Holding, i: number): string {
     .filter(Boolean)
     .join(' · ');
   const quiet = h.active ? _quiet.get(h.isin) : undefined;
+  const pastDue = holdingPastDueNote(h);
   const facts = [
     h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
-    h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '',
-    h.acc === false ? 'Dist' : 'Acc',
+    ...holdingFacts(h),
   ].filter(Boolean);
 
   return `
@@ -130,6 +155,7 @@ function renderHoldingRow(h: Holding, i: number): string {
           <span class="settings-item-title" title="${name}">${name}</span>
           ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
           ${quiet ? `<span class="settings-item-meta hold-quiet">${esc(quiet)}</span>` : ''}
+          ${pastDue ? `<span class="settings-item-meta hold-quiet">${esc(pastDue)}</span>` : ''}
           ${rowErrorHtml(h)}
         </span>
         ${settingsItemFacts(facts, statusBadge + draftBadge(h))}
@@ -196,12 +222,10 @@ async function addFromTransactions(
       name: p.name,
       shortName: p.shortName,
       color: nextColor(holdings.map((h) => h.color)),
-      acc: p.acc,
       active: p.active,
-      assetClass: p.assetClass,
-      region: p.region,
       foldInto: '',
       order: holdings.length + 1,
+      ...p.details,
     });
   }
 }

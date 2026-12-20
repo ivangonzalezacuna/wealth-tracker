@@ -1,4 +1,6 @@
 import { isCollapsed, toggleCollapsed } from '../../ui/collapseState';
+import { detectKind } from '../../model/holdingsAutofill';
+import type { HoldingDetails } from '../../types';
 
 /** Attach two-way sync between color swatch and hex text inputs. */
 export function attachColorPickerSync(root: HTMLElement): void {
@@ -121,11 +123,31 @@ export function generateId(label: string, taken: Set<string>): string {
   return `${base}_${n}`;
 }
 
-/** Infers holding metadata (accumulating or distributing, asset class, region) from a fund name. */
+/** What a name suggests about a holding: its kind and the fields that kind needs, plus a short name. */
 export function parseHoldingName(
   name: string,
   isin: string,
-): { shortName: string; acc: boolean; assetClass: string; region: string } {
+): { shortName: string; details: HoldingDetails } {
+  const shortName = shortNameFrom(name, isin);
+  const kind = detectKind(name, isin);
+  if (kind === 'crypto') return { shortName, details: { kind } };
+  if (kind === 'other') return { shortName, details: { kind, assetClass: 'other' } };
+  if (kind === 'stock') return { shortName, details: { kind } };
+  if (kind === 'etc') return { shortName, details: { kind, underlying: underlyingFrom(name) } };
+  return { shortName, details: { kind: 'fund', ...fundFields(name) } };
+}
+
+function underlyingFrom(name: string): string {
+  if (/GOLD|SILVER|PLATINUM|PALLADIUM|PRECIOUS/i.test(name)) return 'precious_metals';
+  if (/COPPER|ALUMINI?UM|NICKEL|ZINC|INDUSTRIAL/i.test(name)) return 'industrial_metals';
+  if (/\bOIL\b|ENERGY|\bGAS\b|BRENT/i.test(name)) return 'energy';
+  if (/WHEAT|CORN|SOY|AGRI/i.test(name)) return 'agriculture';
+  if (/BITCOIN|ETHEREUM|CRYPTO/i.test(name)) return 'crypto';
+  return 'other_commodity';
+}
+
+/** Accumulating or distributing, asset class and region of a fund, from its name. */
+function fundFields(name: string): { acc: boolean; assetClass: string; region: string } {
   const upper = (name || '').toUpperCase();
 
   // Acc vs Dist
@@ -143,8 +165,8 @@ export function parseHoldingName(
     assetClass = 'bond';
   } else if (/REIT|REAL.?ESTATE|PROPERTY/i.test(name)) {
     assetClass = 'reit';
-  } else if (/\bGOLD\b|COMMODITY|COMMODITIES/i.test(name)) {
-    assetClass = 'commodity';
+  } else if (/MONEY.?MARKET|OVERNIGHT/i.test(name)) {
+    assetClass = 'money_market';
   }
 
   // Region
@@ -161,7 +183,7 @@ export function parseHoldingName(
     region = 'global';
   }
 
-  return { shortName: shortNameFrom(name, isin), acc, assetClass, region };
+  return { acc, assetClass, region };
 }
 
 const FILLER =

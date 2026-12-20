@@ -8,6 +8,7 @@ export function chartBackup(): BackupFile {
     name: `Chart fund ${shortName}`,
     shortName,
     color: i ? '#0F6E56' : '#185FA5',
+    kind: 'fund',
     acc: true,
     active: true,
     targetPct: 50,

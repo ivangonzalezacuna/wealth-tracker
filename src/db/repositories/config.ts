@@ -13,6 +13,7 @@ import {
   validateFinancialData,
   validateSettingsChange,
 } from '../accountData';
+import { holdingDetails, isHoldingKind, parseDetails } from '../../model/holdingKinds';
 import type { Account, Holding, Settings, Snapshot, Transaction } from '../../types';
 import { parseProperties, PROPERTIES_KEY } from '../../model/properties';
 
@@ -49,7 +50,7 @@ export async function saveAccounts(accounts: Account[]): Promise<void> {
 export async function loadHoldings(): Promise<Holding[]> {
   const db = await getDb();
   const result = db.exec(
-    'SELECT isin, name, short_name, color, acc, active, target_pct, asset_class, region, fold_into, "order", ter, notes FROM holdings ORDER BY "order" ASC',
+    'SELECT isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes FROM holdings ORDER BY "order" ASC',
   );
   if (result.length === 0) return [];
   return result[0].values.map(rowToHolding);
@@ -59,7 +60,7 @@ export async function loadHoldings(): Promise<Holding[]> {
 export async function saveHoldings(holdings: Holding[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(
-    'INSERT INTO holdings (isin, name, short_name, color, acc, active, target_pct, asset_class, region, fold_into, "order", ter, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO holdings (isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
   );
   try {
     db.run('BEGIN');
@@ -70,14 +71,12 @@ export async function saveHoldings(holdings: Holding[]): Promise<void> {
         h.name || '',
         h.shortName || '',
         h.color || '',
-        h.acc ? 1 : 0,
+        h.kind,
+        JSON.stringify(holdingDetails(h)),
         h.active ? 1 : 0,
         h.targetPct ?? 0,
-        h.assetClass || '',
-        h.region || '',
         h.foldInto || '',
         h.order ?? 0,
-        h.ter ?? 0,
         h.notes || '',
       ]);
     }
@@ -159,7 +158,7 @@ export async function restoreAllData(data: {
   await atomicFinancialWrite((db) => {
     const accountStmt = db.prepare(ACCOUNT_INSERT);
     const holdingStmt = db.prepare(
-      'INSERT INTO holdings (isin, name, short_name, color, acc, active, target_pct, asset_class, region, fold_into, "order", ter, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO holdings (isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     const settingsStmt = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
     const snapshotStmt = db.prepare(
@@ -184,14 +183,12 @@ export async function restoreAllData(data: {
           h.name || '',
           h.shortName || '',
           h.color || '',
-          h.acc ? 1 : 0,
+          h.kind,
+          JSON.stringify(holdingDetails(h)),
           h.active ? 1 : 0,
           h.targetPct ?? 0,
-          h.assetClass || '',
-          h.region || '',
           h.foldInto || '',
           h.order ?? 0,
-          h.ter ?? 0,
           h.notes || '',
         ]);
       }
@@ -283,22 +280,30 @@ export async function loadConfigHistory(limit = 50): Promise<ConfigHistoryEntry[
 }
 
 function rowToHolding(row: unknown[]): Holding {
-  const targetPct = Number(row[6]) || 0;
-  const notes = String(row[12] ?? '');
+  const isin = String(row[0] ?? '');
+  const kind = row[4];
+  let details: Record<string, unknown> | null = null;
+  try {
+    details = isHoldingKind(kind) ? parseDetails(kind, JSON.parse(String(row[5]))) : null;
+  } catch {
+    // Falls through to the error below.
+  }
+  if (!details || !isHoldingKind(kind)) {
+    throw new Error(`The holding "${isin}" is stored with invalid data. Restore a backup.`);
+  }
+  const targetPct = Number(row[7]) || 0;
+  const notes = String(row[10] ?? '');
   return {
-    isin: String(row[0] ?? ''),
+    isin,
     name: String(row[1] ?? ''),
     shortName: String(row[2] ?? ''),
     color: String(row[3] ?? ''),
-    acc: row[4] === 1 || row[4] === '1',
-    active: row[5] === 1 || row[5] === '1',
+    kind,
+    ...details,
+    active: row[6] === 1 || row[6] === '1',
     ...(targetPct > 0 ? { targetPct } : {}),
-    assetClass: String(row[7] ?? ''),
-    region: String(row[8] ?? ''),
-    foldInto: String(row[9] ?? ''),
-    order: Number(row[10]) || 0,
-    // Unknown is stored as 0; reading it back as missing avoids showing "TER 0%".
-    ter: Number(row[11]) || undefined,
+    foldInto: String(row[8] ?? ''),
+    order: Number(row[9]) || 0,
     ...(notes ? { notes } : {}),
-  };
+  } as Holding;
 }

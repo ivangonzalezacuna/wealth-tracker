@@ -3,8 +3,31 @@ import { parseHoldingName } from './helpers';
 
 describe('parseHoldingName', () => {
   it('matches Gold only as a whole word', () => {
-    expect(parseHoldingName('Goldman Sachs Group', '').assetClass).toBe('equity');
-    expect(parseHoldingName('Physical Gold ETC', '').assetClass).toBe('commodity');
+    expect(parseHoldingName('Goldman Sachs Group', '').details.kind).toBe('stock');
+    expect(parseHoldingName('Physical Gold ETC', '').details).toEqual({
+      kind: 'etc',
+      underlying: 'precious_metals',
+    });
+  });
+
+  it("reads a fund's income, asset class and region from its name", () => {
+    expect(parseHoldingName('iShares Core MSCI World UCITS ETF USD (Acc)', '').details).toEqual({
+      kind: 'fund',
+      acc: true,
+      assetClass: 'equity',
+      region: 'global',
+    });
+    expect(parseHoldingName('Xtrackers Euro Stoxx 50 UCITS ETF (Dist)', '').details).toMatchObject({
+      acc: false,
+      region: 'europe',
+    });
+  });
+
+  it('proposes Other for bonds and derivatives, whose required fields a name cannot give', () => {
+    expect(parseHoldingName('Bundesrepublik Deutschland 0% 2031', 'DE0001102580').details).toEqual({
+      kind: 'other',
+      assetClass: 'other',
+    });
   });
 
   it('shortens names to whole words without provider wording', () => {

@@ -46,7 +46,7 @@ export function computeFeeDrag(
 ): FeeDragResult | null {
   const terMap = new Map<string, number>();
   for (const h of holdings) {
-    if (h.ter && h.ter > 0) terMap.set(h.isin, h.ter);
+    if ('ter' in h && h.ter && h.ter > 0) terMap.set(h.isin, h.ter);
   }
 
   if (terMap.size === 0) return null;
