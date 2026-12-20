@@ -6,7 +6,7 @@
 import { formatEnglishMonth } from '../dateFormat';
 import type { Holding, HoldingKind } from '../types';
 
-export interface Option {
+interface Option {
   value: string;
   label: string;
 }
@@ -38,7 +38,7 @@ export const REGIONS: Option[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export const UNDERLYINGS: Option[] = [
+const UNDERLYINGS: Option[] = [
   { value: 'precious_metals', label: 'Precious metals' },
   { value: 'industrial_metals', label: 'Industrial metals' },
   { value: 'energy', label: 'Energy' },
