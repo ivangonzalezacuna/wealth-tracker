@@ -1,5 +1,5 @@
 import type { EtfPosition, Holding } from '../types';
-import { isValidISIN } from './isin';
+import { isValidIdentifier } from './isin';
 
 /** Floating-point tolerance for treating shares as zero (-> exited). */
 export const ZERO_THRESHOLD = 1e-6;
@@ -46,7 +46,7 @@ export function computeFeeDrag(
 ): FeeDragResult | null {
   const terMap = new Map<string, number>();
   for (const h of holdings) {
-    if (h.ter && h.ter > 0) terMap.set(h.isin, h.ter);
+    if ('ter' in h && h.ter && h.ter > 0) terMap.set(h.isin, h.ter);
   }
 
   if (terMap.size === 0) return null;
@@ -94,12 +94,11 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
   for (let i = 0; i < holdings.length; i++) {
     const h = holdings[i];
 
-    // ISIN format
-    if (!isValidISIN(h.isin)) {
+    if (!isValidIdentifier(h.isin)) {
       errors.push({
         index: i,
         field: 'isin',
-        message: `ISIN "${h.isin}" is not a valid 12-character ISO 6166 identifier.`,
+        message: `"${h.isin}" is not a valid ISIN or ticker.`,
       });
     } else {
       // Duplicate check (only if format is valid)

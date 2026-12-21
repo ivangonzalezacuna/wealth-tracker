@@ -6,11 +6,11 @@ import { DEFAULT_ITEM_COLOR } from '../colors';
  */
 
 import { esc } from '../utils';
-import type { Holding } from '../types';
-import { ASSET_CLASSES, REGIONS } from '../model/accountTypes';
+import type { Holding, HoldingKind } from '../types';
+import { HOLDING_KINDS, KINDS, kindFields, pastDueNote, type Field } from '../model/holdingKinds';
 import { isValidShortName, SHORT_NAME_HINT } from '../model/holdings';
 import { filterSecuritySuggestions, type SecuritySuggestions } from '../model/securitySuggestions';
-import { ISIN_HINT, isValidISIN, normalizeISIN } from '../model/isin';
+import { IDENTIFIER_HINT, isValidIdentifier, normalizeISIN } from '../model/isin';
 import {
   bindColorInputs,
   createDialogController,
@@ -19,6 +19,7 @@ import {
   openDialogShell,
 } from './modalShell';
 import { confirmDiscard } from './discardDialog';
+import { validateMonthInput, wireMonthInputs } from './monthInput';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 
@@ -37,6 +38,8 @@ let _activeExisting: Holding | undefined = undefined;
 let _activeOrder: number = 1;
 let _activeExistingIsins: Set<string> = new Set();
 let _activeSuggestionPairs: SecuritySuggestions['pairs'] = [];
+/** Values typed for each kind, so switching the type back and forth loses nothing. */
+let _typed: Partial<Record<HoldingKind, Record<string, string | boolean>>> = {};
 const _dialog = createDialogController<Holding | null>(null, {
   overlaySelector: '.hold-dialog-overlay',
   reset: () => {
@@ -44,6 +47,7 @@ const _dialog = createDialogController<Holding | null>(null, {
     _activeOrder = 1;
     _activeExistingIsins = new Set();
     _activeSuggestionPairs = [];
+    _typed = {};
   },
 });
 
@@ -60,19 +64,12 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
     const title = existing ? 'Edit holding' : 'Add holding';
     const advancedOpen =
       !!existing &&
-      (existing.ter != null ||
-        existing.acc === false ||
-        !!existing.notes ||
+      (!!existing.notes ||
         (existing.color || DEFAULT_ITEM_COLOR).toLowerCase() !== DEFAULT_ITEM_COLOR);
-
-    const assetClassOptions = ASSET_CLASSES.map(
-      (c) =>
-        `<option value="${esc(c.value)}" ${(existing?.assetClass || 'equity') === c.value ? 'selected' : ''}>${esc(c.label)}</option>`,
-    ).join('');
-
-    const regionOptions = REGIONS.map(
-      (r) =>
-        `<option value="${esc(r.value)}" ${(existing?.region || 'developed') === r.value ? 'selected' : ''}>${esc(r.label)}</option>`,
+    const kind: HoldingKind = existing?.kind ?? 'fund';
+    const kindOptions = HOLDING_KINDS.map(
+      (k) =>
+        `<option value="${k.value}" ${k.value === kind ? 'selected' : ''}>${esc(k.label)}</option>`,
     ).join('');
 
     const overlay = document.createElement('div');
@@ -90,7 +87,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="dialog-label" for="holdd-isin">
-                ISIN${infoTip('The 12-character ID of a security, for example IE00B4L5Y983.')}
+                <span id="holdd-isin-label">${esc(KINDS[kind].identifierLabel)}</span>${infoTip('A 12-character ISIN such as IE00B4L5Y983, or a ticker for things without one.')}
               </label>
               <input type="text" id="holdd-isin" class="form-input dialog-input dialog-input-uppercase"
                 value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
@@ -118,18 +115,11 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           </div>
           <div class="dialog-row">
             <div class="dialog-field">
-              <label class="dialog-label" for="holdd-class">
-                Asset class
-              </label>
-              <select id="holdd-class" class="form-input dialog-input">${assetClassOptions}</select>
-            </div>
-            <div class="dialog-field">
-              <label class="dialog-label" for="holdd-region">
-                Region
-              </label>
-              <select id="holdd-region" class="form-input dialog-input">${regionOptions}</select>
+              <label class="dialog-label" for="holdd-kind">Type</label>
+              <select id="holdd-kind" class="form-input dialog-input">${kindOptions}</select>
             </div>
           </div>
+          <div id="holdd-kind-fields"></div>
           <div class="dialog-subhead">Allocation plan</div>
           <div class="dialog-row dialog-row-center">
             <div class="dialog-field">
@@ -153,26 +143,6 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <details class="dialog-optional"${advancedOpen ? ' open' : ''}>
             <summary>Advanced options</summary>
             <div class="dialog-optional-body">
-              <div class="dialog-subhead">Fund details</div>
-              <div class="dialog-row dialog-row-center">
-                <div class="dialog-field">
-                  <label class="dialog-label" for="holdd-ter">
-                    TER (%)${infoTip('What the fund charges per year, for example 0,20 for 0,20%.')}
-                  </label>
-                  <input type="text" inputmode="decimal" id="holdd-ter" class="form-input dialog-input"
-                    value="${esc(formatNumberInput(existing?.ter, 'decimal'))}" placeholder="e.g. 0,20">
-              <span class="dialog-error" id="holdd-ter-err"></span>
-                </div>
-                <div class="dialog-field">
-                  <div class="dialog-check">
-                    <label class="dialog-label dialog-check">
-                      <input type="checkbox" id="holdd-acc" ${existing?.acc !== false ? 'checked' : ''}>
-                      Accumulating
-                    </label>
-                    ${infoTip('Accumulating (Acc) funds reinvest dividends. Distributing (Dist) funds pay them to you.')}
-                  </div>
-                </div>
-              </div>
               <div class="dialog-row">
                 <div class="dialog-field dialog-field-wide">
                   <label class="dialog-label" for="holdd-notes">
@@ -222,6 +192,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
     attachInfoTips(overlay);
 
     bindColorInputs(overlay, 'holdd-color', 'holdd-color-hex');
+    _bindKindFields(overlay, existing, kind);
     _bindRealtimeIsinValidation(overlay);
   });
 }
@@ -237,22 +208,19 @@ function _submit(): void {
   const isinVal = normalizeISIN(get('holdd-isin'));
   const shortNameVal = get('holdd-short-name');
   const nameVal = get('holdd-name');
-  const assetClassVal = get('holdd-class') || 'equity';
-  const regionVal = get('holdd-region') || 'developed';
+  const kind = get('holdd-kind') as HoldingKind;
   const targetPctRaw = get('holdd-target-pct');
-  const terRaw = get('holdd-ter');
   const colorVal = get('holdd-color-hex') || get('holdd-color') || DEFAULT_ITEM_COLOR;
-  const isAcc = getChecked('holdd-acc');
   const isActive = getChecked('holdd-active');
   const notesVal = get('holdd-notes');
 
   let valid = true;
 
   if (!isinVal) {
-    setErr('holdd-isin', 'ISIN is required.');
+    setErr('holdd-isin', `${KINDS[kind].identifierLabel} is required.`);
     valid = false;
-  } else if (!isValidISIN(isinVal)) {
-    setErr('holdd-isin', ISIN_HINT);
+  } else if (!isValidIdentifier(isinVal)) {
+    setErr('holdd-isin', IDENTIFIER_HINT);
     valid = false;
   } else if (_activeExistingIsins.has(isinVal)) {
     setErr('holdd-isin', 'This ISIN is already defined in another holding.');
@@ -266,13 +234,23 @@ function _submit(): void {
     valid = false;
   }
 
-  for (const [id, error] of [
-    ['holdd-target-pct', numberFieldError(targetPctRaw, 'decimal', 0, 100)],
-    ['holdd-ter', numberFieldError(terRaw, 'decimal', 0, 5)],
-  ]) {
-    setErr(id, error);
+  const targetError = numberFieldError(targetPctRaw, 'decimal', 0, 100);
+  setErr('holdd-target-pct', targetError);
+  if (targetError) valid = false;
+
+  const details: Record<string, unknown> = {};
+  for (const field of kindFields(kind)) {
+    const { value, error } = _readField(overlay, field);
+    setErr(_fieldId(field), error);
     if (error) valid = false;
+    else if (value !== undefined) details[field.key] = value;
   }
+  const monthsValid = Array.from(
+    overlay.querySelectorAll<HTMLInputElement>('input[data-month-input]'),
+  )
+    .map(validateMonthInput)
+    .every(Boolean);
+  if (!monthsValid) valid = false;
 
   if (!valid) {
     focusFirstInvalid(overlay);
@@ -280,21 +258,19 @@ function _submit(): void {
   }
 
   const existing = _activeExisting;
-  const draft: Holding = {
+  const draft = {
     isin: isinVal,
+    kind,
     shortName: shortNameVal.slice(0, 10),
     name: nameVal,
     color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || DEFAULT_ITEM_COLOR,
-    acc: isAcc,
     active: isActive,
     targetPct: targetPctRaw !== '' ? parseNumberInput(targetPctRaw, 'decimal') || 0 : undefined,
-    assetClass: assetClassVal,
-    region: regionVal,
     foldInto: existing?.foldInto || '',
     order: existing?.order ?? _activeOrder,
-    ter: terRaw !== '' ? parseNumberInput(terRaw, 'decimal') || 0 : undefined,
     ...(notesVal.trim() ? { notes: notesVal.trim() } : {}),
-  };
+    ...details,
+  } as Holding;
 
   _dismiss(draft);
 }
@@ -314,8 +290,8 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
       else setErr('holdd-isin', '');
       return;
     }
-    if (!isValidISIN(isin)) {
-      setErr('holdd-isin', ISIN_HINT);
+    if (!isValidIdentifier(isin)) {
+      setErr('holdd-isin', IDENTIFIER_HINT);
       return;
     }
     if (_activeExistingIsins.has(isin)) {
@@ -326,4 +302,130 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
   };
   isinInput.addEventListener('input', () => validate('input'));
   isinInput.addEventListener('blur', () => validate('blur'));
+}
+
+const _fieldId = (field: Field): string => `holdd-f-${field.key}`;
+
+function _fieldHtml(field: Field, value: string | boolean | undefined): string {
+  const id = _fieldId(field);
+  const tip = field.hint ? infoTip(field.hint) : '';
+  if (field.type === 'check') {
+    return `<div class="dialog-field"><div class="dialog-check"><label class="dialog-label dialog-check">
+      <input type="checkbox" id="${id}" ${value ? 'checked' : ''}> ${esc(field.label)}</label>${tip}</div></div>`;
+  }
+  const label = `<label class="dialog-label" for="${id}">${esc(field.label)}${tip}</label>`;
+  const error = `<span class="dialog-error" id="${id}-err"></span>`;
+  const text = String(value ?? '');
+  let input: string;
+  if (field.type === 'select') {
+    const blank = field.optional
+      ? `<option value="">${esc(field.blank ?? 'Not set')}</option>`
+      : '';
+    const options = field.options
+      .map(
+        (o) =>
+          `<option value="${esc(o.value)}" ${o.value === text ? 'selected' : ''}>${esc(o.label)}</option>`,
+      )
+      .join('');
+    input = `<select id="${id}" class="form-input dialog-input">${blank}${options}</select>`;
+  } else if (field.type === 'month') {
+    input = `<div class="ms-date-wrap" data-month-host>
+        <span class="ms-date-control">
+          <input id="${id}" class="form-input dialog-input ms-date" type="month" value="${esc(text)}" data-month-input aria-label="${esc(field.label)}">
+        </span>
+      </div>`;
+  } else {
+    const numeric = field.type === 'number';
+    input = `<input type="text" ${numeric ? 'inputmode="decimal"' : ''} id="${id}" class="form-input dialog-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
+  }
+  const note =
+    field.type === 'month' ? `<span class="dialog-error dialog-warn" id="${id}-note"></span>` : '';
+  return `<div class="dialog-field">${label}${input}${note}${error}</div>`;
+}
+
+/** The value to show for a field: what was typed for this kind, else the saved one, else the default. */
+function _initialValue(
+  field: Field,
+  kind: HoldingKind,
+  existing: Holding | undefined,
+): string | boolean | undefined {
+  const typed = _typed[kind]?.[field.key];
+  if (typed !== undefined) return typed;
+  if (existing?.kind === kind) {
+    const saved = (existing as unknown as Record<string, unknown>)[field.key];
+    if (field.type === 'number') return formatNumberInput(saved as number | undefined, 'decimal');
+    return saved === undefined
+      ? field.type === 'check'
+        ? false
+        : ''
+      : (saved as string | boolean);
+  }
+  if (field.type === 'check') return true;
+  return field.type === 'select' ? (field.default ?? '') : '';
+}
+
+function _readField(overlay: HTMLElement, field: Field): { value?: unknown; error: string } {
+  const el = overlay.querySelector<HTMLInputElement>(`#${_fieldId(field)}`);
+  if (!el) return { error: '' };
+  if (field.type === 'check') return { value: el.checked, error: '' };
+  const raw = el.value.trim();
+  if (raw === '')
+    return { error: field.optional ? '' : `${field.label.replace(/ \(%\)$/, '')} is required.` };
+  if (field.type === 'number') {
+    const error = numberFieldError(raw, 'decimal', field.min, field.max);
+    return { value: error ? undefined : parseNumberInput(raw, 'decimal') || 0, error };
+  }
+  return { value: raw, error: '' };
+}
+
+function _rememberTyped(overlay: HTMLElement, kind: HoldingKind): void {
+  const values: Record<string, string | boolean> = {};
+  for (const field of kindFields(kind)) {
+    const el = overlay.querySelector<HTMLInputElement>(`#${_fieldId(field)}`);
+    if (el) values[field.key] = field.type === 'check' ? el.checked : el.value;
+  }
+  _typed[kind] = values;
+}
+
+function _bindKindFields(
+  overlay: HTMLElement,
+  existing: Holding | undefined,
+  initialKind: HoldingKind,
+): void {
+  const select = overlay.querySelector<HTMLSelectElement>('#holdd-kind')!;
+  const host = overlay.querySelector<HTMLElement>('#holdd-kind-fields')!;
+  let current = initialKind;
+
+  const render = (kind: HoldingKind): void => {
+    const fields = kindFields(kind);
+    const rows: string[] = [];
+    for (let i = 0; i < fields.length; i += 2) {
+      const cells = fields
+        .slice(i, i + 2)
+        .map((f) => _fieldHtml(f, _initialValue(f, kind, existing)))
+        .join('');
+      rows.push(`<div class="dialog-row dialog-row-center">${cells}</div>`);
+    }
+    host.innerHTML = rows.join('');
+    attachInfoTips(host);
+    wireMonthInputs(host);
+    host.querySelectorAll<HTMLInputElement>('input[data-month-input]').forEach((input) => {
+      const note = host.querySelector<HTMLElement>(`#${input.id}-note`);
+      const update = (): void => {
+        if (note)
+          note.textContent = pastDueNote(input.id.replace('holdd-f-', ''), input.value) ?? '';
+      };
+      input.addEventListener('input', update);
+      update();
+    });
+    overlay.querySelector<HTMLElement>('#holdd-isin-label')!.textContent =
+      KINDS[kind].identifierLabel;
+  };
+
+  select.addEventListener('change', () => {
+    _rememberTyped(overlay, current);
+    current = select.value as HoldingKind;
+    render(current);
+  });
+  render(initialKind);
 }

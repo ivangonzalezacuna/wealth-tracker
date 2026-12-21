@@ -3,8 +3,9 @@
 import { createStore, get, set, clear } from 'idb-keyval';
 import type { Transaction, Snapshot, PortfolioData, Settings } from '../types';
 import type { Account, Holding } from '../types';
+import { isAccumulating } from '../model/holdingKinds';
 
-export const CACHE_VERSION = 3;
+export const CACHE_VERSION = 4;
 
 const cacheStore = createStore('wealth-tracker-cache', 'kv-store');
 
@@ -222,7 +223,10 @@ export function computeInputsHash(
 /** Signature of every holding field that computePD output reflects, so edits invalidate the cache. */
 export function holdingsSignature(holdings: Holding[]): string {
   return holdings
-    .map((h) => `${h.isin}:${h.active}:${h.acc}:${h.foldInto}:${h.shortName}:${h.color}:${h.name}`)
+    .map(
+      (h) =>
+        `${h.isin}:${h.active}:${isAccumulating(h)}:${h.foldInto}:${h.shortName}:${h.color}:${h.name}`,
+    )
     .sort()
     .join(',');
 }

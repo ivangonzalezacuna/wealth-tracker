@@ -1,7 +1,7 @@
 /** Current SQLite schema; existing databases upgrade through migrations.ts. */
 
 /** Schema version - bump when DDL changes require a migration. */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 /**
  * SQL statements executed on first creation at SCHEMA_VERSION.
@@ -53,14 +53,12 @@ export const SCHEMA_DDL: string[] = [
     name TEXT NOT NULL DEFAULT '',
     short_name TEXT NOT NULL DEFAULT '',
     color TEXT NOT NULL DEFAULT '',
-    acc INTEGER NOT NULL DEFAULT 0,
+    kind TEXT NOT NULL DEFAULT 'fund',
+    details TEXT NOT NULL DEFAULT '{}',
     active INTEGER NOT NULL DEFAULT 1,
     target_pct REAL NOT NULL DEFAULT 0,
-    asset_class TEXT NOT NULL DEFAULT '',
-    region TEXT NOT NULL DEFAULT '',
     fold_into TEXT NOT NULL DEFAULT '',
     "order" INTEGER NOT NULL DEFAULT 0,
-    ter REAL NOT NULL DEFAULT 0,
     notes TEXT NOT NULL DEFAULT ''
   )`,
 

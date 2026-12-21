@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import { INTERVAL_PER_YEAR } from '../model/contributions';
 import type { CachedConfig } from '../cache/db';
+import { isAccumulating } from '../model/holdingKinds';
 import { configureFxService } from '../services/fxRateService';
 import { UI_ONLY_SETTINGS } from '../renderSignature';
 import {
@@ -111,7 +112,7 @@ export function getMETA(): Record<string, HoldingMeta> {
       h.isin,
       {
         color: h.color,
-        acc: h.acc,
+        acc: isAccumulating(h),
         active: h.active,
       },
     ]),

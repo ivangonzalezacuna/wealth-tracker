@@ -178,7 +178,7 @@ describe('transactionDialog', () => {
     await Promise.resolve();
     expect(settled).toBe(false);
     const errEl = document.querySelector('#txd-isin-err') as HTMLElement;
-    expect(errEl.textContent).toContain('Use 12-character ISIN format');
+    expect(errEl.textContent).toContain('Use a 12-character ISIN');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await p;
   });

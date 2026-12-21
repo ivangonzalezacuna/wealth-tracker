@@ -2,12 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { computeDrift, maxDrift, computeRebalancePlan, driftStatus } from './drift';
 import type { Holding, EtfPosition } from '../types';
 
-function makeHolding(overrides: Partial<Holding> = {}): Holding {
+function makeHolding(overrides: Partial<Extract<Holding, { kind: 'fund' }>> = {}): Holding {
   return {
     isin: 'IE00B4L5Y983',
     shortName: 'IWDA',
     name: '',
     color: '#2a78d6',
+    kind: 'fund',
     acc: true,
     active: true,
     targetPct: 100,

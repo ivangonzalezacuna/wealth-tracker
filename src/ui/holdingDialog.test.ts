@@ -38,6 +38,7 @@ const existingHolding: Holding = {
   name: 'Alpha Fund',
   shortName: 'ALPHA',
   color: '#123456',
+  kind: 'fund',
   acc: true,
   active: true,
   assetClass: 'equity',
@@ -146,18 +147,18 @@ describe('holdingDialog', () => {
     await Promise.resolve();
     expect(settled).toBe(false);
     expect((document.querySelector('#holdd-isin-err') as HTMLElement).textContent).toContain(
-      'Use 12-character ISIN format',
+      'Use a 12-character ISIN',
     );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await p;
   });
 
-  it('keeps fund details in Advanced options and opens them only when customised', () => {
+  it('keeps notes and color in Advanced options and opens them only when customised', () => {
     void holdingDialog({ existing: existingHolding });
     const details = () =>
       document.querySelector('.hold-dialog-overlay details.dialog-optional') as HTMLDetailsElement;
     expect(details().querySelector('summary')?.textContent).toBe('Advanced options');
-    for (const id of ['holdd-ter', 'holdd-acc', 'holdd-notes', 'holdd-color']) {
+    for (const id of ['holdd-notes', 'holdd-color']) {
       expect(details().querySelector(`#${id}`)).not.toBeNull();
     }
     expect(details().querySelector('#holdd-active')).toBeNull();
@@ -168,7 +169,7 @@ describe('holdingDialog', () => {
     void holdingDialog({ existing: { ...existingHolding, color: '#888888' } });
     expect(details().open).toBe(false);
     getOverlay()?.remove();
-    void holdingDialog({ existing: { ...existingHolding, color: '#888888', ter: 0.2 } });
+    void holdingDialog({ existing: { ...existingHolding, color: '#888888', notes: 'x' } });
     expect(details().open).toBe(true);
   });
 });

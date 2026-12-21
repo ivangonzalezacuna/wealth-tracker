@@ -245,10 +245,11 @@ async function buildSeedDatabase(dataset: SeedDataset): Promise<Uint8Array> {
 
     if (dataset.holdings?.length) {
       const insertHolding = db.prepare(
-        'INSERT INTO holdings (isin, name, short_name, active, target_pct, ter, "order") VALUES (?, ?, ?, 1, ?, ?, 0)',
+        'INSERT INTO holdings (isin, name, short_name, active, target_pct, details, "order") VALUES (?, ?, ?, 1, ?, ?, 0)',
       );
       for (const h of dataset.holdings) {
-        insertHolding.run([h.isin, h.name, h.shortName, h.targetPct, h.ter]);
+        const details = JSON.stringify({ acc: true, assetClass: 'equity', ter: h.ter });
+        insertHolding.run([h.isin, h.name, h.shortName, h.targetPct, details]);
       }
       insertHolding.free();
     }

@@ -63,11 +63,12 @@ describe('isValidShortName', () => {
 });
 
 describe('validateHoldings', () => {
-  const validHolding = (overrides: Partial<Holding> = {}): Holding => ({
+  const validHolding = (overrides: Partial<Extract<Holding, { kind: 'fund' }>> = {}): Holding => ({
     isin: 'IE00B4L5Y983',
     shortName: 'IWDA',
     name: '',
     color: '#888',
+    kind: 'fund',
     acc: true,
     active: true,
     assetClass: 'equity',
@@ -85,8 +86,8 @@ describe('validateHoldings', () => {
     expect(validateHoldings(holdings)).toHaveLength(0);
   });
 
-  it('rejects invalid ISIN format (too short)', () => {
-    const holdings = [validHolding({ isin: 'IE00B4L5Y98' })];
+  it('rejects an identifier that is neither an ISIN nor a ticker', () => {
+    const holdings = [validHolding({ isin: 'ie00b4l5y98' })];
     const errors = validateHoldings(holdings);
     expect(errors).toHaveLength(1);
     expect(errors[0].field).toBe('isin');
@@ -147,7 +148,7 @@ describe('validateHoldings', () => {
 
   it('returns multiple errors for multiple issues', () => {
     const holdings = [
-      validHolding({ isin: 'BAD', shortName: 'This is way too long for a ticker name' }),
+      validHolding({ isin: 'bad', shortName: 'This is way too long for a ticker name' }),
     ];
     const errors = validateHoldings(holdings);
     expect(errors.length).toBeGreaterThanOrEqual(2);
@@ -186,6 +187,7 @@ describe('computeFeeDrag', () => {
     name: '',
     shortName: isin,
     color: '',
+    kind: 'fund',
     acc: true,
     active: true,
     assetClass: 'equity',
