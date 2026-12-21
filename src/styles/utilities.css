@@ -60,9 +60,6 @@
 .u-ink-3 {
   color: var(--ink-3);
 }
-.u-center {
-  text-align: center;
-}
 .u-right {
   text-align: right;
 }
@@ -78,9 +75,6 @@
 /* Cell hooks set by the table renderers */
 [data-align='right'] {
   text-align: right;
-}
-[data-weight='medium'] {
-  font-weight: 500;
 }
 [data-tone='pos'] {
   color: var(--pos);

@@ -60,12 +60,6 @@
   align-items: center;
   gap: var(--space-3);
 }
-.dialog-row-center {
-  align-items: flex-end;
-}
-.dialog-row-center .dialog-check {
-  min-height: 32px;
-}
 .dialog-note {
   margin: var(--space-1) 0 0;
 }
@@ -386,7 +380,6 @@ button.sync-chip:focus-visible {
   margin: 0 2px;
   text-align: center;
   color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
 }
 @media (width <= 640px) {
   .pagination {
@@ -484,7 +477,6 @@ html {
   }
   .note,
   .kpi-sub,
-  .kpi-group-sub,
   .hold-inline-meta {
     font-size: var(--fs-8);
   }

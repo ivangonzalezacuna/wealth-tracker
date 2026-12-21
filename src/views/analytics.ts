@@ -1,4 +1,4 @@
-import { DEFAULT_ITEM_COLOR, ON_FILL_COLOR } from '../colors';
+import { DEFAULT_ITEM_COLOR } from '../colors';
 import { allocationGroup, type AllocationDim } from '../model/allocation';
 import { renderReturns } from './returns';
 import { valuedPositions } from './portfolio';
@@ -939,12 +939,15 @@ function _renderDrawdownChart(
           areaStyle: { color: toRgba(t.neg, 0.2) },
           markPoint: hasDrawdown
             ? {
-                symbol: 'pin',
-                symbolSize: 34,
-                itemStyle: { color: t.neg },
+                symbol: 'circle',
+                symbolSize: 7,
+                itemStyle: { color: t.neg, borderColor: t.surface, borderWidth: 1.5 },
                 label: {
-                  color: ON_FILL_COLOR,
-                  fontSize: 9,
+                  position: 'right',
+                  distance: 6,
+                  color: t.neg,
+                  fontSize: 11,
+                  fontWeight: 500,
                   formatter: (p) => fmtPctAxis(Number(p.value)),
                 },
                 data: [{ type: 'min', name: 'Deepest drawdown' }],

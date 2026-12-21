@@ -17,7 +17,6 @@
 }
 .proj-table .num {
   text-align: right;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .proj-limits {
@@ -47,9 +46,8 @@
 }
 .proj-stat-value {
   font-size: var(--fs-11);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 .proj-stat-sub {
   font-size: var(--fs-8);
@@ -125,8 +123,8 @@
   color: var(--ink-3);
 }
 .proj-balance strong {
+  font-weight: 500;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 .proj-balance-locked {
   display: inline-flex;
@@ -218,7 +216,6 @@
 .rebalance-result strong {
   color: var(--ink);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .rebalance-result-meta {
   color: var(--ink-3);
@@ -263,7 +260,6 @@
 }
 .rebalance-amount-cell {
   text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 .rebalance-amount-primary {
   white-space: nowrap;
@@ -279,7 +275,6 @@
   text-align: right;
   color: var(--ink-3);
   font-size: var(--fs-8);
-  font-variant-numeric: tabular-nums;
 }
 .rebalance-state-overweight {
   color: var(--warn-fg);

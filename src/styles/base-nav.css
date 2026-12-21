@@ -8,6 +8,7 @@
 }
 body {
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
   background: var(--bg);
   color: var(--ink);
   padding: 1.5rem;
@@ -92,15 +93,6 @@ header #app-sub {
   padding: 5px 0;
 }
 
-/* Tabular numerics */
-.kpi-val,
-td,
-th,
-.tbl td,
-.tbl th,
-.kpi-sub {
-  font-variant-numeric: tabular-nums lining-nums;
-}
 /* Monospace for code-like identifiers */
 code,
 .isin {
@@ -277,7 +269,6 @@ code,
 }
 .kpi-lead .kpi-val {
   font-size: var(--fs-15);
-  font-weight: 300;
   letter-spacing: -0.02em;
 }
 .kpi-label {
@@ -360,7 +351,7 @@ code,
 }
 .kpi-group-sub {
   display: block;
-  font-size: var(--fs-9);
+  font-size: var(--fs-8);
   color: var(--ink-3);
   flex-basis: 100%;
 }
@@ -480,7 +471,6 @@ code,
   font-size: var(--fs-8);
   color: var(--ink);
   cursor: pointer;
-  font-variant-numeric: tabular-nums;
 }
 .ret-year:hover {
   background: var(--surface-2);
@@ -560,7 +550,6 @@ code,
   grid-template-columns: 4.5rem repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-  font-variant-numeric: tabular-nums;
 }
 .ret-stats > :last-child {
   text-align: right;

@@ -229,7 +229,6 @@
   color: var(--ink);
   font-size: var(--fs-7);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   display: block;
 }
 .hold-detail-value.pos {
@@ -339,7 +338,6 @@
 .snap-total {
   font-weight: 500;
   font-size: var(--fs-5);
-  font-variant-numeric: tabular-nums;
 }
 .snap-sub {
   max-width: 100%;
@@ -561,7 +559,6 @@
   font-weight: 500;
   line-height: 14px;
   text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 .log-tab-count:empty {
   display: none;
@@ -588,7 +585,6 @@
 .log-panel-meta {
   font-size: var(--fs-7);
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
 }
 .log-import-note {
   margin: 0.5rem 0 0;
@@ -674,7 +670,6 @@
 
 .page-range {
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
 }
 .page-size {
   display: inline-flex;
