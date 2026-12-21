@@ -1173,3 +1173,189 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
     width: auto;
   }
 }
+
+.dialog-overlay select.form-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8780' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 14px;
+  background-position: right 9px center;
+}
+#holdd-kind-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header with a status badge, section tabs and unit suffixes */
+.dialog-header-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.dialog-subtitle {
+  margin-top: 1px;
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+}
+button.dialog-status {
+  border: 0;
+  font-size: var(--fs-7);
+  padding: 3px 10px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.dialog-tabs {
+  align-self: flex-start;
+  margin-bottom: 1rem;
+}
+.dialog-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog-panel[hidden] {
+  display: none;
+}
+.input-suffix {
+  position: relative;
+}
+.input-suffix .form-input {
+  padding-right: 3.2em;
+}
+.input-unit {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: var(--fs-7);
+  pointer-events: none;
+}
+
+/* Year field with a calendar button and its grid */
+.year-field {
+  position: relative;
+  width: 8.5rem;
+}
+.year-field .dialog-input {
+  padding-right: 34px;
+}
+.year-field-btn {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.year-field-btn:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.year-grid-pop {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: 236px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.year-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: var(--fs-7);
+}
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.dialog-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dialog-readonly {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-3);
+}
+.label-optional {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.dialog-field .range-toggle.segmented {
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.dialog-field .range-toggle.segmented::-webkit-scrollbar {
+  display: none;
+}
+.dialog-field .range-toggle.segmented > .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.dialog-row .dialog-field {
+  min-width: 0;
+}
+
+/* Property summary pinned below the tabs: one line of three figures */
+.property-form .property-preview {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-2);
+}
+.property-form .property-preview .snapd-review-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.property-form .property-preview .snapd-review-values > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0;
+  border: 0;
+}
+.property-form .property-preview dt {
+  font-size: var(--fs-7);
+  color: var(--ink-3);
+}
+.property-form .property-preview dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Notes that belong together sit close, not a field gap apart. */
+.dialog-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dialog-notes .note {
+  margin-top: 0;
+}
+.dialog-notes .note:empty {
+  display: none;
+}

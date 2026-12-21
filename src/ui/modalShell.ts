@@ -296,6 +296,9 @@ export function focusFirstInvalid(overlay: HTMLElement): void {
   if (!el) return;
   const details = el.closest('details');
   if (details) details.open = true;
+  const panel = el.closest<HTMLElement>('[data-panel]');
+  if (panel?.hidden)
+    overlay.querySelector<HTMLElement>(`[data-dtab="${panel.dataset.panel}"]`)?.click();
   el.focus();
 }
 
