@@ -7,6 +7,7 @@ import {
   preparePage,
   saveSettings,
   waitForSyncIdle,
+  openDialogTab,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -60,6 +61,7 @@ test('goal and milestone month inputs persist in the browser', async ({ page }) 
   const goalDate = page.locator('#goald-date');
   await expect(goalDate).toBeVisible();
   await expect(goalDate).toHaveValue('2035-06');
+  await openDialogTab(page, 'milestones');
   await page.locator('.js-ms-add').click();
   await page.locator('.ms-amount').fill('25000');
   const deadline = page.locator('input[id^="goald-ms-date-"]');
@@ -77,6 +79,7 @@ test('goal and milestone month inputs persist in the browser', async ({ page }) 
   await ensureCardExpanded(page, 'settings-card-goal');
   await page.locator('.js-edit-goal').click();
   await expect(goalDate).toHaveValue('2035-06');
+  await openDialogTab(page, 'milestones');
   await expect(deadline).toHaveValue('2034-06');
   await page.locator('.js-goald-cancel').click();
 });
@@ -119,8 +122,9 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
           inputs: visible('.form-input, .planning-input').every(
             (el) => el.getBoundingClientRect().height <= 38,
           ),
+          // Rows keep one height, so a long name is cut with an ellipsis and stays in the title.
           identities: visible('.settings-item-title').every(
-            (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+            (el) => el.scrollHeight <= el.clientHeight + 1 && el.title === el.textContent,
           ),
           actions: visible('.settings-row-actions').every((actions) => {
             const [edit, remove] = [...actions.querySelectorAll('.btn-icon')].map((el) =>

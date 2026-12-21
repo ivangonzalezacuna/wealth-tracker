@@ -103,7 +103,6 @@ async function stageLifecycle(page: Page, mode: 'close' | 'reopen', month: strin
   await ensureCardExpanded(page, 'settings-card-accounts');
   await waitForSyncIdle(page);
   await page.locator('.js-edit-acct[data-idx="1"]').click();
-  await page.locator('#acctd-lifecycle > summary').click();
   await page.locator(`.js-acctd-lifecycle[data-mode="${mode}"]`).click();
   await pickMonth(page, month);
   if (mode === 'close') await page.selectOption('#lifecycle-primary', 'france');
@@ -240,7 +239,6 @@ test('Open snapshots shows the month picked in the lifecycle dialog', async ({ p
   await ensureCardExpanded(page, 'settings-card-accounts');
   await waitForSyncIdle(page);
   await page.locator('.js-edit-acct[data-idx="1"]').click();
-  await page.locator('#acctd-lifecycle > summary').click();
   await page.locator('.js-acctd-lifecycle[data-mode="close"]').click();
   const picked = page.locator('.lifecycle-months [aria-pressed="true"]');
   const month = (await picked.getAttribute('data-month'))!;

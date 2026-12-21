@@ -4,7 +4,7 @@ import {
   ensureCardExpanded,
   gotoApp,
   importCsvFixture,
-  openDialogOptional,
+  openDialogTab,
   preparePage,
   saveHoldings,
   setContributionsSettings,
@@ -35,7 +35,7 @@ test('holdings CRUD works and contribution/calculation settings persist', async 
   await page.locator('#settings-holdings-tbl .js-edit-hold').first().click();
   await expect(page.locator('.hold-dialog-overlay')).toBeVisible();
   await page.fill('#holdd-short-name', 'EIMI2');
-  await openDialogOptional(page, '.hold-dialog-overlay');
+  await openDialogTab(page, 'plan');
   await page.fill('#holdd-notes', 'Updated note');
   await page.click('.js-holdd-submit');
   await expect(page.locator('#settings-holdings-tbl')).toContainText('EIMI2');
