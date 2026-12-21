@@ -424,17 +424,16 @@ describe('renderAnalytics', () => {
       (document.querySelector('[data-hold-dim="holding"]') as HTMLElement).click();
       expect(names()).toEqual(['World', 'Europe']);
 
-      const inactive = document.querySelector('[data-hold-inactive]') as HTMLElement;
-      expect(inactive).not.toBeNull();
-      expect(inactive.textContent).toBe('Include inactive');
+      const inactive = document.getElementById('an-alloc-hold-inactive') as HTMLButtonElement;
+      expect(inactive.hidden).toBe(false);
+      expect(inactive.textContent).toBe('Show inactive');
       inactive.click();
       expect(names()).toEqual(['World', 'Europe', 'Old']);
-      const shown = document.querySelector('[data-hold-inactive]') as HTMLElement;
-      expect(shown.textContent).toBe('Hide inactive');
-      expect(shown.classList.contains('active')).toBe(true);
-      shown.click();
+      expect(inactive.textContent).toBe('Hide inactive');
+      expect(inactive.getAttribute('aria-pressed')).toBe('true');
+      inactive.click();
       expect(names()).toEqual(['World', 'Europe']);
-      expect(document.querySelector('[data-hold-inactive]')?.textContent).toBe('Include inactive');
+      expect(inactive.textContent).toBe('Show inactive');
     } finally {
       MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length);
     }
