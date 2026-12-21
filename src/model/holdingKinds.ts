@@ -49,21 +49,23 @@ const UNDERLYINGS: Option[] = [
 
 type Field = { key: string; label: string; optional?: boolean; hint?: string } & (
   | { type: 'select'; options: Option[]; default?: string; blank?: string }
-  | { type: 'number'; min: number; max: number; placeholder: string }
+  | { type: 'number'; min: number; max: number; placeholder: string; unit: string }
   | { type: 'month' }
   | { type: 'text'; placeholder: string }
-  | { type: 'check' }
+  /** A yes/no shown as a two-way toggle: the first label is yes. */
+  | { type: 'check'; toggle: [string, string] }
 );
 
 const TER: Field = {
   key: 'ter',
-  label: 'TER (%)',
+  label: 'TER',
   optional: true,
   hint: 'What it charges per year, for example 0,20 for 0,20%.',
   type: 'number',
   min: 0,
   max: 5,
   placeholder: 'e.g. 0,20',
+  unit: '%/yr',
 };
 
 const regionField = (options: Option[], fallback?: string): Field => ({
@@ -98,9 +100,10 @@ export const KINDS: Record<HoldingKind, KindDef> = {
       TER,
       {
         key: 'acc',
-        label: 'Accumulating',
+        label: 'Dividends',
         hint: 'Accumulating (Acc) funds reinvest dividends. Distributing (Dist) funds pay them to you.',
         type: 'check',
+        toggle: ['Accumulating', 'Distributing'],
       },
     ],
   },
@@ -150,11 +153,12 @@ export const KINDS: Record<HoldingKind, KindDef> = {
       },
       {
         key: 'coupon',
-        label: 'Coupon (%)',
+        label: 'Coupon',
         type: 'number',
         min: 0,
         max: 100,
         placeholder: 'e.g. 2,5',
+        unit: '%/yr',
       },
       { key: 'maturity', label: 'Maturity', type: 'month' },
       regionField(REGIONS),
