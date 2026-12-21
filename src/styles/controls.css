@@ -672,10 +672,23 @@ summary.section-label {
   font-size: var(--fs-7);
   color: var(--ink-2);
 }
-.proj-inflation .planning-input {
-  width: 64px;
+.input-suffix .planning-input {
+  padding-right: 3.2em;
 }
-.proj-unit,
+.proj-inflation .input-suffix {
+  flex: none;
+}
+.proj-inflation .planning-input {
+  width: 92px;
+}
+.proj-field .input-suffix {
+  flex: 1;
+  min-width: 0;
+}
+.input-suffix:has(.planning-input) .input-unit {
+  right: 8px;
+  font-size: var(--fs-8);
+}
 .proj-hint {
   font-size: var(--fs-8);
   color: var(--ink-3);

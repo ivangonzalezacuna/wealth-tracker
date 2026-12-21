@@ -13,6 +13,7 @@ import { INTERVAL_LABELS } from '../../model/contributions';
 import { showMsg, esc } from '../../utils';
 import type { Settings } from '../../types';
 import { infoTip } from '../../ui/infoTip';
+import { suffixed } from '../../ui/dialogParts';
 import {
   settingsCardHeader,
   _formDirty,
@@ -79,10 +80,13 @@ export function renderContributionsCard(_settings: Settings): string {
       <div class="card-body">
         <div class="form-group">
           <label class="form-label" for="set-contrib-budget">
-            Contribution amount (€)${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
+            Contribution amount${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
-          <input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
-            value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">
+          ${suffixed(
+            `<input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
+            value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">`,
+            '€',
+          )}
           ${primaryNote}
         </div>
         <div class="form-group">
@@ -166,17 +170,20 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
         <div class="u-mt-7 card-section-head">ANALYTICS</div>
                 <div class="settings-field">
           <label class="settings-field-label" for="analytics-risk-free-rate">
-            Risk-free rate (%)
+            Risk-free rate
             ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
           </label>
-          <input
+          ${suffixed(
+            `<input
             type="text"
             inputmode="decimal"
             id="analytics-risk-free-rate"
             class="form-input form-input-sm input-narrow"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
-          />
+          />`,
+            '%/yr',
+          )}
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-analytics">Save analytics</button>

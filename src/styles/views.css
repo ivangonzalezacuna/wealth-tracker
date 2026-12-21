@@ -105,9 +105,6 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.proj-unit {
-  flex-shrink: 0;
-}
 .proj-reset {
   flex-shrink: 0;
   display: inline-flex;
@@ -144,7 +141,7 @@
     font-size: var(--fs-12);
   }
   .forecast-scenario-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 4.5rem) minmax(0, 4.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 5.5rem) minmax(0, 5.5rem);
     gap: var(--space-2);
   }
   .forecast-scenario-label .proj-swatch {

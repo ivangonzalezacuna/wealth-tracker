@@ -26,6 +26,7 @@ import { monthRange } from '../../model/monthCalendar';
 import { _ensureRetirementDate } from './decumulation';
 import { nw } from './state';
 import type { Pt, ForecastScenario } from '../networth';
+import { suffixed } from '../../ui/dialogParts';
 import {
   _saveScenarioToStorage,
   _deflateByInflation,
@@ -211,14 +212,14 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
       <div class="forecast-scenario-card"${nw._showScenarioComparison ? '' : ' hidden'}>
         <div class="forecast-scenario-grid">
           <span class="forecast-scenario-head">What-if${infoTip("Editable what-if assumptions, not probabilities or guaranteed best/worst cases. The return change is added to every account's yearly return (percentage points). The monthly contribution change is applied to your main investment account.")}</span>
-          <span class="forecast-scenario-head">Return ± pp/yr</span>
-          <span class="forecast-scenario-head">Monthly ± €</span>
+          <span class="forecast-scenario-head">Return change</span>
+          <span class="forecast-scenario-head">Monthly change</span>
           ${nw._scenarios
             .map(
               (scenario) => `
                 <span class="forecast-scenario-label"><i class="proj-swatch is-${scenario.id}"></i>${esc(scenario.label)}</span>
-                <input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">
-                <input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`,
+                ${suffixed(`<input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">`, 'pp/yr')}
+                ${suffixed(`<input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`, '€')}`,
             )
             .join('')}
         </div>
