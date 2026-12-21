@@ -33,7 +33,7 @@ import { accountPositionValues, aggregatePositionValues } from '../model/snapsho
 import { splitHoldings, computeFeeDrag } from '../model/holdings';
 import { computeDrift, maxDrift, computeRebalancePlan, driftStatus } from '../model/drift';
 import type { DriftEntry } from '../model/drift';
-import type { PortfolioData, Snapshot, EtfPosition, Holding } from '../types';
+import type { PortfolioData, Snapshot, EtfPosition, Holding, HoldingKind } from '../types';
 import { isAccumulating, KINDS } from '../model/holdingKinds';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { applyAttention } from '../ui/attention';
@@ -448,6 +448,12 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   const showAccountFilter = investmentAccounts.length > 1;
   if (!showAccountFilter) _holdTableState.filters.account = '';
   const accountFilter = getTableFilter(_holdTableState, 'account');
+  const holdingKind = (row: HoldingRow) => getHoldings().find((h) => h.isin === row.isin)?.kind;
+  const kindsInUse = (Object.keys(KINDS) as HoldingKind[]).filter((kind) =>
+    allEtfs.some((row) => holdingKind(row) === kind),
+  );
+  if (kindsInUse.length < 2) _holdTableState.filters.type = '';
+  const typeFilter = getTableFilter(_holdTableState, 'type');
   const holdingsSearch = getTableFilter(_holdTableState, 'search');
   const q = holdingsSearch.toLowerCase();
   const matchesSearch = (row: HoldingRow) =>
@@ -462,9 +468,17 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       ? accounts.length > 1
       : accounts.some((account) => (account.id || account.key) === value);
   };
+  const matchesType = (row: HoldingRow, value: string) => !value || holdingKind(row) === value;
   const searchContext = allEtfs.filter(matchesSearch);
-  const statusContext = searchContext.filter((row) => matchesAccount(row, accountFilter));
-  const accountContext = searchContext.filter(matchesStatus);
+  const statusContext = searchContext.filter(
+    (row) => matchesAccount(row, accountFilter) && matchesType(row, typeFilter),
+  );
+  const accountContext = searchContext.filter(
+    (row) => matchesStatus(row) && matchesType(row, typeFilter),
+  );
+  const typeContext = searchContext.filter(
+    (row) => matchesStatus(row) && matchesAccount(row, accountFilter),
+  );
   const heldCount = statusContext.filter((row) => !isExitedRow(row)).length;
   const exitedCount = statusContext.length - heldCount;
 
@@ -482,6 +496,11 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     .filter((choice) => choice.count > 0 || choice.value === accountFilter);
   if (accountFilter && !accountChoices.some((choice) => choice.value === accountFilter))
     accountChoices.push({ value: accountFilter, label: 'Unavailable account', count: 0 });
+  const typeChoices = kindsInUse.map((kind) => ({
+    value: kind,
+    label: KINDS[kind].label,
+    count: typeContext.filter((row) => holdingKind(row) === kind).length,
+  }));
   const accountTotal = accountContext.length;
   const displayList = accountContext.filter((row) => matchesAccount(row, accountFilter));
 
@@ -532,6 +551,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     allEtfs.length > 1 ||
     holdingsSearch ||
     statusChips ||
+    kindsInUse.length > 1 ||
     (showAccountFilter && accountChoices.length)
       ? `
     <div class="filter-bar filter-bar-stacked hold-filter-bar">
@@ -547,6 +567,17 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       }
       ${statusChips}
       ${
+        kindsInUse.length > 1
+          ? chipGroupHtml({
+              id: 'port-type-filter',
+              ariaLabel: 'Filter holdings by type. Metrics and totals remain portfolio-wide.',
+              attr: 'hold-type',
+              value: typeFilter,
+              chips: [{ value: '', label: 'All types', count: typeContext.length }, ...typeChoices],
+            })
+          : ''
+      }
+      ${
         showAccountFilter && accountChoices.length
           ? chipGroupHtml({
               id: 'port-account-filter',
@@ -560,8 +591,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     </div>`
       : '';
   const noMatch =
-    pageItems.length === 0 && (holdingsSearch || accountFilter)
-      ? `<div class="empty-state hold-empty" role="row">No holdings match${holdingsSearch ? ` “${esc(holdingsSearch)}”` : ' these filters'}. <button type="button" class="filter-clear-all" data-clear-hold-search>${accountFilter ? 'Clear filters' : 'Clear search'}</button></div>`
+    pageItems.length === 0 && (holdingsSearch || accountFilter || typeFilter)
+      ? `<div class="empty-state hold-empty" role="row">No holdings match${holdingsSearch ? ` “${esc(holdingsSearch)}”` : ' these filters'}. <button type="button" class="filter-clear-all" data-clear-hold-search>${accountFilter || typeFilter ? 'Clear filters' : 'Clear search'}</button></div>`
       : '';
 
   const rows = pageItems
@@ -603,6 +634,11 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       rerender: () => renderHoldingsTable(pd, snaps),
     });
   });
+  bindChipGroup(document.getElementById('port-type-filter'), 'hold-type', (value) => {
+    setTableFilter(_holdTableState, 'type', value, {
+      rerender: () => renderHoldingsTable(pd, snaps),
+    });
+  });
   _holdRender = () => renderHoldingsTable(pd, snaps);
   bindChipGroup(portTableEl, 'filter', (value) => {
     if (value === (getTableFilter(_holdTableState, 'status') || 'held')) return;
@@ -617,6 +653,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     portTableEl.addEventListener('click', (e) => {
       if (!(e.target as HTMLElement).closest('[data-clear-hold-search]')) return;
       _holdTableState.filters.account = '';
+      _holdTableState.filters.type = '';
       _holdTableState.filters.status = 'held';
       setTableFilter(_holdTableState, 'search', '', { rerender: () => _holdRender?.() });
       document.getElementById('port-holdings-search')?.focus();
@@ -1430,6 +1467,7 @@ function _renderDriftChart(
 /** Cost-basis drill-down: narrow the holdings table to one ISIN and expand its row. */
 function _revealHolding(pd: PortfolioData, snaps: Snapshot[], isin: string): void {
   setTableFilter(_holdTableState, 'account', '');
+  setTableFilter(_holdTableState, 'type', '');
   if (getTableFilter(_holdTableState, 'status') === 'closed')
     setTableFilter(_holdTableState, 'status', 'held');
   setTableFilter(_holdTableState, 'search', isin);

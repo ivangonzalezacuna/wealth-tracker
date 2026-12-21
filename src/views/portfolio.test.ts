@@ -298,6 +298,33 @@ describe('renderPortfolio', () => {
     expect(labels).not.toContain('Unrealized gain');
   });
 
+  it('filters by holding type once the list mixes types, with counts for the other filters', () => {
+    const original = MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length);
+    try {
+      MOCK_HOLDINGS.push(
+        { ...original[0] },
+        { ...original[0], isin: 'DE0001102580', shortName: 'Bund', kind: 'bond' },
+      );
+      renderPortfolio(
+        makePD({
+          etfs: {
+            IE00B4L5Y983: makeEtf(),
+            DE0001102580: makeEtf({ isin: 'DE0001102580', name: 'Bund' }),
+          },
+        }),
+        [{ date: '2026-06', acct1: 2000 }],
+      );
+      expect(document.querySelector('[data-hold-type=""] .chip-count')!.textContent).toBe('2');
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(2);
+      document.querySelector<HTMLButtonElement>('[data-hold-type="bond"]')!.click();
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(1);
+      document.querySelector<HTMLButtonElement>('[data-hold-type=""]')!.click();
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(2);
+    } finally {
+      MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length, ...original);
+    }
+  });
+
   it('AND-composes account membership and search, then clears both without losing expansion', () => {
     MOCK_ACCOUNTS.push({ id: 'france', label: 'France', moneyType: 'investment' });
     const isin = 'IE00B4L5Y983';
