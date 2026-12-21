@@ -225,7 +225,7 @@ export function renderAnalytics(
     })}
     ${kpiTile({
       label: perPosition
-        ? `Unrealized gain${infoTip('Current value of your ETFs minus their purchase cost. Cash in the accounts is not counted.')}`
+        ? `Unrealized gain${infoTip('Current value of your holdings minus their purchase cost. Cash in the accounts is not counted.')}`
         : `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
       value: gainVal !== null ? fmtEurNeg(gainVal, 2) : '-',
       valueClass: gainVal === null ? '' : gainVal >= 0 ? 'pos' : 'neg',

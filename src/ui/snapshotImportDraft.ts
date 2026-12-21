@@ -103,7 +103,7 @@ export function createSnapshotImportDraft(
         )
       )
         review.warnings.push(
-          'Other ETF values were retained, not verified by this statement. Check the breakdown against your records.',
+          'Other holding values were retained, not verified by this statement. Check the breakdown against your records.',
         );
       const additions = new Map<string, DocumentFragment>();
       for (const value of values) {

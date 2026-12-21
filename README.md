@@ -4,7 +4,7 @@
 [![Netlify Status](https://api.netlify.com/api/v1/badges/a53c2ee7-c5fa-406a-a39b-69e0126bb5bb/deploy-status)](https://app.netlify.com/projects/wealth-tracker-app/deploys)
 [![CI](https://github.com/ivangonzalezacuna/wealth-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/ivangonzalezacuna/wealth-tracker/actions/workflows/ci.yml)
 
-A self-hosted ETF portfolio and net worth tracker. Runs in the browser as an
+A self-hosted investment portfolio and net worth tracker. Runs in the browser as an
 offline-capable PWA, with local SQLite storage and Google Drive sync. There is no
 application backend or shared user database.
 
@@ -110,7 +110,7 @@ Transactions store their original `currency` and a date-specific `fxRate`
 Broker-provided/manual rates remain authoritative; optional Frankfurter lookups
 help resolve missing context. There are no live prices or background FX polling.
 
-**ETF merger cost-basis carryover is not implemented.** The `foldInto` field does
+**Fund merger cost-basis carryover is not implemented.** The `foldInto` field does
 not yet consolidate multi-leg fund mergers. Cross-check affected cost basis and
 realized P&L against broker statements. Monthly purchase/contribution figures
 measure BUY activity, not net cash invested after sales.

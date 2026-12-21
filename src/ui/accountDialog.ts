@@ -127,7 +127,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
               <div class="dialog-field dialog-field-wide">
                 <label class="dialog-label" for="acctd-label">Name</label>
                 <input type="text" id="acctd-label" class="form-input dialog-input"
-                  value="${esc(existing?.label || '')}" placeholder="e.g. Main ETF portfolio">
+                  value="${esc(existing?.label || '')}" placeholder="e.g. Main investment portfolio">
                 <span class="dialog-error" id="acctd-label-err"></span>
               </div>
             </div>

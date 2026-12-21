@@ -153,7 +153,7 @@ export function accountLifecycleDialog(
       fail(error || '');
       overlay.querySelector('#lifecycle-blockers')!.textContent =
         closing && !error
-          ? `Zero balance and no ETF value in ${fmtMon(get('#lifecycle-month'))}.`
+          ? `Zero balance and no holding value in ${fmtMon(get('#lifecycle-month'))}.`
           : '';
     };
 

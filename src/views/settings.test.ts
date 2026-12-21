@@ -2026,7 +2026,7 @@ describe('Settings account lifecycle', () => {
     root.querySelector<HTMLButtonElement>('.js-del-acct[data-idx="0"]')!.click();
     await vi.waitFor(() =>
       expect(notify).toHaveBeenLastCalledWith(
-        expect.stringContaining('account-linked ETF history'),
+        expect.stringContaining('account-linked holding history'),
         {
           variant: 'error',
           source: 'accts-msg',

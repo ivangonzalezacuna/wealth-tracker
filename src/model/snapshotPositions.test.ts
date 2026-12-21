@@ -52,16 +52,16 @@ describe('account-linked ETF valuations', () => {
     ).toContain('unknown');
     expect(
       validateSnapshotPositions({ date: '2026-01', 'position:spain:invalid': 1 }, accounts),
-    ).toContain('invalid ETF valuation key');
+    ).toContain('invalid holding valuation key');
   });
 
-  it('rejects legacy ETF values even without a format setting', () => {
+  it('rejects legacy holding values even without a format setting', () => {
     const snapshot = { date: '2026-01', spain: 100, [`etf_${isin}`]: 100 };
     expect(validateSnapshotPositions(snapshot, accounts)).toContain('no longer supported');
     expect(aggregatePositionValues(snapshot)).toEqual({});
   });
 
-  it('allows account IDs starting with etf_ without treating balances as ETF values', () => {
+  it('allows account IDs starting with etf_ without treating balances as holding values', () => {
     const account = { id: 'etf_broker', label: 'Broker', moneyType: 'investment' };
     const snapshot = { date: '2026-01', etf_broker: 100, [positionKey(account.id, isin)]: 80 };
     expect(validateSnapshotPositions(snapshot, [account])).toBeNull();
@@ -80,7 +80,7 @@ describe('accountsWithStaleEtfValues', () => {
   const accounts = [{ key: 'depot', label: 'Depot' }];
   const before = { date: '2026-01', depot: 100, 'position:depot:IE00B4L5Y983': 90 };
 
-  it('names an account whose total moved while its ETF values did not', () => {
+  it('names an account whose total moved while its holding values did not', () => {
     expect(accountsWithStaleEtfValues(accounts, { ...before, depot: 120 }, before)).toEqual([
       'Depot',
     ]);

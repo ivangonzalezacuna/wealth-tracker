@@ -1,6 +1,6 @@
 # PDF snapshot import integration guide
 
-Snapshot PDF imports populate monthly account valuations and supplemental ETF
+Snapshot PDF imports populate monthly account valuations and supplemental holding
 values, not transactions. Files are processed locally with PDF.js. The editable
 draft and normal **Review → Save snapshot** flow remain the only way to save
 valuations. For usage and account mapping, see the
@@ -27,12 +27,12 @@ review available for retry or **Back to edit**, without re-importing the PDF.
 
 ## Single source of truth
 
-An investment mapping selects the destination account for each imported ETF valuation. The same ISIN
+An investment mapping selects the destination account for each imported holding valuation. The same ISIN
 can occur in different accounts: imports update `(account, ISIN)` fields and do
 not duplicate the global security definition. Reimporting replaces reviewed
 fields rather than adding their values again; Undo is scoped to the imported
 account. Destinations must be open for the statement month, including historical
-accounts that are no longer primary. Each account's ETF subtotal is reconciled
+accounts that are no longer primary. Each account's holding subtotal is reconciled
 against its own balance.
 
 The pipeline is **PDF text → registered parser → normalized statement → account
@@ -69,7 +69,7 @@ by [netlify.toml](../netlify.toml), and precached with parser assets by
 2. Register one descriptor in
    [snapshotParsers.ts](../src/import/snapshotParsers.ts), with the stable ID,
    display label, recognition/parse functions and one mapping schema:
-   - **`investment`:** use `positions` for supplemental ETF allocations and
+   - **`investment`:** use `positions` for supplemental holding allocations and
      `securities`, `cash`, `total` for verified balances. Reuses the existing
      investment mapping's combined/split/positions-only modes. Omit unverified
      totals on partial reports; never invent missing values.

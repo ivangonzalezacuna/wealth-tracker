@@ -245,7 +245,7 @@ function holdingsColumns(
   const cols: ColumnDef<EtfPosition>[] = [
     {
       key: 'shortName',
-      label: 'ETF',
+      label: 'Holding',
       sortValue: (e) => e.shortName || '',
       cellClass: () => 'hold-etf-cell',
       cell: (e) => {
@@ -323,12 +323,12 @@ function holdingsColumns(
       mobileHidden: true,
       detail: true,
       sortValue: (e) => snapEtfValues[e.isin] ?? -Infinity,
-      tip: 'Current market value from the latest snapshot ETF breakdown.',
+      tip: 'Current market value from the latest snapshot holding breakdown.',
       cellAttrs: (e) =>
         `data-tone="${snapEtfValues[e.isin] !== undefined ? 'ink' : 'ink-3'}" title="${
           snapEtfValues[e.isin] !== undefined
             ? ''
-            : 'Add this ETF value to its account in your next snapshot to populate this field.'
+            : 'Add this holding value to its account in your next snapshot to populate this field.'
         }"`,
       cell: (e) => {
         const mv = snapEtfValues[e.isin];
@@ -350,7 +350,7 @@ function holdingsColumns(
         const tone = pnl === null ? 'ink-3' : pnl >= 0 ? 'pos' : 'neg';
         const title =
           pnl === null
-            ? 'title="Add this ETF value to its account in your next snapshot to populate this field."'
+            ? 'title="Add this holding value to its account in your next snapshot to populate this field."'
             : '';
         return `data-tone="${tone}" ${title}`;
       },
@@ -606,7 +606,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
 
   document.getElementById('port-table')!.innerHTML = `
     ${filterHtml}
-    ${noValues ? '<p class="note">To see market value and gain per ETF, add ETF values in your next monthly snapshot.</p>' : ''}
+    ${noValues ? '<p class="note">To see market value and gain per holding, add holding values in your next monthly snapshot.</p>' : ''}
     <div class="hold-grid${noValues ? ' hold-grid--no-values' : ''}">
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
         ${renderTableHeader(shownColumns, _holdTableState.sort)}
@@ -907,7 +907,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     pd.standaloneFees -
     pd.otherTax;
   const unrealizedTip = hasKnownPositionValues
-    ? 'Current value of your ETFs minus their purchase cost. It only becomes real when you sell.'
+    ? 'Current value of your holdings minus their purchase cost. It only becomes real when you sell.'
     : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
   // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
   const allSold = pd.totalInv === 0 && allEtfs.some((e) => e.exited);
@@ -918,13 +918,13 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     hasValuationOnly
       ? `Unrealized gain and total return are hidden. No purchase recorded up to ${latSnap ? fmtMon(latSnap.date) : 'now'} for: ${unbought.map((row) => row.shortName).join(', ')}. Add the buy under Log data, or remove the value from the snapshot.`
       : balanceLooksLikeGain
-        ? 'The latest snapshot has no ETF values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
+        ? 'The latest snapshot has no holding values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
         : '',
   );
   const realizedTip = 'Profit or loss from shares you already sold, after fees.';
   const valueNote =
     snapMarketValue !== null
-      ? `Position market value from latest snapshot ETF breakdown (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`
+      ? `Position market value from latest snapshot holding breakdown (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`
       : `Market value from latest account snapshot (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`;
 
   const feeDragValues =
@@ -1036,7 +1036,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const cashRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
       ? summaryRow(
-          `Not in recorded ETFs ${infoTip('Account total minus recorded ETF values. This may be cash, pending settlement, rounding or missing ETF values; it is not confirmed cash.')}`,
+          `Not in recorded holdings ${infoTip('Account total minus recorded holding values. This may be cash, pending settlement, rounding or missing holding values; it is not confirmed cash.')}`,
           fmtEurNeg(cashUnallocated, 2),
           cashUnallocated < 0 ? 'neg' : '',
         )
@@ -1120,21 +1120,21 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     valuation.mode === 'market'
       ? `Actual from market values (snapshot: ${fmtMon(latSnap!.date)}). Legacy = inactive positions still held.`
       : hasSnapValues
-        ? `Actual from purchase cost (partial ETF snapshot coverage). Legacy = inactive positions still held.`
-        : `Actual from cost basis (no ETF values in latest snapshot). Legacy = inactive positions still held.`;
+        ? `Actual from purchase cost (partial holding snapshot coverage). Legacy = inactive positions still held.`
+        : `Actual from cost basis (no holding values in latest snapshot). Legacy = inactive positions still held.`;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const targetSum = getHoldings()
     .filter((h) => h.active)
     .reduce((sum, h) => sum + (h.targetPct ?? 0), 0);
   const leftOutNote = valuation.leftOut.length
-    ? `<p class="note">Not counted, no ETF values in this snapshot: ${esc(valuation.leftOut.join(', '))}.</p>`
+    ? `<p class="note">Not counted, no holding values in this snapshot: ${esc(valuation.leftOut.join(', '))}.</p>`
     : '';
   const scaledNote =
     Math.abs(targetSum - 100) > 0.05
       ? `<p class="note">Your targets add up to ${Math.round(targetSum * 10) / 10}%, so each one is scaled to make 100%.</p>`
       : '';
   const costModeBanner = hasCostMode
-    ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter ETF values in your next snapshot for market-based drift.</div>`
+    ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter holding values in your next snapshot for market-based drift.</div>`
     : '';
 
   // Contribution rebalance plan

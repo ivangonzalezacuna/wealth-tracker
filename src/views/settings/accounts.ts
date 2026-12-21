@@ -296,7 +296,7 @@ async function toggleAccountRemoval(
     );
     if (hasHistory) {
       notify(
-        'Cannot remove this account because it has historical snapshot values or account-linked ETF history. Keep its identity and use Close instead.',
+        'Cannot remove this account because it has historical snapshot values or account-linked holding history. Keep its identity and use Close instead.',
         { variant: 'error', source: 'accts-msg' },
       );
       return;

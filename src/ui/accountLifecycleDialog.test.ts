@@ -54,7 +54,7 @@ describe('account lifecycle review', () => {
     expect(source.closedPeriods).toBeUndefined();
   });
 
-  it('blocks current-month closure, missing zero and source ETF values', async () => {
+  it('blocks current-month closure, missing zero and source holding values', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-15'));
     const pending = accountLifecycleDialog({
@@ -63,7 +63,7 @@ describe('account lifecycle review', () => {
       mode: 'close',
       snapshots: [{ date: '2026-09', old: 0, 'position:old:IE00B4L5Y983': 10 }],
     });
-    expect(field('#lifecycle-error').textContent).toContain('ETF');
+    expect(field('#lifecycle-error').textContent).toContain('holding');
     expect(field('#lifecycle-error').textContent).toContain('Sep 2026');
     expect(document.querySelector<HTMLButtonElement>('[data-month="2026-10"]')!.disabled).toBe(
       true,

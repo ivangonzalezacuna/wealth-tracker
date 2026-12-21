@@ -54,12 +54,12 @@ test('production CSP permits the local PDF worker and installed PWA imports offl
     mimeType: 'application/pdf',
     buffer: Buffer.from(await syntheticPdf()),
   });
-  await expect(page.locator('.snap-pdf-status')).toContainText('7 ETF positions recognized');
+  await expect(page.locator('.snap-pdf-status')).toContainText('7 holding positions recognized');
   await page.selectOption('#snapd-pdf-mode', 'combined');
   await page.getByRole('button', { name: 'Save mapping and fill draft' }).click();
   await expect(page.locator('.snap-pdf-status')).toContainText('filled automatically');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('.snapd-review')).toContainText('ETF breakdown');
+  await expect(page.locator('.snapd-review')).toContainText('Holdings breakdown');
   await page.click('.js-snapd-submit');
   await expect(
     page.locator('.toast').filter({ hasText: 'saved. It will sync' }).first(),

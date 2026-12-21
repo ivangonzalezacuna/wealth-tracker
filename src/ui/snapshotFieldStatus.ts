@@ -39,7 +39,7 @@ export function trackSnapshotFieldStatus(
       return {
         kind: 'missing',
         label: 'Missing',
-        description: 'No current value entered. Blank ETF values are omitted, not zero.',
+        description: 'No current value entered. Blank holding values are omitted, not zero.',
       };
     // Switching the display currency is not an edit: judge the EUR figure it came from.
     const onlyConverted = input.value === input.dataset.converted && currency(input) !== 'EUR';

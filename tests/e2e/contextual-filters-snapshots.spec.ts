@@ -154,7 +154,7 @@ test('saved month details align responsive accounts and historical ETF changes',
   await expect(detail).toHaveClass(/hold-detail/);
   await detail.locator('.snap-detail-positions > summary').press('Enter');
   await expect(detail.locator('.snap-detail-positions > summary')).toHaveText(
-    'ETF positions · 3 · change vs May 2025',
+    'Positions · 3 · change vs May 2025',
   );
   const table = detail.locator('.snap-position-table');
   await expect(table).toBeVisible();

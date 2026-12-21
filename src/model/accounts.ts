@@ -90,7 +90,7 @@ export function validateAccountLifecycle(
           aliases.has((parts[1] || '').toLowerCase()) &&
           (typeof value !== 'number' || !Number.isFinite(value) || value !== 0)
         )
-          return `${account.label}: ${formatEnglishMonth(snap.date)} still has a nonzero ETF valuation (${parts[2]}).`;
+          return `${account.label}: ${formatEnglishMonth(snap.date)} still has a nonzero holding valuation (${parts[2]}).`;
       }
     }
     if (
@@ -113,7 +113,7 @@ export function validateAccountIds(accounts: Account[]): string | null {
       return `"${a.label || id}" has invalid ID "${id}". Use lowercase letters, numbers, and underscores (max 30).`;
     }
     if (id.startsWith(RESERVED_ETF_PREFIX)) {
-      return `"${a.label || id}" has invalid ID "${id}". Prefix "etf_" is reserved for snapshot ETF values.`;
+      return `"${a.label || id}" has invalid ID "${id}". Prefix "etf_" is reserved for snapshot holding values.`;
     }
     if (seen.has(id)) {
       return `Duplicate account ID "${id}". Account IDs must be unique.`;

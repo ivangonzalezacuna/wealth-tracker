@@ -38,7 +38,7 @@ export function proposeStatement(
 ): SnapshotProposal[] {
   const primary = accounts.find((a) => (a.id || a.key) === primaryKey);
   if (!primary || primary.moneyType?.toLowerCase() !== 'investment')
-    throw new Error('Select an investment account for ETF values.');
+    throw new Error('Select an investment account for holding values.');
   if (isAccountClosedInMonth(primary, statement.date.slice(0, 7)))
     throw new Error('The securities account is closed in the statement month.');
   const proposals: SnapshotProposal[] = statement.positions.map((p) => {
