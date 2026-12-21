@@ -253,12 +253,16 @@ describe('goalDialog', () => {
         milestones: [{ targetAmount: '25000', targetDate: '2034-06' }],
       },
     });
+    const openTab = (name: string) =>
+      document.querySelector<HTMLButtonElement>(`[data-dtab="${name}"]`)!.click();
+    openTab('milestones');
     document.querySelector<HTMLButtonElement>('.js-ms-date-clear')!.click();
     let date = getMilestoneRows()[0].querySelector<HTMLInputElement>('.ms-date')!;
     expect(date.value).toBe('');
     expect(document.activeElement).toBe(date);
     date.value = '2034-06';
     date.dispatchEvent(new Event('change', { bubbles: true }));
+    openTab('goal');
     document.querySelector<HTMLButtonElement>('.js-goal-date-clear')!.click();
     date = getMilestoneRows()[0].querySelector<HTMLInputElement>('.ms-date')!;
     expect(date.disabled).toBe(true);
