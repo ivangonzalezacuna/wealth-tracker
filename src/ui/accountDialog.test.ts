@@ -35,9 +35,9 @@ describe('accountDialog', () => {
       existing: { ...EXISTING_ACCOUNT, closedPeriods: [{ closedFromMonth: '2020-01' }] },
       onLifecycle,
     });
-    expect(document.querySelector<HTMLDetailsElement>('#acctd-lifecycle')!.open).toBe(false);
+    expect(document.querySelector('.dialog-status')!.textContent).toBe('Closed');
     expect(document.querySelector('#acctd-lifecycle')!.textContent).toContain('2020-01');
-    document.querySelector<HTMLButtonElement>('[data-mode="reopen"]')!.click();
+    document.querySelector<HTMLButtonElement>('.dialog-status')!.click();
     expect(await pending).toBeNull();
     expect(getOverlay()).toBeNull();
     expect(onLifecycle).toHaveBeenCalledWith('reopen');
@@ -52,9 +52,7 @@ describe('accountDialog', () => {
     expect(action.disabled).toBe(true);
     action.click();
     expect(onLifecycle).not.toHaveBeenCalled();
-    expect(document.querySelector('#acctd-lifecycle-note')!.textContent).toContain(
-      'Update this draft',
-    );
+    expect(action.title).toContain('Update this draft');
   });
   it('preserves lifecycle and legacy identity when editing metadata', async () => {
     const existing = {
@@ -239,37 +237,49 @@ describe('accountDialog', () => {
     expect(lastRow?.querySelector('#acctd-color')).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
-  it('groups forecast and chart fields under Advanced options, closed for plain accounts', () => {
+  it('splits the fields into Details, Tracking and Appearance tabs', () => {
     void accountDialog({
       existing: { id: 'cash', label: 'Cash', moneyType: 'cash', institution: '' } as Account,
     });
-    const details = document.querySelector(
-      '.acct-dialog-overlay details.dialog-optional',
-    ) as HTMLDetailsElement;
-    expect(details.querySelector('summary')?.textContent).toBe('Advanced options');
-    expect(details.open).toBe(false);
-    for (const id of ['acctd-return', 'acctd-contrib', 'acctd-interval', 'acctd-group']) {
-      expect(details.querySelector(`#${id}`)).not.toBeNull();
+    const panel = (name: string) => document.querySelector<HTMLElement>(`[data-panel="${name}"]`)!;
+    expect(panel('details').hidden).toBe(false);
+    expect(panel('tracking').hidden).toBe(true);
+    expect(panel('details').querySelector('#acctd-country')).not.toBeNull();
+    for (const id of ['acctd-return', 'acctd-contrib', 'acctd-interval', 'acctd-locked']) {
+      expect(panel('tracking').querySelector(`#${id}`)).not.toBeNull();
     }
-    expect(details.querySelector('#acctd-country')).toBeNull();
-    expect(details.querySelector('#acctd-primary')).toBeNull();
-    expect(details.querySelector('#acctd-locked')).toBeNull();
-    getOverlay()?.remove();
-    void accountDialog({ existing: EXISTING_ACCOUNT });
-    expect(
-      document.querySelector<HTMLDetailsElement>('.acct-dialog-overlay details.dialog-optional')
-        ?.open,
-    ).toBe(true);
+    expect(panel('appearance').querySelector('#acctd-group')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-dtab="tracking"]')!.click();
+    expect(panel('tracking').hidden).toBe(false);
+    expect(panel('details').hidden).toBe(true);
   });
 
-  it('opens Advanced options and focuses an invalid advanced field on submit', async () => {
+  it('offers Primary investment only for investment accounts and makes Contribution read-only', async () => {
+    const pending = accountDialog({
+      existing: { ...EXISTING_ACCOUNT, moneyType: 'investment', isPrimaryInvestment: true },
+    });
+    const field = document.querySelector<HTMLElement>('#acctd-primary-field')!;
+    expect(field.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>('#acctd-contrib-managed')!.style.display).toBe('');
+    expect(document.querySelector<HTMLElement>('#acctd-interval-block')!.style.display).toBe(
+      'none',
+    );
+    const type = document.getElementById('acctd-type') as HTMLSelectElement;
+    type.value = 'savings';
+    type.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(field.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('#acctd-contrib-input')!.style.display).toBe('');
+    getSubmit()!.click();
+    expect((await pending)?.isPrimaryInvestment).toBe(false);
+  });
+
+  it('switches to the tab of an invalid field on submit', async () => {
     void accountDialog();
     setField('acctd-label', 'Valid');
     setField('acctd-return', '-500');
     getSubmit()!.click();
     await Promise.resolve();
-    const details = document.querySelector('details.dialog-optional') as HTMLDetailsElement;
-    expect(details.open).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-panel="tracking"]')!.hidden).toBe(false);
     expect(document.activeElement?.id).toBe('acctd-return');
   });
 
