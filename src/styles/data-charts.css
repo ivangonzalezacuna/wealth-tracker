@@ -165,7 +165,6 @@
   margin-top: var(--space-2);
   border-collapse: collapse;
   font-size: var(--fs-7);
-  font-variant-numeric: tabular-nums;
 }
 .snap-position-table :is(th, td) {
   padding: var(--space-1) 0 var(--space-1) var(--space-5);
@@ -485,7 +484,6 @@ body.chart-expanded-open {
   font-size: var(--fs-7);
   line-height: 1.35;
   color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
 }
 .chart-dataview-table th {
   position: sticky;
@@ -518,7 +516,6 @@ body.chart-expanded-open {
   min-width: 150px;
   /* Long account names must not push the tooltip past a phone-width chart. */
   max-width: min(320px, calc(100vw - 72px));
-  font-variant-numeric: tabular-nums;
 }
 .ec-tt-title {
   color: var(--ink);

@@ -259,7 +259,6 @@ function holdingsColumns(
       align: 'right',
       sortValue: (e) => e.cost || 0,
       tip: 'What you paid for the shares you still own, from your imported transactions.',
-      cellAttrs: () => 'data-weight="medium"',
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
         return `<div class="hold-value-line"><span>${fmtEur2(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;

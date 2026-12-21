@@ -209,16 +209,6 @@ summary.section-label {
 }
 
 /* Goal progress */
-.goal-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-.goal-stat {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 .goal-progress {
   display: flex;
   align-items: center;
@@ -535,7 +525,6 @@ summary.section-label {
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: var(--fs-9);
-  font-variant-numeric: tabular-nums;
 }
 .filter-chip.active .chip-count {
   background: var(--surface);
@@ -648,7 +637,6 @@ summary.section-label {
   color: var(--ink);
   text-align: right;
   font-size: var(--fs-7);
-  font-variant-numeric: tabular-nums;
 }
 .planning-input:focus {
   border-color: var(--brand-border);
@@ -717,9 +705,8 @@ summary.section-label {
 }
 .proj-answer-value {
   font-size: var(--fs-1);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 .proj-answer-value.pos {
   color: var(--pos);
@@ -733,7 +720,6 @@ summary.section-label {
   gap: var(--space-1);
   font-size: var(--fs-7);
   color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
 }
 .proj-answer-delta.pos {
   color: var(--pos);

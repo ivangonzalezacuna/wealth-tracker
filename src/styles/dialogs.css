@@ -269,7 +269,6 @@
 }
 input:is([type='date'], [type='month']) {
   min-width: 0;
-  font-variant-numeric: tabular-nums;
 }
 /* Android draws no calendar icon, so paint one; the invisible native indicator stays its click target. */
 @supports selector(::-webkit-calendar-picker-indicator) {
@@ -625,7 +624,6 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   margin: 0;
   font-size: var(--fs-7);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--ink);
 }
@@ -913,7 +911,6 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-6);
-  font-variant-numeric: tabular-nums;
 }
 .restore-table :is(th, td) {
   padding: var(--space-2) 0;

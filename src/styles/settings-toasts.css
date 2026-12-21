@@ -465,7 +465,6 @@ input[type='color'] {
   min-width: 0;
   font-size: var(--fs-8);
   color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -614,7 +613,6 @@ input[type='color'] {
   font-weight: 500;
 }
 .fx-stat-inline {
-  font-variant-numeric: tabular-nums;
   white-space: normal;
   word-break: break-word;
 }
@@ -702,10 +700,6 @@ input[type='color'] {
   display: flex;
   flex: 1;
   flex-direction: column;
-}
-
-.settings-item-meta.hold-quiet {
-  color: var(--warn-fg);
 }
 
 .settings-item-meta.settings-item-error {
