@@ -2105,6 +2105,39 @@ describe('Settings accessible controls and report states', () => {
     }
   });
 
+  it('hides the holding type filter while all holdings share one type', () => {
+    renderSettings();
+    const root = document.getElementById('settings-card-holdings')!;
+    expect(root.querySelector<HTMLElement>('#hold-type-toggle')!.hidden).toBe(true);
+  });
+
+  it('filters holdings by type once more than one type exists', () => {
+    const original = MOCK_HOLDINGS.slice();
+    MOCK_HOLDINGS.push({
+      isin: 'US68389X1054',
+      kind: 'stock',
+      shortName: 'ORCL',
+      name: 'Oracle',
+      color: '#123456',
+      active: true,
+      foldInto: '',
+      order: 2,
+    } as unknown as (typeof MOCK_HOLDINGS)[number]);
+    try {
+      renderSettings();
+      const root = document.getElementById('settings-card-holdings')!;
+      expect(root.querySelector<HTMLElement>('#hold-type-toggle')!.hidden).toBe(false);
+      const rows = () => root.querySelectorAll('.settings-hold-row').length;
+      const all = rows();
+      root.querySelector<HTMLButtonElement>('[data-tfilter="stock"]')!.click();
+      expect(rows()).toBe(1);
+      root.querySelector<HTMLButtonElement>('[data-tfilter="all"]')!.click();
+      expect(rows()).toBe(all);
+    } finally {
+      MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length, ...original);
+    }
+  });
+
   it('associates accordion headings and preserves expansion during history loading', async () => {
     let resolve!: (entries: []) => void;
     vi.mocked(loadConfigHistory).mockImplementationOnce(

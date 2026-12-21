@@ -18,13 +18,15 @@ import {
 } from '../../model/accounts';
 import { parsePositionKey } from '../../model/snapshotPositions';
 import { accountLifecycleDialog } from '../../ui/accountLifecycleDialog';
-import { showMsg, esc, fmtPctNeg } from '../../utils';
+import { showMsg, fmtPctNeg } from '../../utils';
 import type { Account, Holding } from '../../types';
 import { accountSuggestions } from '../../model/accountSuggestions';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { notify } from '../../ui/toast';
 import { accountDialog } from '../../ui/accountDialog';
 import { ACCOUNT_TYPES, shortAccountType } from '../../model/accountTypes';
+import { formatEnglishMonth } from '../../dateFormat';
+import { closedLast, listHeaderHtml, listRowHtml } from './listRow';
 import { ss } from './state';
 import {
   settingsCardHeader,
@@ -41,11 +43,7 @@ import {
   isRemovedDraft,
   keptItems,
   clearDraftMarks,
-  draftRowClass,
-  rowErrorHtml,
   blockInvalidRows,
-  draftBadge,
-  rowActionsHtml,
   createEditableListController,
 } from './editableList';
 
@@ -123,7 +121,13 @@ function settingsAccountRows(all: Account[]): string {
   if (!filtered.length && all.length)
     return `<p class="note settings-acct-empty">No accounts match the current filter.</p>`;
   // Keep the original index so edit/remove operations target the right account.
-  return filtered.map((a) => renderAccountRow(a, all.indexOf(a))).join('');
+  if (!filtered.length) return '';
+  return (
+    listHeaderHtml(['Name', 'Institution', 'Type', 'Details', 'Role']) +
+    closedLast(filtered, (a) => !isAccountOpenNow(a))
+      .map((a) => renderAccountRow(a, all.indexOf(a)))
+      .join('')
+  );
 }
 
 function settingsLifecycleChips(all: Account[]): string {
@@ -161,6 +165,7 @@ export function holdingFilterHidden(all: Holding[]): boolean {
     all.length < FILTER_MIN_ITEMS &&
     !ss._holdingsSettingsSearch &&
     ss._holdingsSettingsFilter === 'all' &&
+    ss._holdingsTypeFilter === 'all' &&
     all.every((h) => h.active)
   );
 }
@@ -215,7 +220,7 @@ export function renderAccountsCard(accounts: Account[]): string {
           <div class="range-toggle segmented filter-chips" id="acct-lifecycle-toggle" role="group" aria-label="Show account lifecycle"${ss._accountsLifecycleFilter === 'all' && !accounts.some((a) => !isAccountOpenNow(a)) ? ' hidden' : ''}>${settingsLifecycleChips(accounts)}</div>
           <div class="range-toggle segmented filter-chips" id="acct-filter-toggle" role="group" aria-label="Show account types"${types.length < 2 ? ' hidden' : ''}>${settingsAccountChips(accounts)}</div>
         </div>
-        <div id="settings-accounts-tbl" class="settings-items settings-list">
+        <div id="settings-accounts-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>
         <div class="form-actions">
@@ -229,49 +234,35 @@ export function renderAccountsCard(accounts: Account[]): string {
 }
 
 function renderAccountRow(a: Account, i: number): string {
-  const typeLabel = esc(
-    ACCOUNT_TYPES.find((t) => t.value === a.moneyType)?.label || a.moneyType || '',
-  );
-  const color = a.color || DEFAULT_ITEM_COLOR;
-  const sub = [
-    a.institution ? esc(a.institution) : '',
-    typeLabel,
-    a.group ? esc(a.group) : '',
-    a.country ? esc(a.country) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const facts = [
-    a.annualReturnPct ? `${fmtPctNeg(a.annualReturnPct, 2)}/yr` : '',
-    a.currency && a.currency.toUpperCase() !== 'EUR' ? esc(a.currency.toUpperCase()) : '',
-    a.locked ? `Locked${a.lockedUntil ? ' to ' + esc(a.lockedUntil) : ''}` : '',
+  const type = shortAccountType(a.moneyType || '');
+  const open = isAccountOpenNow(a);
+  const lastClosed = a.closedPeriods?.at(-1)?.closedFromMonth;
+  const currency = a.currency && a.currency.toUpperCase() !== 'EUR' ? a.currency.toUpperCase() : '';
+  const details = [currency, a.group ?? ''].filter(Boolean);
+  const status = [
+    open ? '' : `Closed${lastClosed ? ' ' + formatEnglishMonth(lastClosed) : ''}`,
+    a.locked ? `Locked${a.lockedUntil ? ' to ' + a.lockedUntil : ''}` : '',
   ].filter(Boolean);
-  const badge =
-    (isAccountOpenNow(a) ? '' : '<span class="badge">Closed</span>') +
-    (a.isPrimaryInvestment ? '<span class="badge b-active">Primary</span>' : '') +
-    draftBadge(a);
-  const name = esc(a.label) || 'New account';
-
-  return `
-    <div class="settings-item settings-acct-row${draftRowClass(a)}" data-idx="${i}">
-      <div class="settings-item-header">
-        <span class="leg-sq" style="background:${esc(color)};flex-shrink:0"></span>
-        <span class="settings-item-copy">
-          <span class="settings-item-title" title="${name}">${name}</span>
-          ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
-          ${rowErrorHtml(a)}
-        </span>
-        ${settingsItemFacts(facts, badge)}
-        ${rowActionsHtml(a, i, 'acct', 'account', name)}
-      </div>
-    </div>`;
-}
-
-export function settingsItemFacts(facts: string[], badge = ''): string {
-  if (!facts.length && !badge) return '';
-  return `<span class="settings-item-facts">${facts
-    .map((f) => `<span class="settings-item-fact">${f}</span>`)
-    .join('')}${badge}</span>`;
+  return listRowHtml(
+    {
+      color: a.color || DEFAULT_ITEM_COLOR,
+      name: a.label || 'New account',
+      sub: [type, a.institution === a.label ? '' : a.institution, ...status]
+        .filter(Boolean)
+        .join(' · '),
+      cols: [a.institution ?? '', type, details.join(' · ')],
+      primary: a.annualReturnPct ? `${fmtPctNeg(a.annualReturnPct, 2)}/yr` : '',
+      negative: (a.annualReturnPct ?? 0) < 0,
+      note: [a.isPrimaryInvestment ? 'Primary' : '', ...status].filter(Boolean).join(' · '),
+      mobileNote: a.isPrimaryInvestment ? 'Primary' : '',
+      closed: !open,
+    },
+    a,
+    i,
+    'acct',
+    'account',
+    'settings-acct-row',
+  );
 }
 
 /** Mark an account for removal (or undo the mark). Nothing is persisted
