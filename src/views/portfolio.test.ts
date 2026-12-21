@@ -298,6 +298,33 @@ describe('renderPortfolio', () => {
     expect(labels).not.toContain('Unrealized gain');
   });
 
+  it('filters by holding type once the list mixes types, with counts for the other filters', () => {
+    const original = MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length);
+    try {
+      MOCK_HOLDINGS.push(
+        { ...original[0] },
+        { ...original[0], isin: 'DE0001102580', shortName: 'Bund', kind: 'bond' },
+      );
+      renderPortfolio(
+        makePD({
+          etfs: {
+            IE00B4L5Y983: makeEtf(),
+            DE0001102580: makeEtf({ isin: 'DE0001102580', name: 'Bund' }),
+          },
+        }),
+        [{ date: '2026-06', acct1: 2000 }],
+      );
+      expect(document.querySelector('[data-hold-type=""] .chip-count')!.textContent).toBe('2');
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(2);
+      document.querySelector<HTMLButtonElement>('[data-hold-type="bond"]')!.click();
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(1);
+      document.querySelector<HTMLButtonElement>('[data-hold-type=""]')!.click();
+      expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(2);
+    } finally {
+      MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length, ...original);
+    }
+  });
+
   it('AND-composes account membership and search, then clears both without losing expansion', () => {
     MOCK_ACCOUNTS.push({ id: 'france', label: 'France', moneyType: 'investment' });
     const isin = 'IE00B4L5Y983';
@@ -494,7 +521,7 @@ describe('renderPortfolio', () => {
     expect(kpisHtml).toContain('add a snapshot');
   });
 
-  it('computes Market value from snapshot when no ETF breakdown is available', () => {
+  it('computes Market value from snapshot when no Holdings breakdown is available', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const kpis = document.getElementById('port-kpis')!.textContent!;
@@ -516,18 +543,18 @@ describe('renderPortfolio', () => {
 
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('Account value (snapshot)');
-    expect(summary).toContain('Not in recorded ETFs');
+    expect(summary).toContain('Not in recorded holdings');
     expect(summary).toContain('1.600,00');
     expect(summary).toContain('400,00');
     expect(summary).toContain('Unrealized gain (positions)');
   });
 
-  it('hides Account value row when no ETF breakdown', () => {
+  it('hides Account value row when no Holdings breakdown', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).not.toContain('Account value (snapshot)');
-    expect(summary).not.toContain('Not in recorded ETFs');
+    expect(summary).not.toContain('Not in recorded holdings');
     expect(summary).toContain('Unrealized gain');
     expect(summary).not.toContain('Unrealized gain (positions)');
   });
@@ -536,7 +563,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [{ date: '2026-06', acct1: 1200, 'position:acct1:IE00B4L5Y983': 0 }]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('Unrealized gain (positions)');
-    expect(summary).toContain('Not in recorded ETFs');
+    expect(summary).toContain('Not in recorded holdings');
   });
 
   it('hides Account value row when it equals Market value (no unallocated cash)', () => {
@@ -544,7 +571,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).not.toContain('Account value (snapshot)');
-    expect(summary).not.toContain('Not in recorded ETFs');
+    expect(summary).not.toContain('Not in recorded holdings');
   });
 
   it('uses cost-basis fee-drag valuation when ETF snapshot coverage is partial', () => {
@@ -830,7 +857,7 @@ describe('renderPortfolio', () => {
     expect(driftOption().yAxis.data).toEqual(['IWDA']);
   });
 
-  it('drift note mentions cost basis when no snapshot ETF values are present', () => {
+  it('drift note mentions cost basis when no snapshot holding values are present', () => {
     renderPortfolio(makePD(), []);
     const drift = document.getElementById('port-drift')!;
     expect(drift.innerHTML).toContain('cost basis');
@@ -844,7 +871,7 @@ describe('renderPortfolio', () => {
     expect(drift.innerHTML).toContain('market values');
   });
 
-  it('uses cost-basis allocation note when snapshot ETF values are partial', () => {
+  it('uses cost-basis allocation note when snapshot holding values are partial', () => {
     MOCK_HOLDINGS.splice(
       0,
       MOCK_HOLDINGS.length,
@@ -888,7 +915,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, [snap]);
     const note = document.getElementById('port-drift')!.innerHTML;
     expect(note).toContain('Allocation is based on purchase cost');
-    expect(note).toContain('Actual from purchase cost (partial ETF snapshot coverage)');
+    expect(note).toContain('Actual from purchase cost (partial holding snapshot coverage)');
   });
 
   it('draws each actual share as a bar with a tick at its target', () => {
@@ -1101,7 +1128,7 @@ describe('renderPortfolio', () => {
   it('rebalance section is hidden when held positions have no ETF snapshot values', () => {
     setRebalanceHoldings();
     const pd = makeRebalancePd();
-    // No snapshot with ETF values: all drift rows are cost-basis mode.
+    // No snapshot with holding values: all drift rows are cost-basis mode.
     renderPortfolio(pd, []);
     const drift = document.getElementById('port-drift')!;
     expect(drift.innerHTML).not.toContain('Rebalance with contributions');

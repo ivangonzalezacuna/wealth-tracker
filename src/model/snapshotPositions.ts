@@ -7,7 +7,7 @@ const POSITION_TOLERANCE = 0.005;
 
 export function positionKey(accountId: string, isin: string): string {
   if (!/^[a-z0-9_]{1,30}$/.test(accountId) || !isValidISIN(normalizeISIN(isin)))
-    throw new Error('ETF valuations require a valid account ID and ISIN.');
+    throw new Error('Holding valuations require a valid account ID and ISIN.');
   return `position:${accountId}:${normalizeISIN(isin)}`;
 }
 
@@ -65,18 +65,18 @@ export function validateSnapshotPositions(snap: Snapshot, accounts: Account[]): 
   const totals = new Map<string, number>();
   for (const [key, value] of Object.entries(snap)) {
     if (key.startsWith('etf_') && !accounts.some((a) => a.id === key || a.key === key)) {
-      return `${snap.date}: legacy ETF valuations are no longer supported. Use an account-linked backup exported after migration in the previous release.`;
+      return `${snap.date}: legacy holding valuations are no longer supported. Use an account-linked backup exported after migration in the previous release.`;
     }
     if (!key.startsWith('position:')) continue;
     const parsed = parsePositionKey(key);
-    if (!parsed) return `${snap.date}: invalid ETF valuation key "${key}".`;
+    if (!parsed) return `${snap.date}: invalid holding valuation key "${key}".`;
     const account = accounts.find((a) => (a.id || a.key) === parsed.accountId);
     if (!account || account.moneyType?.toLowerCase() !== 'investment')
-      return `${snap.date}: ETF valuation refers to an unknown investment account "${parsed.accountId}".`;
+      return `${snap.date}: Holding valuation refers to an unknown investment account "${parsed.accountId}".`;
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
-      return `${snap.date}: ETF values must be finite and non-negative (${account.label}, ${parsed.isin}).`;
+      return `${snap.date}: Holding values must be finite and non-negative (${account.label}, ${parsed.isin}).`;
     if (value !== 0 && isAccountClosedInMonth(account, snap.date))
-      return `${snap.date}: ${account.label} is closed; its ETF values must be zero.`;
+      return `${snap.date}: ${account.label} is closed; its holding values must be zero.`;
     totals.set(parsed.accountId, (totals.get(parsed.accountId) || 0) + value);
   }
   for (const [id, total] of totals) {
@@ -91,7 +91,7 @@ export function validateSnapshotPositions(snap: Snapshot, accounts: Account[]): 
       !Number.isFinite(balance) ||
       total - balance > POSITION_TOLERANCE
     )
-      return `${snap.date}: ETF values for ${account.label} exceed or lack its recorded account balance.`;
+      return `${snap.date}: Holding values for ${account.label} exceed or lack its recorded account balance.`;
   }
   return null;
 }

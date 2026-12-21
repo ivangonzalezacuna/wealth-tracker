@@ -274,9 +274,9 @@ test('maps separate securities and cash accounts without counting cash twice', a
   await expect(page.getByLabel('Fictional Cash (EUR)')).toHaveValue('876,54');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  await expect(page.locator('.snapd-review')).toContainText('recorded ETFs / remainder');
+  await expect(page.locator('.snapd-review')).toContainText('recorded holdings / remainder');
   await expect(page.locator('.snapd-review')).toContainText(
-    'Remainder may be cash or unrecorded ETFs',
+    'Remainder may be cash or unrecorded holdings',
   );
   await page.click('.js-snapd-submit');
   await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
@@ -293,7 +293,7 @@ test('fills 200 positions without approvals and keeps final review bounded and s
   await expect(page.locator('[data-pdf-select]')).toHaveCount(0);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  await expect(page.locator('[aria-label="ETF values"] > dl > div')).toHaveCount(10);
+  await expect(page.locator('[aria-label="holding values"] > dl > div')).toHaveCount(10);
   await expect(page.locator('.snapd-review-more')).not.toHaveAttribute('open');
   await page.locator('.snapd-review-more summary').click();
   await page.getByLabel('Find remaining positions').fill('Invented large fund 200');

@@ -206,6 +206,7 @@ export function appTemplate(): string {
             <div class="alloc-panel-head">
               <span class="alloc-panel-title" id="an-alloc-hold-title">Holdings</span>
               <span class="alloc-panel-sub">Purchase costs</span>
+              <button type="button" class="btn btn-sm btn-ghost alloc-head-action" id="an-alloc-hold-inactive" aria-pressed="false" hidden></button>
             </div>
             <div id="an-alloc-hold-toggle-wrap" class="chart-controls alloc-controls"></div>
             <p class="note alloc-empty" id="an-alloc-hold-empty" hidden>No holding purchases to break down yet.</p>

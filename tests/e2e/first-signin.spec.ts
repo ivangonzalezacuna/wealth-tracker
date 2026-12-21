@@ -228,7 +228,7 @@ test.describe('first sign-in on a new browser', () => {
     await expect(page.locator('#sync-status')).toContainText('Sync failed', { timeout: 15_000 });
     await expect(page.locator('#sync-status')).toHaveAttribute(
       'title',
-      /legacy ETF valuations are no longer supported/,
+      /legacy holding valuations are no longer supported/,
     );
     await expect(snapshotRow(page, MONTH)).toHaveCount(0);
     expect(uploads).toEqual([]);

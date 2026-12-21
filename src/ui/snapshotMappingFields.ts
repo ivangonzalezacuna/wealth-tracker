@@ -54,7 +54,7 @@ export function snapshotMappingFields(
         ${[
           ['combined', 'Combined: securities + cash'],
           ['split', 'Separate securities and cash accounts'],
-          ['positions', 'ETF positions only'],
+          ['positions', 'Holding positions only'],
         ]
           .map(
             ([value, label]) =>

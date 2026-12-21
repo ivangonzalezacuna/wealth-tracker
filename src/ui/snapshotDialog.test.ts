@@ -169,7 +169,7 @@ describe('snapshotDialog', () => {
   const scopedInput = (accountId: string) =>
     document.querySelector<HTMLInputElement>(`[data-position-account="${accountId}"]`)!;
 
-  it('keeps saved inactive ETFs under Other ETFs without omitting their values on review', async () => {
+  it('keeps saved inactive ETFs under Other holdings without omitting their values on review', async () => {
     const inactive = { ...configHoldings[0], isin: FAKE_ISINS[1], active: false, targetPct: 0 };
     const pending = snapshotDialog(
       scopedOpts({
@@ -268,7 +268,7 @@ describe('snapshotDialog', () => {
     scopedInput('spain').dispatchEvent(new Event('input', { bubbles: true }));
     await reviewDraft();
     const review = document.querySelector('.snapd-review')!.textContent!;
-    expect(review).toContain(`Global recorded ETF total: ${fmtEur2(150)}`);
+    expect(review).toContain(`Global recorded holding total: ${fmtEur2(150)}`);
     expect(review).toContain('Spain · World ETF');
     expect(review).toContain('France · World ETF');
     getSubmit()!.click();
@@ -308,7 +308,7 @@ describe('snapshotDialog', () => {
       [positionKey('france', FAKE_ISINS[0])]: 'EUR',
     });
     expect(document.querySelector('.snapd-review')!.textContent).toContain(
-      `Global recorded ETF total: ${fmtEur2(150)}`,
+      `Global recorded holding total: ${fmtEur2(150)}`,
     );
   });
 
@@ -413,7 +413,7 @@ describe('snapshotDialog', () => {
     document.removeEventListener('keydown', () => {});
   });
 
-  it('marks copied and modified account/ETF values in both draft and Review, including reverts', async () => {
+  it('marks copied and modified account/holding values in both draft and Review, including reverts', async () => {
     snapshotDialog(
       baseOpts({
         prefill: { date: '2024-01', cash: 0, broker: 1000, 'position:broker:IE00B4L5Y983': 200 },
@@ -575,7 +575,7 @@ describe('snapshotDialog', () => {
     expect(document.querySelector('.snap-etf-recon-remain b')!.textContent).toBe(fmtEur2(0));
     await reviewDraft();
     const remainder = Array.from(document.querySelectorAll('.snapd-review-summary dl > div')).find(
-      (row) => row.querySelector('dt')?.textContent === 'Broker · recorded ETFs / remainder',
+      (row) => row.querySelector('dt')?.textContent === 'Broker · recorded holdings / remainder',
     );
     expect(remainder?.querySelector('dd')?.textContent).toBe(`${fmtEur2(0.3)} / ${fmtEur2(0)}`);
     getCancel()!.click();
@@ -787,7 +787,7 @@ describe('snapshotDialog', () => {
     expect(document.querySelector('.snapd-review')!.textContent).toContain('replace');
     expect(document.querySelector('.snapd-review')!.textContent).not.toContain('Copied from');
     expect(document.querySelector('.snapd-review')!.textContent).toContain(
-      'recorded ETFs / remainder',
+      'recorded holdings / remainder',
     );
     expect(document.querySelector('.snapd-review')!.textContent).toContain('900');
     expect(document.querySelector('.dialog-header')!.hasAttribute('hidden')).toBe(true);
@@ -1062,7 +1062,7 @@ describe('snapshotDialog', () => {
     );
     await reviewDraft();
     const accountValues = document.querySelector('[aria-label="Account balances"]')!;
-    const etfValues = document.querySelector('[aria-label="ETF values"]')!;
+    const etfValues = document.querySelector('[aria-label="holding values"]')!;
     expect(accountValues.textContent).toContain('GBP account');
     expect(etfValues.textContent).not.toContain('GBP account');
     expect(

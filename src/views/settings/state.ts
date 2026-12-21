@@ -15,6 +15,7 @@ export const ss = {
   _accountsLifecycleFilter: 'all',
   _holdings: null as Holding[] | null,
   _holdingsSettingsFilter: 'all', // 'all' | 'active' | 'closed'
+  _holdingsTypeFilter: 'all', // 'all' or a holding kind
   _holdingsSettingsSearch: '',
   _allHoldings: null as Holding[] | null, // cached full holdings list for filtered views
   _suggestionTransactions: [] as Transaction[],

@@ -202,27 +202,29 @@ export async function addAccount(
   await page.fill('#acctd-label', opts.label);
   await page.selectOption('#acctd-type', 'investment');
   if (opts.institution) await page.fill('#acctd-institution', opts.institution);
-  if (opts.annualReturnPct != null) {
-    await openDialogOptional(page, '.acct-dialog-overlay');
-    await page.fill('#acctd-return', String(opts.annualReturnPct));
-  }
-  if (opts.primary) await page.check('#acctd-primary');
-  if (opts.locked) {
-    await page.check('#acctd-locked');
-    if (opts.lockedUntil) await page.fill('#acctd-locked-until', opts.lockedUntil);
-  }
-  if (opts.country || opts.group) await openDialogOptional(page, '.acct-dialog-overlay');
   if (opts.country) await page.fill('#acctd-country', opts.country);
-  if (opts.group) await page.fill('#acctd-group', opts.group);
   if (opts.currency) await page.fill('#acctd-currency', opts.currency);
+  if (opts.annualReturnPct != null || opts.primary || opts.locked) {
+    await openDialogTab(page, 'tracking');
+    if (opts.annualReturnPct != null)
+      await page.fill('#acctd-return', String(opts.annualReturnPct));
+    if (opts.primary) await page.check('#acctd-primary');
+    if (opts.locked) {
+      await page.check('#acctd-locked');
+      if (opts.lockedUntil) await page.fill('#acctd-locked-until', opts.lockedUntil);
+    }
+  }
+  if (opts.group) {
+    await openDialogTab(page, 'appearance');
+    await page.fill('#acctd-group', opts.group);
+  }
   await page.click('.js-acctd-submit');
   await expect(page.locator('#settings-accounts-tbl')).toContainText(opts.label);
   await saveSettings(page, 'accts', 'Accounts saved');
 }
 
-export async function openDialogOptional(page: Page, overlay: string): Promise<void> {
-  const details = page.locator(`${overlay} details.dialog-optional`).first();
-  if ((await details.getAttribute('open')) === null) await details.locator('summary').click();
+export async function openDialogTab(page: Page, tab: string): Promise<void> {
+  await page.locator(`[data-dtab="${tab}"]`).click();
 }
 
 /** Phones hide the row icons; tapping the row opens the same editor. */
@@ -234,7 +236,6 @@ export async function openAccountEditor(page: Page, index: number): Promise<void
 
 export async function openAccountStatus(page: Page, index: number): Promise<void> {
   await openAccountEditor(page, index);
-  await page.locator('#acctd-lifecycle > summary').click();
 }
 
 export async function addGoal(
@@ -313,14 +314,14 @@ export async function addHolding(
   await page.fill('#holdd-isin', opts.isin);
   await page.fill('#holdd-short-name', opts.shortName);
   await page.fill('#holdd-name', opts.name);
-  if (opts.targetPct != null) await page.fill('#holdd-target-pct', String(opts.targetPct));
   if (opts.ter != null) await page.fill('#holdd-f-ter', String(opts.ter));
-  if (opts.acc === false) await page.uncheck('#holdd-f-acc');
-  if (opts.notes) {
-    await openDialogOptional(page, '.hold-dialog-overlay');
-    await page.fill('#holdd-notes', opts.notes);
+  if (opts.acc === false) await page.click('[data-seg-for="holdd-f-acc"] [data-seg=""]');
+  if (opts.active === false) await page.click('[data-status-badge]');
+  if (opts.targetPct != null || opts.notes) {
+    await openDialogTab(page, 'plan');
+    if (opts.targetPct != null) await page.fill('#holdd-target-pct', String(opts.targetPct));
+    if (opts.notes) await page.fill('#holdd-notes', opts.notes);
   }
-  if (opts.active === false) await page.uncheck('#holdd-active');
   await page.click('.js-holdd-submit');
   await expect(page.locator('#settings-holdings-tbl')).toContainText(opts.shortName);
 }

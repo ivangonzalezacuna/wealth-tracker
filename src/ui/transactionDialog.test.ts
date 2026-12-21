@@ -265,22 +265,17 @@ describe('transactionDialog', () => {
     expect(tx!.source).toBe('manual');
   });
 
-  it('updates amount/fee/tax labels to match selected currency', () => {
+  it('shows the selected currency as the unit of amount, fee and tax', () => {
     transactionDialog();
-    const amountLabel = document.querySelector('#txd-amount-label') as HTMLElement;
-    const feeLabel = document.querySelector('#txd-fee-label') as HTMLElement;
-    const taxLabel = document.querySelector('#txd-tax-label') as HTMLElement;
+    const units = () =>
+      ['amount', 'fee', 'tax'].map((id) => document.querySelector(`#txd-${id}-unit`)!.textContent);
     const fxLabel = document.querySelector('#txd-fxrate-label') as HTMLElement;
-    expect(amountLabel.textContent).toBe('Amount (EUR)');
-    expect(feeLabel.textContent).toBe('Fee (EUR)');
-    expect(taxLabel.textContent).toBe('Tax (EUR)');
+    expect(units()).toEqual(['€', '€', '€']);
     expect(fxLabel.textContent).toBe('FX rate (1 EUR → EUR)');
 
     setField('txd-currency', 'dkk');
     (document.querySelector('#txd-currency') as HTMLInputElement).dispatchEvent(new Event('input'));
-    expect(amountLabel.textContent).toBe('Amount (DKK)');
-    expect(feeLabel.textContent).toBe('Fee (DKK)');
-    expect(taxLabel.textContent).toBe('Tax (DKK)');
+    expect(units()).toEqual(['DKK', 'DKK', 'DKK']);
     expect(fxLabel.textContent).toBe('FX rate (1 DKK → EUR)');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
@@ -470,7 +465,7 @@ describe('transactionDialog', () => {
     expect(isin.value).toBe('US00AAA');
     expect((document.querySelector('#txd-name') as HTMLInputElement).value).toBe('Gamma Inc');
     expect(currency.value).toBe('USD');
-    expect(document.querySelector('#txd-amount-label')?.textContent).toBe('Amount (USD)');
+    expect(document.querySelector('#txd-amount-unit')?.textContent).toBe('USD');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     transactionDialog({

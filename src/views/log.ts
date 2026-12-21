@@ -853,7 +853,7 @@ function _createSnapDetail(
   const positionAccountLabel =
     positionGroups.length === 1 ? ` · ${esc(positionGroups[0].account.label)}` : '';
   const positionTable = positionCount
-    ? `<details class="hold-detail-accounts snap-detail-positions"><summary>${ROW_DISCLOSURE_ICON}ETF positions${positionAccountLabel} · ${positionCount} · ${esc(comparisonLabel)}</summary><table class="snap-position-table" aria-label="ETF valuations by account, ${esc(fmtMon(snap.date))}"><thead><tr><th scope="col">ETF</th><th scope="col">Value</th>${previous ? '<th scope="col">Change</th>' : ''}</tr></thead>${positionBody}</table>${previous ? '<p class="note snap-position-note">Valuation movement, not investment returns. Trades and transfers also affect it.</p>' : ''}</details>`
+    ? `<details class="hold-detail-accounts snap-detail-positions"><summary>${ROW_DISCLOSURE_ICON}Positions${positionAccountLabel} · ${positionCount} · ${esc(comparisonLabel)}</summary><table class="snap-position-table" aria-label="Holding valuations by account, ${esc(fmtMon(snap.date))}"><thead><tr><th scope="col">holding</th><th scope="col">Value</th>${previous ? '<th scope="col">Change</th>' : ''}</tr></thead>${positionBody}</table>${previous ? '<p class="note snap-position-note">Valuation movement, not investment returns. Trades and transfers also affect it.</p>' : ''}</details>`
     : '';
   const panel = document.createElement('div');
   panel.className = 'hold-detail snap-detail';

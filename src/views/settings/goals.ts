@@ -1,6 +1,6 @@
 import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
-import { esc, fmtEur, plural } from '../../utils';
+import { fmtEur, plural } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
 import { formatEnglishMonth } from '../../dateFormat';
 import { goalDialog } from '../../ui/goalDialog';
@@ -18,14 +18,10 @@ import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
-  draftRowClass,
-  rowErrorHtml,
   blockInvalidRows,
-  draftBadge,
-  rowActionsHtml,
   createEditableListController,
 } from './editableList';
-import { settingsItemFacts } from './accounts';
+import { listHeaderHtml, listRowHtml } from './listRow';
 
 /** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
 
@@ -35,37 +31,39 @@ function _fmtGoalNW(raw: string): string {
 }
 
 function renderGoalRow(goal: NamedGoal, idx: number): string {
-  const fmtNW = goal.targetNetWorth ? _fmtGoalNW(goal.targetNetWorth) : '';
-  const title = goal.label || fmtNW || `Goal ${idx + 1}`;
-  const metaParts: string[] = [];
-  if (goal.targetDate) metaParts.push(esc(formatEnglishMonth(goal.targetDate)));
-  const msCount = goal.milestones?.length ?? 0;
-  if (msCount > 0) metaParts.push(`${msCount} milestone${msCount === 1 ? '' : 's'}`);
-  const metaStr = metaParts.join(' \u00B7 ');
-  return `
-    <div class="settings-item settings-goal-row${draftRowClass(goal)}" data-idx="${idx}">
-      <div class="settings-item-header">
-        <span class="settings-item-copy">
-          <span class="settings-item-title">${esc(title)}</span>
-          ${metaStr ? `<span class="settings-item-meta">${metaStr}</span>` : ''}
-          ${rowErrorHtml(goal)}
-        </span>
-        ${settingsItemFacts(fmtNW && title !== fmtNW ? [esc(fmtNW)] : [], draftBadge(goal))}
-        ${rowActionsHtml(goal, idx, 'goal', 'goal', esc(title))}
-      </div>
-    </div>`;
+  const target = goal.targetNetWorth ? _fmtGoalNW(goal.targetNetWorth) : '';
+  const title = goal.label || target || `Goal ${idx + 1}`;
+  const date = goal.targetDate ? formatEnglishMonth(goal.targetDate) : '';
+  const count = goal.milestones?.length ?? 0;
+  const milestones = count ? `${count} milestone${count === 1 ? '' : 's'}` : '';
+  return listRowHtml(
+    {
+      name: title,
+      sub: [date, milestones].filter(Boolean).join(' \u00B7 '),
+      cols: [date, milestones, ''],
+      primary: title !== target ? target : '',
+    },
+    goal,
+    idx,
+    'goal',
+    'goal',
+    'settings-goal-row',
+  );
 }
 
 export function renderGoalCard(_settings: Settings): string {
   const goals = getGoals();
   ss._goals = goals.slice();
-  const rows = goals.map((g, i) => renderGoalRow(g, i)).join('');
+  const rows = goals.length
+    ? listHeaderHtml(['Name', 'Date', 'Milestones', '', 'Target']) +
+      goals.map((g, i) => renderGoalRow(g, i)).join('')
+    : '';
   return `
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
       ${settingsCardHeader('goal', 'Goals', plural(goals.length, 'goal'))}
       <div class="card-body">
         <p class="note u-mb-3">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
-        <div id="settings-goals-tbl" class="settings-items settings-list">
+        <div id="settings-goals-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>
         <div class="form-actions">

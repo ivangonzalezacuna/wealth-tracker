@@ -8,6 +8,7 @@ import {
   openTab,
   preparePage,
   expectToast,
+  openDialogTab,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -38,6 +39,7 @@ test('goal with milestones renders progress and milestone markers on net worth',
   await page.fill('#goald-target', '100000');
 
   // Add a milestone
+  await openDialogTab(page, 'milestones');
   await page.click('.js-ms-add');
   await page.locator('.ms-amount').first().fill('25000');
   await page.locator('.ms-label').first().fill('Quarter way');
@@ -108,6 +110,7 @@ test('milestone removal within goal dialog works', async ({ page }) => {
   await page.fill('#goald-target', '10000');
 
   // Add two milestones
+  await openDialogTab(page, 'milestones');
   await page.click('.js-ms-add');
   await page.locator('.ms-amount').first().fill('3000');
   await page.click('.js-ms-add');

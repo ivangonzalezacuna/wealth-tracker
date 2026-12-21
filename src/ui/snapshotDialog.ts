@@ -301,7 +301,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           `.snap-etf-toggle[data-acct-key="${key}"] .snap-etf-count`,
         );
         const length = overlay.querySelectorAll(`#snapd-etf-section-${key} [data-etf-isin]`).length;
-        if (count) count.textContent = ` · ${length} ETF${length === 1 ? '' : 's'}`;
+        if (count) count.textContent = ` · ${length} holding${length === 1 ? '' : 's'}`;
       }
       attachInfoTips(overlay);
       attachEtfPopovers(overlay, 'data-pop-isin');
@@ -325,7 +325,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         if (note) {
           note.hidden = !closed;
           note.textContent =
-            'Closed for this month · balance and ETF values must be zero. Clear or move any retained nonzero values explicitly.';
+            'Closed for this month · balance and holding values must be zero. Clear or move any retained nonzero values explicitly.';
         }
         if (closed && !total.value.trim()) total.value = '0';
         total.readOnly = closed && parseAmountStrict(total.value) === 0;
@@ -776,16 +776,16 @@ function _renderEtfBreakdown(
                data-etf-isin="${esc(pos.isin)}"
                data-acct-key="${esc(acctKey)}"
                data-position-account="${esc(acctKey)}"
-               aria-label="${esc(`${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · ${pos.isin} · `)}${esc(getName(pos.isin, pos.name, pos.shortName))} ETF value"
+               aria-label="${esc(`${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · ${pos.isin} · `)}${esc(getName(pos.isin, pos.name, pos.shortName))} holding value"
                class="form-input form-input-sm snap-etf-input"
                value="${esc(prefillText(value))}"
                placeholder="Value">
-        <button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove ETF ${esc(pos.isin)}">Remove</button>
+        <button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove holding ${esc(pos.isin)}">Remove</button>
       </div>`;
   };
 
-  const contribHtml = `<div class="snap-etf-group" data-usual-etfs><div class="snap-etf-group-label">Usual ETFs</div>${contributing.map(renderRow).join('')}</div>`;
-  const otherHtml = `<details class="snap-etf-other"><summary>Other ETFs</summary>${existingRows.length ? `<div class="snap-etf-group" role="group" aria-label="Existing holdings"><div class="snap-etf-group-label">Existing holdings</div>${existingRows.map(renderRow).join('')}</div>` : ''}<div class="snap-etf-group" role="group" aria-label="Manual entries"><div class="snap-etf-group-label">Manual entries</div>${manualRows.map(renderRow).join('')}<button type="button" class="btn btn-sm btn-ghost js-snapd-extra" data-acct-key="${esc(acctKey)}">Add ETF</button><p class="note">Snapshot only · blank omits; 0 records zero.</p></div></details>`;
+  const contribHtml = `<div class="snap-etf-group" data-usual-etfs><div class="snap-etf-group-label">Usual holdings</div>${contributing.map(renderRow).join('')}</div>`;
+  const otherHtml = `<details class="snap-etf-other"><summary>Other holdings</summary>${existingRows.length ? `<div class="snap-etf-group" role="group" aria-label="Existing holdings"><div class="snap-etf-group-label">Existing holdings</div>${existingRows.map(renderRow).join('')}</div>` : ''}<div class="snap-etf-group" role="group" aria-label="Manual entries"><div class="snap-etf-group-label">Manual entries</div>${manualRows.map(renderRow).join('')}<button type="button" class="btn btn-sm btn-ghost js-snapd-extra" data-acct-key="${esc(acctKey)}">Add holding</button><p class="note">Snapshot only · blank omits; 0 records zero.</p></div></details>`;
 
   const open = !!_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)
     ?.isPrimaryInvestment;
@@ -793,14 +793,14 @@ function _renderEtfBreakdown(
     <div class="snap-etf-wrap">
       <button type="button" class="snap-etf-toggle btn btn-sm btn-ghost"
               data-acct-key="${esc(acctKey)}" aria-expanded="${open}" aria-controls="snapd-etf-section-${esc(acctKey)}">
-        ${ROW_DISCLOSURE_ICON} ETF breakdown<span class="snap-etf-count"> · ${rows.size} ETF${rows.size === 1 ? '' : 's'}</span>
+        ${ROW_DISCLOSURE_ICON} Holdings breakdown<span class="snap-etf-count"> · ${rows.size} holding${rows.size === 1 ? '' : 's'}</span>
       </button>
       <div class="snap-etf-section" id="snapd-etf-section-${esc(acctKey)}"${open ? '' : ' hidden'}>
-        ${contribHtml}${otherHtml}<div class="snap-etf-group"><label class="dialog-label" for="snapd-existing-${esc(acctKey)}">Add existing ETF to this account</label><input id="snapd-existing-${esc(acctKey)}" class="form-input form-input-sm" data-add-existing data-acct-key="${esc(acctKey)}" placeholder="Search ISIN or ETF name"><p class="note">Reuse the same ISIN across accounts. Record transfers in Notes.</p></div>
+        ${contribHtml}${otherHtml}<div class="snap-etf-group"><label class="dialog-label" for="snapd-existing-${esc(acctKey)}">Add existing holding to this account</label><input id="snapd-existing-${esc(acctKey)}" class="form-input form-input-sm" data-add-existing data-acct-key="${esc(acctKey)}" placeholder="Search ISIN or holding name"><p class="note">Reuse the same ISIN across accounts. Record transfers in Notes.</p></div>
         <div class="snap-etf-recon" id="snapd-etf-recon-${esc(acctKey)}" style="display:none">
           <span class="snap-etf-recon-alloc">Allocated: <b>-</b></span>
           <span class="snap-etf-recon-sep">&middot;</span>
-          <span class="snap-etf-recon-remain">Not in recorded ETFs (cash or other): <b>-</b></span>
+          <span class="snap-etf-recon-remain">Not in recorded holdings (cash or other): <b>-</b></span>
         </div>
         <span class="dialog-error dialog-error-compact" id="snapd-etf-${esc(acctKey)}-err" role="alert" tabindex="-1"></span>
       </div>
@@ -809,7 +809,7 @@ function _renderEtfBreakdown(
 
 function _renderManualEtfFields(acctKey: string, isin = '', value?: Snapshot[string]): string {
   const accountLabel = `${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · `;
-  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other ETF ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other ETF value" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other ETF">Remove</button>`;
+  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other holding ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other holding value" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other holding">Remove</button>`;
 }
 
 async function _submit(): Promise<void> {
@@ -990,8 +990,8 @@ async function _submit(): Promise<void> {
       setSectionErr(
         acct.key,
         closed
-          ? 'This account is closed in this month. Clear or move nonzero ETF values explicitly.'
-          : 'ETF values must be finite non-negative numbers; use valid, unique ISINs (no duplicates).',
+          ? 'This account is closed in this month. Clear or move nonzero holding values explicitly.'
+          : 'Holding values must be finite non-negative numbers; use valid, unique ISINs (no duplicates).',
       );
       continue;
     }
@@ -1002,7 +1002,7 @@ async function _submit(): Promise<void> {
       // Under the total, which is the field that gets focus.
       setErr(
         `snapd-acc-${acct.key}`,
-        `${acct.label}: ETF values (${fmtEur2(allocated)}) cannot exceed the account total (${fmtEur2(totalVal)}). Reduce ETF values or increase the account total.`,
+        `${acct.label}: holding values (${fmtEur2(allocated)}) cannot exceed the account total (${fmtEur2(totalVal)}). Reduce holding values or increase the account total.`,
       );
       totalInput?.setAttribute('aria-invalid', 'true');
       valid = false;
@@ -1092,7 +1092,7 @@ async function _submit(): Promise<void> {
         accountByKey.get(key)?.label ||
         opts.configHoldings?.find((h) => h.isin === isin)?.name ||
         imported?.fields.get(key)?.name ||
-        (isin ? `ETF ${isin}` : key);
+        (isin ? `Holding ${isin}` : key);
       return position
         ? `${accountByKey.get(position.accountId)?.label || position.accountId} · ${baseLabel}`
         : baseLabel;
@@ -1125,8 +1125,8 @@ async function _submit(): Promise<void> {
       </div>
       ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${esc(labelFor(key))}: ${fmtEur2(Number(value))} is over 10 times ${Number(value) > Number(previous![key]) ? 'higher' : 'lower'} than ${fmtEur2(Number(previous![key]))} in ${esc(fmtMon(previous!.date))}. Check for a typo.</p>`).join('')}
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(fmtMon(opts.copiedFromMonth!))}. Values are unchanged; check before saving.</p>` : ''}
-      ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its ETF values did not. Update them, or the gain will be off.</p>` : ''}
-      ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} ETF fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
+      ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its holding values did not. Update them, or the gain will be off.</p>` : ''}
+      ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} holding fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
       ${rateSummary ? `<p class="snapd-review-context">FX applied: ${rateSummary}</p>` : ''}
       ${replacing ? '<p class="snapd-review-warning" role="alert">Saving will replace the existing snapshot for this month.</p>' : ''}
       ${imported ? importReviewSummary(imported, numeric.filter(([key]) => !imported.fields.has(key)).length) : ''}
@@ -1134,18 +1134,18 @@ async function _submit(): Promise<void> {
         <div class="section-label">Accounts</div>
         <dl class="snapd-review-values">${renderValues(accountValues)}</dl>
       </section>
-      ${etfValues.length ? `<section class="snapd-review-section" aria-label="ETF values"><div class="section-label">ETF breakdown · ${etfValues.length} positions</div><dl class="snapd-review-values">${renderValues(etfValues.slice(0, 10))}</dl>${etfValues.length > 10 ? `<details class="snapd-review-more"><summary>Show ${etfValues.length - 10} more positions</summary><label class="dialog-label" for="snapd-review-search">Find remaining positions</label><input id="snapd-review-search" class="form-input" type="search"><dl class="snapd-review-values">${renderValues(etfValues.slice(10))}</dl></details>` : ''}</section>` : ''}
-      ${`<div class="snapd-review-summary"><p class="snapd-review-context">Global recorded ETF total: ${fmtEur2(allocation)}</p><dl class="snapd-review-values">${accounts
+      ${etfValues.length ? `<section class="snapd-review-section" aria-label="holding values"><div class="section-label">Holdings breakdown · ${etfValues.length} positions</div><dl class="snapd-review-values">${renderValues(etfValues.slice(0, 10))}</dl>${etfValues.length > 10 ? `<details class="snapd-review-more"><summary>Show ${etfValues.length - 10} more positions</summary><label class="dialog-label" for="snapd-review-search">Find remaining positions</label><input id="snapd-review-search" class="form-input" type="search"><dl class="snapd-review-values">${renderValues(etfValues.slice(10))}</dl></details>` : ''}</section>` : ''}
+      ${`<div class="snapd-review-summary"><p class="snapd-review-context">Global recorded holding total: ${fmtEur2(allocation)}</p><dl class="snapd-review-values">${accounts
         .filter((a) => a.showEtfBreakdown)
         .map((a) => {
           const subtotal = etfValues
             .filter(([key]) => parsePositionKey(key)?.accountId === a.key)
             .reduce((sum, [, value]) => sum + Number(value), 0);
-          return `<div><dt>${esc(a.label)} · recorded ETFs / remainder</dt><dd>${fmtEur2(subtotal)} / ${fmtEur2(Number(_reviewed![a.key]) - subtotal)}</dd></div>`;
+          return `<div><dt>${esc(a.label)} · recorded holdings / remainder</dt><dd>${fmtEur2(subtotal)} / ${fmtEur2(Number(_reviewed![a.key]) - subtotal)}</dd></div>`;
         })
         .join(
           '',
-        )}</dl><p class="snapd-review-context">Remainder may be cash or unrecorded ETFs. Check against your statement before saving.</p></div>`}
+        )}</dl><p class="snapd-review-context">Remainder may be cash or unrecorded holdings. Check against your statement before saving.</p></div>`}
       ${_reviewed.notes ? `<p class="snapd-review-context snapd-review-notes"><strong>Notes:</strong> ${esc(_reviewed.notes)}</p>` : ''}`;
     review
       .querySelector<HTMLInputElement>('#snapd-review-search')

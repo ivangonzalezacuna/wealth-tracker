@@ -108,6 +108,11 @@ input[type='color'] {
   content: ' · Unsaved changes';
   color: var(--warn-fg);
 }
+/* Closed items are dimmed; a removed draft, below, fades further. */
+.row-closed .settings-item-copy,
+.row-closed .settings-item-facts {
+  opacity: 0.6;
+}
 /* Unsaved list rows: new/edited are highlighted, removed are faded until Save. */
 .settings-item-new,
 .settings-item-edited {
@@ -709,4 +714,162 @@ input[type='color'] {
 }
 .settings-draft-status.is-error {
   color: var(--neg);
+}
+
+/* Settings lists: fixed-height rows, a table with a header on wider screens */
+.settings-grid {
+  --row-cols: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.6fr) minmax(0, 0.8fr)
+    74px;
+}
+#settings-properties-tbl.settings-grid {
+  --row-cols: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.1fr)
+    74px;
+}
+#settings-content .settings-grid .settings-item-header {
+  display: grid;
+  grid-template-columns: var(--row-cols);
+  align-items: center;
+  gap: 0 12px;
+  min-height: 56px;
+  padding: 0;
+}
+
+#settings-content .settings-grid .settings-item-copy {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+}
+#settings-content .settings-grid .leg-sq {
+  position: static;
+  flex: none;
+}
+.settings-grid .row-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 1px;
+}
+.settings-grid .row-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#settings-content .settings-grid .settings-item-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.settings-grid .row-line .badge {
+  flex: none;
+}
+#settings-content .settings-grid .settings-item-meta {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.settings-grid .row-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-7);
+  color: var(--ink-2);
+}
+.settings-grid .row-c4 > span:first-child:empty {
+  display: none;
+}
+.settings-grid .row-end {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1px;
+  margin-left: 0;
+  min-width: 0;
+  text-align: right;
+}
+.settings-grid .row-end .settings-item-fact {
+  color: var(--ink);
+}
+.settings-grid .row-note {
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
+.settings-grid .row-warn {
+  color: var(--warn-fg);
+}
+.settings-grid .row-end .settings-item-fact.neg {
+  color: var(--neg);
+}
+#settings-content .settings-grid .settings-row-actions {
+  position: static;
+  transform: none;
+  justify-content: flex-end;
+}
+.settings-list-head {
+  display: none;
+}
+.settings-grid .row-m {
+  display: none;
+}
+@media (width > 640px) {
+  #settings-content .settings-grid .settings-item-header {
+    min-height: 46px;
+  }
+  .settings-grid .row-sub {
+    display: none;
+  }
+  .settings-list-head {
+    display: grid;
+    grid-template-columns: var(--row-cols);
+    gap: 0 12px;
+    padding: 6px 0.625rem;
+    border-bottom: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--ink-3);
+    font-size: var(--fs-9);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .settings-list-head > :nth-child(5) {
+    text-align: right;
+  }
+}
+@media (width <= 640px) {
+  #settings-content .settings-grid .settings-item-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 48px;
+  }
+  .settings-grid .row-col {
+    display: none;
+  }
+  .settings-grid .row-d {
+    display: none;
+  }
+  .settings-grid .row-m {
+    display: block;
+  }
+  .settings-grid .row-end {
+    max-width: 55vw;
+  }
+  .settings-grid .row-end > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #settings-content .settings-grid .settings-row-actions {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+  }
 }

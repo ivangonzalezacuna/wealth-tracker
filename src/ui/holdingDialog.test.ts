@@ -153,23 +153,41 @@ describe('holdingDialog', () => {
     await p;
   });
 
-  it('keeps notes and color in Advanced options and opens them only when customised', () => {
-    void holdingDialog({ existing: existingHolding });
-    const details = () =>
-      document.querySelector('.hold-dialog-overlay details.dialog-optional') as HTMLDetailsElement;
-    expect(details().querySelector('summary')?.textContent).toBe('Advanced options');
-    for (const id of ['holdd-notes', 'holdd-color']) {
-      expect(details().querySelector(`#${id}`)).not.toBeNull();
+  it('puts the plan fields on a Plan tab and the status in the header badge', async () => {
+    const pending = holdingDialog({ existing: existingHolding });
+    const panel = (name: string) => document.querySelector<HTMLElement>(`[data-panel="${name}"]`)!;
+    expect(panel('plan').hidden).toBe(true);
+    for (const id of ['holdd-target-pct', 'holdd-notes', 'holdd-color']) {
+      expect(panel('plan').querySelector(`#${id}`)).not.toBeNull();
     }
-    expect(details().querySelector('#holdd-active')).toBeNull();
-    expect(details().querySelector('#holdd-target-pct')).toBeNull();
-    // color differs from default -> open
-    expect(details().open).toBe(true);
-    getOverlay()?.remove();
-    void holdingDialog({ existing: { ...existingHolding, color: '#888888' } });
-    expect(details().open).toBe(false);
-    getOverlay()?.remove();
-    void holdingDialog({ existing: { ...existingHolding, color: '#888888', notes: 'x' } });
-    expect(details().open).toBe(true);
+    document.querySelector<HTMLButtonElement>('[data-dtab="plan"]')!.click();
+    expect(panel('plan').hidden).toBe(false);
+    const badge = document.querySelector<HTMLButtonElement>('[data-status-badge]')!;
+    expect(badge.textContent).toBe('Active');
+    badge.click();
+    expect(badge.textContent).toBe('Closed');
+    getSubmit()!.click();
+    expect((await pending)?.active).toBe(false);
+  });
+
+  it('shows a short choice as a segmented toggle that sets the value', async () => {
+    const derivative: Holding = {
+      isin: 'DE000TEST123',
+      name: 'Knock-out',
+      shortName: 'KO',
+      color: '#888888',
+      active: true,
+      foldInto: '',
+      order: 1,
+      kind: 'derivative',
+      product: 'knockout',
+      underlying: 'DAX',
+      direction: 'long',
+    };
+    const pending = holdingDialog({ existing: derivative });
+    document.querySelector<HTMLButtonElement>('[data-seg="short"]')!.click();
+    expect(document.querySelector<HTMLInputElement>('#holdd-f-direction')!.value).toBe('short');
+    getSubmit()!.click();
+    expect(((await pending) as { direction?: string }).direction).toBe('short');
   });
 });

@@ -459,7 +459,9 @@ describe('single-review PDF import', () => {
       expect(document.querySelectorAll('.snap-etf-extra')).toHaveLength(count);
       expect(document.querySelectorAll('[data-pdf-select]')).toHaveLength(0);
       await review();
-      expect(document.querySelectorAll('[aria-label="ETF values"] > dl > div')).toHaveLength(10);
+      expect(document.querySelectorAll('[aria-label="holding values"] > dl > div')).toHaveLength(
+        10,
+      );
       const details = document.querySelector<HTMLDetailsElement>('.snapd-review-more')!;
       expect(details.open).toBe(false);
       input('#snapd-review-search', `Invented ETF ${count - 1}`);

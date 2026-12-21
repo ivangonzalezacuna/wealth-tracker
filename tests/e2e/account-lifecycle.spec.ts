@@ -103,7 +103,6 @@ async function stageLifecycle(page: Page, mode: 'close' | 'reopen', month: strin
   await ensureCardExpanded(page, 'settings-card-accounts');
   await waitForSyncIdle(page);
   await page.locator('.js-edit-acct[data-idx="1"]').click();
-  await page.locator('#acctd-lifecycle > summary').click();
   await page.locator(`.js-acctd-lifecycle[data-mode="${mode}"]`).click();
   await pickMonth(page, month);
   if (mode === 'close') await page.selectOption('#lifecycle-primary', 'france');
@@ -220,7 +219,7 @@ test('legacy backup is rejected before confirmation without replacing live histo
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(backup(true))),
   });
-  await expectToast(page, 'backup-msg', 'Legacy ETF valuations are no longer supported.');
+  await expectToast(page, 'backup-msg', 'Legacy holding valuations are no longer supported.');
   await expect(page.locator('.js-restore-ok')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('unsupported-backup.png'), fullPage: true });
   await page.reload();
@@ -240,7 +239,6 @@ test('Open snapshots shows the month picked in the lifecycle dialog', async ({ p
   await ensureCardExpanded(page, 'settings-card-accounts');
   await waitForSyncIdle(page);
   await page.locator('.js-edit-acct[data-idx="1"]').click();
-  await page.locator('#acctd-lifecycle > summary').click();
   await page.locator('.js-acctd-lifecycle[data-mode="close"]').click();
   const picked = page.locator('.lifecycle-months [aria-pressed="true"]');
   const month = (await picked.getAttribute('data-month'))!;

@@ -1,2 +1,2 @@
 export const APP_TITLE = 'Wealth Tracker';
-export const APP_SUBTITLE = 'ETF portfolio · Net worth tracker';
+export const APP_SUBTITLE = 'Investment portfolio · Net worth tracker';

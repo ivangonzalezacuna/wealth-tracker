@@ -7,7 +7,7 @@ import {
   preparePage,
   waitForSyncIdle,
 } from './helpers';
-import { expectToast, openDialogOptional } from './helpers';
+import { expectToast, openDialogTab } from './helpers';
 import { seedAppDatabase } from './fixtures/seededDatabase';
 
 test.beforeEach(async ({ page }) => {
@@ -29,7 +29,7 @@ test('account edit and delete flows update settings table', async ({ page }) => 
   await page.locator('.js-edit-acct').first().click();
   await page.fill('#acctd-label', 'Renamed Account');
   await page.fill('#acctd-institution', 'Vanguard');
-  await openDialogOptional(page, '.acct-dialog-overlay');
+  await openDialogTab(page, 'tracking');
   await page.fill('#acctd-return', '8');
   await page.click('.js-acctd-submit');
   await expect(page.locator('#settings-accounts-tbl')).toContainText('Renamed Account');
@@ -88,6 +88,7 @@ test('locked account shows locked-until field', async ({ page }) => {
   await page.click('#btn-add-acct');
   await page.fill('#acctd-label', 'Locked Pension');
   await page.selectOption('#acctd-type', 'investment');
+  await openDialogTab(page, 'tracking');
   await page.check('#acctd-locked');
   await expect(page.locator('#acctd-locked-until')).toBeVisible();
   await page.fill('#acctd-locked-until', '2040');
@@ -138,6 +139,7 @@ test('account group field saves and persists after reload', async ({ page }) => 
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.locator('.js-edit-acct').first().click();
+  await openDialogTab(page, 'appearance');
   await expect(page.locator('#acctd-group')).toHaveValue('Retirement');
   await page.click('.js-acctd-cancel');
 
@@ -147,6 +149,7 @@ test('account group field saves and persists after reload', async ({ page }) => 
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.locator('.js-edit-acct').first().click();
+  await openDialogTab(page, 'appearance');
   await expect(page.locator('#acctd-group')).toHaveValue('Retirement');
   await page.click('.js-acctd-cancel');
 });

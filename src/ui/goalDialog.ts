@@ -1,4 +1,5 @@
 import { numberError, UNCLEAR_NUMBER } from '../number';
+import { bindDialogTabs, dialogHeaderHtml, dialogTabsHtml, suffixed } from './dialogParts';
 import { esc } from '../utils';
 import type { GoalMilestone, NamedGoal } from '../types';
 import {
@@ -49,10 +50,13 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
       <div class="ms-body">
         <div class="ms-row">
           <div class="ms-field">
-            <span class="ms-field-label">Amount (€)</span>
-            <input class="form-input dialog-input ms-amount" type="text" inputmode="decimal"
+            <span class="ms-field-label">Amount</span>
+            ${suffixed(
+              `<input class="form-input dialog-input ms-amount" type="text" inputmode="decimal"
               value="${esc(normalizeGoalAmount(m.targetAmount))}" placeholder="e.g. 250000"
-              aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">
+              aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">`,
+              '€',
+            )}
           </div>
           <div class="ms-field ms-date-field">
             <span class="ms-field-label">Deadline <span class="ms-opt">(optional)</span></span>
@@ -114,10 +118,16 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
 
     overlay.innerHTML = `
       <div class="dialog-card">
-        <div class="dialog-header">
-          <div class="dialog-title" id="goal-dialog-title">${esc(title)}</div>
-        </div>
+        ${dialogHeaderHtml({ titleId: 'goal-dialog-title', title })}
+        ${dialogTabsHtml(
+          [
+            { value: 'goal', label: 'Goal' },
+            { value: 'milestones', label: 'Milestones' },
+          ],
+          'goal',
+        )}
         <div class="dialog-fields">
+          <div class="dialog-panel" data-panel="goal">
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="dialog-label" for="goald-label">Goal label</label>
@@ -128,9 +138,9 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
           <div class="dialog-row goal-dialog-row-compact">
             <div class="dialog-field">
               <label class="dialog-label" for="goald-target">
-                Target net worth (€)${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
+                Target net worth${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
               </label>
-              <input id="goald-target" class="form-input dialog-input" type="text" inputmode="decimal" value="${esc(normalizeGoalAmount(existing?.targetNetWorth || ''))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">
+              ${suffixed(`<input id="goald-target" class="form-input dialog-input" type="text" inputmode="decimal" value="${esc(normalizeGoalAmount(existing?.targetNetWorth || ''))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
               <span class="dialog-error dialog-error-compact" id="goald-target-err"></span>
             </div>
             <div class="dialog-field goal-date-field">
@@ -147,6 +157,8 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               </div>
             </div>
           </div>
+          </div>
+          <div class="dialog-panel" data-panel="milestones" hidden>
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="dialog-label">
@@ -156,6 +168,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               <div id="goald-ms-list"></div>
               <button type="button" class="u-mt-1 btn btn-sm btn-outline js-ms-add">+ Add milestone</button>
             </div>
+          </div>
           </div>
         </div>
         <div class="dialog-actions">
@@ -252,6 +265,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
       onRemove: opts.existing ? opts.onRemove : undefined,
     });
     attachInfoTips(overlay);
+    bindDialogTabs(overlay);
   });
 }
 

@@ -88,7 +88,7 @@ export function validateFinancialData(data: {
     data.settings.etf_valuation_schema &&
     data.settings.etf_valuation_schema !== ETF_VALUATION_SCHEMA
   )
-    throw new Error('Unsupported ETF valuation format. Update the app before using this data.');
+    throw new Error('Unsupported holding valuation format. Update the app before using this data.');
   const lifecycleError = validateAccountLifecycle(data.accounts, data.snapshots);
   if (lifecycleError) throw new Error(lifecycleError);
   for (const snapshot of data.snapshots) {

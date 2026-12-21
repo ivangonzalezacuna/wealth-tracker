@@ -9,7 +9,7 @@ of the file.
 
 ## Accounts and holdings
 
-In **Settings**, add accounts and the ETFs/funds you track. Accounts can carry
+In **Settings**, add accounts and the holdings you track. Accounts can carry
 country, currency, group, contribution and expected-return settings. A security
 has one definition even when held in several accounts.
 
@@ -62,8 +62,8 @@ and completed work and only debt already drawn.
 1. Open **Log data** and add a snapshot for a **completed month**.
 2. Enter that month's closing balance for each account, including explicit zero
    where appropriate. Copied balances are starting points, not verified values.
-3. Optionally enter **ETF breakdowns** for investment accounts. Values belong
-   to an `(account, ISIN)` pair. **Other ETFs** accepts additional positions
+3. Optionally enter **holdings breakdowns** for investment accounts. Values belong
+   to an `(account, ISIN)` pair. **Other holdings** accepts additional positions
    without creating holdings configuration or transactions.
 4. Review totals, allocations, currency conversions and any replacement of an
    existing month, then select **Save snapshot**.
@@ -72,9 +72,9 @@ Each account on **Net worth** shows its change since the same month a year
 earlier, deposits included. The header says how old the figure is once two or
 more month ends are missing.
 
-ETF subtotals may be below their account balance, but not above it. A remainder
+Holding subtotals may be below their account balance, but not above it. A remainder
 could be cash or unrecorded positions; it is not automatically classified as
-cash. Blank ETF fields are omitted, not saved as zero. Amber/green field
+cash. Blank holding fields are omitted, not saved as zero. Amber/green field
 indicators and Review hints distinguish missing/copied values from edits.
 
 The month identifies the valuation date, not the entry date: record October's
@@ -189,5 +189,5 @@ Exports from a build with `VITE_APP_ENV=DEVELOPMENT` are named
 `wealth-tracker-backup-dev-<date>.json`, and restoring one into a production
 build shows a warning.
 
-Old backups containing global ETF valuations are rejected without replacing live
+Old backups containing global holding valuations are rejected without replacing live
 data. Use an account-linked backup exported after conversion in the previous release.

@@ -53,6 +53,7 @@ import { drillToSnapshot } from './drill';
 import { renderPropertyOverview } from './properties';
 import { _renderDecumulationCard } from './networth/decumulation';
 import { nw } from './networth/state';
+import { suffixed } from '../ui/dialogParts';
 import { _renderForecastChart } from './networth/forecast';
 
 export type Pt = [number, number];
@@ -915,9 +916,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       <div id="nw-dd-panel" role="tabpanel"></div>
       <div class="proj-inflation">
         <label for="nw-forecast-inflation">Inflation adjustment</label>
-        <input id="nw-forecast-inflation" class="planning-input" type="text" inputmode="decimal"
-               aria-label="Annual inflation rate for real-return projection">
-        <span class="proj-unit">%/yr</span>${infoTip(inflTip)}
+        ${suffixed(`<input id="nw-forecast-inflation" class="planning-input" type="text" inputmode="decimal" aria-label="Annual inflation rate for real-return projection">`, '%/yr')}${infoTip(inflTip)}
       </div>
     </div>`;
     attachInfoTips(el);

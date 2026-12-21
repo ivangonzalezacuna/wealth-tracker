@@ -176,7 +176,7 @@ export function validateBackup(raw: unknown): BackupFile | null {
       )
     )
       throw new Error(
-        'Legacy ETF valuations are no longer supported. Restore an account-linked backup exported after migration in the previous release.',
+        'Legacy holding valuations are no longer supported. Restore an account-linked backup exported after migration in the previous release.',
       );
   }
   parseProperties(d.settings[PROPERTIES_KEY]);

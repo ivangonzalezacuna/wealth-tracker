@@ -225,7 +225,7 @@ export function renderAnalytics(
     })}
     ${kpiTile({
       label: perPosition
-        ? `Unrealized gain${infoTip('Current value of your ETFs minus their purchase cost. Cash in the accounts is not counted.')}`
+        ? `Unrealized gain${infoTip('Current value of your holdings minus their purchase cost. Cash in the accounts is not counted.')}`
         : `Account value above purchase cost${infoTip('What your investment accounts are worth above the purchase cost of your holdings. May include cash, so it is not pure profit.')}`,
       value: gainVal !== null ? fmtEurNeg(gainVal, 2) : '-',
       valueClass: gainVal === null ? '' : gainVal >= 0 ? 'pos' : 'neg',
@@ -668,15 +668,11 @@ function _syncToggle(wrapEl: HTMLElement, sig: string, html: string, activeKeys:
     return;
   }
   wrapEl.querySelectorAll<HTMLElement>('button').forEach((b) => {
-    const key =
-      b.dataset.acctGroup ??
-      b.dataset.holdDim ??
-      (b.hasAttribute('data-hold-inactive') ? 'inactive' : '');
+    const key = b.dataset.acctGroup ?? b.dataset.holdDim ?? '';
     const on = activeKeys.includes(key);
     b.classList.toggle('active', on);
     if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on));
     if (key === 'inactive') {
-      b.textContent = on ? 'Hide inactive' : 'Include inactive';
       b.title = on
         ? 'Inactive holdings are included in this chart'
         : 'Only active holdings are shown';
@@ -736,36 +732,38 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
     | (HTMLElement & { _holdBound?: boolean })
     | null;
   if (!wrapEl) return;
-  const showInactive = _hasInactiveHoldingCost(holdings, pd);
+  const inactiveBtn = document.getElementById('an-alloc-hold-inactive') as HTMLButtonElement | null;
+  if (inactiveBtn) {
+    inactiveBtn.hidden = !_hasInactiveHoldingCost(holdings, pd);
+    inactiveBtn.textContent = _holdIncludeInactive ? 'Hide inactive' : 'Show inactive';
+    inactiveBtn.setAttribute('aria-pressed', String(_holdIncludeInactive));
+  }
   _syncToggle(
     wrapEl,
-    `hold:${showInactive}`,
+    'hold',
     `<div class="range-toggle segmented alloc-dims" role="group" aria-label="Group holdings by">${_HOLD_DIMS
       .map(
         (d) =>
           `<button type="button" class="btn btn-sm btn-ghost${dim === d.id ? ' active' : ''}" data-hold-dim="${d.id}" aria-pressed="${dim === d.id}">${d.label}</button>`,
       )
-      .join('')}</div>${
-      showInactive
-        ? `<button type="button" class="btn btn-sm btn-ghost alloc-inactive${_holdIncludeInactive ? ' active' : ''}" data-hold-inactive title="${_holdIncludeInactive ? 'Inactive holdings are included in this donut' : 'Only active holdings are shown'}">${_holdIncludeInactive ? 'Hide inactive' : 'Include inactive'}</button>`
-        : ''
-    }`,
-    [dim, ...(_holdIncludeInactive ? ['inactive'] : [])],
+      .join('')}</div>`,
+    [dim],
   );
   if (!wrapEl._holdBound) {
     wrapEl._holdBound = true;
-    wrapEl.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      const dimBtn = target.closest<HTMLElement>('[data-hold-dim]');
-      if (dimBtn) {
-        _holdDim = dimBtn.dataset.holdDim as HoldDim;
-      } else if (target.closest('[data-hold-inactive]')) {
-        _holdIncludeInactive = !_holdIncludeInactive;
-      } else {
-        return;
-      }
+    const rerender = () => {
       disposeChart('c-an-alloc-hold');
       _renderHoldAllocation(getHoldings(), _lastPd);
+    };
+    wrapEl.addEventListener('click', (e) => {
+      const dimBtn = (e.target as HTMLElement).closest<HTMLElement>('[data-hold-dim]');
+      if (!dimBtn) return;
+      _holdDim = dimBtn.dataset.holdDim as HoldDim;
+      rerender();
+    });
+    inactiveBtn?.addEventListener('click', () => {
+      _holdIncludeInactive = !_holdIncludeInactive;
+      rerender();
     });
   }
 }

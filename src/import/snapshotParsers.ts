@@ -46,6 +46,6 @@ export function parseSnapshotStatement(pages: PdfTextPage[]): SnapshotStatement 
   )
     throw new Error('The parser returned an invalid statement value.');
   if (parser.mapping.kind === 'balances' && statement.positions.length)
-    throw new Error('Account-balance reports cannot include ETF allocations.');
+    throw new Error('Account-balance reports cannot include holding allocations.');
   return statement;
 }

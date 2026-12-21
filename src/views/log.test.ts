@@ -211,12 +211,12 @@ describe('renderLog', () => {
       [...document.querySelectorAll('.snap-position-group th')].map((el) => el.textContent),
     ).toEqual(['Main', 'Savings']);
     expect(document.querySelector('.snap-detail-positions > summary')!.textContent).toBe(
-      'ETF positions · 2 · no prior snapshot',
+      'Positions · 2 · no prior snapshot',
     );
     expect(document.querySelectorAll('.snap-position-table thead th')).toHaveLength(2);
     expect(document.querySelector('.snap-detail-head')).toBeNull();
     expect(document.querySelector('.snap-position-table')!.getAttribute('aria-label')).toBe(
-      'ETF valuations by account, Jun 2026',
+      'Holding valuations by account, Jun 2026',
     );
     expect(detail).toContain('IE00B4L5Y983');
     expect(detail).not.toContain('position:');
@@ -261,7 +261,7 @@ describe('renderLog', () => {
     const detail = document.querySelector('.snap-detail')!;
     expect(detail.querySelectorAll('.snap-account-grid .snap-detail-account')).toHaveLength(1);
     expect(detail.querySelector('.snap-detail-positions > summary')!.textContent).toBe(
-      'ETF positions · Main · 1 · change vs Jan 2026 (2-month gap)',
+      'Positions · Main · 1 · change vs Jan 2026 (2-month gap)',
     );
     expect(detail.querySelectorAll('.snap-position-group')).toHaveLength(0);
     expect(detail.querySelector('.snap-position-change')!.classList.contains('pos')).toBe(true);

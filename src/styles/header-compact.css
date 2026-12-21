@@ -670,6 +670,10 @@ html {
   .info-tip::after {
     inset: -10px;
   }
+  /* A trailing hint in a scrolling dialog must not extend its scroll area. */
+  .dialog-fields .info-tip::after {
+    inset: -10px -10px -3px;
+  }
   /* A little taller for the thumb, without pulling the row into its neighbours. */
   .filter-chips {
     padding-block: 5px;

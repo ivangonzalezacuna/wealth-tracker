@@ -145,7 +145,7 @@ describe('buildBackup', () => {
     expect(() => JSON.stringify(result)).not.toThrow();
   });
 
-  it('round-trips extra ETF values, explicit zeros, omitted ETFs and retired balances without creating holdings or transactions', () => {
+  it('round-trips extra holding values, explicit zeros, omitted ETFs and retired balances without creating holdings or transactions', () => {
     const snapshots = [
       {
         date: '2026-01',
@@ -189,12 +189,14 @@ describe('backupFilename', () => {
 
 describe('validateBackup', () => {
   it.each([1, 4, 5])(
-    'rejects legacy ETF values in schema %s rather than converting or dropping them',
+    'rejects legacy holding values in schema %s rather than converting or dropping them',
     (schemaVersion) => {
       const backup = { ...validBackupObj(), schemaVersion };
       backup.data.snapshots = [{ date: '2026-01', a1: 100, etf_IE00B4L5Y983: 100 }];
       const before = JSON.stringify(backup);
-      expect(() => validateBackup(backup)).toThrow('Legacy ETF valuations are no longer supported');
+      expect(() => validateBackup(backup)).toThrow(
+        'Legacy holding valuations are no longer supported',
+      );
       expect(JSON.stringify(backup)).toBe(before);
       backup.data.snapshots[0].etf_IE00B4L5Y983 = 0;
       expect(() => validateBackup(backup)).toThrow('account-linked backup');

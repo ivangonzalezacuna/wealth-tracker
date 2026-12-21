@@ -2026,7 +2026,7 @@ describe('Settings account lifecycle', () => {
     root.querySelector<HTMLButtonElement>('.js-del-acct[data-idx="0"]')!.click();
     await vi.waitFor(() =>
       expect(notify).toHaveBeenLastCalledWith(
-        expect.stringContaining('account-linked ETF history'),
+        expect.stringContaining('account-linked holding history'),
         {
           variant: 'error',
           source: 'accts-msg',
@@ -2100,6 +2100,39 @@ describe('Settings accessible controls and report states', () => {
       search.value = '';
       search.dispatchEvent(new Event('input'));
       root.querySelector<HTMLButtonElement>('[data-hfilter="all"]')!.click();
+    } finally {
+      MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length, ...original);
+    }
+  });
+
+  it('hides the holding type filter while all holdings share one type', () => {
+    renderSettings();
+    const root = document.getElementById('settings-card-holdings')!;
+    expect(root.querySelector<HTMLElement>('#hold-type-toggle')!.hidden).toBe(true);
+  });
+
+  it('filters holdings by type once more than one type exists', () => {
+    const original = MOCK_HOLDINGS.slice();
+    MOCK_HOLDINGS.push({
+      isin: 'US68389X1054',
+      kind: 'stock',
+      shortName: 'ORCL',
+      name: 'Oracle',
+      color: '#123456',
+      active: true,
+      foldInto: '',
+      order: 2,
+    } as unknown as (typeof MOCK_HOLDINGS)[number]);
+    try {
+      renderSettings();
+      const root = document.getElementById('settings-card-holdings')!;
+      expect(root.querySelector<HTMLElement>('#hold-type-toggle')!.hidden).toBe(false);
+      const rows = () => root.querySelectorAll('.settings-hold-row').length;
+      const all = rows();
+      root.querySelector<HTMLButtonElement>('[data-tfilter="stock"]')!.click();
+      expect(rows()).toBe(1);
+      root.querySelector<HTMLButtonElement>('[data-tfilter="all"]')!.click();
+      expect(rows()).toBe(all);
     } finally {
       MOCK_HOLDINGS.splice(0, MOCK_HOLDINGS.length, ...original);
     }

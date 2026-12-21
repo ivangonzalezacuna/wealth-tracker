@@ -117,7 +117,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     undo.hidden = false;
     change.hidden = false;
     error.textContent = '';
-    status.textContent = `${investment ? `${statement.positions.length} ETF values` : `${values.length} account balances`} filled automatically. ${partial ? 'Incomplete statement: account balances were kept, not verified. Complete them manually.' : mapping.mode === 'positions' ? 'Account balances kept; complete them manually.' : 'Mapped balances filled.'} Nothing saved; continue with Review.`;
+    status.textContent = `${investment ? `${statement.positions.length} holding values` : `${values.length} account balances`} filled automatically. ${partial ? 'Incomplete statement: account balances were kept, not verified. Complete them manually.' : mapping.mode === 'positions' ? 'Account balances kept; complete them manually.' : 'Mapped balances filled.'} Nothing saved; continue with Review.`;
   };
   const resolveMapping = () => {
     if (!statement) return;
@@ -194,7 +194,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
           `${getSnapshotParser(result.documentType).label} · ${result.date}${getSnapshotParser(result.documentType).mapping.kind === 'investment' ? ` · securities ${result.securities === undefined ? 'unverified' : fmtEur2(result.securities)} · cash ${result.cash === undefined ? 'unverified' : fmtEur2(result.cash)}` : ''}. ${result.warnings.join(' ')}`;
         status.textContent =
           getSnapshotParser(result.documentType).mapping.kind === 'investment'
-            ? `${result.positions.length} ETF positions recognized.`
+            ? `${result.positions.length} holding positions recognized.`
             : `${Object.keys(result.balances || {}).length} account balances recognized.`;
         change.hidden = false;
         const issue = validateStatementMonth(result.date, host.month(), currentMonth());

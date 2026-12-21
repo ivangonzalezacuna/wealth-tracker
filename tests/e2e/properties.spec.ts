@@ -1,6 +1,13 @@
 import fs from 'node:fs/promises';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { ensureCardExpanded, gotoApp, preparePage, waitForSyncIdle, expectToast } from './helpers';
+import {
+  ensureCardExpanded,
+  gotoApp,
+  openDialogTab,
+  preparePage,
+  waitForSyncIdle,
+  expectToast,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await preparePage(page);
@@ -28,6 +35,7 @@ test('property register persists, backs up and restores without creating financi
   await page.fill('#property-name', 'Shared home');
   await page.fill('#property-value', '420000');
   await page.fill('#property-share', '50');
+  await openDialogTab(page, 'mortgage');
   await page.selectOption('#property-mortgage', 'known');
   await page.fill('#property-debt', '140000');
   await page.fill('#property-debt-date', '2020-11-30');
@@ -69,6 +77,7 @@ test('property register persists, backs up and restores without creating financi
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-properties');
   await page.getByRole('button', { name: 'Edit property Shared home', exact: true }).click();
+  await openDialogTab(page, 'mortgage');
   await payoffSummary.click();
   await expect(page.locator('#property-rate')).toHaveValue('3,5');
   await expect(page.locator('#property-payment')).toHaveValue('900');
@@ -121,6 +130,7 @@ test('property register persists, backs up and restores without creating financi
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-properties');
   await page.getByRole('button', { name: 'Edit property Shared home', exact: true }).click();
+  await openDialogTab(page, 'mortgage');
   await payoffSummary.click();
   await page.fill('#property-rate', '');
   await page.fill('#property-payment', '');
@@ -259,6 +269,7 @@ for (const profile of [
         await page.fill('#property-name', name);
         await page.fill('#property-value', '420000');
         await page.fill('#property-share', '50');
+        await openDialogTab(page, 'mortgage');
         await page.selectOption('#property-mortgage', 'known');
         await page.fill('#property-debt', '240000');
       };
@@ -299,6 +310,7 @@ for (const profile of [
       };
       await openEdit();
       await expect(page.locator('#property-name')).toHaveValue(name);
+      await openDialogTab(page, 'mortgage');
       await page.selectOption('#property-mortgage', 'none');
       await expect(page.locator('#property-preview')).toContainText('210.000');
       await expect(page.locator('#property-preview .neg')).toHaveCount(0);

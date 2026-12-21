@@ -12,7 +12,7 @@ import {
 } from '../store/config';
 import type { ConfigChangeKind } from '../store/config';
 import { loadConfigHistory } from '../db';
-import { reinjectPendingMsg, esc, fmtEur2 } from '../utils';
+import { reinjectPendingMsg, esc, fmtEur, fmtEur2 } from '../utils';
 import { isCollapsed } from '../ui/collapseState';
 import { attachInfoTips } from '../ui/infoTip';
 import { isSignedIn, hasEverGranted } from '../auth/google';
@@ -45,6 +45,7 @@ import {
   renderPortfolioBehaviorCard,
   attachPortfolioBehaviorListeners,
 } from './settings/portfolioBehavior';
+import { listHeaderHtml, listRowHtml } from './settings/listRow';
 import { renderGoalCard, rerenderGoalsTable, attachGoalListeners } from './settings/goals';
 import {
   costBasisFieldsHtml,
@@ -58,17 +59,9 @@ import {
   attachHoldingListeners,
   rerenderHoldingsTable,
 } from './settings/holdings';
-import {
-  keptItems,
-  clearDraftMarks,
-  draftRowClass,
-  draftBadge,
-  rowActionsHtml,
-  createEditableListController,
-} from './settings/editableList';
+import { keptItems, clearDraftMarks, createEditableListController } from './settings/editableList';
 import {
   renderAccountsCard,
-  settingsItemFacts,
   attachAccountListeners,
   rerenderAccountsTable,
 } from './settings/accounts';
@@ -116,6 +109,7 @@ export function applySyncBusyState(): void {
     if (
       SYNC_LOCK_EXEMPT_IDS.has(btn.id) ||
       btn.dataset.hfilter !== undefined ||
+      btn.dataset.tfilter !== undefined ||
       btn.classList.contains('js-card-toggle')
     )
       return;
@@ -415,16 +409,35 @@ function propertiesSummary(properties: Property[]): string {
 
 function renderPropertyRow(property: Property, idx: number): string {
   const equity = propertyEquity(property);
-  return `<div class="settings-item${draftRowClass(property)}" data-idx="${idx}">
-    <div class="settings-item-header">
-      <span class="settings-item-copy">
-        <span class="settings-item-title">${esc(property.label)}</span>
-        <span class="settings-item-meta">${esc(property.use)} · ${property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 })}% owned</span>
-      </span>
-      ${settingsItemFacts([`<span class="${equity !== null && equity < 0 ? 'neg' : ''}">${equity === null ? 'Mortgage unknown' : `${fmtEur2(equity)} equity`}</span>`], draftBadge(property))}
-      ${rowActionsHtml(property, idx, 'property', 'property', esc(property.label))}
-    </div>
-  </div>`;
+  const share = property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 });
+  const mortgage =
+    property.mortgage === 'known'
+      ? `Mortgage ${fmtEur(property.debt ?? 0)}`
+      : property.mortgage === 'none'
+        ? 'No mortgage'
+        : 'Mortgage unknown';
+  return listRowHtml(
+    {
+      name: property.label,
+      sub: `${property.use} \u00B7 ${share}% owned`,
+      cols: [property.use, `${share}% of ${fmtEur(property.value)}`, mortgage],
+      primary: equity === null ? '' : `${fmtEur2(equity)} equity`,
+      negative: equity !== null && equity < 0,
+      fallback: mortgage,
+    },
+    property,
+    idx,
+    'property',
+    'property',
+    'settings-property-row',
+  );
+}
+
+function propertyRows(properties: Property[]): string {
+  return properties.length
+    ? listHeaderHtml(['Name', 'Type', 'Ownership', 'Mortgage', 'Equity']) +
+        properties.map(renderPropertyRow).join('')
+    : '';
 }
 
 function propertiesSettingsBody(): string {
@@ -435,7 +448,7 @@ function propertiesSettingsBody(): string {
     ss._properties = properties;
     ss._propertiesBaseline = baseline;
     return `<p class="note">Optional estimates in EUR, separate from financial totals.</p>
-      <div id="settings-properties-tbl" class="settings-items settings-list">${properties.map(renderPropertyRow).join('')}</div>
+      <div id="settings-properties-tbl" class="settings-items settings-list settings-grid">${propertyRows(properties)}</div>
       <p id="properties-empty" class="note" ${properties.length ? 'hidden' : ''}>No properties yet.</p>
       <div class="form-actions">
         <button type="button" class="btn btn-outline btn-sm" id="btn-add-property">+ Add property</button>
@@ -459,7 +472,7 @@ function renderPropertiesCard(): string {
 function rerenderPropertiesTable(root: HTMLElement, properties: Property[]): void {
   ss._properties = properties;
   const table = root.querySelector('#settings-properties-tbl');
-  if (table) table.innerHTML = properties.map(renderPropertyRow).join('');
+  if (table) table.innerHTML = propertyRows(properties);
   const empty = root.querySelector<HTMLElement>('#properties-empty');
   if (empty) empty.hidden = properties.length > 0;
   const summary = root.querySelector('#settings-heading-properties .settings-card-summary');

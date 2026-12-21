@@ -6,6 +6,7 @@
 import { isRecordableDate } from '../import/parse';
 import { allowSyncWrite } from '../app/bridge';
 import { esc, localToday, fmtFixed } from '../utils';
+import { suffixed } from './dialogParts';
 import { formatNumberInput, numberError, parseNumberInput, type NumberKind } from '../number';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
 import { IDENTIFIER_HINT, isValidIdentifier, normalizeISIN } from '../model/isin';
@@ -142,10 +143,14 @@ export function transactionDialog(
           </div>
           <div class="dialog-row">
             <div class="dialog-field" id="txd-field-amount">
-              <label class="dialog-label" for="txd-amount" id="txd-amount-label">Amount (EUR)</label>
-              <input type="text" inputmode="decimal" id="txd-amount" class="form-input dialog-input"
+              <label class="dialog-label" for="txd-amount" id="txd-amount-label">Amount</label>
+              ${suffixed(
+                `<input type="text" inputmode="decimal" id="txd-amount" class="form-input dialog-input"
                 value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
-                placeholder="0.00">
+                placeholder="0.00">`,
+                '€',
+                'txd-amount-unit',
+              )}
               <span class="dialog-error dialog-error-compact" id="txd-amount-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-shares">
@@ -156,17 +161,25 @@ export function transactionDialog(
               <span class="dialog-error dialog-error-compact" id="txd-shares-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-fee">
-              <label class="dialog-label" for="txd-fee" id="txd-fee-label">Fee (EUR)</label>
-              <input type="text" inputmode="decimal" id="txd-fee" class="form-input dialog-input"
+              <label class="dialog-label" for="txd-fee" id="txd-fee-label">Fee</label>
+              ${suffixed(
+                `<input type="text" inputmode="decimal" id="txd-fee" class="form-input dialog-input"
                 value="${esc(formatNumberInput(existing?.fee, 'money'))}"
-                placeholder="0">
+                placeholder="0">`,
+                '€',
+                'txd-fee-unit',
+              )}
               <span class="dialog-error dialog-error-compact" id="txd-fee-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-tax">
-              <label class="dialog-label" for="txd-tax" id="txd-tax-label">Tax (EUR)</label>
-              <input type="text" inputmode="decimal" id="txd-tax" class="form-input dialog-input"
+              <label class="dialog-label" for="txd-tax" id="txd-tax-label">Tax</label>
+              ${suffixed(
+                `<input type="text" inputmode="decimal" id="txd-tax" class="form-input dialog-input"
                 value="${esc(formatNumberInput(existing?.tax, 'money'))}"
-                placeholder="0">
+                placeholder="0">`,
+                '€',
+                'txd-tax-unit',
+              )}
               <span class="note" id="txd-tax-hint">Negative = paid, positive = refund.</span>
               <span class="dialog-error dialog-error-compact" id="txd-tax-err"></span>
             </div>
@@ -462,18 +475,15 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
 
 function _bindCurrencyLabels(overlay: HTMLElement): void {
   const currencyInput = overlay.querySelector('#txd-currency') as HTMLInputElement | null;
-  const amountLabel = overlay.querySelector('#txd-amount-label') as HTMLElement | null;
-  const feeLabel = overlay.querySelector('#txd-fee-label') as HTMLElement | null;
-  const taxLabel = overlay.querySelector('#txd-tax-label') as HTMLElement | null;
   const fxRateLabel = overlay.querySelector('#txd-fxrate-label') as HTMLElement | null;
-  if (!currencyInput || !amountLabel || !feeLabel || !taxLabel || !fxRateLabel) return;
+  if (!currencyInput || !fxRateLabel) return;
 
   const update = (): void => {
     const raw = currencyInput.value.toUpperCase().trim();
     const currency = /^[A-Z]{3}$/.test(raw) ? raw : 'EUR';
-    amountLabel.textContent = `Amount (${currency})`;
-    feeLabel.textContent = `Fee (${currency})`;
-    taxLabel.textContent = `Tax (${currency})`;
+    const unit = currency === 'EUR' ? '€' : currency;
+    for (const id of ['amount', 'fee', 'tax'])
+      overlay.querySelector('#txd-' + id + '-unit')!.textContent = unit;
     fxRateLabel.textContent = `FX rate (1 ${currency} → EUR)`;
     (fxRateLabel.parentElement as HTMLElement).hidden = currency === 'EUR';
   };

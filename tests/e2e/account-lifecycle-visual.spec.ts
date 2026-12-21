@@ -46,7 +46,7 @@ async function capture(page: Page, info: TestInfo, name: string, selector?: stri
     const bodyFont = await page
       .locator('body')
       .evaluate((element) => getComputedStyle(element).fontFamily);
-    const buttonFonts = await target.locator('.btn').evaluateAll((buttons) =>
+    const buttonFonts = await target.locator('.btn:not(.filter-chip)').evaluateAll((buttons) =>
       buttons.map((button) => ({
         size: getComputedStyle(button).fontSize,
         family: getComputedStyle(button).fontFamily,

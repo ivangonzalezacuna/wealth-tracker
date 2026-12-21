@@ -30,8 +30,8 @@ async function addManualEtfs(page: Page, isins: string[], value: string) {
   for (const isin of isins) {
     await page.click('.js-snapd-extra');
     const row = page.locator('.snap-etf-extra').last();
-    await row.getByLabel('Other ETF ISIN').fill(isin);
-    await row.getByLabel('Other ETF value').fill(value);
+    await row.getByLabel('Other holding ISIN').fill(isin);
+    await row.getByLabel('Other holding value').fill(value);
   }
 }
 
@@ -95,7 +95,7 @@ test('draft and review distinguish copied, modified and missing valuations', asy
   await page.click('#btn-add-snap');
   await page.fill('#snapd-date', '2024-01');
   await page.getByLabel('Fictional marker account (EUR)').fill('1000');
-  await expect(page.getByLabel('Add existing ETF')).toHaveAttribute('role', 'combobox');
+  await expect(page.getByLabel('Add existing holding')).toHaveAttribute('role', 'combobox');
   await expect(page.locator('[data-position-account]')).toHaveCount(0);
   await addManualEtfs(page, FAKE_ISINS.slice(0, 2), '100');
   await reviewAndSaveSnapshot(page);
@@ -107,11 +107,11 @@ test('draft and review distinguish copied, modified and missing valuations', asy
   await expect(account).toHaveText('Copied');
   const rows = page.locator('.snap-etf-extra');
   await expect(rows.nth(0).locator('.snap-field-status')).toHaveText('Copied');
-  await rows.nth(0).getByLabel('Other ETF value').fill('120');
+  await rows.nth(0).getByLabel('Other holding value').fill('120');
   await expect(rows.nth(0).locator('.snap-field-status')).toHaveText('Modified');
-  await rows.nth(1).getByLabel('Other ETF value').fill('');
+  await rows.nth(1).getByLabel('Other holding value').fill('');
   await expect(rows.nth(1).locator('.snap-field-status')).toHaveText('Missing');
-  const valueInput = rows.nth(1).getByLabel('Other ETF value');
+  const valueInput = rows.nth(1).getByLabel('Other holding value');
   await valueInput.hover();
   await expect(valueInput).toHaveCSS('outline-style', 'none');
   await valueInput.press('Tab');
@@ -127,8 +127,8 @@ test('draft and review distinguish copied, modified and missing valuations', asy
     ),
   ).toBe(true);
   await expect(page.locator('.snapd-status-legend')).toHaveCount(0);
-  await expect(rows.nth(0).getByLabel('Other ETF value')).toHaveAttribute('title', /Modified:/);
-  await expect(rows.nth(1).getByLabel('Other ETF value')).toHaveCSS('border-left-width', '1px');
+  await expect(rows.nth(0).getByLabel('Other holding value')).toHaveAttribute('title', /Modified:/);
+  await expect(rows.nth(1).getByLabel('Other holding value')).toHaveCSS('border-left-width', '1px');
   expect(
     await rows
       .nth(0)
@@ -159,7 +159,7 @@ test('draft and review distinguish copied, modified and missing valuations', asy
     await page.screenshot({ path: testInfo.outputPath(`field-labels-${name}-review.png`) });
   }
   await page.click('.js-snapd-back');
-  await rows.nth(0).getByLabel('Other ETF value').fill('100.00');
+  await rows.nth(0).getByLabel('Other holding value').fill('100.00');
   await expect(rows.nth(0).locator('.snap-field-status')).toHaveText('Copied');
 });
 
@@ -175,8 +175,8 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   await page.getByLabel(/^Primary investment account with a long label \(/).fill('19845.48');
   await expect(page.locator('[data-position-account]')).toHaveCount(0);
   await addManualEtfs(page, ['IE00BYX2JD69', 'IE00B4L5Y983', 'IE00BDBRDM35'], '1314.96');
-  await expect(page.getByLabel('Add existing ETF')).toHaveAttribute('role', 'combobox');
-  await expect(page.getByRole('button', { name: 'Add ETF', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Add existing holding')).toHaveAttribute('role', 'combobox');
+  await expect(page.getByRole('button', { name: 'Add holding', exact: true })).toBeVisible();
   for (const width of [390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -256,13 +256,13 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page
     .locator('.snap-etf-extra')
     .first()
-    .getByRole('button', { name: 'Remove other ETF' })
+    .getByRole('button', { name: 'Remove other holding' })
     .click();
   const remaining = page.locator('.snap-etf-extra');
-  await expect(remaining.getByLabel('Other ETF ISIN')).toBeFocused();
+  await expect(remaining.getByLabel('Other holding ISIN')).toBeFocused();
   await expect(page.locator('.snap-etf-recon-alloc')).toContainText(formatUiMoney(100));
-  await remaining.getByLabel('Other ETF ISIN').fill('IE0000000003');
-  await remaining.getByLabel('Other ETF value').fill('0');
+  await remaining.getByLabel('Other holding ISIN').fill('IE0000000003');
+  await remaining.getByLabel('Other holding value').fill('0');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).not.toContainText('Copied from');
   await expect(page.locator('.snapd-review')).not.toContainText('IE0000000001');
@@ -276,9 +276,9 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page.click('.snap-detail .js-edit-snap');
   await openOtherEtfs(page);
   await expect(page.locator('.snap-etf-extra')).toHaveCount(1);
-  await expect(page.getByLabel('Other ETF ISIN')).toHaveValue('IE0000000003');
-  await page.getByRole('button', { name: 'Remove other ETF' }).click();
-  await expect(page.getByRole('button', { name: 'Add ETF', exact: true })).toBeFocused();
+  await expect(page.getByLabel('Other holding ISIN')).toHaveValue('IE0000000003');
+  await page.getByRole('button', { name: 'Remove other holding' }).click();
+  await expect(page.getByRole('button', { name: 'Add holding', exact: true })).toBeFocused();
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toContainText('replace');
   await expect(page.locator('.snapd-review')).not.toContainText('Copied from');

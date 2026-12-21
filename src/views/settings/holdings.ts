@@ -3,8 +3,8 @@ import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
 import { holdingPastDueNote, KINDS, valueLabel } from '../../model/holdingKinds';
 import { formatEnglishMonth } from '../../dateFormat';
-import { esc, fmtPctNeg, holdingColor, plural } from '../../utils';
-import type { Holding } from '../../types';
+import { fmtPctNeg, holdingColor, plural } from '../../utils';
+import type { Holding, HoldingKind } from '../../types';
 import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
 import { holdingDialog } from '../../ui/holdingDialog';
 import {
@@ -27,31 +27,30 @@ import type { EditableListController } from './editableList';
 import {
   keptItems,
   clearDraftMarks,
-  draftRowClass,
-  rowErrorHtml,
   blockInvalidRows,
-  draftBadge,
-  rowActionsHtml,
   createEditableListController,
 } from './editableList';
-import { holdingFilterHidden, settingsItemFacts } from './accounts';
+import { holdingFilterHidden } from './accounts';
+import { closedLast, listHeaderHtml, listRowHtml } from './listRow';
 import { parseHoldingName } from './helpers';
 
 /** "No buy since" hints by ISIN. */
 let _quiet = new Map<string, string>();
 
-function filterSettingsHoldings(all: Holding[], omitStatus = false): Holding[] {
+function filterSettingsHoldings(all: Holding[], omit?: 'status' | 'type'): Holding[] {
   const q = ss._holdingsSettingsSearch.trim().toLowerCase();
   return all.filter((h) => {
-    if (!omitStatus && ss._holdingsSettingsFilter === 'active' && !h.active) return false;
-    if (!omitStatus && ss._holdingsSettingsFilter === 'closed' && h.active) return false;
+    if (omit !== 'status' && ss._holdingsSettingsFilter === 'active' && !h.active) return false;
+    if (omit !== 'status' && ss._holdingsSettingsFilter === 'closed' && h.active) return false;
+    if (omit !== 'type' && ss._holdingsTypeFilter !== 'all' && h.kind !== ss._holdingsTypeFilter)
+      return false;
     if (!q) return true;
     return [h.shortName, h.name, h.isin].some((v) => (v || '').toLowerCase().includes(q));
   });
 }
 
 function settingsHoldingChips(all: Holding[]): string {
-  const context = filterSettingsHoldings(all, true);
+  const context = filterSettingsHoldings(all, 'status');
   const activeCount = context.filter((h) => h.active).length;
   return chipButtonsHtml({
     attr: 'hfilter',
@@ -64,12 +63,45 @@ function settingsHoldingChips(all: Holding[]): string {
   });
 }
 
+/** Kinds in use, in the order of the type picker. */
+function holdingKindsInUse(all: Holding[]): HoldingKind[] {
+  const used = new Set(all.map((h) => h.kind));
+  return (Object.keys(KINDS) as HoldingKind[]).filter((kind) => used.has(kind));
+}
+
+/** Only worth showing once the list mixes types (or while a type is picked). */
+function typeFilterHidden(all: Holding[]): boolean {
+  return holdingKindsInUse(all).length < 2 && ss._holdingsTypeFilter === 'all';
+}
+
+function settingsHoldingTypeChips(all: Holding[]): string {
+  const context = filterSettingsHoldings(all, 'type');
+  return chipButtonsHtml({
+    attr: 'tfilter',
+    value: ss._holdingsTypeFilter,
+    chips: [
+      { value: 'all', label: 'All', count: context.length },
+      ...holdingKindsInUse(all).map((kind) => ({
+        value: kind,
+        label: KINDS[kind].label,
+        count: context.filter((h) => h.kind === kind).length,
+      })),
+    ],
+  });
+}
+
 function settingsHoldingRows(all: Holding[]): string {
   const filtered = filterSettingsHoldings(all);
   if (!filtered.length && all.length)
     return `<p class="note settings-hold-empty">No holdings match the current filter.</p>`;
   // Keep the original index so delete/edit operations target the right holding.
-  return filtered.map((h) => renderHoldingRow(h, all.indexOf(h))).join('');
+  if (!filtered.length) return '';
+  return (
+    listHeaderHtml(['Name', 'ISIN', 'Type', 'Details', 'Target']) +
+    closedLast(filtered, (h) => !h.active)
+      .map((h) => renderHoldingRow(h, all.indexOf(h)))
+      .join('')
+  );
 }
 
 export function renderHoldingsCard(holdings: Holding[]): string {
@@ -92,9 +124,10 @@ export function renderHoldingsCard(holdings: Holding[]): string {
             ariaLabel: 'Search holdings by ISIN or name',
           })}
           <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
+          <div class="range-toggle segmented filter-chips" id="hold-type-toggle" role="group" aria-label="Show holding types"${typeFilterHidden(holdings) ? ' hidden' : ''}>${settingsHoldingTypeChips(holdings)}</div>
         </div>
         ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Add one, or import your transactions.</p>'}
-        <div id="settings-holdings-tbl" class="settings-items settings-list">
+        <div id="settings-holdings-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>
         <div class="form-actions">
@@ -108,60 +141,51 @@ export function renderHoldingsCard(holdings: Holding[]): string {
     </div>`;
 }
 
-/** The facts a row shows after the target: a fund's TER and income, otherwise its kind and main fields. */
-function holdingFacts(h: Holding): string[] {
+/** What a row shows in its details column: the fields that tell holdings of one kind apart. */
+function holdingDetails(h: Holding): string {
   const ter = 'ter' in h && h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '';
-  switch (h.kind) {
-    case 'fund':
-      return [ter, h.acc ? 'Acc' : 'Dist'];
-    case 'etc':
-      return [ter, valueLabel('etc', 'underlying', h.underlying)];
-    case 'stock':
-      return ['Stock', h.region ? valueLabel('stock', 'region', h.region) : ''];
-    case 'bond':
-      return [
-        'Bond',
-        valueLabel('bond', 'issuer', h.issuer),
-        `Matures ${formatEnglishMonth(h.maturity)}`,
-      ];
-    case 'derivative':
-      return [valueLabel('derivative', 'product', h.product), h.underlying];
-    default:
-      return [KINDS[h.kind].label];
-  }
+  const parts =
+    h.kind === 'fund'
+      ? [ter, h.acc ? 'Acc' : 'Dist']
+      : h.kind === 'etc'
+        ? [ter, valueLabel('etc', 'underlying', h.underlying)]
+        : h.kind === 'stock'
+          ? [h.region ? valueLabel('stock', 'region', h.region) : '']
+          : h.kind === 'bond'
+            ? [valueLabel('bond', 'issuer', h.issuer), `${fmtPctNeg(h.coupon, 2)} coupon`]
+            : h.kind === 'derivative'
+              ? [valueLabel('derivative', 'product', h.product), h.underlying]
+              : [];
+  return parts.filter(Boolean).join(' · ');
 }
 
 function renderHoldingRow(h: Holding, i: number): string {
-  const statusBadge = h.active
-    ? '<span class="badge b-active">Active</span>'
-    : '<span class="badge b-closed">Closed</span>';
-  const color = holdingColor(h.color, i);
-  const name = esc(h.shortName) || esc(h.isin) || 'New holding';
-  const sub = [h.isin ? esc(h.isin) : '', h.name && h.name !== h.shortName ? esc(h.name) : '']
-    .filter(Boolean)
-    .join(' · ');
-  const quiet = h.active ? _quiet.get(h.isin) : undefined;
+  const name = h.shortName || h.isin || 'New holding';
+  const longName = h.name && h.name !== h.shortName ? h.name : '';
   const pastDue = holdingPastDueNote(h);
-  const facts = [
-    h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
-    ...holdingFacts(h),
-  ].filter(Boolean);
-
-  return `
-    <div class="settings-item settings-hold-row${draftRowClass(h)}" data-idx="${i}">
-      <div class="settings-item-header">
-        <span class="leg-sq" style="background:${esc(color)};flex-shrink:0"></span>
-        <span class="settings-item-copy">
-          <span class="settings-item-title" title="${name}">${name}</span>
-          ${sub ? `<span class="settings-item-meta" title="${sub}">${sub}</span>` : ''}
-          ${quiet ? `<span class="settings-item-meta hold-quiet">${esc(quiet)}</span>` : ''}
-          ${pastDue ? `<span class="settings-item-meta hold-quiet">${esc(pastDue)}</span>` : ''}
-          ${rowErrorHtml(h)}
-        </span>
-        ${settingsItemFacts(facts, statusBadge + draftBadge(h))}
-        ${rowActionsHtml(h, i, 'hold', 'holding', name)}
-      </div>
-    </div>`;
+  const quiet = h.active ? _quiet.get(h.isin) : undefined;
+  const maturity = h.kind === 'bond' && h.active ? `Matures ${formatEnglishMonth(h.maturity)}` : '';
+  // The row keeps the first sentence of the note; the dialog shows the rest.
+  const note = !h.active ? 'Closed' : (pastDue?.split('. ')[0] ?? (maturity || quiet));
+  return listRowHtml(
+    {
+      color: holdingColor(h.color, i),
+      name,
+      sub: [h.isin, longName].filter(Boolean).join(' · '),
+      cols: [h.isin, KINDS[h.kind].label, holdingDetails(h)],
+      primary:
+        h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
+      note,
+      warn: Boolean(pastDue || (h.active && !maturity && quiet)),
+      fallback: KINDS[h.kind].label,
+      closed: !h.active,
+    },
+    h,
+    i,
+    'hold',
+    'holding',
+    'settings-hold-row',
+  );
 }
 
 /**
@@ -174,6 +198,11 @@ function applyHoldingsFilter(root: HTMLElement): void {
   if (tbl) tbl.innerHTML = settingsHoldingRows(all);
   const chips = root.querySelector('#hold-filter-toggle');
   if (chips) chips.innerHTML = settingsHoldingChips(all);
+  const types = root.querySelector<HTMLElement>('#hold-type-toggle');
+  if (types) {
+    types.innerHTML = settingsHoldingTypeChips(all);
+    types.hidden = typeFilterHidden(all);
+  }
   const bar = root.querySelector<HTMLElement>('.settings-hold-filter-bar');
   if (bar) bar.hidden = holdingFilterHidden(all);
 }
@@ -252,6 +281,10 @@ export function attachHoldingListeners(root: HTMLElement): void {
   // Filter toggle - scoped repaint, does NOT rebuild sibling cards
   bindChipGroup(root.querySelector('#hold-filter-toggle'), 'hfilter', (value) => {
     ss._holdingsSettingsFilter = value || 'all';
+    applyHoldingsFilter(root);
+  });
+  bindChipGroup(root.querySelector('#hold-type-toggle'), 'tfilter', (value) => {
+    ss._holdingsTypeFilter = value || 'all';
     applyHoldingsFilter(root);
   });
   root.querySelector<HTMLInputElement>('#settings-hold-search')?.addEventListener('input', (e) => {
@@ -355,6 +388,7 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   ss._holdings = holdings.slice();
   ss._allHoldings = holdings.slice();
   ss._holdingsSettingsFilter = 'all';
+  ss._holdingsTypeFilter = 'all';
   ss._holdingsSettingsSearch = '';
   const search = root.querySelector<HTMLInputElement>('#settings-hold-search');
   if (search) search.value = '';
@@ -365,8 +399,12 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   const tbl = root.querySelector('#settings-holdings-tbl');
   if (!tbl) return;
   applyTransactionPlan(root, holdings);
-  const rows = holdings.map((h, i) => renderHoldingRow(h, i)).join('');
-  tbl.innerHTML = rows;
+  tbl.innerHTML = settingsHoldingRows(holdings);
   const toggle = root.querySelector('#hold-filter-toggle');
   if (toggle) toggle.innerHTML = settingsHoldingChips(holdings);
+  const types = root.querySelector<HTMLElement>('#hold-type-toggle');
+  if (types) {
+    types.innerHTML = settingsHoldingTypeChips(holdings);
+    types.hidden = typeFilterHidden(holdings);
+  }
 }

@@ -143,7 +143,7 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
     }
   });
   if (!positions.length)
-    throw new Error('No supported ETF positions found. Enter this statement manually.');
+    throw new Error('No supported holding positions found. Enter this statement manually.');
   const countMatches = [...text.matchAll(new RegExp(locale.positionCount.source, 'g'))];
   if (countMatches.length !== 1 || Number(countMatches[0][1]) !== positions.length)
     warnings.push(
@@ -174,7 +174,7 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
     throw new Error('Cash detail does not match the statement summary.');
   const sum = positions.reduce((s, p) => s + cents(p.value), 0);
   if (!warnings.length && securities !== undefined && sum !== cents(securities))
-    throw new Error('ETF market values do not reconcile to the securities subtotal.');
+    throw new Error('Holding market values do not reconcile to the securities subtotal.');
   if (
     securities !== undefined &&
     cash !== undefined &&
