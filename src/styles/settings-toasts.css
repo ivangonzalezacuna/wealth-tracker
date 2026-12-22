@@ -246,6 +246,9 @@ input[type='color'] {
 #settings-content .form-group {
   max-width: 30rem;
 }
+#statement-mapping .dialog-field {
+  max-width: 24rem;
+}
 .settings-method-fields {
   max-width: 38rem;
 }

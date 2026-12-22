@@ -106,7 +106,7 @@ function renderStatementMapping(settings: Settings): string {
     </div>`
         : ''
     }
-    <div data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
+    <div class="dialog-panel" data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
   </section>`;
 }
 
