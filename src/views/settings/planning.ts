@@ -181,6 +181,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             class="form-input form-input-sm input-narrow"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
+            aria-label="Risk-free rate (% per year)"
           />`,
             '%/yr',
           )}

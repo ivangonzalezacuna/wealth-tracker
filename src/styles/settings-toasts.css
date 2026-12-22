@@ -511,6 +511,10 @@ input[type='color'] {
   color: var(--ink-3);
   font-weight: 500;
 }
+/* The unit is placed against the wrapper, so the wrapper must be as narrow as the input. */
+.settings-field .input-suffix {
+  align-self: flex-start;
+}
 @media (width <= 480px) {
   .settings-item-fields > .settings-field {
     flex-basis: 100%;
