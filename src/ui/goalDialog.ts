@@ -8,6 +8,7 @@ import {
   normalizeGoalLabel,
   validateMilestones,
 } from '../model/goals';
+import { groupThousands } from '../number';
 import {
   createDialogController,
   focusFirstInvalid,
@@ -50,19 +51,19 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
       <div class="ms-body">
         <div class="ms-row">
           <div class="ms-field">
-            <span class="ms-field-label">Amount</span>
+            <span class="form-label">Amount</span>
             ${suffixed(
-              `<input class="form-input dialog-input ms-amount" type="text" inputmode="decimal"
-              value="${esc(normalizeGoalAmount(m.targetAmount))}" placeholder="e.g. 250000"
+              `<input class="form-input ms-amount" data-number="money" type="text" inputmode="decimal"
+              value="${esc(groupThousands(normalizeGoalAmount(m.targetAmount)))}" placeholder="e.g. 250000"
               aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">`,
               '€',
             )}
           </div>
           <div class="ms-field ms-date-field">
-            <span class="ms-field-label">Deadline <span class="ms-opt">(optional)</span></span>
+            <span class="form-label">Deadline <span class="ms-opt">(optional)</span></span>
             <div class="ms-date-wrap ${dateVal ? 'has-clear' : ''}" data-month-host>
               <span class="ms-date-control">
-              <input id="goald-ms-date-${i}" class="form-input dialog-input ms-date" type="month" value="${esc(dateVal)}" data-month-input
+              <input id="goald-ms-date-${i}" class="form-input ms-date" type="month" value="${esc(dateVal)}" data-month-input
                 max="${esc(hasGoalDate ? (goalDate ?? '') : '')}"
                 ${!hasGoalDate ? 'disabled title="Set a target date on the goal first"' : ''}
                 aria-label="Milestone ${i + 1} deadline" aria-describedby="goald-ms-err">
@@ -74,8 +75,8 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
         </div>
         <div class="ms-row">
           <div class="ms-field ms-label-field">
-            <span class="ms-field-label">Label <span class="ms-opt">(optional)</span></span>
-            <input class="form-input dialog-input ms-label" type="text"
+            <span class="form-label">Label <span class="ms-opt">(optional)</span></span>
+            <input class="form-input ms-label" type="text"
               value="${esc(m.label || '')}" placeholder="e.g. Halfway"
               aria-label="Milestone ${i + 1} label">
           </div>
@@ -130,26 +131,26 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
           <div class="dialog-panel" data-panel="goal">
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
-              <label class="dialog-label" for="goald-label">Goal label</label>
-              <input id="goald-label" class="form-input dialog-input" type="text" value="${esc(existing?.label || '')}" placeholder="e.g. Financial independence" aria-describedby="goald-label-err">
+              <label class="form-label" for="goald-label">Goal label</label>
+              <input id="goald-label" class="form-input" type="text" value="${esc(existing?.label || '')}" placeholder="e.g. Financial independence" aria-describedby="goald-label-err">
               <span class="dialog-error dialog-error-compact" id="goald-label-err"></span>
             </div>
           </div>
           <div class="dialog-row goal-dialog-row-compact">
             <div class="dialog-field">
-              <label class="dialog-label" for="goald-target">
+              <label class="form-label" for="goald-target">
                 Target net worth${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
               </label>
-              ${suffixed(`<input id="goald-target" class="form-input dialog-input" type="text" inputmode="decimal" value="${esc(normalizeGoalAmount(existing?.targetNetWorth || ''))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
+              ${suffixed(`<input id="goald-target" data-number="money" class="form-input" type="text" inputmode="decimal" value="${esc(groupThousands(normalizeGoalAmount(existing?.targetNetWorth || '')))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
               <span class="dialog-error dialog-error-compact" id="goald-target-err"></span>
             </div>
             <div class="dialog-field goal-date-field">
-              <label class="dialog-label" for="goald-date">
+              <label class="form-label" for="goald-date">
                 Target date${infoTip('Optional. Leave empty to track progress and ETA without a deadline.')}
               </label>
               <div class="ms-date-wrap ${existingDate ? 'has-clear' : ''}" data-month-host>
                 <span class="ms-date-control">
-                <input id="goald-date" class="form-input dialog-input ms-date" type="month" value="${esc(existingDate)}"
+                <input id="goald-date" class="form-input ms-date" type="month" value="${esc(existingDate)}"
                   data-month-input aria-label="Goal target date">
                 <button type="button" class="btn btn-sm btn-ghost btn-icon ms-date-clear-btn js-goal-date-clear"
                   ${existingDate ? '' : 'hidden'} aria-label="Clear target date" title="Clear target date">${CLEAR_ICON}</button>
@@ -161,7 +162,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
           <div class="dialog-panel" data-panel="milestones" hidden>
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
-              <label class="dialog-label">
+              <label class="form-label">
                 Milestones${infoTip('Optional intermediate targets. Each amount must be less than the goal target. They appear as tick marks on the progress bar.')}
               </label>
               <span class="dialog-error dialog-error-compact" id="goald-ms-err" role="alert"></span>

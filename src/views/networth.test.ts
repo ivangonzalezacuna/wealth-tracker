@@ -80,6 +80,7 @@ vi.mock('../store/config', () => ({
 
 import { renderNW, resetPlanningTabForTests } from './networth';
 import type { Snapshot } from '../types';
+import { parseNumberInput } from '../number';
 import * as configStore from '../store/config';
 import { PROPERTIES_KEY, serializeProperties } from '../model/properties';
 
@@ -722,7 +723,10 @@ describe('renderNW', () => {
   it('suggests 4% of the balance for every strategy on first open', () => {
     renderNW([makeSnap('2026-01', 5000, 2000)]);
     let ddEl = switchToDrawdownTab();
-    const fixed = Number((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value);
+    const fixed = parseNumberInput(
+      (ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value,
+      'money',
+    );
     expect(fixed).toBeGreaterThan(10);
     expect(ddEl.querySelector('#dd-withdrawal-reset')).toBeNull();
     (ddEl.querySelector('[data-dd-strategy="pct"]') as HTMLElement).click();
@@ -730,7 +734,9 @@ describe('renderNW', () => {
     expect((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value).toBe('4');
     (ddEl.querySelector('[data-dd-strategy="four-pct"]') as HTMLElement).click();
     ddEl = document.getElementById('nw-dd-panel')!;
-    expect(Number((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value)).toBe(fixed);
+    expect(
+      parseNumberInput((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value, 'money'),
+    ).toBe(fixed);
   });
 
   it('keeps the Fixed amount after typing a % rate, switching strategy and reloading', () => {
@@ -779,7 +785,7 @@ describe('renderNW', () => {
     expect(after).not.toBe('777');
     expect(mockSettings['dd_withdrawal_fixed']).toBeUndefined();
     // The suggestion follows the later retirement date (bigger balance).
-    expect(Number(after)).toBeGreaterThan(Number(suggested));
+    expect(parseNumberInput(after, 'money')).toBeGreaterThan(parseNumberInput(suggested, 'money'));
   });
 
   it('drops the legacy unit-less withdrawal setting', () => {
@@ -788,7 +794,7 @@ describe('renderNW', () => {
     expect(mockSettings['dd_withdrawal_param']).toBeUndefined();
     const ddEl = switchToDrawdownTab();
     expect(
-      Number((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value),
+      parseNumberInput((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value, 'money'),
     ).toBeGreaterThan(10);
   });
 
@@ -900,10 +906,10 @@ describe('renderNW', () => {
       field('dd-withdrawal').value = '5000';
       field('dd-withdrawal').dispatchEvent(new Event('change'));
       retire();
-      expect(field('dd-withdrawal').value).toBe('1200');
+      expect(field('dd-withdrawal').value).toBe('1.200');
       expect(mockSettings['dd_retired_withdrawal_fixed']).toBe('1200');
       press('[data-dd-retired="false"]');
-      expect(field('dd-withdrawal').value).toBe('5000');
+      expect(field('dd-withdrawal').value).toBe('5.000');
     });
 
     it('asks once the planned start is reached', () => {

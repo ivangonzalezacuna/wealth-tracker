@@ -1,3 +1,4 @@
+import { inputKey } from './numberInput';
 import { trackOverlay } from './overlayHistory';
 import { bindSheetGesture } from './sheetGesture';
 
@@ -114,7 +115,7 @@ function formValues(root: HTMLElement): string {
   const fields = root.querySelectorAll<HTMLInputElement>(
     'input:not([type="search"], [type="file"]), select, textarea',
   );
-  return JSON.stringify(Array.from(fields, (el) => [el.value, el.checked]));
+  return JSON.stringify(Array.from(fields, (el) => [inputKey(el), el.checked]));
 }
 
 /** Wraps a close handler so it asks first once the user has changed a value. */

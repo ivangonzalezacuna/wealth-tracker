@@ -41,7 +41,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
         <div class="u-mt-7 card-section-head">FRANKFURTER</div>
         <p class="note u-mb-4">On-demand FX rates for mixed-currency accounts.</p>
         <div class="settings-field">
-          <label class="settings-field-label" for="fx-integration-enabled">
+          <label class="form-label" for="fx-integration-enabled">
             Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
           </label>
           <div class="inline-actions">
@@ -99,8 +99,8 @@ function renderStatementMapping(settings: Settings): string {
     ${
       snapshotParsers.length > 1
         ? `<div class="dialog-field">
-      <label class="dialog-label" for="statement-report-type">Report type</label>
-      <select id="statement-report-type" class="form-input dialog-input">
+      <label class="form-label" for="statement-report-type">Report type</label>
+      <select id="statement-report-type" class="form-input">
         ${snapshotParsers.map((parser) => `<option value="${esc(parser.id)}">${esc(parser.label)}</option>`).join('')}
       </select>
     </div>`

@@ -1,4 +1,5 @@
 import type { Snapshot } from '../types';
+import { numberKey } from '../number';
 import { isValidISIN, normalizeISIN } from '../model/isin';
 import { esc } from '../utils';
 import { positionKey } from '../model/snapshotPositions';
@@ -42,7 +43,9 @@ export function trackSnapshotFieldStatus(
         description: 'No current value entered. Blank holding values are omitted, not zero.',
       };
     // Switching the display currency is not an edit: judge the EUR figure it came from.
-    const onlyConverted = input.value === input.dataset.converted && currency(input) !== 'EUR';
+    const onlyConverted =
+      numberKey(input.value, 'money') === numberKey(input.dataset.converted ?? '', 'money') &&
+      currency(input) !== 'EUR';
     const value = parse(onlyConverted ? input.dataset.original! : raw);
     if (!Number.isFinite(value))
       return {

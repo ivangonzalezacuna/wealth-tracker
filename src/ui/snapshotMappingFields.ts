@@ -22,8 +22,8 @@ export function snapshotMappingFields(
       .map(
         (slot, index) => `
       <div class="dialog-field">
-        <label class="dialog-label" for="${prefix}-balance-${index}">${esc(slot.label)} account</label>
-        <select id="${prefix}-balance-${index}" class="form-input dialog-input" data-mapping-balance="${esc(slot.key)}">
+        <label class="form-label" for="${prefix}-balance-${index}">${esc(slot.label)} account</label>
+        <select id="${prefix}-balance-${index}" class="form-input" data-mapping-balance="${esc(slot.key)}">
           <option value="">Choose account</option>
           ${accounts
             .filter((a) => slot.moneyTypes.includes((a.moneyType || '').toLowerCase()))
@@ -41,7 +41,7 @@ export function snapshotMappingFields(
   );
   const key = mapping?.securitiesAccount || primary?.id || primary?.key || '';
   return `
-    <div class="dialog-field"><label class="dialog-label" for="${prefix}-securities">Securities account</label><select id="${prefix}-securities" class="form-input dialog-input" data-mapping-primary><option value="">Choose investment account</option>${accounts
+    <div class="dialog-field"><label class="form-label" for="${prefix}-securities">Securities account</label><select id="${prefix}-securities" class="form-input" data-mapping-primary><option value="">Choose investment account</option>${accounts
       .filter((a) => a.moneyType?.toLowerCase() === 'investment')
       .map(
         (a) =>
@@ -49,8 +49,8 @@ export function snapshotMappingFields(
       )
       .join('')}</select></div>
     <div class="dialog-field">
-      <label class="dialog-label" for="${prefix}-mode">Balance mapping</label>
-      <select id="${prefix}-mode" class="form-input dialog-input" data-mapping-mode>
+      <label class="form-label" for="${prefix}-mode">Balance mapping</label>
+      <select id="${prefix}-mode" class="form-input" data-mapping-mode>
         ${[
           ['combined', 'Combined: securities + cash'],
           ['split', 'Separate securities and cash accounts'],
@@ -64,8 +64,8 @@ export function snapshotMappingFields(
       </select>
     </div>
     <div class="dialog-field" data-mapping-cash-field ${mapping?.mode === 'split' ? '' : 'hidden'}>
-      <label class="dialog-label" for="${prefix}-cash">Cash account</label>
-      <select id="${prefix}-cash" class="form-input dialog-input" data-mapping-cash>
+      <label class="form-label" for="${prefix}-cash">Cash account</label>
+      <select id="${prefix}-cash" class="form-input" data-mapping-cash>
         <option value="">Choose cash account</option>
         ${accounts
           .filter(

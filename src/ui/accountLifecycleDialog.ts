@@ -75,7 +75,7 @@ export function accountLifecycleDialog(
         ${
           closing && account.isPrimaryInvestment
             ? `
-          <label class="dialog-label" for="lifecycle-primary">Move the ${opts.contributionBudget === undefined ? '' : `${fmtEur2(opts.contributionBudget)} `}monthly budget to</label>
+          <label class="form-label" for="lifecycle-primary">Move the ${opts.contributionBudget === undefined ? '' : `${fmtEur2(opts.contributionBudget)} `}monthly budget to</label>
           <select class="form-input" id="lifecycle-primary"><option value="">Choose explicitly…</option>
             ${opts.accounts
               .filter(

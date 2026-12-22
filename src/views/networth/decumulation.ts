@@ -402,29 +402,29 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       }
       <div class="proj-controls">
         <div class="proj-field">
-          <label class="planning-label" for="dd-retirement-date">${retired ? 'Retired since' : 'Start'}</label>
-          <input id="dd-retirement-date" class="planning-input" type="month"
+          <label class="form-label" for="dd-retirement-date">${retired ? 'Retired since' : 'Start'}</label>
+          <input id="dd-retirement-date" class="form-input" type="month"
                  value="${retired ? since : dd.retirementDate}"
                  ${retired ? `min="${earliestSince}" max="${currentMonth()}"` : `min="${shiftMonth(latestMonth, 1)}"`}
                  aria-label="${retired ? 'Retired since' : 'Retirement start date'}">
         </div>
         <div class="proj-field proj-field-wide">
-          <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
+          <span class="form-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
           <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
             ${strategyBtn('fixed')}${strategyBtn('four-pct')}${strategyBtn('pct')}
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-withdrawal">${withdrawalLabel}</label>
+          <label class="form-label" for="dd-withdrawal">${withdrawalLabel}</label>
           <div class="proj-input-row">
-            ${suffixed(`<input id="dd-withdrawal" class="planning-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
+            ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? "Reset to your plan's rate" : 'Reset to suggested (4% of balance)') : ''}
           </div>
         </div>
         <div class="proj-field">
-          <label class="planning-label" for="dd-return">Return in retirement</label>
+          <label class="form-label" for="dd-return">Return in retirement</label>
           <div class="proj-input-row">
-            ${suffixed(`<input id="dd-return" class="planning-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="Expected annual return in retirement (%/yr)">`, '%/yr')}
+            ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="Expected annual return in retirement (%/yr)">`, '%/yr')}
             ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
           </div>
           ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}

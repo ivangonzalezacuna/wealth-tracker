@@ -38,8 +38,7 @@ document.addEventListener('change', (e) => {
 
 export function costBasisFieldsHtml(current: string): string {
   return `
-    <div class="settings-method-fields">
-      <div class="form-group">
+      <div class="form-group field-row">
         <label class="form-label" for="set-cost-basis-method">Method</label>
         <select class="form-input" id="set-cost-basis-method">
           <option value="avgco" ${current === 'avgco' ? 'selected' : ''}>Average cost</option>
@@ -48,8 +47,7 @@ export function costBasisFieldsHtml(current: string): string {
           <option value="hifo" ${current === 'hifo' ? 'selected' : ''}>HIFO (highest cost first)</option>
         </select>
         <p class="note settings-method-help" id="set-cost-basis-help">${COST_BASIS_HELP[current] ?? COST_BASIS_HELP.avgco}</p>
-      </div>
-    </div>`;
+      </div>`;
 }
 
 export function renderContributionsCard(_settings: Settings): string {
@@ -78,24 +76,24 @@ export function renderContributionsCard(_settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
       ${settingsCardHeader('contributions', 'Portfolio contributions', '')}
       <div class="card-body">
-        <div class="form-group">
+        <div class="form-group field-row">
           <label class="form-label" for="set-contrib-budget">
             Contribution amount${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
           ${suffixed(
-            `<input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
+            `<input type="text" inputmode="decimal" id="set-contrib-budget" data-number="money" class="form-input"
             value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">`,
             '€',
           )}
           ${primaryNote}
         </div>
-        <div class="form-group">
+        <div class="form-group field-row">
           <label class="form-label" for="set-contribution-interval">
             How often you invest${infoTip('How often you invest that amount.')}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
-        <div class="form-group">
+        <div class="form-group field-row">
           <label class="form-label" for="set-calibration-interval">
             Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
           </label>
@@ -168,8 +166,8 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
         <div class="u-mt-7 card-section-head">ANALYTICS</div>
-                <div class="settings-field">
-          <label class="settings-field-label" for="analytics-risk-free-rate">
+                <div class="form-group field-row" id="settings-analytics-fields">
+          <label class="form-label" for="analytics-risk-free-rate">
             Risk-free rate
             ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
           </label>
@@ -177,8 +175,8 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             `<input
             type="text"
             inputmode="decimal"
-            id="analytics-risk-free-rate"
-            class="form-input form-input-sm input-narrow"
+            id="analytics-risk-free-rate" data-number="decimal"
+            class="form-input"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
             aria-label="Risk-free rate (% per year)"
@@ -197,11 +195,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
 export function attachCalcAssumptionsListeners(root: HTMLElement): void {
   const costBasisDirty = trackFormDirty(root, 'cost-basis', '#settings-costbasis-fields');
   _formDirty.set('cost-basis', costBasisDirty);
-  const analyticsDirty = trackFormDirty(
-    root,
-    'analytics',
-    '#settings-card-calc-assumptions .settings-field',
-  );
+  const analyticsDirty = trackFormDirty(root, 'analytics', '#settings-analytics-fields');
   root.querySelector('#btn-save-cost-basis')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-cost-basis') as HTMLButtonElement;
     const method =

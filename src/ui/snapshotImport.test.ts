@@ -246,7 +246,7 @@ describe('single-review PDF import', () => {
       mode: 'balances',
       balanceAccounts: { closing: 'cash' },
     });
-    expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('1234,56');
+    expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('1.234,56');
     expect(document.querySelectorAll('[data-etf-isin]')).toHaveLength(0);
     expect(document.querySelector('.snap-pdf-status')!.textContent).toContain('1 account balances');
     await review();
@@ -263,7 +263,7 @@ describe('single-review PDF import', () => {
     expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('25');
     await upload(value);
     expect(host.save).toHaveBeenCalledTimes(1);
-    expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('1234,56');
+    expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('1.234,56');
     await review();
     click('.js-snapd-submit');
     expect(await host.result).toMatchObject({ cash: 1234.56 });
@@ -301,7 +301,7 @@ describe('single-review PDF import', () => {
     await filled();
     expect(host.save).toHaveBeenCalledWith('trade-republic:valuation', combined);
     expect(host.review).not.toHaveBeenCalled();
-    expect(document.querySelector<HTMLInputElement>('#snapd-acc-broker')!.value).toBe('3707,62');
+    expect(document.querySelector<HTMLInputElement>('#snapd-acc-broker')!.value).toBe('3.707,62');
     expect(
       document
         .querySelector('#snapd-acc-broker')!

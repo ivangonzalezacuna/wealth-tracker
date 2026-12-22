@@ -113,7 +113,7 @@ test('unavailable native FX blocks review, keeps draft and permits explicit EUR 
   await page.getByLabel('USD Cash (USD)').fill('1000');
   await page.click('.js-snapd-submit');
   await expect(page.locator('#snapd-review-err')).toContainText('FX unavailable');
-  await expect(page.getByLabel('USD Cash (USD)')).toHaveValue('1000');
+  await expect(page.getByLabel('USD Cash (USD)')).toHaveValue('1.000');
   await expect(page.locator('.snapd-review')).toBeHidden();
   await page.getByLabel('USD Cash (USD)').fill('');
   await page.check('#snapd-eur');

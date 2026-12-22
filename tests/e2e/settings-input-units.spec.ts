@@ -29,3 +29,25 @@ for (const viewport of [
     }
   });
 }
+
+for (const { width, beside } of [
+  { width: 390, beside: false },
+  { width: 1280, beside: true },
+]) {
+  test(`Settings labels sit ${beside ? 'beside' : 'above'} their fields at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await preparePage(page);
+    await gotoApp(page);
+    await openTab(page, 'tab-settings');
+
+    for (const field of FIELDS) {
+      await ensureCardExpanded(page, field.card);
+      const label = (await page.locator(`label[for="${field.input}"]`).boundingBox())!;
+      const box = (await page.locator(`#${field.input}`).boundingBox())!;
+      if (beside) expect(label.x + label.width).toBeLessThanOrEqual(box.x);
+      else expect(label.y + label.height).toBeLessThanOrEqual(box.y);
+    }
+  });
+}

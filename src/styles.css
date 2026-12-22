@@ -8,6 +8,7 @@
 @import './styles/base-nav.css' layer(app);
 @import './styles/tables.css' layer(app);
 @import './styles/data-charts.css' layer(app);
+@import './styles/fields.css' layer(app);
 @import './styles/controls.css' layer(app);
 @import './styles/views.css' layer(app);
 @import './styles/settings-toasts.css' layer(app);

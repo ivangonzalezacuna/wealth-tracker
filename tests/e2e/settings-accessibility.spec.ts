@@ -119,9 +119,7 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
           buttons: visible('.btn:not(.js-card-toggle, [data-settings-view])').every(
             (el) => el.getBoundingClientRect().height <= 28,
           ),
-          inputs: visible('.form-input, .planning-input').every(
-            (el) => el.getBoundingClientRect().height <= 38,
-          ),
+          inputs: visible('.form-input').every((el) => el.getBoundingClientRect().height <= 38),
           // Rows keep one height, so a long name is cut with an ellipsis and stays in the title.
           identities: visible('.settings-item-title').every(
             (el) => el.scrollHeight <= el.clientHeight + 1 && el.title === el.textContent,

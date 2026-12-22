@@ -320,7 +320,7 @@ for (const view of ['active', 'inactive', 'unrelated draft'] as const) {
     expect(server.downloads).toBe(2);
     expect(server.uploads).toBe(0);
     if (view === 'unrelated draft') {
-      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('4.5');
+      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('4,5');
       await expect(page.locator('#btn-save-analytics')).toHaveAttribute('data-dirty', 'true');
       await page.click('#btn-save-analytics');
       await expect(page.locator('.toast-host')).toContainText('Analytics saved');
@@ -398,12 +398,12 @@ test('a blocked Settings save reopens recovery and preserves its draft through r
   await page.click('.js-conflict-cancel');
   await page.click('#btn-save-contributions');
   await expect(page.locator('.conflict-overlay')).toBeVisible();
-  await expect(page.locator('#set-contrib-budget')).toHaveValue('12345');
+  await expect(page.locator('#set-contrib-budget')).toHaveValue('12.345');
   await expect(page.locator('#btn-save-contributions')).toHaveAttribute('data-dirty', 'true');
   expect(server.uploads).toBe(0);
   await resolveWith(page, 'local');
   await expect(page.locator('#sync-status')).toContainText('Synced');
-  await expect(page.locator('#set-contrib-budget')).toHaveValue('12345');
+  await expect(page.locator('#set-contrib-budget')).toHaveValue('12.345');
   await page.click('#btn-save-contributions');
   await expect(page.locator('.toast-host')).toContainText('Contributions saved');
   await expect(page.locator('#sync-status')).toContainText('Not synced');

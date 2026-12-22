@@ -177,7 +177,7 @@ describe('goalDialog', () => {
     goalDate.dispatchEvent(new Event('change'));
 
     let row = getMilestoneRows()[0];
-    expect((row.querySelector('.ms-amount') as HTMLInputElement).value).toBe('250000');
+    expect((row.querySelector('.ms-amount') as HTMLInputElement).value).toBe('250.000');
     expect((row.querySelector('.ms-label') as HTMLInputElement).value).toBe('Halfway');
     expect((row.querySelector('.ms-date') as HTMLInputElement).value).toBe('');
     expect((row.querySelector('.ms-date') as HTMLInputElement).disabled).toBe(true);
@@ -186,7 +186,7 @@ describe('goalDialog', () => {
     goalDate.dispatchEvent(new Event('change'));
 
     row = getMilestoneRows()[0];
-    expect((row.querySelector('.ms-amount') as HTMLInputElement).value).toBe('250000');
+    expect((row.querySelector('.ms-amount') as HTMLInputElement).value).toBe('250.000');
     expect((row.querySelector('.ms-label') as HTMLInputElement).value).toBe('Halfway');
     expect((row.querySelector('.ms-date') as HTMLInputElement).value).toBe('2034-06');
     expect((row.querySelector('.ms-date') as HTMLInputElement).disabled).toBe(false);
