@@ -640,7 +640,7 @@ describe('Backup card nudge', () => {
     setupDOM();
   });
 
-  describe('Config history timestamp formatting', () => {
+  describe('Change history dates', () => {
     it('uses English month labels in history rows', () => {
       const html = renderConfigHistoryCard([
         {

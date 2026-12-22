@@ -1,195 +1,143 @@
 import type { ConfigHistoryEntry } from '../../db';
-import { esc } from '../../utils';
-import { formatEnglishDate, formatEnglishDateTime } from '../../dateFormat';
+import { formatEnglishDate } from '../../dateFormat';
+import {
+  formatSetting,
+  settingArea,
+  settingName,
+  UNLOGGED_SETTINGS,
+  type ChangeArea,
+  type ConfigChange,
+} from '../../model/configChanges';
+import { esc, plural } from '../../utils';
 import { settingsCardHeader } from './shared';
 
-function fmtHistoryTimestamp(iso: string): string {
-  if (!iso) return '';
-  try {
-    return formatEnglishDateTime(new Date(iso));
-  } catch {
-    return iso;
-  }
+const LATEST_COUNT = 3;
+
+export interface HistoryItem extends ConfigChange {
+  date: Date | null;
 }
 
-function parseHistoryDate(iso: string): Date | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return isNaN(date.getTime()) ? null : date;
-}
+/** Rows written before old and new values were stored hold plain text. */
+function parsePlainSummary(entity: string, summary: string): ConfigChange | null {
+  if (summary === 'restored from backup') return { area: 'Backup', label: 'Restored from backup' };
 
-function fmtHistoryGroupLabel(iso: string): string {
-  const date = parseHistoryDate(iso);
-  if (!date) return fmtHistoryTimestamp(iso) || 'Unknown date';
-  return formatEnglishDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function fmtHistoryTime(iso: string): string {
-  const date = parseHistoryDate(iso);
-  if (!date) return fmtHistoryTimestamp(iso);
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
-}
-
-const HISTORY_ENTITY_LABELS: Record<string, string> = {
-  accounts: 'Accounts',
-  holdings: 'Holdings',
-  settings: 'Settings',
-  restore: 'Restore',
-  migration: 'Migration',
-};
-
-function formatHistoryEntity(entity: string): string {
-  const normalized = String(entity || '')
-    .trim()
-    .toLowerCase();
-  return HISTORY_ENTITY_LABELS[normalized] || entity || 'Other';
-}
-
-interface ConfigHistoryGroup {
-  key: string;
-  label: string;
-  entries: ConfigHistoryEntry[];
-}
-
-interface HistorySummaryDisplay {
-  text: string;
-  title: string;
-  detail?: string;
-}
-
-function parseJsonHistorySummary(summary: string): HistorySummaryDisplay | null {
-  const match = /^\s*([^=]+?)\s*=\s*(\{[\s\S]*\}|\[[\s\S]*\])\s*$/.exec(summary);
-  if (!match) return null;
-  const label = match[1].trim();
-  const payload = match[2].trim();
-  if (!label || !payload) return null;
-  try {
-    const parsed = JSON.parse(payload);
-    const countLabel = Array.isArray(parsed)
-      ? `${parsed.length} item${parsed.length === 1 ? '' : 's'}`
-      : `${Object.keys(parsed).length} key${Object.keys(parsed).length === 1 ? '' : 's'}`;
+  const assignment = /^(\w+) =(?: ([\s\S]*))?$/.exec(summary);
+  if (assignment) {
+    const [, key, value = ''] = assignment;
+    if (UNLOGGED_SETTINGS.has(key)) return null;
+    if (key === 'last_backup_at') return { area: 'Backup', label: 'Backup downloaded' };
+    const structured = value.startsWith('{') || value.startsWith('[');
     return {
-      text: `${label} (${countLabel})`,
-      title: summary,
-      detail: JSON.stringify(parsed, null, 2),
+      area: settingArea(key),
+      label: settingName(key),
+      after: structured ? undefined : formatSetting(key, value),
     };
-  } catch {
-    return null;
   }
+
+  const area: ChangeArea = entity === 'Accounts' || entity === 'Holdings' ? entity : 'Other';
+  if (area !== 'Other') {
+    const count = /^updated (\d+ \w+)$/.exec(summary)?.[1];
+    return { area, label: count ? `${count} saved` : `${area} saved` };
+  }
+
+  const keys = /^updated ([\w, ]+)$/.exec(summary)?.[1].split(', ');
+  if (!keys) return { area, label: summary };
+  const logged = keys.filter((key) => !UNLOGGED_SETTINGS.has(key));
+  if (!logged.length) return null;
+  return { area: settingArea(logged[0]), label: `${logged.map(settingName).join(', ')} saved` };
 }
 
-function groupConfigHistoryEntries(entries: ConfigHistoryEntry[]): ConfigHistoryGroup[] {
-  const groups: ConfigHistoryGroup[] = [];
-  entries.forEach((entry) => {
-    const date = parseHistoryDate(entry.timestamp);
-    const key = date
-      ? `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
-      : `raw:${entry.timestamp}`;
-    const lastGroup = groups[groups.length - 1];
-    if (lastGroup && lastGroup.key === key) {
-      lastGroup.entries.push(entry);
-      return;
+function parseSummary(entity: string, summary: string): ConfigChange | null {
+  if (summary.startsWith('{')) {
+    try {
+      const change = JSON.parse(summary);
+      if (typeof change.label === 'string') return { ...change, area: entity as ChangeArea };
+    } catch {
+      // Shown as plain text below.
     }
-    groups.push({
-      key,
-      label: fmtHistoryGroupLabel(entry.timestamp),
-      entries: [entry],
-    });
+  }
+  return parsePlainSummary(entity, summary);
+}
+
+export function historyItems(entries: ConfigHistoryEntry[]): HistoryItem[] {
+  return entries.flatMap((entry) => {
+    const change = parseSummary(entry.entity, entry.summary.trim());
+    if (!change) return [];
+    const date = new Date(entry.timestamp);
+    return [{ ...change, date: isNaN(date.getTime()) ? null : date }];
   });
-  return groups;
 }
 
-function describeHistorySummary(summary: string): HistorySummaryDisplay {
-  const trimmed = String(summary || '').trim();
-  const maxInlineChars = 56;
-  if (!trimmed) {
-    return { text: '', title: '' };
-  }
-  const key = trimmed.split('=')[0].trim();
-  const friendly: Record<string, string> = {
-    ui_collapse_state: 'Section visibility changed',
-    last_backup_at: 'Backup export recorded',
-    monthly_contrib_budget: 'Contribution amount changed',
-    contribution_interval: 'Contribution cadence changed',
-    calibration_interval: 'Calibration interval changed',
-    costBasisMethod: 'Cost-basis method changed',
-    riskFreeRate: 'Risk-free rate changed',
-    fx_integration_enabled: 'FX preference changed',
-  };
-  if (trimmed.includes('=') && friendly[key]) {
-    return { text: friendly[key], title: trimmed, detail: trimmed };
-  }
-  const parsedJsonSummary = parseJsonHistorySummary(trimmed);
-  if (parsedJsonSummary) return parsedJsonSummary;
-  if (trimmed.length <= maxInlineChars) return { text: trimmed, title: trimmed };
-  return {
-    text: `${trimmed.slice(0, maxInlineChars - 1)}…`,
-    title: trimmed,
-    detail: trimmed,
-  };
+const timeOf = (date: Date): string =>
+  formatEnglishDate(date, { hour: '2-digit', minute: '2-digit' });
+
+function whenText(date: Date | null): string {
+  if (!date) return '';
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  const day = formatEnglishDate(date, {
+    day: 'numeric',
+    month: 'short',
+    ...(thisYear ? {} : { year: 'numeric' }),
+  });
+  return `${day}, ${timeOf(date)}`;
 }
 
-function renderConfigHistoryRow(entry: ConfigHistoryEntry): string {
-  const kindLabel = formatHistoryEntity(entry.entity);
-  const summary = describeHistorySummary(entry.summary);
-  const rowMain = `
-    <span class="config-history-kind" title="${esc(kindLabel)}">${esc(kindLabel)}</span>
-    <span class="config-history-summary-text">${esc(summary.text)}</span>
-    <span class="config-history-when">${esc(fmtHistoryTime(entry.timestamp))}</span>`;
-  if (summary.detail) {
-    return `
-          <details class="config-history-row config-history-row-expandable">
-            <summary class="config-history-row-main" title="${esc(summary.title)}">
-              ${rowMain}
-            </summary>
-            <pre class="config-history-row-detail">${esc(summary.detail)}</pre>
-          </details>`;
-  }
+function rowHtml(item: HistoryItem): string {
+  const before = item.before ? `<span class="history-was">was </span>${esc(item.before)}` : '';
   return `
-          <div class="config-history-row">
-            <div class="config-history-row-main" title="${esc(summary.title)}">
-              ${rowMain}
-            </div>
-          </div>`;
+    <li class="history-row">
+      <span class="history-when">${esc(whenText(item.date))}</span>
+      <span class="history-area">${esc(item.area)}</span>
+      <span class="history-label">${esc(item.label)}</span>
+      <span class="history-before">${before}</span>
+      <span class="history-after">${esc(item.after)}</span>
+    </li>`;
+}
+
+export function historyTableHtml(items: HistoryItem[], byMonth: boolean): string {
+  let month = '';
+  const rows = items.map((item) => {
+    const current =
+      byMonth && item.date ? formatEnglishDate(item.date, { month: 'long', year: 'numeric' }) : '';
+    const heading =
+      current && current !== month ? `<li class="history-month">${esc(current)}</li>` : '';
+    month = current || month;
+    return heading + rowHtml(item);
+  });
+  return `
+    <ul class="history-list">
+      <li class="history-row history-head" aria-hidden="true">
+        <span>When</span><span>Area</span><span>Change</span>
+        <span class="history-before">Before</span><span class="history-after">After</span>
+      </li>
+      ${rows.join('')}
+    </ul>`;
+}
+
+export function historySummary(items: HistoryItem[]): string {
+  const date = items[0]?.date;
+  if (!date) return 'No changes yet';
+  if (date.toDateString() === new Date().toDateString())
+    return `Last change today, ${timeOf(date)}`;
+  return `Last change ${whenText(date)}`;
+}
+
+export function historyBodyHtml(items: HistoryItem[]): string {
+  if (!items.length) return '<p class="note u-mt-3">No changes recorded yet.</p>';
+  const latest = items.slice(0, LATEST_COUNT);
+  return `
+    ${historyTableHtml(latest, false)}
+    <div class="history-foot">
+      <p class="note">Latest ${latest.length} of ${plural(items.length, 'change')}</p>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-view-history">View all</button>
+    </div>`;
 }
 
 export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
-  let body: string;
-  if (entries.length === 0) {
-    body = '<p class="note u-mt-3">No changes recorded yet.</p>';
-  } else {
-    const rows = groupConfigHistoryEntries(entries)
-      .map((e, idx) => {
-        const groupRows = e.entries.map((entry) => renderConfigHistoryRow(entry)).join('');
-        const count = e.entries.length;
-        return `
-        <details class="config-history-group"${idx === 0 ? ' open' : ''}>
-          <summary class="config-history-group-row">
-            <span class="config-history-group-date">${esc(e.label)}</span>
-            <span class="config-history-group-count">${count} change${count === 1 ? '' : 's'}</span>
-          </summary>
-          <div class="config-history-group-body">
-            ${groupRows}
-          </div>
-        </details>`;
-      })
-      .join('');
-    body = `
-      <div class="config-history-wrap">
-        ${rows}
-      </div>
-      <p class="note config-history-note">Showing the last ${entries.length} change${entries.length === 1 ? '' : 's'}.</p>`;
-  }
-
+  const items = historyItems(entries);
   return `
     <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
-      ${settingsCardHeader('config-history', 'Config history', 'Recent configuration changes')}
-      <div class="card-body">
-        <p class="note u-mb-3">Read-only log of recent configuration changes (accounts, holdings, settings).</p>
-        ${body}
-      </div>
+      ${settingsCardHeader('config-history', 'Change history', historySummary(items))}
+      <div class="card-body">${historyBodyHtml(items)}</div>
     </div>`;
 }

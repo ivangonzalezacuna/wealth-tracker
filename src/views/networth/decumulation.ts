@@ -6,6 +6,7 @@ import {
   forecastMultiAccountSeries,
   decumulationSeries,
   decumulationDuration,
+  DD_STRATEGY_LABELS,
 } from '../../model/forecast';
 import type { DecumulationStrategy } from '../../model/forecast';
 import type { Snapshot, Account } from '../../types';
@@ -360,8 +361,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     withdrawal > 0 &&
     Math.abs(withdrawal - breakEvenMonthly) / breakEvenMonthly < 0.2;
 
-  const strategyBtn = (id: DecumulationStrategy, label: string) =>
-    `<button class="btn btn-sm btn-ghost${dd.strategy === id ? ' active' : ''}" type="button" data-dd-strategy="${id}" aria-pressed="${dd.strategy === id}">${label}</button>`;
+  const strategyBtn = (id: DecumulationStrategy) =>
+    `<button class="btn btn-sm btn-ghost${dd.strategy === id ? ' active' : ''}" type="button" data-dd-strategy="${id}" aria-pressed="${dd.strategy === id}">${DD_STRATEGY_LABELS[id]}</button>`;
   const statusBtn = (value: boolean, label: string) =>
     `<button class="btn btn-sm btn-ghost${retired === value ? ' active' : ''}" type="button" data-dd-retired="${value}" aria-pressed="${retired === value}">${label}</button>`;
   const resetBtn = (id: string, title: string) =>
@@ -410,7 +411,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <div class="proj-field proj-field-wide">
           <span class="planning-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
           <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
-            ${strategyBtn('fixed', 'Fixed €')}${strategyBtn('four-pct', 'Inflation-linked €')}${strategyBtn('pct', '% of balance')}
+            ${strategyBtn('fixed')}${strategyBtn('four-pct')}${strategyBtn('pct')}
           </div>
         </div>
         <div class="proj-field">

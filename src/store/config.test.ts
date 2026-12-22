@@ -9,7 +9,7 @@ vi.mock('../db', () => ({
   loadSettings: vi.fn(async () => ({})),
   setSetting: vi.fn(async () => {}),
   replaceAllSettings: vi.fn(async () => {}),
-  logConfigChange: vi.fn(async () => {}),
+  logConfigChanges: vi.fn(async () => {}),
   saveAccountConfiguration: vi.fn(async () => {}),
 }));
 
@@ -40,7 +40,7 @@ import {
   saveHoldings as dbSaveHoldings,
   setSetting as dbSetSetting,
   replaceAllSettings as dbReplaceAllSettings,
-  logConfigChange,
+  logConfigChanges,
   saveAccountConfiguration,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
@@ -120,7 +120,7 @@ describe('setSetting UI-only keys', () => {
     await setSetting('ui_collapse_state', '{"card:accounts":true}');
     expect(dbSetSetting).toHaveBeenCalledWith('ui_collapse_state', '{"card:accounts":true}');
     expect(scheduleUpload).not.toHaveBeenCalled();
-    expect(logConfigChange).not.toHaveBeenCalled();
+    expect(logConfigChanges).toHaveBeenCalledWith([]);
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -129,7 +129,9 @@ describe('setSetting UI-only keys', () => {
     const listener = vi.fn();
     onConfigChange(listener);
     await setSetting('costBasisMethod', 'fifo');
-    expect(logConfigChange).toHaveBeenCalledWith('Settings', 'costBasisMethod = fifo');
+    expect(logConfigChanges).toHaveBeenCalledWith([
+      { area: 'Planning', label: 'Cost-basis method', before: 'Average cost', after: 'FIFO' },
+    ]);
     expect(listener).toHaveBeenCalledWith('settings');
     expect(scheduleUpload).toHaveBeenCalled();
   });

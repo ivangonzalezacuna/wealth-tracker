@@ -373,7 +373,7 @@ describe('db importDb local-preservation merge', () => {
         closedPeriods: [{ closedFromMonth: '2026-02' }],
       },
     ];
-    await saveAccountConfiguration(accounts, { monthly_contrib_budget: '0' });
+    await saveAccountConfiguration(accounts, { monthly_contrib_budget: '0' }, []);
     const data = exportDb()!;
     await importDb(data, { preserveLocalTransactions: false });
     expect((await loadAccounts())[0].closedPeriods).toEqual(accounts[0].closedPeriods);
@@ -401,6 +401,7 @@ describe('db importDb local-preservation merge', () => {
         },
       ],
       {},
+      [],
     );
     await expect(saveSnapshots([])).rejects.toThrow('explicit zero');
     await expect(upsertSnapshot({ date: '2026-03', spain: 1 })).rejects.toThrow('nonzero');
@@ -438,6 +439,7 @@ describe('db importDb local-preservation merge', () => {
           },
         ],
         { monthly_contrib_budget: '0' },
+        [],
       ),
     ).rejects.toThrow('Simulated storage failure');
     expect((await loadAccounts())[0].isPrimaryInvestment).toBe(true);
@@ -511,7 +513,7 @@ describe('db importDb local-preservation merge', () => {
     const { saveAccountConfiguration } = await import('../db');
     await saveAccounts([{ id: 'spain', label: 'Spain', moneyType: 'investment' }]);
     await upsertSnapshot({ date: '2026-01', SPAIN: 1000 });
-    await expect(saveAccountConfiguration([], {})).rejects.toThrow('financial history');
+    await expect(saveAccountConfiguration([], {}, [])).rejects.toThrow('financial history');
     expect((await loadAccounts())[0].id).toBe('spain');
   });
 

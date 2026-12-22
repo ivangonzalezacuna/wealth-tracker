@@ -3,6 +3,8 @@
  * Mirrors the persistence API of the old store/config.ts module.
  */
 
+import type { Database } from 'sql.js';
+import type { ConfigChange } from '../../model/configChanges';
 import { getDb, persistDb, atomicFinancialWrite } from '../connection';
 import {
   ACCOUNT_COLUMNS,
@@ -241,16 +243,21 @@ export async function restoreAllData(data: {
   });
 }
 
-/** Append an audit log entry. */
-export async function logConfigChange(entity: string, summary: string): Promise<void> {
-  const db = await getDb();
+export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
   const timestamp = new Date().toISOString();
-  db.run('INSERT INTO config_history (timestamp, source, entity, summary) VALUES (?, ?, ?, ?)', [
-    timestamp,
-    'web',
-    entity,
-    summary,
-  ]);
+  // Newest first on screen, so the first change of a save is inserted last.
+  for (const { area, ...change } of [...changes].reverse())
+    db.run('INSERT INTO config_history (timestamp, source, entity, summary) VALUES (?, ?, ?, ?)', [
+      timestamp,
+      'web',
+      area,
+      JSON.stringify(change),
+    ]);
+}
+
+export async function logConfigChanges(changes: ConfigChange[]): Promise<void> {
+  if (!changes.length) return;
+  insertHistoryRows(await getDb(), changes);
   await persistDb();
 }
 
@@ -263,7 +270,7 @@ export interface ConfigHistoryEntry {
 }
 
 /** Load the most recent N config history entries, newest first. */
-export async function loadConfigHistory(limit = 50): Promise<ConfigHistoryEntry[]> {
+export async function loadConfigHistory(limit = 500): Promise<ConfigHistoryEntry[]> {
   const db = await getDb();
   const result = db.exec(
     'SELECT id, timestamp, source, entity, summary FROM config_history ORDER BY id DESC LIMIT ?',

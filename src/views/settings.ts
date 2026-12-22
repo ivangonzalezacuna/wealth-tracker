@@ -29,7 +29,13 @@ import {
   serializeProperties,
   type Property,
 } from '../model/properties';
-import { renderConfigHistoryCard } from './settings/history';
+import {
+  historyBodyHtml,
+  historyItems,
+  historySummary,
+  renderConfigHistoryCard,
+} from './settings/history';
+import { historyDialog } from '../ui/historyDialog';
 import { backupStatusHtml, renderBackupCard, attachBackupListeners } from './settings/backup';
 import { renderReportCard, attachReportListeners } from './settings/report';
 import {
@@ -229,27 +235,11 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
     message.setAttribute('aria-live', 'polite');
   });
 
-  // Load and render config history asynchronously after initial paint
-  const historyCard = el.querySelector('#settings-card-config-history');
-  void loadConfigHistory(50)
-    .then((entries) => {
-      if (!historyCard?.isConnected) return;
-      const template = document.createElement('template');
-      template.innerHTML = renderConfigHistoryCard(entries);
-      const body = historyCard.querySelector('.card-body');
-      const nextBody = template.content.querySelector('.card-body');
-      if (body && nextBody) body.innerHTML = nextBody.innerHTML;
-    })
-    .catch((error: unknown) => {
-      if (!historyCard?.isConnected) return;
-      const body = historyCard.querySelector('.card-body');
-      if (body) {
-        body.textContent =
-          'Configuration history could not be loaded: ' +
-          (error instanceof Error ? error.message : String(error));
-        body.setAttribute('role', 'status');
-      }
-    });
+  const historyCard = el.querySelector<HTMLElement>('#settings-card-config-history');
+  historyCard?.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('#btn-view-history')) historyDialog(_historyItems);
+  });
+  loadHistoryCard();
 
   // Reapply persisted collapse state after re-render
   el.querySelectorAll('.card-collapsible').forEach((card) => {
@@ -307,6 +297,29 @@ function selectSettingsView(view: SettingsView): void {
   if (document.getElementById('settings')?.classList.contains('active')) {
     history.replaceState(null, '', navHash('settings', ss._settingsView));
   }
+}
+
+let _historyItems: ReturnType<typeof historyItems> = [];
+
+/** Fills the mounted history card after paint, and again after a change. */
+function loadHistoryCard(): void {
+  const card = document.getElementById('settings-card-config-history');
+  if (!card) return;
+  const body = card.querySelector<HTMLElement>('.card-body')!;
+  void loadConfigHistory()
+    .then((entries) => {
+      if (!card.isConnected) return;
+      _historyItems = historyItems(entries);
+      body.innerHTML = historyBodyHtml(_historyItems);
+      card.querySelector('.settings-card-summary')!.textContent = historySummary(_historyItems);
+    })
+    .catch((error: unknown) => {
+      if (!card.isConnected) return;
+      body.textContent =
+        'Change history could not be loaded: ' +
+        (error instanceof Error ? error.message : String(error));
+      body.setAttribute('role', 'status');
+    });
 }
 
 /** Show one Settings section (tab) and hide the others. Safe before mount. */
@@ -380,6 +393,7 @@ function refreshFxIntegrationsData(): void {
 export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
   if (!document.getElementById('settings-content')) return;
   applySyncBusyState();
+  loadHistoryCard();
   if (changed === 'accounts') {
     refreshAccountsData();
     return;

@@ -10,6 +10,12 @@ export type DecumulationStrategy =
   | 'pct' // annual percentage of the current balance, paid monthly
   | 'four-pct'; // configurable initial monthly amount, inflation-indexed annually
 
+export const DD_STRATEGY_LABELS: Record<DecumulationStrategy, string> = {
+  fixed: 'Fixed €',
+  'four-pct': 'Inflation-linked €',
+  pct: '% of balance',
+};
+
 interface DecumulationPoint {
   month: string;
   value: number; // portfolio balance after withdrawal
