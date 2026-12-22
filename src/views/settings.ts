@@ -29,7 +29,12 @@ import {
   serializeProperties,
   type Property,
 } from '../model/properties';
-import { historyItems, historySummary, renderConfigHistoryCard } from './settings/history';
+import {
+  historyBodyHtml,
+  historyItems,
+  historySummary,
+  renderConfigHistoryCard,
+} from './settings/history';
 import { historyDialog } from '../ui/historyDialog';
 import { backupStatusHtml, renderBackupCard, attachBackupListeners } from './settings/backup';
 import { renderReportCard, attachReportListeners } from './settings/report';
@@ -305,9 +310,7 @@ function loadHistoryCard(): void {
     .then((entries) => {
       if (!card.isConnected) return;
       _historyItems = historyItems(entries);
-      const template = document.createElement('template');
-      template.innerHTML = renderConfigHistoryCard(entries);
-      body.innerHTML = template.content.querySelector('.card-body')!.innerHTML;
+      body.innerHTML = historyBodyHtml(_historyItems);
       card.querySelector('.settings-card-summary')!.textContent = historySummary(_historyItems);
     })
     .catch((error: unknown) => {

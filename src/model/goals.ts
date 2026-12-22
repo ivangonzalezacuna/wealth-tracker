@@ -1,6 +1,16 @@
 import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import type { GoalMilestone, NamedGoal } from '../types';
 
+/** The stored goals setting; anything unreadable counts as none. */
+export function parseGoals(raw: string): NamedGoal[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((g) => g && typeof g === 'object') : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Goal and milestone amounts are stored as typed; NaN when unreadable. */
 export function parseGoalAmount(raw: string | undefined): number {
   return parseNumberInput(raw || '', 'money');

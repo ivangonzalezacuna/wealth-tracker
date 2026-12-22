@@ -64,6 +64,13 @@ describe('diffSettings', () => {
     ]);
   });
 
+  it('reads a renamed goal as a rename', () => {
+    const goals = (label: string) => JSON.stringify([{ label, targetNetWorth: '1000' }]);
+    expect(diffSettings({ goals: goals('Car') }, { goals: goals('Van') })).toEqual([
+      { area: 'Planning', label: 'Car name', before: 'Car', after: 'Van' },
+    ]);
+  });
+
   it('skips internal keys and names a backup download', () => {
     expect(diffSettings({}, { ui_collapse_state: '{}' })).toEqual([]);
     expect(diffSettings({}, { last_backup_at: '2026-01-01' })).toEqual([

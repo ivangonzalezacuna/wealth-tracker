@@ -120,7 +120,7 @@ describe('setSetting UI-only keys', () => {
     await setSetting('ui_collapse_state', '{"card:accounts":true}');
     expect(dbSetSetting).toHaveBeenCalledWith('ui_collapse_state', '{"card:accounts":true}');
     expect(scheduleUpload).not.toHaveBeenCalled();
-    expect(logConfigChanges).not.toHaveBeenCalled();
+    expect(logConfigChanges).toHaveBeenCalledWith([]);
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -130,10 +130,7 @@ describe('setSetting UI-only keys', () => {
     onConfigChange(listener);
     await setSetting('costBasisMethod', 'fifo');
     expect(logConfigChanges).toHaveBeenCalledWith([
-      {
-        entity: 'Planning',
-        summary: '{"label":"Cost-basis method","before":"Average cost","after":"FIFO"}',
-      },
+      { area: 'Planning', label: 'Cost-basis method', before: 'Average cost', after: 'FIFO' },
     ]);
     expect(listener).toHaveBeenCalledWith('settings');
     expect(scheduleUpload).toHaveBeenCalled();

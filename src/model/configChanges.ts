@@ -4,11 +4,13 @@
  */
 
 import { formatEnglishMonth } from '../dateFormat';
-import type { Account, Holding, NamedGoal, Settings } from '../types';
+import type { Account, GoalMilestone, Holding, NamedGoal, Settings } from '../types';
 import { fmt, fmtPctVal } from '../utils';
 import { shortAccountType } from './accountTypes';
 import { INTERVAL_LABELS } from './contributions';
-import { parseGoalAmount } from './goals';
+import { parseAlertSettings } from './alerts';
+import { DD_STRATEGY_LABELS } from './forecast';
+import { parseGoalAmount, parseGoals } from './goals';
 import { KINDS, kindFields, valueLabel } from './holdingKinds';
 import { parseProperties, PROPERTIES_KEY } from './properties';
 
@@ -23,12 +25,14 @@ export interface ConfigChange {
 
 type Format = (value: string) => string;
 
+const yesNo = (v: unknown): string => (v ? 'Yes' : 'No');
+
 const money = (n: number): string => fmt(n, Number.isInteger(n) ? 0 : 2);
 const asMoney: Format = (v) => (v ? money(Number(v)) : '');
 const asPct: Format = (v) => (v ? fmtPctVal(Number(v), 'auto') : '');
 const asMonth: Format = (v) => (v ? formatEnglishMonth(v) : '');
 const asInterval: Format = (v) => INTERVAL_LABELS[v as keyof typeof INTERVAL_LABELS] ?? v;
-const asYesNo: Format = (v) => (v === '1' || v === 'true' ? 'Yes' : 'No');
+const asYesNo: Format = (v) => yesNo(v === '1');
 const oneOf =
   (labels: Record<string, string>): Format =>
   (v) =>
@@ -37,43 +41,32 @@ const oneOf =
 interface SettingDef {
   label: string;
   format: Format;
-  area?: ChangeArea;
   /** What the app uses while the key is unset. */
   fallback?: string;
 }
 
-const planning = (label: string, format: Format, fallback?: string): SettingDef => ({
-  label,
-  format,
-  area: 'Planning',
-  fallback,
-});
-
 const SETTINGS: Record<string, SettingDef> = {
-  monthly_contrib_budget: planning('Contribution amount', asMoney),
-  contribution_interval: planning('How often you invest', asInterval, 'monthly'),
-  calibration_interval: planning('Show plan per', asInterval, 'monthly'),
-  costBasisMethod: planning(
-    'Cost-basis method',
-    oneOf({ avgco: 'Average cost', fifo: 'FIFO', lifo: 'LIFO', hifo: 'HIFO' }),
-    'avgco',
-  ),
-  riskFreeRate: planning('Risk-free rate', asPct, '2'),
-  nw_inflation_rate: planning('Inflation', asPct),
-  dd_retirement_date: planning('Retirement date', asMonth),
-  dd_strategy: planning(
-    'Withdrawal strategy',
-    oneOf({ fixed: 'Fixed €', 'four-pct': 'Inflation-linked €', pct: '% of balance' }),
-  ),
-  dd_withdrawal_fixed: planning('Planned withdrawal', asMoney),
-  dd_withdrawal_four_pct: planning('Planned withdrawal', asMoney),
-  dd_withdrawal_pct: planning('Planned withdrawal', asPct),
-  dd_retired_withdrawal_fixed: planning('Withdrawal once retired', asMoney),
-  dd_retired_withdrawal_four_pct: planning('Withdrawal once retired', asMoney),
-  dd_retired_withdrawal_pct: planning('Withdrawal once retired', asPct),
-  dd_return_pct: planning('Return in retirement', asPct),
-  dd_retired: planning('Already retired', asYesNo, '0'),
-  dd_retired_since: planning('Retired since', asMonth),
+  monthly_contrib_budget: { label: 'Contribution amount', format: asMoney },
+  contribution_interval: { label: 'How often you invest', format: asInterval, fallback: 'monthly' },
+  calibration_interval: { label: 'Show plan per', format: asInterval, fallback: 'monthly' },
+  costBasisMethod: {
+    label: 'Cost-basis method',
+    format: oneOf({ avgco: 'Average cost', fifo: 'FIFO', lifo: 'LIFO', hifo: 'HIFO' }),
+    fallback: 'avgco',
+  },
+  riskFreeRate: { label: 'Risk-free rate', format: asPct, fallback: '2' },
+  nw_inflation_rate: { label: 'Inflation', format: asPct },
+  dd_retirement_date: { label: 'Retirement date', format: asMonth },
+  dd_strategy: { label: 'Withdrawal strategy', format: oneOf(DD_STRATEGY_LABELS) },
+  dd_withdrawal_fixed: { label: 'Planned withdrawal', format: asMoney },
+  dd_withdrawal_four_pct: { label: 'Planned withdrawal', format: asMoney },
+  dd_withdrawal_pct: { label: 'Planned withdrawal', format: asPct },
+  dd_retired_withdrawal_fixed: { label: 'Withdrawal once retired', format: asMoney },
+  dd_retired_withdrawal_four_pct: { label: 'Withdrawal once retired', format: asMoney },
+  dd_retired_withdrawal_pct: { label: 'Withdrawal once retired', format: asPct },
+  dd_return_pct: { label: 'Return in retirement', format: asPct },
+  dd_retired: { label: 'Already retired', format: asYesNo, fallback: '0' },
+  dd_retired_since: { label: 'Retired since', format: asMonth },
 };
 
 /** Internal bookkeeping and the integration toggle stay out of the history. */
@@ -96,7 +89,7 @@ export function settingName(key: string): string {
 
 export function settingArea(key: string): ChangeArea {
   if (key === 'last_backup_at') return 'Backup';
-  return SETTINGS[key]?.area ?? (key === 'goals' ? 'Planning' : 'Other');
+  return key in SETTINGS || key === 'goals' ? 'Planning' : 'Other';
 }
 
 export function formatSetting(key: string, value: string): string {
@@ -108,10 +101,6 @@ function changed(area: ChangeArea, label: string, before: string, after: string)
   return before === after ? [] : [{ area, label, before, after }];
 }
 
-function byKey<T>(items: T[], key: (item: T) => string): Map<string, T> {
-  return new Map(items.map((item) => [key(item), item]));
-}
-
 /** Pairs two lists by key into added, removed and per-item changes. */
 function diffLists<T>(
   previous: T[],
@@ -121,8 +110,8 @@ function diffLists<T>(
   removed: (item: T) => ConfigChange,
   edited: (before: T, after: T) => ConfigChange[],
 ): ConfigChange[] {
-  const old = byKey(previous, key);
-  const kept = byKey(next, key);
+  const old = new Map(previous.map((item) => [key(item), item]));
+  const kept = new Set(next.map(key));
   return [
     ...next.flatMap((item) => {
       const before = old.get(key(item));
@@ -131,8 +120,6 @@ function diffLists<T>(
     ...previous.filter((item) => !kept.has(key(item))).map(removed),
   ];
 }
-
-const yesNo = (v: unknown): string => (v ? 'Yes' : 'No');
 
 function closedText(account: Account): string {
   const last = account.closedPeriods?.at(-1);
@@ -218,43 +205,47 @@ export function diffHoldings(previous: Holding[], next: Holding[]): ConfigChange
   );
 }
 
-function parseGoals(raw: string): NamedGoal[] {
-  try {
-    const goals = JSON.parse(raw || '[]');
-    return Array.isArray(goals) ? goals : [];
-  } catch {
-    return [];
-  }
-}
-
-function goalAmount(goal: NamedGoal): string {
-  const amount = parseGoalAmount(goal.targetNetWorth);
+function goalAmount(goal: NamedGoal | GoalMilestone): string {
+  const raw = 'targetNetWorth' in goal ? goal.targetNetWorth : (goal as GoalMilestone).targetAmount;
+  const amount = parseGoalAmount(String(raw ?? ''));
   return Number.isFinite(amount) && amount > 0 ? money(amount) : '';
 }
 
+/** Goals have no id: one that changed its name in place is paired with its old self. */
 function diffGoals(previous: string, next: string): ConfigChange[] {
   const area = 'Planning';
+  const old = parseGoals(previous);
+  const goals = parseGoals(next);
+  const oldNames = new Set(old.map((g) => g.label));
+  const names = new Set(goals.map((g) => g.label));
+  const renamed = new Map<NamedGoal, string>();
+  if (old.length === goals.length)
+    goals.forEach((g, i) => {
+      if (!oldNames.has(g.label) && !names.has(old[i].label)) renamed.set(g, old[i].label);
+    });
+  const milestones = (g: NamedGoal) =>
+    JSON.stringify(
+      (g.milestones ?? []).map((m) => [goalAmount(m), m.targetDate || '', m.label || '']),
+    );
   return diffLists(
-    parseGoals(previous),
-    parseGoals(next),
-    (g) => g.label,
+    old,
+    goals,
+    (g) => renamed.get(g) ?? g.label,
     (g) => ({ area, label: `Goal added: ${g.label}`, after: goalAmount(g) }),
     (g) => ({ area, label: `Goal removed: ${g.label}`, before: goalAmount(g) }),
-    (before, after) => {
-      const milestones = (g: NamedGoal) => JSON.stringify(g.milestones ?? []);
-      return [
-        ...changed(area, `${after.label} target`, goalAmount(before), goalAmount(after)),
-        ...changed(
-          area,
-          `${after.label} date`,
-          asMonth(before.targetDate),
-          asMonth(after.targetDate),
-        ),
-        ...(milestones(before) === milestones(after)
-          ? []
-          : [{ area, label: `${after.label} milestones changed` } as ConfigChange]),
-      ];
-    },
+    (before, after) => [
+      ...changed(area, `${before.label} name`, before.label, after.label),
+      ...changed(area, `${after.label} target`, goalAmount(before), goalAmount(after)),
+      ...changed(
+        area,
+        `${after.label} date`,
+        asMonth(before.targetDate),
+        asMonth(after.targetDate),
+      ),
+      ...(milestones(before) === milestones(after)
+        ? []
+        : [{ area, label: `${after.label} milestones changed` } as ConfigChange]),
+    ],
   );
 }
 
@@ -291,15 +282,6 @@ function diffProperties(previous: string, next: string): ConfigChange[] {
   );
 }
 
-function driftThreshold(raw: string): string {
-  try {
-    const value = JSON.parse(raw || '{}').driftThresholdPct;
-    return fmtPctVal(typeof value === 'number' ? value : 5, 'auto');
-  } catch {
-    return '';
-  }
-}
-
 /** Changes for the keys present in `next`; a null or missing value means the key was cleared. */
 export function diffSettings(
   previous: Settings,
@@ -313,8 +295,10 @@ export function diffSettings(
     if (key === 'last_backup_at') return [{ area: 'Backup', label: 'Backup downloaded' }];
     if (key === 'goals') return diffGoals(before, after);
     if (key === PROPERTIES_KEY) return diffProperties(before, after);
-    if (key === 'alerts')
-      return changed('Other', 'Drift alert', driftThreshold(before), driftThreshold(after));
+    if (key === 'alerts') {
+      const drift = (raw: string) => fmtPctVal(parseAlertSettings(raw).driftThresholdPct, 'auto');
+      return changed('Other', 'Drift alert', drift(before), drift(after));
+    }
     const def = SETTINGS[key];
     if (!def) return [{ area: 'Other', label: `${settingName(key)} changed` }];
     const fallback = def.fallback ?? '';
@@ -325,9 +309,4 @@ export function diffSettings(
       def.format(after || fallback),
     );
   });
-}
-
-/** The row as the history table stores it. */
-export function historyRow({ area, ...change }: ConfigChange): { entity: string; summary: string } {
-  return { entity: area, summary: JSON.stringify(change) };
 }

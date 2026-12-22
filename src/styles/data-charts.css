@@ -697,8 +697,6 @@ body.chart-expanded-open {
   margin: 0;
 }
 .history-filters {
-  width: max-content;
-  max-width: 100%;
   margin: var(--space-4) 0 var(--space-2);
 }
 .history-card {

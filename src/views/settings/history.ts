@@ -21,9 +21,9 @@ export interface HistoryItem extends ConfigChange {
 function parsePlainSummary(entity: string, summary: string): ConfigChange | null {
   if (summary === 'restored from backup') return { area: 'Backup', label: 'Restored from backup' };
 
-  const assignment = /^(\w+) = ([\s\S]*)$/.exec(summary);
+  const assignment = /^(\w+) =(?: ([\s\S]*))?$/.exec(summary);
   if (assignment) {
-    const [, key, value] = assignment;
+    const [, key, value = ''] = assignment;
     if (UNLOGGED_SETTINGS.has(key)) return null;
     if (key === 'last_backup_at') return { area: 'Backup', label: 'Backup downloaded' };
     const structured = value.startsWith('{') || value.startsWith('[');
@@ -34,8 +34,7 @@ function parsePlainSummary(entity: string, summary: string): ConfigChange | null
     };
   }
 
-  const area: ChangeArea =
-    entity === 'Accounts' || entity === 'Holdings' ? entity : ('Other' as const);
+  const area: ChangeArea = entity === 'Accounts' || entity === 'Holdings' ? entity : 'Other';
   if (area !== 'Other') {
     const count = /^updated (\d+ \w+)$/.exec(summary)?.[1];
     return { area, label: count ? `${count} saved` : `${area} saved` };
@@ -95,7 +94,6 @@ function rowHtml(item: HistoryItem): string {
     </li>`;
 }
 
-/** Column headings plus rows, under a heading per month when `byMonth` is set. */
 export function historyTableHtml(items: HistoryItem[], byMonth: boolean): string {
   let month = '';
   const rows = items.map((item) => {
@@ -124,7 +122,7 @@ export function historySummary(items: HistoryItem[]): string {
   return `Last change ${whenText(date)}`;
 }
 
-function bodyHtml(items: HistoryItem[]): string {
+export function historyBodyHtml(items: HistoryItem[]): string {
   if (!items.length) return '<p class="note u-mt-3">No changes recorded yet.</p>';
   const latest = items.slice(0, LATEST_COUNT);
   return `
@@ -140,6 +138,6 @@ export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
   return `
     <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
       ${settingsCardHeader('config-history', 'Change history', historySummary(items))}
-      <div class="card-body">${bodyHtml(items)}</div>
+      <div class="card-body">${historyBodyHtml(items)}</div>
     </div>`;
 }

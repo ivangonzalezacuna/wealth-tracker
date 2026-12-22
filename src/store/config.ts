@@ -25,13 +25,9 @@ import type { CachedConfig } from '../cache/db';
 import { isAccumulating } from '../model/holdingKinds';
 import { configureFxService } from '../services/fxRateService';
 import { UI_ONLY_SETTINGS } from '../renderSignature';
-import {
-  diffAccounts,
-  diffHoldings,
-  diffSettings,
-  historyRow,
-  type ConfigChange,
-} from '../model/configChanges';
+import { diffAccounts, diffHoldings, diffSettings } from '../model/configChanges';
+import { parseAlertSettings } from '../model/alerts';
+import { parseGoals } from '../model/goals';
 import {
   SNAPSHOT_MAPPINGS_KEY,
   updateSnapshotMapping,
@@ -172,40 +168,14 @@ const GOALS_KEY = 'goals';
 
 /** Get the list of named goals. */
 export function getGoals(): NamedGoal[] {
-  const raw = (_settings[GOALS_KEY] || '').trim();
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed as NamedGoal[];
-    } catch {
-      // fall through
-    }
-  }
-  return [];
+  return parseGoals(_settings[GOALS_KEY] || '');
 }
 
 const ALERTS_KEY = 'alerts';
-const DEFAULT_DRIFT_THRESHOLD = 5;
 
 /** Get alert settings with defaults. */
 export function getAlertSettings(): AlertSettings {
-  const raw = (_settings[ALERTS_KEY] || '').trim();
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null) {
-        return {
-          driftThresholdPct:
-            typeof parsed.driftThresholdPct === 'number'
-              ? parsed.driftThresholdPct
-              : DEFAULT_DRIFT_THRESHOLD,
-        };
-      }
-    } catch {
-      // fall through
-    }
-  }
-  return { driftThresholdPct: DEFAULT_DRIFT_THRESHOLD };
+  return parseAlertSettings(_settings[ALERTS_KEY] || '');
 }
 
 export function onConfigChange(fn: (changed: ConfigChangeKind) => void | Promise<void>): void {
@@ -247,7 +217,7 @@ export async function setAccounts(accounts: Account[]): Promise<void> {
     // Read back from the database: the in-memory items may already carry the edits.
     const changes = diffAccounts(await dbLoadAccounts(), accounts);
     await dbSaveAccounts(accounts);
-    await logChanges(changes);
+    await logConfigChanges(changes);
     scheduleUpload();
     if (_onChange) _onChange('accounts');
   } catch (err) {
@@ -263,7 +233,7 @@ export async function saveAccountLifecycle(
     ...diffAccounts(await dbLoadAccounts(), accounts),
     ...diffSettings(_settings, settingsPatch),
   ];
-  await saveAccountConfiguration(accounts, settingsPatch, changes.map(historyRow));
+  await saveAccountConfiguration(accounts, settingsPatch, changes);
   _accounts = accounts;
   _settings = { ..._settings, ...settingsPatch };
   scheduleUpload();
@@ -276,17 +246,13 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   try {
     const changes = diffHoldings(await dbLoadHoldings(), holdings);
     await dbSaveHoldings(holdings);
-    await logChanges(changes);
+    await logConfigChanges(changes);
     scheduleUpload();
     if (_onChange) _onChange('holdings');
   } catch (err) {
     _holdings = previous;
     throw err;
   }
-}
-
-async function logChanges(changes: ConfigChange[]): Promise<void> {
-  if (changes.length) await logConfigChanges(changes.map(historyRow));
 }
 
 export async function setSetting(
@@ -300,7 +266,7 @@ export async function setSetting(
   const uiOnly = UI_ONLY_SETTINGS.has(key);
   try {
     await dbSetSetting(key, value);
-    if (log) await logChanges(diffSettings(previous, { [key]: value }));
+    if (log) await logConfigChanges(diffSettings(previous, { [key]: value }));
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
     // UI-only keys reach Drive with the next real change.
     if (!uiOnly) {
@@ -326,7 +292,7 @@ export async function setSettings(
   }
   try {
     await persistSettings();
-    await logChanges(diffSettings(previous, settings));
+    await logConfigChanges(diffSettings(previous, settings));
     if ('fx_integration_enabled' in settings) applyFxServiceConfig();
     scheduleUpload();
     if (_onChange) _onChange('settings');

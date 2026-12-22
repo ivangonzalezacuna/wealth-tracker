@@ -4,6 +4,7 @@
  */
 
 import type { Database } from 'sql.js';
+import type { ConfigChange } from '../../model/configChanges';
 import { getDb, persistDb, atomicFinancialWrite } from '../connection';
 import {
   ACCOUNT_COLUMNS,
@@ -242,27 +243,21 @@ export async function restoreAllData(data: {
   });
 }
 
-export interface NewHistoryRow {
-  entity: string;
-  summary: string;
-}
-
-export function insertHistoryRows(db: Database, rows: NewHistoryRow[]): void {
+export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
   const timestamp = new Date().toISOString();
   // Newest first on screen, so the first change of a save is inserted last.
-  for (const { entity, summary } of [...rows].reverse())
+  for (const { area, ...change } of [...changes].reverse())
     db.run('INSERT INTO config_history (timestamp, source, entity, summary) VALUES (?, ?, ?, ?)', [
       timestamp,
       'web',
-      entity,
-      summary,
+      area,
+      JSON.stringify(change),
     ]);
 }
 
-/** Append change history rows. */
-export async function logConfigChanges(rows: NewHistoryRow[]): Promise<void> {
-  if (!rows.length) return;
-  insertHistoryRows(await getDb(), rows);
+export async function logConfigChanges(changes: ConfigChange[]): Promise<void> {
+  if (!changes.length) return;
+  insertHistoryRows(await getDb(), changes);
   await persistDb();
 }
 
