@@ -246,6 +246,9 @@ input[type='color'] {
 #settings-content .form-group {
   max-width: 30rem;
 }
+#statement-mapping .dialog-field {
+  max-width: 24rem;
+}
 .settings-method-fields {
   max-width: 38rem;
 }
@@ -510,6 +513,10 @@ input[type='color'] {
   font-size: var(--fs-8);
   color: var(--ink-3);
   font-weight: 500;
+}
+/* The unit is placed against the wrapper, so the wrapper must be as narrow as the input. */
+.settings-field .input-suffix {
+  align-self: flex-start;
 }
 @media (width <= 480px) {
   .settings-item-fields > .settings-field {
