@@ -33,7 +33,7 @@ export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [n
     host.innerHTML = `${
       fields.length > 1
         ? `<div class="month-grid-fields">${tabs}</div>`
-        : `<div class="dialog-label">${esc(active.label)}</div>`
+        : `<div class="form-label">${esc(active.label)}</div>`
     }
       <div class="month-strip-head">
         <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="-1" aria-label="Previous year" ${year <= years[0] ? 'disabled' : ''}>‹</button>

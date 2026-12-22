@@ -118,8 +118,8 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           ${opts.accounts.length ? '<aside class="snapd-live" aria-label="Summary of this snapshot"></aside>' : ''}
           <div class="dialog-row dialog-row-relaxed">
             <div class="dialog-field">
-              <label class="dialog-label" for="snapd-date">Month</label>
-              <input type="month" id="snapd-date" class="form-input dialog-input"
+              <label class="form-label" for="snapd-date">Month</label>
+              <input type="month" id="snapd-date" class="form-input"
                 value="${esc(draft?.date || lastLoggableMonth())}" max="${lastLoggableMonth()}" aria-describedby="snapd-month-note snapd-date-err">
               <div class="note snapd-field-note" id="snapd-month-note"></div>
               <span class="dialog-error dialog-error-compact" id="snapd-date-err"></span>
@@ -130,12 +130,12 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
               }
             </div>
             <div class="dialog-field dialog-field-wide">
-              <label class="dialog-label" for="snapd-notes">Notes (optional)</label>
-              <input type="text" id="snapd-notes" class="form-input dialog-input"
+              <label class="form-label" for="snapd-notes">Notes (optional)</label>
+              <input type="text" id="snapd-notes" class="form-input"
                 value="${esc(draft?.notes || '')}" placeholder="e.g. catch-up done, got raise...">
             </div>
           </div>
-          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="dialog-label dialog-label-click"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
+          ${accounts.some((a) => a.currency !== 'EUR') ? `<div class="snapd-currency-help"><label class="form-label dialog-label-click"><input type="checkbox" id="snapd-eur" ${draft ? 'checked' : ''}> Enter all values in EUR${infoTip('Otherwise use each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}</label></div>` : ''}
           <div class="snap-pdf-import"></div>
           ${_renderAccountFields(opts.accounts, opts.holdings, opts.configHoldings || [], draft)}
           <div class="dialog-error" id="snapd-review-err" role="alert"></div>
@@ -678,11 +678,11 @@ function _renderAccountFields(
       return `
         <div class="snap-dialog-account" role="group" aria-label="${esc(acct.label)}">
           <div class="dialog-field">
-            <label class="dialog-label" for="snapd-acc-${esc(acct.key)}">${esc(acct.label)} (${esc(acct.currency)})</label>
+            <label class="form-label" for="snapd-acc-${esc(acct.key)}">${esc(acct.label)} (${esc(acct.currency)})</label>
             <input type="text" inputmode="decimal" id="snapd-acc-${esc(acct.key)}"
               data-account-key="${esc(acct.key)}"
               data-currency="${esc(acct.currency)}"
-              class="form-input dialog-input"
+              class="form-input"
               aria-describedby="snapd-acc-${esc(acct.key)}-err${acct.showEtfBreakdown ? ` snapd-etf-${esc(acct.key)}-err` : ''}"
               value="${esc(prefillText(value))}"
               placeholder="${acct.currency !== 'EUR' ? `total value in ${esc(acct.currency)}` : 'total value'}">
@@ -796,7 +796,7 @@ function _renderEtfBreakdown(
         ${ROW_DISCLOSURE_ICON} Holdings breakdown<span class="snap-etf-count"> · ${rows.size} holding${rows.size === 1 ? '' : 's'}</span>
       </button>
       <div class="snap-etf-section" id="snapd-etf-section-${esc(acctKey)}"${open ? '' : ' hidden'}>
-        ${contribHtml}${otherHtml}<div class="snap-etf-group"><label class="dialog-label" for="snapd-existing-${esc(acctKey)}">Add existing holding to this account</label><input id="snapd-existing-${esc(acctKey)}" class="form-input form-input-sm" data-add-existing data-acct-key="${esc(acctKey)}" placeholder="Search ISIN or holding name"><p class="note">Reuse the same ISIN across accounts. Record transfers in Notes.</p></div>
+        ${contribHtml}${otherHtml}<div class="snap-etf-group"><label class="form-label" for="snapd-existing-${esc(acctKey)}">Add existing holding to this account</label><input id="snapd-existing-${esc(acctKey)}" class="form-input form-input-sm" data-add-existing data-acct-key="${esc(acctKey)}" placeholder="Search ISIN or holding name"><p class="note">Reuse the same ISIN across accounts. Record transfers in Notes.</p></div>
         <div class="snap-etf-recon" id="snapd-etf-recon-${esc(acctKey)}" style="display:none">
           <span class="snap-etf-recon-alloc">Allocated: <b>-</b></span>
           <span class="snap-etf-recon-sep">&middot;</span>
@@ -1134,7 +1134,7 @@ async function _submit(): Promise<void> {
         <div class="section-label">Accounts</div>
         <dl class="snapd-review-values">${renderValues(accountValues)}</dl>
       </section>
-      ${etfValues.length ? `<section class="snapd-review-section" aria-label="holding values"><div class="section-label">Holdings breakdown · ${etfValues.length} positions</div><dl class="snapd-review-values">${renderValues(etfValues.slice(0, 10))}</dl>${etfValues.length > 10 ? `<details class="snapd-review-more"><summary>Show ${etfValues.length - 10} more positions</summary><label class="dialog-label" for="snapd-review-search">Find remaining positions</label><input id="snapd-review-search" class="form-input" type="search"><dl class="snapd-review-values">${renderValues(etfValues.slice(10))}</dl></details>` : ''}</section>` : ''}
+      ${etfValues.length ? `<section class="snapd-review-section" aria-label="holding values"><div class="section-label">Holdings breakdown · ${etfValues.length} positions</div><dl class="snapd-review-values">${renderValues(etfValues.slice(0, 10))}</dl>${etfValues.length > 10 ? `<details class="snapd-review-more"><summary>Show ${etfValues.length - 10} more positions</summary><label class="form-label" for="snapd-review-search">Find remaining positions</label><input id="snapd-review-search" class="form-input" type="search"><dl class="snapd-review-values">${renderValues(etfValues.slice(10))}</dl></details>` : ''}</section>` : ''}
       ${`<div class="snapd-review-summary"><p class="snapd-review-context">Global recorded holding total: ${fmtEur2(allocation)}</p><dl class="snapd-review-values">${accounts
         .filter((a) => a.showEtfBreakdown)
         .map((a) => {

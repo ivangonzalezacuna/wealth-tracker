@@ -115,35 +115,35 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-panel" data-panel="details">
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="holdd-isin">
+                <label class="form-label" for="holdd-isin">
                   <span id="holdd-isin-label">${esc(KINDS[kind].identifierLabel)}</span>${infoTip('A 12-character ISIN such as IE00B4L5Y983, or a ticker for things without one.')}
                 </label>
-                <input type="text" id="holdd-isin" class="form-input dialog-input dialog-input-uppercase"
+                <input type="text" id="holdd-isin" class="form-input dialog-input-uppercase"
                   value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
                   autocomplete="off">
                 <span class="dialog-error" id="holdd-isin-err"></span>
               </div>
               <div class="dialog-field dialog-field-narrow">
-                <label class="dialog-label" for="holdd-short-name">
+                <label class="form-label" for="holdd-short-name">
                   Short name${infoTip('A short label (max 10 chars) used in charts and legends.')}
                 </label>
-                <input type="text" id="holdd-short-name" class="form-input dialog-input"
+                <input type="text" id="holdd-short-name" class="form-input"
                   value="${esc(existing?.shortName || '')}" placeholder="e.g. IWDA" maxlength="10">
                 <span class="dialog-error" id="holdd-short-name-err"></span>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="holdd-name">Name</label>
-                <input type="text" id="holdd-name" class="form-input dialog-input"
+                <label class="form-label" for="holdd-name">Name</label>
+                <input type="text" id="holdd-name" class="form-input"
                   value="${esc(existing?.name || '')}" placeholder="e.g. iShares Core MSCI World UCITS ETF"
                   autocomplete="off">
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="dialog-label" for="holdd-kind">Type</label>
-                <select id="holdd-kind" class="form-input dialog-input">${kindOptions}</select>
+                <label class="form-label" for="holdd-kind">Type</label>
+                <select id="holdd-kind" class="form-input">${kindOptions}</select>
               </div>
             </div>
             <div id="holdd-kind-fields"></div>
@@ -151,31 +151,31 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           <div class="dialog-panel" data-panel="plan" hidden>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="dialog-label" for="holdd-target-pct">
+                <label class="form-label" for="holdd-target-pct">
                   Target${infoTip('Strategic allocation target for this holding as a percentage of the total portfolio.')}
                 </label>
                 ${suffixed(
-                  `<input type="text" inputmode="decimal" id="holdd-target-pct" class="form-input dialog-input"
+                  `<input type="text" inputmode="decimal" id="holdd-target-pct" class="form-input"
                   value="${esc(formatNumberInput(existing?.targetPct, 'decimal'))}" placeholder="e.g. 60">`,
                   '%',
                 )}
                 <span class="dialog-error" id="holdd-target-pct-err"></span>
               </div>
               <div class="dialog-field dialog-field-compact">
-                <label class="dialog-label" for="holdd-color-hex">Color</label>
+                <label class="form-label" for="holdd-color-hex">Color</label>
                 <div class="color-picker-wrap">
                   <input type="color" id="holdd-color" class="color-picker-swatch"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
-                  <input type="text" id="holdd-color-hex" class="form-input dialog-input color-picker-hex"
+                  <input type="text" id="holdd-color-hex" class="form-input color-picker-hex"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                 </div>
               </div>
             </div>
             <div class="dialog-field">
-              <label class="dialog-label" for="holdd-notes">
+              <label class="form-label" for="holdd-notes">
                 Notes${_optionalTag}${infoTip('Free-text notes: index changes, mergers, reminders, or any context about this holding.')}
               </label>
-              <textarea id="holdd-notes" class="form-input dialog-input" rows="3"
+              <textarea id="holdd-notes" class="form-input" rows="3"
                 placeholder="e.g. Switched index from MSCI World to FTSE All-World in Oct 2024">${esc(existing?.notes || '')}</textarea>
             </div>
           </div>
@@ -357,7 +357,7 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
   const tip = field.hint ? infoTip(field.hint) : '';
   const labelText = esc(field.label) + (field.optional ? _optionalTag : '');
   const label = (forId?: string): string =>
-    `<${forId ? `label for="${forId}"` : 'span'} class="dialog-label">${labelText}${tip}</${forId ? 'label' : 'span'}>`;
+    `<${forId ? `label for="${forId}"` : 'span'} class="form-label">${labelText}${tip}</${forId ? 'label' : 'span'}>`;
   const error = `<span class="dialog-error" id="${id}-err"></span>`;
   const text = String(value ?? '');
   let input: string;
@@ -394,16 +394,16 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
           `<option value="${esc(o.value)}" ${o.value === text ? 'selected' : ''}>${esc(o.label)}</option>`,
       )
       .join('');
-    input = `<select id="${id}" class="form-input dialog-input">${blank}${options}</select>`;
+    input = `<select id="${id}" class="form-input">${blank}${options}</select>`;
   } else if (field.type === 'month') {
     input = `<div class="ms-date-wrap" data-month-host>
         <span class="ms-date-control">
-          <input id="${id}" class="form-input dialog-input ms-date" type="month" value="${esc(text)}" data-month-input aria-label="${esc(field.label)}">
+          <input id="${id}" class="form-input ms-date" type="month" value="${esc(text)}" data-month-input aria-label="${esc(field.label)}">
         </span>
       </div>`;
   } else {
     const numeric = field.type === 'number';
-    const plain = `<input type="text" ${numeric ? 'inputmode="decimal"' : ''} id="${id}" class="form-input dialog-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
+    const plain = `<input type="text" ${numeric ? 'inputmode="decimal"' : ''} id="${id}" class="form-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
     input = field.type === 'number' ? suffixed(plain, field.unit) : plain;
   }
   const note =

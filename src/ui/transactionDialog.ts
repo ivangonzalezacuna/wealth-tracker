@@ -109,14 +109,14 @@ export function transactionDialog(
         <div class="dialog-fields">
           <div class="dialog-row">
             <div class="dialog-field">
-              <label class="dialog-label" for="txd-date">Date</label>
-              <input type="date" id="txd-date" class="form-input dialog-input"
+              <label class="form-label" for="txd-date">Date</label>
+              <input type="date" id="txd-date" class="form-input"
                 value="${esc(existing?.date || today)}" max="${today}">
               <span class="dialog-error dialog-error-compact" id="txd-date-err"></span>
             </div>
             <div class="dialog-field">
-              <label class="dialog-label" for="txd-type">Type</label>
-              <select id="txd-type" class="form-input dialog-input">
+              <label class="form-label" for="txd-type">Type</label>
+              <select id="txd-type" class="form-input">
                 ${TX_TYPES.map(
                   (t) =>
                     `<option value="${esc(t)}" ${t === (existing?.type || TxType.BUY) ? 'selected' : ''}>${esc(t)}</option>`,
@@ -127,15 +127,15 @@ export function transactionDialog(
           </div>
           <div class="dialog-row" id="txd-row-security-fields">
             <div class="dialog-field dialog-field-wide">
-              <label class="dialog-label" for="txd-name">Name</label>
-              <input type="text" id="txd-name" class="form-input dialog-input"
+              <label class="form-label" for="txd-name">Name</label>
+              <input type="text" id="txd-name" class="form-input"
                 value="${esc(existing?.name || '')}" placeholder="e.g. iShares Core MSCI World"
                 autocomplete="off">
               <span class="dialog-error dialog-error-compact" id="txd-name-err"></span>
             </div>
             <div class="dialog-field">
-              <label class="dialog-label" for="txd-isin">ISIN</label>
-              <input type="text" id="txd-isin" class="form-input dialog-input dialog-input-uppercase"
+              <label class="form-label" for="txd-isin">ISIN</label>
+              <input type="text" id="txd-isin" class="form-input dialog-input-uppercase"
                 value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
                 autocomplete="off">
               <span class="dialog-error dialog-error-compact" id="txd-isin-err"></span>
@@ -143,9 +143,9 @@ export function transactionDialog(
           </div>
           <div class="dialog-row">
             <div class="dialog-field" id="txd-field-amount">
-              <label class="dialog-label" for="txd-amount" id="txd-amount-label">Amount</label>
+              <label class="form-label" for="txd-amount" id="txd-amount-label">Amount</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-amount" class="form-input dialog-input"
+                `<input type="text" inputmode="decimal" id="txd-amount" class="form-input"
                 value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
                 placeholder="0.00">`,
                 '€',
@@ -154,16 +154,16 @@ export function transactionDialog(
               <span class="dialog-error dialog-error-compact" id="txd-amount-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-shares">
-              <label class="dialog-label" for="txd-shares">Shares</label>
-              <input type="text" inputmode="decimal" id="txd-shares" class="form-input dialog-input"
+              <label class="form-label" for="txd-shares">Shares</label>
+              <input type="text" inputmode="decimal" id="txd-shares" class="form-input"
                 value="${esc(formatNumberInput(existing?.shares, 'decimal'))}"
                 placeholder="0">
               <span class="dialog-error dialog-error-compact" id="txd-shares-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-fee">
-              <label class="dialog-label" for="txd-fee" id="txd-fee-label">Fee</label>
+              <label class="form-label" for="txd-fee" id="txd-fee-label">Fee</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-fee" class="form-input dialog-input"
+                `<input type="text" inputmode="decimal" id="txd-fee" class="form-input"
                 value="${esc(formatNumberInput(existing?.fee, 'money'))}"
                 placeholder="0">`,
                 '€',
@@ -172,9 +172,9 @@ export function transactionDialog(
               <span class="dialog-error dialog-error-compact" id="txd-fee-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-tax">
-              <label class="dialog-label" for="txd-tax" id="txd-tax-label">Tax</label>
+              <label class="form-label" for="txd-tax" id="txd-tax-label">Tax</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-tax" class="form-input dialog-input"
+                `<input type="text" inputmode="decimal" id="txd-tax" class="form-input"
                 value="${esc(formatNumberInput(existing?.tax, 'money'))}"
                 placeholder="0">`,
                 '€',
@@ -186,15 +186,15 @@ export function transactionDialog(
           </div>
           <div class="dialog-row" id="txd-row-fx">
             <div class="dialog-field">
-              <label class="dialog-label" for="txd-currency">Currency</label>
-              <input type="text" id="txd-currency" class="form-input dialog-input dialog-input-uppercase"
+              <label class="form-label" for="txd-currency">Currency</label>
+              <input type="text" id="txd-currency" class="form-input dialog-input-uppercase"
                 value="${esc(existing?.currency || 'EUR')}" placeholder="EUR"
                 maxlength="3" autocomplete="off"${existing ? '' : ' data-autofill="1"'}>
               <span class="dialog-error dialog-error-compact" id="txd-currency-err"></span>
             </div>
             <div class="dialog-field">
-              <label class="dialog-label" for="txd-fxrate" id="txd-fxrate-label">FX rate (1 EUR → EUR)</label>
-              <input type="text" inputmode="decimal" id="txd-fxrate" class="form-input dialog-input"
+              <label class="form-label" for="txd-fxrate" id="txd-fxrate-label">FX rate (1 EUR → EUR)</label>
+              <input type="text" inputmode="decimal" id="txd-fxrate" class="form-input"
                 value="${esc(formatNumberInput(existing?.fxRate, 'decimal'))}"
                 placeholder="1">
               <span id="txd-fxrate-hint" class="note" style="display:none" aria-live="polite"></span>
@@ -203,8 +203,8 @@ export function transactionDialog(
           </div>
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
-              <label class="dialog-label" for="txd-note">Note (optional)</label>
-              <input type="text" id="txd-note" class="form-input dialog-input"
+              <label class="form-label" for="txd-note">Note (optional)</label>
+              <input type="text" id="txd-note" class="form-input"
                 value="${esc(existing?.note || '')}" placeholder="Any comment…">
             </div>
           </div>

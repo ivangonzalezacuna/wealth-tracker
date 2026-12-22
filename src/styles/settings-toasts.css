@@ -509,11 +509,6 @@ input[type='color'] {
   gap: 3px;
   flex: 1 1 180px;
 }
-.settings-field-label {
-  font-size: var(--fs-8);
-  color: var(--ink-3);
-  font-weight: 500;
-}
 /* The unit is placed against the wrapper, so the wrapper must be as narrow as the input. */
 .settings-field .input-suffix {
   align-self: flex-start;
@@ -522,36 +517,6 @@ input[type='color'] {
   .settings-item-fields > .settings-field {
     flex-basis: 100%;
   }
-  #settings-content .form-input,
-  :is(
-      .property-dialog-overlay,
-      .acct-dialog-overlay,
-      .hold-dialog-overlay,
-      .goal-dialog-overlay,
-      .tx-dialog-overlay,
-      .settings-dialog-overlay,
-      .snap-dialog-overlay
-    )
-    .form-input {
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
-}
-/* WebKit ignores select padding; pin the compact input height. */
-#settings-content select.form-input,
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  select.form-input {
-  height: 34px;
-  padding-top: 0;
-  padding-bottom: 0;
 }
 
 /* Collapsible individual items */

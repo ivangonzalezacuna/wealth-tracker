@@ -1,0 +1,116 @@
+/* Text fields, selects and their labels: one look everywhere. */
+.form-label {
+  font-size: var(--fs-7);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.form-group > .form-label {
+  display: block;
+  margin-bottom: 5px;
+}
+.form-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--field-h);
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-6);
+  outline: none;
+  transition: border var(--dur-fast);
+}
+.form-input:focus-visible {
+  border-color: var(--brand-border);
+}
+/* Toolbars and table rows. */
+.form-input-sm {
+  height: var(--field-h-sm);
+  padding-inline: 7px;
+  font-size: var(--fs-7);
+}
+textarea.form-input {
+  height: auto;
+  padding-block: var(--space-3);
+  resize: vertical;
+}
+select.form-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8780' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 14px;
+  background-position: right 9px center;
+}
+select.form-input-sm {
+  padding-right: var(--space-6);
+  background-position: right 7px center;
+}
+/* Non-touch screens get the themed picker. Phones keep the native one. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (hover: hover) and (pointer: fine) {
+    select.form-input,
+    select.form-input::picker(select) {
+      appearance: base-select;
+    }
+    select.form-input {
+      display: inline-flex;
+      align-items: center;
+      padding-right: 9px;
+      background-image: none;
+    }
+    select.form-input::picker-icon {
+      content: '';
+      flex: none;
+      width: 14px;
+      height: 14px;
+      margin-left: auto;
+      background: var(--ink-3);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+    select.form-input::picker(select) {
+      border: 1px solid var(--line-2);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      max-height: min(50vh, 320px);
+      overflow-y: auto;
+    }
+    select.form-input option {
+      padding: var(--space-3) 10px;
+      white-space: normal;
+    }
+    select.form-input option:checked {
+      background: var(--brand-weak);
+      color: var(--ink);
+    }
+    select.form-input option:focus-visible {
+      outline: 2px solid var(--brand-border);
+      outline-offset: -2px;
+    }
+  }
+}
+/* A unit shown inside the end of a field. */
+.input-suffix {
+  position: relative;
+}
+.input-suffix .form-input {
+  padding-right: 3.2em;
+}
+.input-unit {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: var(--fs-7);
+  pointer-events: none;
+}
+.input-suffix:has(.form-input-sm) .input-unit {
+  right: 8px;
+  font-size: var(--fs-8);
+}

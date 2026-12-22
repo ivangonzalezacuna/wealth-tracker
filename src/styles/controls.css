@@ -387,10 +387,6 @@ summary.section-label {
     grid-template-columns: minmax(0, 1fr) minmax(84px, 104px);
     gap: var(--space-2);
   }
-  .snap-etf-input {
-    padding: var(--space-2) 7px;
-    font-size: var(--fs-7);
-  }
 }
 
 .empty-state {
@@ -619,30 +615,6 @@ summary.section-label {
 .bulk-actions .btn {
   white-space: nowrap;
 }
-/* Neutral form-row helpers used by the Projections card inputs. */
-.planning-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--ink-2);
-  font-size: var(--fs-7);
-  font-weight: 500;
-}
-.planning-input {
-  width: 80px;
-  padding: 5px 7px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--ink);
-  text-align: right;
-  font-size: var(--fs-7);
-}
-.planning-input:focus {
-  border-color: var(--brand-border);
-  background: var(--surface);
-  outline: none;
-}
 
 /* Projections card (Forecast + Retirement withdrawals) */
 .proj-head {
@@ -660,22 +632,15 @@ summary.section-label {
   font-size: var(--fs-7);
   color: var(--ink-2);
 }
-.input-suffix .planning-input {
-  padding-right: 3.2em;
-}
 .proj-inflation .input-suffix {
   flex: none;
 }
-.proj-inflation .planning-input {
+.proj-inflation .form-input {
   width: 92px;
 }
 .proj-field .input-suffix {
   flex: 1;
   min-width: 0;
-}
-.input-suffix:has(.planning-input) .input-unit {
-  right: 8px;
-  font-size: var(--fs-8);
 }
 .proj-hint {
   font-size: var(--fs-8);
@@ -833,13 +798,12 @@ summary.section-label {
   gap: 10px;
 }
 .input-narrow {
-  width: 100px;
+  width: 10rem;
 }
 .report-year-select {
   width: auto;
   min-width: 90px;
   max-width: 100%;
-  text-align: left;
 }
 .js-sync-conflict-note {
   margin-bottom: var(--space-4);

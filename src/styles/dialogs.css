@@ -259,14 +259,6 @@
 .dialog-row-relaxed .dialog-field.dialog-field-wide {
   flex-basis: 240px;
 }
-.dialog-label {
-  font-size: var(--fs-7);
-  font-weight: 500;
-  color: var(--ink-2);
-}
-.dialog-input {
-  font-size: var(--fs-6);
-}
 input:is([type='date'], [type='month']) {
   min-width: 0;
 }
@@ -281,8 +273,8 @@ input:is([type='date'], [type='month']) {
     background-size: 14px;
     background-position: right 10px center;
   }
-  input.planning-input:is([type='date'], [type='month']),
-  input.planning-input:is([type='date'], [type='month']):focus {
+  input.form-input-sm:is([type='date'], [type='month']),
+  input.form-input-sm:is([type='date'], [type='month']):focus {
     background-position: right 7px center;
   }
   input:is([type='date'], [type='month'])::-webkit-calendar-picker-indicator {
@@ -506,11 +498,6 @@ input:is([type='date'], [type='month']) {
   .dialog-error:empty {
   display: none;
 }
-textarea.form-input,
-textarea.dialog-input {
-  font-family: inherit;
-  resize: vertical;
-}
 .snapd-review-more summary {
   cursor: pointer;
   padding: var(--space-3) 0;
@@ -686,10 +673,7 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
 .ms-date-field {
   flex: 1 1 150px;
 }
-.ms-field-label {
-  font-size: var(--fs-8);
-  font-weight: 500;
-  color: var(--ink-2);
+.ms-field > .form-label {
   display: flex;
   align-items: baseline;
   gap: var(--space-1);
@@ -1171,15 +1155,6 @@ aside.snapd-live.is-invalid > :is(.note:first-child, .snapd-live-total) {
   }
 }
 
-.dialog-overlay select.form-input {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: 30px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8780' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-size: 14px;
-  background-position: right 9px center;
-}
 #holdd-kind-fields {
   display: flex;
   flex-direction: column;
@@ -1217,28 +1192,13 @@ button.dialog-status {
 .dialog-panel[hidden] {
   display: none;
 }
-.input-suffix {
-  position: relative;
-}
-.input-suffix .form-input {
-  padding-right: 3.2em;
-}
-.input-unit {
-  position: absolute;
-  right: 11px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ink-3);
-  font-size: var(--fs-7);
-  pointer-events: none;
-}
 
 /* Year field with a calendar button and its grid */
 .year-field {
   position: relative;
   width: 8.5rem;
 }
-.year-field .dialog-input {
+.year-field .form-input {
   padding-right: 34px;
 }
 .year-field-btn {

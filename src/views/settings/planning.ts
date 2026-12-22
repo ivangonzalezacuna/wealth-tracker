@@ -169,7 +169,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
         </div>
         <div class="u-mt-7 card-section-head">ANALYTICS</div>
                 <div class="settings-field">
-          <label class="settings-field-label" for="analytics-risk-free-rate">
+          <label class="form-label" for="analytics-risk-free-rate">
             Risk-free rate
             ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
           </label>
@@ -178,7 +178,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             type="text"
             inputmode="decimal"
             id="analytics-risk-free-rate"
-            class="form-input form-input-sm input-narrow"
+            class="form-input input-narrow"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
             aria-label="Risk-free rate (% per year)"

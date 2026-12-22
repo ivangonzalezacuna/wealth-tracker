@@ -87,15 +87,14 @@
   grid-column: 1 / -1;
   grid-row: 1;
 }
-.proj-field .planning-input {
+.proj-field .input-suffix > .form-input {
   flex: 1;
-  width: 100%;
-  min-width: 0;
-  text-align: left;
-  font-family: inherit;
 }
-.proj-field .planning-label {
+.proj-field .form-label {
+  display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
 }
 .proj-input-row {
   display: flex;
@@ -468,9 +467,6 @@
   .form-group {
     margin-bottom: 0.6rem;
   }
-  .form-input:not(.form-input-sm) {
-    padding: 7px 10px;
-  }
   .btn {
     padding: 10px 14px;
     font-size: var(--fs-6);
@@ -498,9 +494,6 @@
   .legend {
     font-size: var(--fs-8);
     gap: var(--space-2);
-  }
-  .planning-label {
-    font-size: var(--fs-8);
   }
   .hold-inline-meta {
     font-size: var(--fs-9);

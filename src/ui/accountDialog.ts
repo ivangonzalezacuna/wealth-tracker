@@ -125,38 +125,38 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           <div class="dialog-panel" data-panel="details">
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="acctd-label">Name</label>
-                <input type="text" id="acctd-label" class="form-input dialog-input"
+                <label class="form-label" for="acctd-label">Name</label>
+                <input type="text" id="acctd-label" class="form-input"
                   value="${esc(existing?.label || '')}" placeholder="e.g. Main investment portfolio">
                 <span class="dialog-error" id="acctd-label-err"></span>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="dialog-label" for="acctd-type">Type</label>
-                <select id="acctd-type" class="form-input dialog-input">${typeOptions}</select>
+                <label class="form-label" for="acctd-type">Type</label>
+                <select id="acctd-type" class="form-input">${typeOptions}</select>
               </div>
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="acctd-institution">Institution</label>
-                <input type="text" id="acctd-institution" class="form-input dialog-input"
+                <label class="form-label" for="acctd-institution">Institution</label>
+                <input type="text" id="acctd-institution" class="form-input"
                   value="${esc(existing?.institution || '')}" placeholder="e.g. Trade Republic"
                   autocomplete="off">
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="acctd-country">
+                <label class="form-label" for="acctd-country">
                   Country${infoTip('Where the account is held. Picking a country suggests its currency; you can still change the currency.')}
                 </label>
-                <input type="text" id="acctd-country" class="form-input dialog-input"
+                <input type="text" id="acctd-country" class="form-input"
                   value="${esc(existing?.country || '')}" placeholder="e.g. Germany"
                   autocomplete="off">
               </div>
               <div class="dialog-field">
-                <label class="dialog-label" for="acctd-currency">
+                <label class="form-label" for="acctd-currency">
                   Currency${infoTip('ISO 4217 code for the account denomination, e.g. USD. Balances entered in this currency are converted to EUR when saving a snapshot.')}
                 </label>
-                <input type="text" id="acctd-currency" class="form-input dialog-input dialog-input-uppercase"
+                <input type="text" id="acctd-currency" class="form-input dialog-input-uppercase"
                   value="${esc(existing?.currency || 'EUR')}" placeholder="EUR" maxlength="10"
                   autocomplete="off">
                 <span class="dialog-error" id="acctd-currency-err"></span>
@@ -173,7 +173,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           <div class="dialog-panel" data-panel="tracking" hidden>
             <div class="dialog-field" id="acctd-primary-field" ${initialType === 'investment' ? '' : 'hidden'}>
               <div class="dialog-check">
-                <label class="dialog-label dialog-check">
+                <label class="form-label dialog-check">
                   <input type="checkbox" id="acctd-primary" ${isPrimary ? 'checked' : ''}>
                   Primary investment
                 </label>
@@ -182,14 +182,14 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
             </div>
             <div class="dialog-inline">
               <div class="dialog-check">
-                <label class="dialog-label dialog-check">
+                <label class="form-label dialog-check">
                   <input type="checkbox" id="acctd-locked" ${isLocked ? 'checked' : ''}>
                   Locked until retirement
                 </label>
                 ${infoTip('Funds not accessible until retirement. Used to separate liquid net worth from locked retirement assets.')}
               </div>
               <span id="acctd-locked-block" class="dialog-inline" style="${isLocked ? '' : 'display:none'}">
-                <span class="dialog-label">from</span>
+                <span class="form-label">from</span>
                 ${yearFieldHtml('acctd-locked-until', esc(existing?.lockedUntil || ''), 'e.g. 2055')}
               </span>
             </div>
@@ -197,41 +197,41 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
             <div class="dialog-subhead">Forecast</div>
             <div class="dialog-row">
               <div class="dialog-field" id="acctd-contrib-block">
-                <label class="dialog-label" for="acctd-contrib">
+                <label class="form-label" for="acctd-contrib">
                   Contribution${infoTip('How much moves into this account each time, at the interval below.')}
                 </label>
-                <input type="text" id="acctd-contrib-managed" class="form-input dialog-input dialog-readonly"
+                <input type="text" id="acctd-contrib-managed" class="form-input dialog-readonly"
                   value="Managed in Holdings" disabled style="${isPrimary ? '' : 'display:none'}">
                 <div id="acctd-contrib-input" style="${isPrimary ? 'display:none' : ''}">${suffixed(
-                  `<input type="text" inputmode="decimal" id="acctd-contrib" class="form-input dialog-input"
+                  `<input type="text" inputmode="decimal" id="acctd-contrib" class="form-input"
                     value="${esc(formatNumberInput(existing?.contribAmount ?? 0, 'money'))}" placeholder="0">`,
                   '€',
                 )}</div>
                 <span class="dialog-error" id="acctd-contrib-err"></span>
               </div>
               <div class="dialog-field" id="acctd-interval-block" style="${isPrimary ? 'display:none' : ''}">
-                <label class="dialog-label" for="acctd-interval">Interval</label>
-                <select id="acctd-interval" class="form-input dialog-input">${intervalOptions}</select>
+                <label class="form-label" for="acctd-interval">Interval</label>
+                <select id="acctd-interval" class="form-input">${intervalOptions}</select>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="dialog-label" for="acctd-extra-contrib">
+                <label class="form-label" for="acctd-extra-contrib">
                   Extra contribution${infoTip('Added on top each time, at the same interval (monthly for the primary investment): employer match, state subsidy, etc.')}
                 </label>
                 ${suffixed(
-                  `<input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input dialog-input"
+                  `<input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input"
                     value="${esc(formatNumberInput(existing?.extraContrib ?? 0, 'money'))}" placeholder="0">`,
                   '€',
                 )}
                 <span class="dialog-error" id="acctd-extra-contrib-err"></span>
               </div>
               <div class="dialog-field">
-                <label class="dialog-label" for="acctd-return">
+                <label class="form-label" for="acctd-return">
                   Annual return${infoTip("Used for this account's slice of the 5-year forecast. Cash/savings are typically 0% unless they earn interest.")}
                 </label>
                 ${suffixed(
-                  `<input type="text" id="acctd-return" class="form-input dialog-input"
+                  `<input type="text" id="acctd-return" class="form-input"
                     value="${esc(formatNumberInput(existing?.annualReturnPct ?? 0, 'decimal'))}" placeholder="0">`,
                   '%/yr',
                 )}
@@ -242,17 +242,17 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           <div class="dialog-panel" data-panel="appearance" hidden>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="dialog-label" for="acctd-group">Group${infoTip('Accounts with the same group are summed into one line in the charts.')}</label>
-                <input type="text" id="acctd-group" class="form-input dialog-input"
+                <label class="form-label" for="acctd-group">Group${infoTip('Accounts with the same group are summed into one line in the charts.')}</label>
+                <input type="text" id="acctd-group" class="form-input"
                   value="${esc(existing?.group || '')}" placeholder="e.g. Retirement"
                   autocomplete="off">
               </div>
               <div class="dialog-field dialog-field-compact">
-                <label class="dialog-label" for="acctd-color-hex">Color</label>
+                <label class="form-label" for="acctd-color-hex">Color</label>
                 <div class="color-picker-wrap">
                   <input type="color" id="acctd-color" class="color-picker-swatch"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
-                  <input type="text" id="acctd-color-hex" class="form-input dialog-input color-picker-hex"
+                  <input type="text" id="acctd-color-hex" class="form-input color-picker-hex"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                 </div>
               </div>

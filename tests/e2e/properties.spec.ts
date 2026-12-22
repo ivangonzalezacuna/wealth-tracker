@@ -197,7 +197,7 @@ async function dialogMetrics(page: Page, overlay: string) {
     return {
       width: root.querySelector('.dialog-card')!.getBoundingClientRect().width,
       input: styles('input'),
-      label: styles('.dialog-label'),
+      label: styles('.form-label'),
       button: styles('.dialog-actions .btn:not(.dialog-remove)'),
       heading: styles('.dialog-title'),
     };

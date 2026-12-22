@@ -916,7 +916,7 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       <div id="nw-dd-panel" role="tabpanel"></div>
       <div class="proj-inflation">
         <label for="nw-forecast-inflation">Inflation adjustment</label>
-        ${suffixed(`<input id="nw-forecast-inflation" class="planning-input" type="text" inputmode="decimal" aria-label="Annual inflation rate for real-return projection">`, '%/yr')}${infoTip(inflTip)}
+        ${suffixed(`<input id="nw-forecast-inflation" class="form-input form-input-sm" type="text" inputmode="decimal" aria-label="Annual inflation rate for real-return projection">`, '%/yr')}${infoTip(inflTip)}
       </div>
     </div>`;
     attachInfoTips(el);

@@ -1326,8 +1326,6 @@ body.signed-out {
 }
 .rebalance-controls select.form-input {
   flex: none;
-  padding: 0 var(--space-6) 0 9px;
-  border-radius: var(--radius-sm);
 }
 .rebalance-result {
   font-size: var(--fs-7);

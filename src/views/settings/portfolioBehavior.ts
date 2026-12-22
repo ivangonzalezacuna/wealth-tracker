@@ -20,7 +20,7 @@ export function renderPortfolioBehaviorCard(): string {
       ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', 'Drift alerts')}
       <div class="card-body">
                 <div class="settings-field">
-          <label class="settings-field-label" for="alert-drift-threshold">
+          <label class="form-label" for="alert-drift-threshold">
             Drift alert threshold
             ${infoTip('A badge appears on the Portfolio tab when max drift exceeds this threshold. Status colors in the drift table also use this threshold (2x for high drift).')}
           </label>
@@ -29,7 +29,7 @@ export function renderPortfolioBehaviorCard(): string {
             type="text"
             inputmode="decimal"
             id="alert-drift-threshold"
-            class="form-input form-input-sm input-narrow"
+            class="form-input input-narrow"
             value="${formatNumberInput(threshold, 'decimal')}"
             placeholder="5"
             aria-label="Drift alert threshold (percentage points)"

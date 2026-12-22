@@ -1398,7 +1398,7 @@ describe('snapshotDialog', () => {
     const tip = document.querySelector<HTMLElement>('.snapd-currency-help .info-tip')!;
     const checkbox = document.querySelector<HTMLInputElement>('#snapd-eur')!;
     expect(tip.closest('label')).toBe(checkbox.closest('label'));
-    expect(checkbox.closest('label')!.classList.contains('dialog-label')).toBe(true);
+    expect(checkbox.closest('label')!.classList.contains('form-label')).toBe(true);
     expect(tip.dataset.tipBound).toBe('1');
     expect(tip.tabIndex).toBe(0);
     tip.click();
