@@ -249,26 +249,8 @@ input[type='color'] {
 #statement-mapping .dialog-field {
   max-width: 24rem;
 }
-.settings-method-fields {
-  max-width: 38rem;
-}
-.settings-method-fields .form-input {
-  max-width: 24rem;
-}
 #settings-content .settings-method-help {
   margin-top: 0.4rem;
-}
-#settings-card-contributions .card-body {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-#settings-card-contributions .card-body > .note,
-#settings-card-contributions .card-body > .form-actions {
-  grid-column: 1 / -1;
-}
-#settings-card-contributions .card-body > .form-group {
-  margin: 0;
 }
 #settings-content .card-collapsible {
   padding: 0;
@@ -322,12 +304,6 @@ input[type='color'] {
   #settings-content .card-collapsible.collapsed .card-body {
     padding-right: 0.95rem;
     padding-left: 0.95rem;
-  }
-  #settings-card-contributions .card-body {
-    display: block;
-  }
-  #settings-card-contributions .card-body > .form-group + .form-group {
-    margin-top: var(--space-4);
   }
   #settings-content .settings-item {
     padding: 0 0.5rem;
@@ -516,6 +492,33 @@ input[type='color'] {
 @media (width <= 480px) {
   .settings-item-fields > .settings-field {
     flex-basis: 100%;
+  }
+}
+
+/* Laptop: label left, field right. Hints keep the full width. */
+@media (width >= 1000px) {
+  #settings-content .field-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    align-items: center;
+    column-gap: var(--space-6);
+    max-width: none;
+    margin: 0;
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #settings-content .field-row > * {
+    grid-column: 2;
+  }
+  #settings-content .field-row > .form-label {
+    grid-column: 1;
+    margin: 0;
+  }
+  #settings-content .field-row > .note {
+    grid-column: 1 / -1;
+  }
+  #settings-content .field-row .form-input {
+    width: 100%;
   }
 }
 

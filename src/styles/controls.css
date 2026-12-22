@@ -797,9 +797,6 @@ summary.section-label {
   align-items: center;
   gap: 10px;
 }
-.input-narrow {
-  width: 10rem;
-}
 .report-year-select {
   width: auto;
   min-width: 90px;

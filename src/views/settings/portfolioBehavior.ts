@@ -19,7 +19,7 @@ export function renderPortfolioBehaviorCard(): string {
     <div class="card card-collapsible" id="settings-card-portfolio-behavior" data-card-key="portfolio-behavior">
       ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', 'Drift alerts')}
       <div class="card-body">
-                <div class="settings-field">
+                <div class="form-group field-row" id="settings-alert-fields">
           <label class="form-label" for="alert-drift-threshold">
             Drift alert threshold
             ${infoTip('A badge appears on the Portfolio tab when max drift exceeds this threshold. Status colors in the drift table also use this threshold (2x for high drift).')}
@@ -29,7 +29,7 @@ export function renderPortfolioBehaviorCard(): string {
             type="text"
             inputmode="decimal"
             id="alert-drift-threshold" data-number="decimal"
-            class="form-input input-narrow"
+            class="form-input"
             value="${formatNumberInput(threshold, 'decimal')}"
             placeholder="5"
             aria-label="Drift alert threshold (percentage points)"
@@ -46,11 +46,7 @@ export function renderPortfolioBehaviorCard(): string {
 }
 
 export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
-  const alertsDirty = trackFormDirty(
-    root,
-    'alerts',
-    '#settings-card-portfolio-behavior > .card-body > .settings-field',
-  );
+  const alertsDirty = trackFormDirty(root, 'alerts', '#settings-alert-fields');
   root.querySelector('#btn-save-alerts')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-alerts') as HTMLButtonElement;
     const input = root.querySelector('#alert-drift-threshold') as HTMLInputElement;
