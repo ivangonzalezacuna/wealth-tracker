@@ -266,6 +266,7 @@ export const SYNC_LOCK_EXEMPT_IDS = new Set([
   'btn-add-goal',
   'btn-add-property',
   'btn-retry-report',
+  'btn-view-history',
 ]);
 export const SYNC_BUSY_TITLE = 'Sync in progress, try again in a moment';
 const SETTINGS_DEFAULT_COLLAPSE_MARKER = 'settings-defaults-v1';

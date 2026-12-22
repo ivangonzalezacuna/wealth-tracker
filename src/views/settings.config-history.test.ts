@@ -1,197 +1,78 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect } from 'vitest';
-import { renderConfigHistoryCard } from './settings';
+import { describe, it, expect, afterEach } from 'vitest';
 import type { ConfigHistoryEntry } from '../db';
+import { historyDialog } from '../ui/historyDialog';
+import { historyItems, renderConfigHistoryCard } from './settings/history';
 
-const localTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(
-  new Date('2026-01-15T10:45:00.000Z'),
-);
+const entry = (id: number, entity: string, summary: string): ConfigHistoryEntry => ({
+  id,
+  timestamp: '2026-01-15T10:45:00.000Z',
+  source: 'web',
+  entity,
+  summary,
+});
+
+const change = (id: number, area: string, label: string) =>
+  entry(id, area, JSON.stringify({ label, before: '1 €', after: '2 €' }));
+
+describe('historyItems', () => {
+  it('rewords rows stored as plain text and drops internal ones', () => {
+    const items = historyItems([
+      entry(5, 'Settings', 'costBasisMethod = fifo'),
+      entry(4, 'Settings', 'last_backup_at = 2026-01-15T10:45:00.000Z'),
+      entry(3, 'Accounts', 'updated 3 accounts'),
+      entry(2, 'Settings', 'ui_collapse_state = {}'),
+      entry(1, 'Restore', 'restored from backup'),
+    ]);
+    expect(items.map((i) => [i.area, i.label, i.after])).toEqual([
+      ['Planning', 'Cost-basis method', 'FIFO'],
+      ['Backup', 'Backup downloaded', undefined],
+      ['Accounts', '3 accounts saved', undefined],
+      ['Backup', 'Restored from backup', undefined],
+    ]);
+  });
+});
 
 describe('renderConfigHistoryCard', () => {
-  it('renders empty-state message when no entries are provided', () => {
+  it('renders an empty state, collapsed', () => {
     const html = renderConfigHistoryCard([]);
     expect(html).toContain('No changes recorded yet.');
-    expect(html).toContain('settings-card-config-history');
-    expect(html).toContain('Config history');
-  });
-
-  it('renders grouped collapsible entries with newest date expanded by default', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-16T10:30:00.000Z',
-        source: 'web',
-        entity: 'accounts',
-        summary: 'Added Main ETF',
-      },
-      {
-        id: 2,
-        timestamp: '2026-01-16T11:00:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary: 'Cost basis changed to fifo',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain('Added Main ETF');
-    expect(html).toContain('Cost basis changed to fifo');
-    expect(html).toContain('16 Jan 2026');
-    expect(html).toContain('config-history-group');
-    expect(html).toContain('config-history-group-row');
-    expect(html).toContain('2 changes');
-    expect(html).toContain('<details class="config-history-group" open>');
-    expect(html).toContain('config-history-kind');
-    expect(html).toContain('>Accounts<');
-    expect(html).toContain('>Settings<');
-    expect(html).toContain('title="Accounts"');
-  });
-
-  it('uses entity labels for badges', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:30:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary: 'costBasisMethod = fifo',
-      },
-      {
-        id: 2,
-        timestamp: '2026-01-16T10:30:00.000Z',
-        source: 'web',
-        entity: 'restore',
-        summary: 'restored from backup',
-      },
-      {
-        id: 3,
-        timestamp: '2026-01-17T10:30:00.000Z',
-        source: 'web',
-        entity: 'migration',
-        summary: 'Applied database migration',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain('>Settings<');
-    expect(html).toContain('>Restore<');
-    expect(html).toContain('>Migration<');
-    expect(html).toContain('title="Settings"');
-  });
-
-  it('shows the correct entry count in the footer', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:00:00.000Z',
-        source: 'web',
-        entity: 'holdings',
-        summary: 'Added IWDA',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain('Showing the last 1 change.');
-    expect(html).toContain('1 change');
-  });
-
-  it('uses a friendly visibility label and retains complete raw JSON in details', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:45:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary:
-          'ui_collapse_state = {"card:accounts":true,"card:holdings":false,"card:config-history":true}',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain('config-history-row-expandable');
-    expect(html).toContain(
-      '<span class="config-history-summary-text">Section visibility changed</span>',
-    );
-    expect(html).toContain(localTime);
-    expect(html).toContain('ui_collapse_state = {&quot;card:accounts&quot;:true');
-    expect(html).toContain('&quot;card:config-history&quot;:true');
-  });
-
-  it('shows item counts for JSON-array summaries', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:45:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary: 'rebalancing_flags = ["buy","sell"]',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain(
-      '<span class="config-history-summary-text">rebalancing_flags (2 items)</span>',
-    );
-    expect(html).toContain('&quot;buy&quot;');
-    expect(html).toContain('&quot;sell&quot;');
-  });
-
-  it('shows a friendly backup label with the raw timestamp in expandable details', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:45:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary: 'last_backup_at = 2026-08-13T16:49:14.925Z',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain(
-      '<summary class="config-history-row-main" title="last_backup_at = 2026-08-13T16:49:14.925Z">',
-    );
-    expect(html).toContain(
-      '<span class="config-history-summary-text">Backup export recorded</span>',
-    );
-    expect(html).toContain(`<span class="config-history-when">${localTime}</span>`);
-  });
-
-  it('trims long plain summaries inline and keeps full text in expandable details', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:45:00.000Z',
-        source: 'web',
-        entity: 'settings',
-        summary:
-          'unknown_setting = 2026-08-14T07:26:05.911Z and this is intentionally long to test truncation',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).toContain('config-history-row-expandable');
-    expect(html).toContain(
-      'config-history-summary-text">unknown_setting = 2026-08-14T07:26:05.911Z and this is …',
-    );
-    expect(html).toContain(
-      'unknown_setting = 2026-08-14T07:26:05.911Z and this is intentionally long to test truncation',
-    );
-  });
-
-  it('escapes HTML-special characters in summary and entity', () => {
-    const entries: ConfigHistoryEntry[] = [
-      {
-        id: 1,
-        timestamp: '2026-01-15T10:00:00.000Z',
-        source: 'web',
-        entity: '<script>',
-        summary: '"><img/>',
-      },
-    ];
-    const html = renderConfigHistoryCard(entries);
-    expect(html).not.toContain('<script>');
-    expect(html).not.toContain('"><img/>');
-    expect(html).toContain('&lt;script&gt;');
-  });
-
-  it('renders a collapsed card by default', () => {
-    const html = renderConfigHistoryCard([]);
+    expect(html).toContain('Change history');
     expect(html).toContain('collapsed');
+  });
+
+  it('shows the latest three changes and offers the rest', () => {
+    const html = renderConfigHistoryCard(
+      [4, 3, 2, 1].map((n) => change(n, 'Accounts', `Change ${n}`)),
+    );
+    expect(html).toContain('Change 2');
+    expect(html).not.toContain('Change 1');
+    expect(html).toContain('Latest 3 of 4 changes');
+    expect(html).toContain('btn-view-history');
+  });
+
+  it('escapes stored text', () => {
+    const html = renderConfigHistoryCard([entry(1, '<script>', '"><img/>')]);
+    expect(html).not.toContain('<img/>');
+  });
+});
+
+describe('historyDialog', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('lists every change by month and filters by area', () => {
+    historyDialog(
+      historyItems([change(2, 'Accounts', 'Broker name'), change(1, 'Planning', 'Inflation')]),
+    );
+    const rows = document.querySelector('.js-history-rows')!;
+    expect(rows.textContent).toContain('January 2026');
+    expect(document.querySelector('[data-area="Other"]')).toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-area="Planning"]')!.click();
+    expect(rows.textContent).toContain('Inflation');
+    expect(rows.textContent).not.toContain('Broker name');
   });
 });
