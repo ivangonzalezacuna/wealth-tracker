@@ -28,7 +28,7 @@ export function renderPortfolioBehaviorCard(): string {
             `<input
             type="text"
             inputmode="decimal"
-            id="alert-drift-threshold"
+            id="alert-drift-threshold" data-number="decimal"
             class="form-input input-narrow"
             value="${formatNumberInput(threshold, 'decimal')}"
             placeholder="5"

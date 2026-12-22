@@ -145,7 +145,7 @@ export function transactionDialog(
             <div class="dialog-field" id="txd-field-amount">
               <label class="form-label" for="txd-amount" id="txd-amount-label">Amount</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-amount" class="form-input"
+                `<input type="text" inputmode="decimal" id="txd-amount" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
                 placeholder="0.00">`,
                 '€',
@@ -155,7 +155,7 @@ export function transactionDialog(
             </div>
             <div class="dialog-field" id="txd-field-shares">
               <label class="form-label" for="txd-shares">Shares</label>
-              <input type="text" inputmode="decimal" id="txd-shares" class="form-input"
+              <input type="text" inputmode="decimal" id="txd-shares" data-number="decimal" class="form-input"
                 value="${esc(formatNumberInput(existing?.shares, 'decimal'))}"
                 placeholder="0">
               <span class="dialog-error dialog-error-compact" id="txd-shares-err"></span>
@@ -163,7 +163,7 @@ export function transactionDialog(
             <div class="dialog-field" id="txd-field-fee">
               <label class="form-label" for="txd-fee" id="txd-fee-label">Fee</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-fee" class="form-input"
+                `<input type="text" inputmode="decimal" id="txd-fee" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing?.fee, 'money'))}"
                 placeholder="0">`,
                 '€',
@@ -174,7 +174,7 @@ export function transactionDialog(
             <div class="dialog-field" id="txd-field-tax">
               <label class="form-label" for="txd-tax" id="txd-tax-label">Tax</label>
               ${suffixed(
-                `<input type="text" inputmode="decimal" id="txd-tax" class="form-input"
+                `<input type="text" inputmode="decimal" id="txd-tax" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing?.tax, 'money'))}"
                 placeholder="0">`,
                 '€',
@@ -194,7 +194,7 @@ export function transactionDialog(
             </div>
             <div class="dialog-field">
               <label class="form-label" for="txd-fxrate" id="txd-fxrate-label">FX rate (1 EUR → EUR)</label>
-              <input type="text" inputmode="decimal" id="txd-fxrate" class="form-input"
+              <input type="text" inputmode="decimal" id="txd-fxrate" data-number="decimal" class="form-input"
                 value="${esc(formatNumberInput(existing?.fxRate, 'decimal'))}"
                 placeholder="1">
               <span id="txd-fxrate-hint" class="note" style="display:none" aria-live="polite"></span>

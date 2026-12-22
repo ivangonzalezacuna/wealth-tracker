@@ -1,6 +1,7 @@
 import { registerBridge } from './app/bridge';
 import { formatEnglishDay } from './dateFormat';
 import './styles.css';
+import './ui/numberInput';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
 import { APP_SUBTITLE } from './appInfo';

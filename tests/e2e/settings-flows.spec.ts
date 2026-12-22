@@ -64,7 +64,7 @@ test('holdings CRUD works and contribution/calculation settings persist', async 
   await gotoApp(page);
   await page.click('#tab-settings');
   await ensureCardExpanded(page, 'settings-card-contributions');
-  await expect(page.locator('#set-contrib-budget')).toHaveValue('1200');
+  await expect(page.locator('#set-contrib-budget')).toHaveValue('1.200');
   await expect(page.locator('#set-contribution-interval')).toHaveValue('quarterly');
   await expect(page.locator('#set-calibration-interval')).toHaveValue('monthly');
   await ensureCardExpanded(page, 'settings-card-calc-assumptions');

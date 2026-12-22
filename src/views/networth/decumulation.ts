@@ -416,14 +416,14 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <div class="proj-field">
           <label class="form-label" for="dd-withdrawal">${withdrawalLabel}</label>
           <div class="proj-input-row">
-            ${suffixed(`<input id="dd-withdrawal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
+            ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? "Reset to your plan's rate" : 'Reset to suggested (4% of balance)') : ''}
           </div>
         </div>
         <div class="proj-field">
           <label class="form-label" for="dd-return">Return in retirement</label>
           <div class="proj-input-row">
-            ${suffixed(`<input id="dd-return" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="Expected annual return in retirement (%/yr)">`, '%/yr')}
+            ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="Expected annual return in retirement (%/yr)">`, '%/yr')}
             ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
           </div>
           ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}

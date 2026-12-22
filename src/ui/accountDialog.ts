@@ -203,7 +203,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 <input type="text" id="acctd-contrib-managed" class="form-input dialog-readonly"
                   value="Managed in Holdings" disabled style="${isPrimary ? '' : 'display:none'}">
                 <div id="acctd-contrib-input" style="${isPrimary ? 'display:none' : ''}">${suffixed(
-                  `<input type="text" inputmode="decimal" id="acctd-contrib" class="form-input"
+                  `<input type="text" inputmode="decimal" id="acctd-contrib" data-number="money" class="form-input"
                     value="${esc(formatNumberInput(existing?.contribAmount ?? 0, 'money'))}" placeholder="0">`,
                   '€',
                 )}</div>
@@ -220,7 +220,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   Extra contribution${infoTip('Added on top each time, at the same interval (monthly for the primary investment): employer match, state subsidy, etc.')}
                 </label>
                 ${suffixed(
-                  `<input type="text" inputmode="decimal" id="acctd-extra-contrib" class="form-input"
+                  `<input type="text" inputmode="decimal" id="acctd-extra-contrib" data-number="money" class="form-input"
                     value="${esc(formatNumberInput(existing?.extraContrib ?? 0, 'money'))}" placeholder="0">`,
                   '€',
                 )}
@@ -231,7 +231,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   Annual return${infoTip("Used for this account's slice of the 5-year forecast. Cash/savings are typically 0% unless they earn interest.")}
                 </label>
                 ${suffixed(
-                  `<input type="text" id="acctd-return" class="form-input"
+                  `<input type="text" id="acctd-return" data-number="decimal" class="form-input"
                     value="${esc(formatNumberInput(existing?.annualReturnPct ?? 0, 'decimal'))}" placeholder="0">`,
                   '%/yr',
                 )}

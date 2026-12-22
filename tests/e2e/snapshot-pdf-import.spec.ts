@@ -60,7 +60,7 @@ test('actual PDF worker imports fake valuations through review, preserves them a
   await expect(page.locator('.snap-pdf-source')).toContainText('2024-01-31');
   await mapCombined(page);
   const accountId = await page.locator('[data-account-key]').getAttribute('data-account-key');
-  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
+  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3.707,62');
   await expect(page.locator('.snap-etf-extra')).toHaveCount(7);
   await expect(page.locator('.toast').filter({ hasText: 'saved' })).toHaveCount(0);
   await page.click('.js-snapd-submit');
@@ -76,7 +76,7 @@ test('actual PDF worker imports fake valuations through review, preserves them a
   await waitForSyncIdle(page);
   await snapshotRow(page, '2024-01').click();
   await page.click('.snap-detail .js-edit-snap');
-  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
+  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3.707,62');
   for (let i = 0; i < FAKE_ISINS.length; i++) {
     await expect(page.locator(`[data-etf-isin="${FAKE_ISINS[i]}"]`)).toHaveValue(
       String(FAKE_VALUES[i]).replace('.', ','),
@@ -212,7 +212,7 @@ test('keeps imported review after a busy save and retries without losing the dra
     });
   }
   await page.click('.js-snapd-back');
-  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
+  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3.707,62');
   await expect(page.locator('.snap-etf-extra')).toHaveCount(7);
   await expect(page.locator('[data-pdf-currency]').first()).toHaveAttribute(
     'data-pdf-currency',
@@ -233,7 +233,7 @@ test('automatically replaces values, remembers mapping across dialogs, and suppo
   await page.getByLabel('Fictional Broker (EUR)').fill('9999');
   await upload(page);
   await mapCombined(page);
-  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3707,62');
+  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('3.707,62');
   await expect(page.locator('[data-pdf-select]')).toHaveCount(0);
   await page.click('.js-snapd-cancel');
   await page.click('.js-confirm-ok');
@@ -270,7 +270,7 @@ test('maps separate securities and cash accounts without counting cash twice', a
   await page.selectOption('#snapd-pdf-mode', 'split');
   await page.selectOption('#snapd-pdf-cash', cash!);
   await page.getByRole('button', { name: 'Save mapping and fill draft' }).click();
-  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('2831,08');
+  await expect(page.getByLabel('Fictional Broker (EUR)')).toHaveValue('2.831,08');
   await expect(page.getByLabel('Fictional Cash (EUR)')).toHaveValue('876,54');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();

@@ -83,7 +83,7 @@ export function renderContributionsCard(_settings: Settings): string {
             Contribution amount${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
           </label>
           ${suffixed(
-            `<input type="text" inputmode="decimal" id="set-contrib-budget" class="form-input"
+            `<input type="text" inputmode="decimal" id="set-contrib-budget" data-number="money" class="form-input"
             value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">`,
             '€',
           )}
@@ -177,7 +177,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             `<input
             type="text"
             inputmode="decimal"
-            id="analytics-risk-free-rate"
+            id="analytics-risk-free-rate" data-number="decimal"
             class="form-input input-narrow"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"

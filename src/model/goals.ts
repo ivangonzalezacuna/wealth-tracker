@@ -9,7 +9,8 @@ export function parseGoalAmount(raw: string | undefined): number {
 /** The pre-fill and saved form of an amount; unreadable text is kept for the user to fix. */
 export function normalizeGoalAmount(raw: string): string {
   const value = parseGoalAmount(raw);
-  return Number.isFinite(value) ? formatNumberInput(value, 'money') : raw;
+  // Stored without thousands dots; the dialog groups it for display.
+  return Number.isFinite(value) ? formatNumberInput(value, 'money').replace(/\./g, '') : raw;
 }
 
 export function validateGoalLabels(goals: NamedGoal[]): string | null {

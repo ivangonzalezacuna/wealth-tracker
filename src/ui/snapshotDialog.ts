@@ -1,4 +1,10 @@
-import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
+import {
+  formatNumberInput,
+  numberError,
+  numberKey,
+  parseNumberInput,
+  UNCLEAR_NUMBER,
+} from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 import { normalizeSnapshotReview, type SnapshotReviewResult } from '../model/snapshotFx';
 import { isValidISIN, normalizeISIN } from '../model/isin';
@@ -423,7 +429,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     const convertFields = (fields: HTMLInputElement[], toEur: boolean) => {
       for (const field of fields) {
         // An untouched conversion goes back to the exact previous figure.
-        if (field.value === field.dataset.converted) {
+        if (numberKey(field.value, 'money') === numberKey(field.dataset.converted ?? '', 'money')) {
           field.value = field.dataset.original!;
           delete field.dataset.converted;
           continue;
@@ -681,6 +687,7 @@ function _renderAccountFields(
             <label class="form-label" for="snapd-acc-${esc(acct.key)}">${esc(acct.label)} (${esc(acct.currency)})</label>
             <input type="text" inputmode="decimal" id="snapd-acc-${esc(acct.key)}"
               data-account-key="${esc(acct.key)}"
+              data-number="money"
               data-currency="${esc(acct.currency)}"
               class="form-input"
               aria-describedby="snapd-acc-${esc(acct.key)}-err${acct.showEtfBreakdown ? ` snapd-etf-${esc(acct.key)}-err` : ''}"
@@ -774,6 +781,7 @@ function _renderEtfBreakdown(
         <input type="text" inputmode="decimal"
                id="snapd-etf-${esc(acctKey)}-${esc(pos.isin)}"
                data-etf-isin="${esc(pos.isin)}"
+               data-number="money"
                data-acct-key="${esc(acctKey)}"
                data-position-account="${esc(acctKey)}"
                aria-label="${esc(`${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · ${pos.isin} · `)}${esc(getName(pos.isin, pos.name, pos.shortName))} holding value"
@@ -809,7 +817,7 @@ function _renderEtfBreakdown(
 
 function _renderManualEtfFields(acctKey: string, isin = '', value?: Snapshot[string]): string {
   const accountLabel = `${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · `;
-  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other holding ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other holding value" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other holding">Remove</button>`;
+  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other holding ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other holding value" data-number="money" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}"><button type="button" class="btn btn-sm btn-ghost js-snapd-remove" data-acct-key="${esc(acctKey)}" aria-label="Remove other holding">Remove</button>`;
 }
 
 async function _submit(): Promise<void> {

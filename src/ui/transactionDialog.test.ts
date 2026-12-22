@@ -389,7 +389,7 @@ describe('transactionDialog', () => {
     expect((document.querySelector('#txd-date') as HTMLInputElement).value).toBe('2024-03-10');
     expect((document.querySelector('#txd-name') as HTMLInputElement).value).toBe('Prefilled Fund');
     expect((document.querySelector('#txd-isin') as HTMLInputElement).value).toBe('IE999');
-    expect((document.querySelector('#txd-amount') as HTMLInputElement).value).toBe('1000');
+    expect((document.querySelector('#txd-amount') as HTMLInputElement).value).toBe('1.000');
     expect((document.querySelector('#txd-note') as HTMLInputElement).value).toBe('test note');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });

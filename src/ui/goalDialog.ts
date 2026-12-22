@@ -8,6 +8,7 @@ import {
   normalizeGoalLabel,
   validateMilestones,
 } from '../model/goals';
+import { groupThousands } from '../number';
 import {
   createDialogController,
   focusFirstInvalid,
@@ -52,8 +53,8 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
           <div class="ms-field">
             <span class="form-label">Amount</span>
             ${suffixed(
-              `<input class="form-input ms-amount" type="text" inputmode="decimal"
-              value="${esc(normalizeGoalAmount(m.targetAmount))}" placeholder="e.g. 250000"
+              `<input class="form-input ms-amount" data-number="money" type="text" inputmode="decimal"
+              value="${esc(groupThousands(normalizeGoalAmount(m.targetAmount)))}" placeholder="e.g. 250000"
               aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">`,
               '€',
             )}
@@ -140,7 +141,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               <label class="form-label" for="goald-target">
                 Target net worth${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
               </label>
-              ${suffixed(`<input id="goald-target" class="form-input" type="text" inputmode="decimal" value="${esc(normalizeGoalAmount(existing?.targetNetWorth || ''))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
+              ${suffixed(`<input id="goald-target" data-number="money" class="form-input" type="text" inputmode="decimal" value="${esc(groupThousands(normalizeGoalAmount(existing?.targetNetWorth || '')))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
               <span class="dialog-error dialog-error-compact" id="goald-target-err"></span>
             </div>
             <div class="dialog-field goal-date-field">

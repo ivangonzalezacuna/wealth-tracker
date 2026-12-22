@@ -218,8 +218,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             .map(
               (scenario) => `
                 <span class="forecast-scenario-label"><i class="proj-swatch is-${scenario.id}"></i>${esc(scenario.label)}</span>
-                ${suffixed(`<input id="nw-scn-${scenario.id}-ret" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">`, 'pp/yr')}
-                ${suffixed(`<input id="nw-scn-${scenario.id}-contrib" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`, '€')}`,
+                ${suffixed(`<input id="nw-scn-${scenario.id}-ret" data-number="decimal" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">`, 'pp/yr')}
+                ${suffixed(`<input id="nw-scn-${scenario.id}-contrib" data-number="money" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`, '€')}`,
             )
             .join('')}
         </div>

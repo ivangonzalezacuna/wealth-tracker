@@ -56,11 +56,11 @@ export function propertyDialog(options: {
             <select id="property-use" class="form-input">${PROPERTY_USES.map((use) => `<option ${existing?.use === use ? 'selected' : ''}>${esc(use)}</option>`).join('')}</select></div>
           </div>
                       <div class="dialog-field"><label class="form-label" for="property-value">Whole-property estimate${infoTip('Enter the value of the whole property, even if you only own part. If building, count only the land and work already completed, not the finished-house value.')}</label>
-              ${suffixed(`<input id="property-value" class="form-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.value, 'money')}" placeholder="e.g. 420000" aria-describedby="property-value-err">`, '€')}
+              ${suffixed(`<input id="property-value" data-number="money" class="form-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.value, 'money')}" placeholder="e.g. 420000" aria-describedby="property-value-err">`, '€')}
               <span class="dialog-error" id="property-value-err"></span></div>
             <div class="dialog-row">
               <div class="dialog-field"><label class="form-label" for="property-share">Your ownership${infoTip('Enter 100 if you own all of it, 50 for half, or your agreed ownership share. Your mortgage debt share can be different.')}</label>
-                ${suffixed(`<input id="property-share" class="form-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.share ?? 100, 'decimal')}" aria-describedby="property-share-err">`, '%')}
+                ${suffixed(`<input id="property-share" data-number="decimal" class="form-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.share ?? 100, 'decimal')}" aria-describedby="property-share-err">`, '%')}
                 <span class="dialog-error" id="property-share-err"></span></div>
               <div class="dialog-field"><label class="form-label" for="property-value-date">Date of this estimate</label>
                 <input id="property-value-date" class="form-input" type="date" min="1900-01-01" max="${today}" required value="${esc(existing?.valueDate ?? today)}" aria-describedby="property-value-date-err">
@@ -76,7 +76,7 @@ export function propertyDialog(options: {
               </select></div>
             <div id="property-debt-fields" class="dialog-row">
               <div class="dialog-field dialog-field-wide"><label class="form-label" for="property-debt">My remaining mortgage debt${infoTip('Use your share of the outstanding principal, excluding future interest. For example, enter EUR 140,000 for half of a EUR 280,000 balance. This tracking split does not change your liability to the lender.')}</label>
-                ${suffixed(`<input id="property-debt" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(existing?.debt, 'money')}" aria-describedby="property-debt-err">`, '€')}
+                ${suffixed(`<input id="property-debt" data-number="money" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(existing?.debt, 'money')}" aria-describedby="property-debt-err">`, '€')}
                 <span class="dialog-error" id="property-debt-err"></span></div>
               <div class="dialog-field dialog-field-wide"><label class="form-label" for="property-debt-date">Date on the mortgage statement</label>
                 <input id="property-debt-date" class="form-input" type="date" min="1900-01-01" max="${today}" value="${esc(existing?.debtDate ?? today)}" aria-describedby="property-debt-date-err">
@@ -86,10 +86,10 @@ export function propertyDialog(options: {
               <div class="dialog-optional-body">
                 <div class="dialog-row">
                   <div class="dialog-field"><label class="form-label" for="property-rate">Annual interest${infoTip('Use your loan interest rate, not an APR that includes fees.')}</label>
-                    ${suffixed(`<input id="property-rate" class="form-input" type="text" inputmode="decimal" placeholder="e.g. 3,5" value="${formatNumberInput(existing?.mortgageTerms?.annualRate, 'decimal')}" aria-describedby="property-rate-err">`, '%/yr')}
+                    ${suffixed(`<input id="property-rate" data-number="decimal" class="form-input" type="text" inputmode="decimal" placeholder="e.g. 3,5" value="${formatNumberInput(existing?.mortgageTerms?.annualRate, 'decimal')}" aria-describedby="property-rate-err">`, '%/yr')}
                     <span class="dialog-error" id="property-rate-err"></span></div>
                   <div class="dialog-field"><label class="form-label" for="property-payment">My monthly payment${infoTip('Enter principal and interest only, without taxes, insurance or fees. Use the same share as for your mortgage debt.')}</label>
-                    ${suffixed(`<input id="property-payment" class="form-input" type="text" inputmode="decimal" placeholder="e.g. 900" value="${formatNumberInput(existing?.mortgageTerms?.monthlyPayment, 'money')}" aria-describedby="property-payment-err">`, '€/mo')}
+                    ${suffixed(`<input id="property-payment" data-number="money" class="form-input" type="text" inputmode="decimal" placeholder="e.g. 900" value="${formatNumberInput(existing?.mortgageTerms?.monthlyPayment, 'money')}" aria-describedby="property-payment-err">`, '€/mo')}
                     <span class="dialog-error" id="property-payment-err"></span></div>
                 </div>
                 <div class="dialog-notes">

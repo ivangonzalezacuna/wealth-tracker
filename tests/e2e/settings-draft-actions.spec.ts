@@ -92,7 +92,7 @@ for (const theme of ['light', 'dark']) {
       await capture(page, info, 'calc-assumptions', 'independent-drafts');
       await page.click('#btn-discard-cost-basis');
       await expect(page.locator('#set-cost-basis-method')).toHaveValue(method);
-      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3.25');
+      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3,25');
       await expect(page.locator('#btn-save-cost-basis')).toBeHidden();
       await expect(page.locator('#btn-save-analytics')).toBeVisible();
       await saveSettings(page, 'analytics', 'Analytics saved');
@@ -101,7 +101,7 @@ for (const theme of ['light', 'dark']) {
       await waitForSyncIdle(page);
       await page.fill('#analytics-risk-free-rate', '4.5');
       await page.click('#btn-discard-analytics');
-      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3.25');
+      await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3,25');
       await capture(page, info, 'calc-assumptions', 'assumptions-clean');
 
       await ensureCardExpanded(page, 'settings-card-portfolio-behavior');

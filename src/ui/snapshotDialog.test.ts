@@ -950,7 +950,7 @@ describe('snapshotDialog', () => {
     expect(badge()).toBe('unchanged');
     (document.querySelector('#snapd-eur') as HTMLInputElement).click();
     expect(badge()).toBe('unchanged');
-    expect((document.querySelector('#snapd-acc-broker') as HTMLInputElement).value).toBe('1000');
+    expect((document.querySelector('#snapd-acc-broker') as HTMLInputElement).value).toBe('1.000');
     expect(
       (document.querySelector('#snapd-etf-broker-IE00B4L5Y983') as HTMLInputElement).value,
     ).toBe('500');

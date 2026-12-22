@@ -32,6 +32,9 @@ export function parseNumberInput(raw: string, kind: NumberKind): number {
     decimal = '';
   }
 
+  // "13.0000" is a grouped amount with a digit added, not 13.
+  if (kind === 'money' && /^[1-9]\d{0,2}\.\d{4,}$/.test(text)) return NaN;
+
   const parts = decimal ? text.split(decimal) : [text];
   if (parts.length > 2) return NaN;
   const [integer, fraction = ''] = parts;
@@ -50,13 +53,37 @@ export function parseNumberInput(raw: string, kind: NumberKind): number {
   return Number.isFinite(value) ? sign * value : NaN;
 }
 
-/** Pre-fill text for a number input: decimal comma, no grouping, and reads back unchanged. */
+/** Adds thousands dots to a plain "1234,5"; anything else is returned as it was typed. */
+export function groupThousands(text: string): string {
+  return text.replace(/^([-−+]?)([1-9]\d{3,})(?=(,\d*)?$)/, (_, sign: string, digits: string) => {
+    return sign + digits.replace(/\B(?=(\d{3})+$)/g, '.');
+  });
+}
+
+/** Equal for two spellings of one number ("0.2" and "0,20"), so only real edits count. */
+export function numberKey(text: string, kind: NumberKind): string {
+  const value = parseNumberInput(text, kind);
+  return Number.isNaN(value) ? text.trim() : String(value);
+}
+
+/** Typed text in the app's spelling: decimal comma, money grouped, digits kept. */
+export function tidyNumber(text: string, kind: NumberKind): string {
+  const trimmed = text.trim();
+  if (Number.isNaN(parseNumberInput(trimmed, kind))) return text;
+  // "13.000" is thirteen thousand in a money field, and already in shape.
+  if (kind === 'money' && LOOKS_GROUPED.test(trimmed.replace(/^[-−+]/, ''))) return trimmed;
+  const comma = trimmed.replace(/^([-−+]?\d*)\.(\d+)$/, '$1,$2');
+  return kind === 'money' ? groupThousands(comma) : comma;
+}
+
+/** Pre-fill text for a number input: decimal comma, money grouped, and reads back unchanged. */
 export function formatNumberInput(value: number | undefined | null, kind: NumberKind): string {
   if (value == null || !Number.isFinite(value)) return '';
   let text = String(value);
   if (text.includes('e')) text = value.toFixed(10).replace(/\.?0+$/, '');
   text = text.replace('.', ',');
-  return kind === 'money' && LOOKS_GROUPED.test(text.replace('-', '')) ? `${text}0` : text;
+  if (kind !== 'money') return text;
+  return groupThousands(LOOKS_GROUPED.test(text.replace('-', '')) ? `${text}0` : text);
 }
 
 export function numberError(raw: string): string {

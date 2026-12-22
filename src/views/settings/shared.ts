@@ -1,3 +1,4 @@
+import { inputKey } from '../../ui/numberInput';
 import { allowSyncWrite } from '../../app/bridge';
 import { withButtonGuard, esc } from '../../utils';
 import { isCollapsed, setCollapsed } from '../../ui/collapseState';
@@ -185,7 +186,7 @@ function fieldValues(scope: ParentNode | null): string {
     ).map((el) =>
       el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')
         ? el.checked
-        : el.value,
+        : inputKey(el),
     ),
   );
 }

@@ -225,7 +225,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   await page.getByRole('button', { name: 'Back to edit' }).click();
   await expect(page.locator('.snap-dialog-card > .dialog-header')).toBeVisible();
   await expect(page.getByLabel(/^Primary investment account with a long label \(/)).toHaveValue(
-    '19845.48',
+    '19.845,48',
   );
 });
 

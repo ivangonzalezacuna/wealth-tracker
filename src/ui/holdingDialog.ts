@@ -155,7 +155,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
                   Target${infoTip('Strategic allocation target for this holding as a percentage of the total portfolio.')}
                 </label>
                 ${suffixed(
-                  `<input type="text" inputmode="decimal" id="holdd-target-pct" class="form-input"
+                  `<input type="text" inputmode="decimal" id="holdd-target-pct" data-number="decimal" class="form-input"
                   value="${esc(formatNumberInput(existing?.targetPct, 'decimal'))}" placeholder="e.g. 60">`,
                   '%',
                 )}
@@ -403,7 +403,7 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
       </div>`;
   } else {
     const numeric = field.type === 'number';
-    const plain = `<input type="text" ${numeric ? 'inputmode="decimal"' : ''} id="${id}" class="form-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
+    const plain = `<input type="text" ${numeric ? 'inputmode="decimal" data-number="decimal"' : ''} id="${id}" class="form-input" value="${esc(text)}" placeholder="${esc(field.placeholder)}" autocomplete="off">`;
     input = field.type === 'number' ? suffixed(plain, field.unit) : plain;
   }
   const note =
