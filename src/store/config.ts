@@ -1,4 +1,3 @@
-import { plural } from '../utils';
 /** Runtime config store - loads Accounts, Holdings, and Settings from local SQLite DB. */
 
 import {
@@ -9,7 +8,7 @@ import {
   loadSettings as dbLoadSettings,
   setSetting as dbSetSetting,
   replaceAllSettings as dbReplaceAllSettings,
-  logConfigChange,
+  logConfigChanges,
   saveAccountConfiguration,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
@@ -26,6 +25,13 @@ import type { CachedConfig } from '../cache/db';
 import { isAccumulating } from '../model/holdingKinds';
 import { configureFxService } from '../services/fxRateService';
 import { UI_ONLY_SETTINGS } from '../renderSignature';
+import {
+  diffAccounts,
+  diffHoldings,
+  diffSettings,
+  historyRow,
+  type ConfigChange,
+} from '../model/configChanges';
 import {
   SNAPSHOT_MAPPINGS_KEY,
   updateSnapshotMapping,
@@ -238,8 +244,10 @@ export async function setAccounts(accounts: Account[]): Promise<void> {
   const previous = _accounts;
   _accounts = accounts;
   try {
+    // Read back from the database: the in-memory items may already carry the edits.
+    const changes = diffAccounts(await dbLoadAccounts(), accounts);
     await dbSaveAccounts(accounts);
-    await logConfigChange('Accounts', `updated ${plural(accounts.length, 'account')}`);
+    await logChanges(changes);
     scheduleUpload();
     if (_onChange) _onChange('accounts');
   } catch (err) {
@@ -251,7 +259,11 @@ export async function saveAccountLifecycle(
   accounts: Account[],
   settingsPatch: Record<string, string>,
 ): Promise<void> {
-  await saveAccountConfiguration(accounts, settingsPatch);
+  const changes = [
+    ...diffAccounts(await dbLoadAccounts(), accounts),
+    ...diffSettings(_settings, settingsPatch),
+  ];
+  await saveAccountConfiguration(accounts, settingsPatch, changes.map(historyRow));
   _accounts = accounts;
   _settings = { ..._settings, ...settingsPatch };
   scheduleUpload();
@@ -262,8 +274,9 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   const previous = _holdings;
   _holdings = holdings;
   try {
+    const changes = diffHoldings(await dbLoadHoldings(), holdings);
     await dbSaveHoldings(holdings);
-    await logConfigChange('Holdings', `updated ${plural(holdings.length, 'holding')}`);
+    await logChanges(changes);
     scheduleUpload();
     if (_onChange) _onChange('holdings');
   } catch (err) {
@@ -272,17 +285,22 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   }
 }
 
-export async function setSetting(key: string, value: string): Promise<void> {
+async function logChanges(changes: ConfigChange[]): Promise<void> {
+  if (changes.length) await logConfigChanges(changes.map(historyRow));
+}
+
+export async function setSetting(
+  key: string,
+  value: string,
+  { log = true }: { log?: boolean } = {},
+): Promise<void> {
   const previous = { ..._settings };
   _settings[key] = value;
   // UI-only keys (collapse state backup) change nothing on screen: no audit entry, re-render or upload.
   const uiOnly = UI_ONLY_SETTINGS.has(key);
   try {
     await dbSetSetting(key, value);
-    // Integration-toggle settings are kept out of the config history audit log.
-    if (key !== 'fx_integration_enabled' && !uiOnly) {
-      await logConfigChange('Settings', `${key} = ${value}`);
-    }
+    if (log) await logChanges(diffSettings(previous, { [key]: value }));
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
     // UI-only keys reach Drive with the next real change.
     if (!uiOnly) {
@@ -308,7 +326,7 @@ export async function setSettings(
   }
   try {
     await persistSettings();
-    await logConfigChange('Settings', `updated ${Object.keys(settings).join(', ')}`);
+    await logChanges(diffSettings(previous, settings));
     if ('fx_integration_enabled' in settings) applyFxServiceConfig();
     scheduleUpload();
     if (_onChange) _onChange('settings');

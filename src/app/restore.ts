@@ -9,7 +9,7 @@ import {
   saveImportMeta,
   loadImportMeta,
   restoreAllData,
-  logConfigChange,
+  logConfigChanges,
   clearSyncMetadata,
   loadAllFxRates,
   restoreAllFxRates,
@@ -58,6 +58,7 @@ import { restoreDialog } from '../ui/restoreDialog';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
 import { isDevelopment } from '../env';
+import { historyRow } from '../model/configChanges';
 import {
   state,
   _conflictRecovery,
@@ -210,7 +211,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     // Reload in-memory config store from the freshly written SQLite tables.
     await loadConfig();
     forgetPlanningSettings();
-    await logConfigChange('Restore', 'restored from backup');
+    await logConfigChanges([historyRow({ area: 'Backup', label: 'Restored from backup' })]);
 
     // Reapply collapse/expand UI state from the backup
     const rawCollapse = settings['ui_collapse_state'];
@@ -256,7 +257,8 @@ async function applyBackup(backup: BackupFile): Promise<true> {
           )
         : Promise.resolve(),
     ]);
-    await setSetting('last_backup_at', new Date().toISOString());
+    // The restored file counts as the latest backup, but nothing was downloaded.
+    await setSetting('last_backup_at', new Date().toISOString(), { log: false });
     // Unsaved Settings edits belong to the replaced data: rebuild the cards without them.
     renderSettings();
     renderAll();

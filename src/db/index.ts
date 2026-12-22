@@ -27,7 +27,7 @@ export {
   deleteSetting,
   replaceAllSettings,
   restoreAllData,
-  logConfigChange,
+  logConfigChanges,
   loadConfigHistory,
 } from './repositories/config';
 export type { ConfigHistoryEntry } from './repositories/config';

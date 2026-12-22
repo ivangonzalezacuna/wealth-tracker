@@ -6,10 +6,12 @@ import {
   readFinancialData,
   validateSettingsChange,
 } from '../accountData';
+import { insertHistoryRows, type NewHistoryRow } from './config';
 
 export async function saveAccountConfiguration(
   accounts: Account[],
   settingsPatch: Record<string, string>,
+  history: NewHistoryRow[],
 ): Promise<void> {
   await atomicFinancialWrite((db) => {
     const previous = readFinancialData(db);
@@ -40,11 +42,6 @@ export async function saveAccountConfiguration(
     }
     for (const [key, value] of Object.entries(settingsPatch))
       db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
-    db.run('INSERT INTO config_history (timestamp, source, entity, summary) VALUES (?, ?, ?, ?)', [
-      new Date().toISOString(),
-      'web',
-      'Accounts',
-      'Saved account lifecycle and contribution routing',
-    ]);
+    insertHistoryRows(db, history);
   });
 }
