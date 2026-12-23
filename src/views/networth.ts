@@ -694,10 +694,9 @@ export function renderNW(snaps: Snapshot[]): void {
       const changeHtml = before
         ? `<span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
         : '';
-      const detail = [val > 0 ? fmtPctVal(pct) : '', changeHtml].filter(Boolean).join(' · ');
       return `<div class="row nw-acct-row">
-        <div class="row-label"><span class="nw-acct-swatch" style="background:${safeColor(a.color)}" aria-hidden="true"></span><span class="nw-acct-text"><span class="nw-acct-name">${esc(a.label)}${val < 0 ? OVERDRAWN_BADGE : ''}</span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
-        <div class="row-val${val < 0 ? ' neg' : ''}">${fmtEur2(val)}<span class="nw-acct-meta">${detail}</span></div>
+        <div class="row-label"><span class="nw-acct-text"><span><span class="nw-acct-name">${esc(a.label)}${val < 0 ? OVERDRAWN_BADGE : ''}</span><span class="nw-acct-meta nw-acct-pct">${val > 0 ? fmtPctVal(pct) : ''}</span></span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
+        <div class="row-val${val < 0 ? ' neg' : ''}">${fmtEur2(val)}<span class="nw-acct-meta">${changeHtml}</span></div>
         <span class="nw-acct-share" aria-hidden="true"><span style="width:${pct.toFixed(1)}%;background:${safeColor(a.color)}"></span></span></div>`;
     })
     .join('');

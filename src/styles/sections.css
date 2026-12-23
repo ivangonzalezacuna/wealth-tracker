@@ -44,8 +44,8 @@
 }
 .nw-acct-share {
   flex-basis: 100%;
-  height: 4px;
-  margin-top: var(--space-1);
+  height: 2px;
+  margin-top: 2px;
   border-radius: var(--radius-pill);
   background: var(--surface-3);
   overflow: hidden;
@@ -53,6 +53,9 @@
 .nw-acct-share > span {
   display: block;
   height: 100%;
+}
+.nw-acct-pct {
+  margin-left: var(--space-3);
 }
 @media (width >= 1200px) {
   .nw-grid {
@@ -1004,10 +1007,7 @@ body.signed-out {
   padding-block: var(--space-1);
   row-gap: 0;
   border-bottom: 0;
-}
-#nw-detail .nw-acct-share {
-  margin-top: 5px;
-  height: 3px;
+  line-height: 1.35;
 }
 
 /* Goals: one flat block per goal, milestones always visible, one tight line each */
