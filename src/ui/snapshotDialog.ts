@@ -606,7 +606,11 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     let typed = false;
     let redating = false;
-    overlay.addEventListener('input', (e) => (typed ||= e.target !== monthInput));
+    // Neither the month nor the currency switch is an edit that reopening would lose.
+    overlay.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      typed ||= target !== monthInput && target.id !== 'snapd-eur';
+    });
     // An imported statement fills the fields without typing.
     overlay.addEventListener(
       'change',

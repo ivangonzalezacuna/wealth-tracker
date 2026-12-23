@@ -1620,6 +1620,14 @@ describe('snapshotDialog', () => {
     expect(document.querySelector<HTMLButtonElement>('[data-month-step="1"]')!.disabled).toBe(true);
     getCancel()!.click();
 
+    // Switching the currency is not a change.
+    onSwitchMonth.mockClear();
+    snapshotDialog(baseOpts({ prefill: { date: '2024-03' }, onSwitchMonth }));
+    document.querySelector<HTMLInputElement>('#snapd-eur')!.click();
+    document.querySelector<HTMLElement>('[data-month-step="-1"]')!.click();
+    expect(onSwitchMonth).toHaveBeenCalledWith('2024-02');
+    getCancel()!.click();
+
     // A changed draft stays on its month.
     onSwitchMonth.mockClear();
     snapshotDialog(baseOpts({ prefill: { date: '2024-03' }, onSwitchMonth }));
