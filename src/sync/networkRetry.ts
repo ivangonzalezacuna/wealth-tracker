@@ -19,5 +19,7 @@ export function createNetworkRetry(run: () => void) {
       attempts = 0;
     },
     active: (): boolean => attempts > 0,
+    /** True once the last retry has run and failed. */
+    exhausted: (): boolean => timer === undefined && attempts >= DELAYS_MS.length,
   };
 }

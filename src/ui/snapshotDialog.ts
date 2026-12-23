@@ -83,7 +83,7 @@ export interface SnapshotDialogOptions {
   onSaveImportMapping?: (type: string, mapping: SnapshotMapping) => Promise<void>;
   onReview?: (draft: Snapshot, currencies: Record<string, string>) => Promise<SnapshotReviewResult>;
   /** Return false when persistence was rejected; the review stays open for retry. */
-  onSave?: (snapshot: Snapshot) => Promise<boolean>;
+  onSave?: (snapshot: Snapshot) => Promise<boolean | 'cancelled'>;
   onFxPrefetchMonth?: (yearMonth: string) => Promise<SnapshotDialogFxPrefetchResult>;
 }
 
@@ -848,11 +848,14 @@ async function _submit(): Promise<void> {
     overlay.setAttribute('aria-busy', 'true');
     for (const control of controls) control.disabled = true;
     submit.textContent = 'Saving…';
-    let saved = false;
+    let saved: boolean | 'cancelled' = false;
     try {
       saved = await _activeOpts.onSave(snapshot);
       if (_dialog.overlay() !== overlay) return;
-      if (!saved)
+      if (saved === 'cancelled')
+        error.textContent =
+          'Snapshot was not saved because connecting was cancelled. Your draft is kept.';
+      else if (!saved)
         error.textContent =
           'Snapshot was not saved. Your draft is kept. Check the notification, wait for any sync to finish and retry.';
     } catch (err) {
@@ -868,7 +871,7 @@ async function _submit(): Promise<void> {
       }
     }
     if (_dialog.overlay() !== overlay) return;
-    if (saved) _dismiss(snapshot);
+    if (saved === true) _dismiss(snapshot);
     else {
       error.hidden = false;
       error.focus();

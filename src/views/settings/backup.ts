@@ -1,4 +1,5 @@
-import { exportBackup, restoreFromBackup } from '../../app/bridge';
+import { connectForEdit, exportBackup, needsConnect, restoreFromBackup } from '../../app/bridge';
+import { confirmDialog } from '../../ui/confirmDialog';
 import { getSettings } from '../../store/config';
 import type { Settings } from '../../types';
 import { backupFilename, isBackupStale } from '../../backup/exportImport';
@@ -59,8 +60,17 @@ export function attachBackupListeners(root: HTMLElement): void {
     const file = fileInput.files?.[0];
     fileInput.value = '';
     if (!file) return;
-    const btn = root.querySelector('#btn-restore-backup') as HTMLButtonElement;
     try {
+      // The file picker used up the tap, so signing in needs one of its own.
+      if (needsConnect()) {
+        const ok = await confirmDialog({
+          title: 'Restore from file',
+          body: `Connect to Google to compare ${file.name} with your data.`,
+          confirmLabel: 'Connect and continue',
+        });
+        if (!ok || !(await connectForEdit('backup-msg', 'Comparing your backup next.'))) return;
+      }
+      const btn = document.querySelector('#btn-restore-backup') as HTMLButtonElement;
       const result = await restoreFromBackup(file, (apply) =>
         withCardGuard('backup', btn, apply, { busyText: 'Restoring...' }),
       );

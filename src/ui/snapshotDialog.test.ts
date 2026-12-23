@@ -809,6 +809,23 @@ describe('snapshotDialog', () => {
     expect(onReview).toHaveBeenCalledTimes(2);
   });
 
+  it('says a save was not made because connecting was cancelled', async () => {
+    snapshotDialog(
+      baseOpts({
+        existing: { date: '2024-06', cash: 0, broker: 1000 },
+        onSave: vi.fn().mockResolvedValue('cancelled'),
+      }),
+    );
+    await reviewDraft();
+    getSubmit()!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-save-err')!.textContent).toContain(
+        'connecting was cancelled',
+      ),
+    );
+    getCancel()!.click();
+  });
+
   it.each(['rejected', 'exception'])(
     'keeps review and draft after a %s save, then saves once on retry',
     async (failure) => {

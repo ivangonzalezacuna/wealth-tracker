@@ -1,3 +1,4 @@
+import { connectForEdit, needsConnect } from '../app/bridge';
 import { settingsCardHeader } from './settings/shared';
 import { renderDraftBar } from './settings/draftBar';
 import { bindRowGestures } from '../ui/rowGestures';
@@ -218,6 +219,10 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
       { label: 'Delete', run: () => remove.click() },
     ];
   });
+  if (!el.dataset.connectBound) {
+    el.dataset.connectBound = '1';
+    el.addEventListener('click', connectBeforeEdit, true);
+  }
   if (!el.dataset.rowTapBound) {
     el.dataset.rowTapBound = '1';
     // Phones hide the row icons, so tapping the row opens its editor.
@@ -257,6 +262,38 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   applyAttention();
   reinjectPendingMsg();
   applySyncBusyState();
+}
+
+/** Controls that change data kept in Drive. */
+const DATA_EDIT_CONTROLS = [
+  '[class*="js-edit-"]',
+  '[class*="js-del-"]',
+  '[id^="btn-add-"]',
+  '[id^="btn-save-"]',
+  '#btn-autofill-holds',
+  '#btn-reset-statement-mapping',
+  '#btn-fx-clear-cache',
+  '#fx-integration-enabled',
+].join(', ');
+
+/** Signs in on the tap itself, then repeats it on the refreshed control. */
+function connectBeforeEdit(event: Event): void {
+  const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
+  if (!control || !needsConnect()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const marker = [...control.classList].find((c) => /^js-(edit|del)-/.test(c));
+  const selector = control.id ? `#${control.id}` : `.${marker}[data-idx="${control.dataset.idx}"]`;
+  const rowText = () =>
+    document.querySelector(selector)?.closest('.settings-item')?.textContent ?? '';
+  const before = rowText();
+  const next = control.id.startsWith('btn-save-')
+    ? 'Saving your changes next.'
+    : 'Opening your settings next.';
+  void connectForEdit('settings-connect-msg', next).then((connected) => {
+    // The row may have changed with the newer data; leave the tap to the user then.
+    if (connected && rowText() === before) document.querySelector<HTMLElement>(selector)?.click();
+  });
 }
 
 function attachSettingsGroupNavListeners(root: HTMLElement): void {

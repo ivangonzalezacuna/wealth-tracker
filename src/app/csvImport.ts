@@ -121,7 +121,7 @@ async function handleCSVFile(file: File) {
 
 /** Store the reviewed rows. Validates the merged ledger before writing anything. */
 async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
-  if (!(await ensureWriteAccess('import-msg'))) return false;
+  if (!(await ensureWriteAccess('import-msg', 'Importing your file next.'))) return false;
   const newTxs = selectNewTransactions(state.txs, result.rows);
   if (!newTxs.length) {
     notify('Nothing new to import.');

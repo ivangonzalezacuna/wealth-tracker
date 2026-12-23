@@ -1,3 +1,4 @@
+import { connectForEdit, needsConnect } from '../../app/bridge';
 import { isBusy } from '../../sync/lock';
 import { plural } from '../../utils';
 import { refreshAttention } from '../../ui/attention';
@@ -77,6 +78,12 @@ function reveal(saveId: string): void {
 
 /** Saves one card at a time and stops at the first that stays unsaved (invalid or cancelled). */
 async function saveAll(): Promise<void> {
+  // Sign in once up front: the connecting card would otherwise read as a cancelled save.
+  if (
+    needsConnect() &&
+    !(await connectForEdit('settings-connect-msg', 'Saving your changes next.'))
+  )
+    return;
   const tried = new Set<string>();
   for (;;) {
     const save = dirtySaves().find((b) => !tried.has(b.id));

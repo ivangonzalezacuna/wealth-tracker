@@ -61,7 +61,7 @@ export function initSnapForm() {
 }
 
 // oxlint-disable-next-line require-await -- callers await a Promise<boolean>
-async function saveSnapshot(snap: Snapshot): Promise<boolean> {
+async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
   const date = snap.date;
   if (!date) {
     showMsg('snap-msg', 'Please select a month.', false);
@@ -73,10 +73,13 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   }
 
   const btn = document.getElementById('btn-add-snap') as HTMLButtonElement;
+  let cancelled = false;
   const saved = await performWriteAction({
+    onCancel: () => (cancelled = true),
     msgId: 'snap-msg',
     button: btn,
     busyText: 'Saving...',
+    next: `Saving ${fmtMon(date)} next.`,
     action: async () => {
       await upsertSnapshot(snap);
       scheduleUpload();
@@ -96,7 +99,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean> {
   });
   // Its errors sit in the snapshot card, which the + button can be pressed away from.
   if (!saved) showLogView('snapshots');
-  return saved;
+  return cancelled ? ('cancelled' as const) : saved;
 }
 
 /**
@@ -136,7 +139,7 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switchable =
     importMapping: (type) =>
       getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts()),
     onSaveImportMapping: async (type, mapping) => {
-      if (!(await ensureWriteAccess('snap-msg')))
+      if (!(await ensureWriteAccess('snap-msg', 'Saving the import mapping next.')))
         throw new Error(
           'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
         );
@@ -174,7 +177,7 @@ export function addSnapForMonth(month: string) {
 }
 
 export async function delSnap(date: string, btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
+  if (!(await ensureWriteAccess('snap-msg', `Deleting ${fmtMon(date)} next.`))) return;
   const ok = await confirmDialog({
     title: `Delete snapshot for ${fmtMon(date)}?`,
     body: 'This cannot be undone.',
@@ -207,7 +210,7 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
 }
 
 export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg'))) return;
+  if (!(await ensureWriteAccess('snap-msg', 'Deleting your snapshots next.'))) return;
   const existingDates = new Set(state.snaps.map((s) => s.date));
   const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
   if (!selectedDates.length) return;
@@ -270,7 +273,7 @@ const writeProblem = (ledger: Transaction[]): string | null =>
   isSyncBusy() ? 'A sync or save is in progress. Try again in a moment.' : ledgerProblem(ledger);
 
 export async function addManualTransaction(): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
+  if (!(await ensureWriteAccess('tx-msg', 'Adding a transaction next.'))) return;
   try {
     const suggestions = buildAppSecuritySuggestions(state.txs);
     const draft = await transactionDialog({
@@ -300,7 +303,7 @@ export async function addManualTransaction(): Promise<void> {
 }
 
 export async function editManualTransaction(rowId: bigint): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
+  if (!(await ensureWriteAccess('tx-msg', 'Opening the transaction next.'))) return;
   const existing = state.txs.find((t) => t.rowId === rowId);
   if (!existing) {
     showMsg('tx-msg', 'Transaction not found.', false);
@@ -337,7 +340,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
 }
 
 export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
+  if (!(await ensureWriteAccess('tx-msg', 'Deleting the transaction next.'))) return;
   const tx = state.txs.find((t) => t.rowId === rowId);
   if (!tx) {
     showMsg('tx-msg', 'Transaction not found.', false);
@@ -378,7 +381,7 @@ export async function delTransactionsBulk(
   rowIds: bigint[],
   btn?: HTMLButtonElement,
 ): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg'))) return;
+  if (!(await ensureWriteAccess('tx-msg', 'Deleting your transactions next.'))) return;
   const selectedKeys = new Set(rowIds.map((id) => id.toString()));
   const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
   const uniqueIds = [

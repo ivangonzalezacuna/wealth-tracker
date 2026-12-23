@@ -19,6 +19,7 @@ describe('createNetworkRetry', () => {
     retry.schedule();
     vi.runAllTimers();
     expect(run).toHaveBeenCalledTimes(3);
+    expect(retry.exhausted()).toBe(true);
   });
 
   it('starts over after stop', () => {

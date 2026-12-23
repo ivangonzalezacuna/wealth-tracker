@@ -14,6 +14,7 @@ import {
   hasEverGranted,
   preloadGis,
   forgetToken,
+  dropToken,
   getRememberedAccount,
   rememberAccount,
 } from './auth/google';
@@ -104,7 +105,7 @@ import { loadCollapseState } from './ui/collapseState';
 import { restoreCollapseFromSettings, backupCollapseToSettings } from './ui/collapseSync';
 import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
-import { showSigninOverlay, hideSigninOverlay } from './ui/signinOverlay';
+import { showSigninOverlay, hideSigninOverlay, setSigninStage } from './ui/signinOverlay';
 import { initHeaderMenu } from './ui/headerMenu';
 import {
   PHONE_QUERY,
@@ -113,7 +114,7 @@ import {
   touchInput,
 } from './ui/mobileNavigation';
 import { initTabIndicators } from './ui/tabIndicator';
-import { pushRoute, replaceRoute } from './ui/overlayHistory';
+import { pushRoute, replaceRoute, whenOverlayHistorySettled } from './ui/overlayHistory';
 import { addFirstAccount } from './views/settings/accounts';
 import { draftChipIds, initDraftBar } from './views/settings/draftBar';
 import { renderSyncChip, shortSyncError, syncChipView, type SyncStatus } from './ui/headerStatus';
@@ -236,22 +237,45 @@ export function allowSyncWrite(): boolean {
   void openSyncConflictResolver();
   return false;
 }
-registerBridge({ allowSyncWrite });
+registerBridge({
+  allowSyncWrite,
+  needsConnect,
+  connectForEdit: async (msgId, next) => (await ensureWriteAccess(msgId, next)) && isSignedIn(),
+});
 
 /** True when this browser may edit: connected now, or set up before (local-first). */
 export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
-/** Gate for every write: edits land locally, and a click reconnects when offline. Otherwise they stay pending. */
-export async function ensureWriteAccess(msgId: string): Promise<boolean> {
+/** True when the next write would sign in first. */
+function needsConnect(): boolean {
+  return canEdit() && !isSignedIn() && !app._autoConnectDeclined && navigator.onLine;
+}
+
+/**
+ * Gate for every write: edits land locally, and a click reconnects when offline. Otherwise they
+ * stay pending. `next` names the action on the connecting card.
+ */
+export async function ensureWriteAccess(
+  msgId: string,
+  next?: string,
+  onCancel?: () => void,
+): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, 'Please sign in first.', false);
     return false;
   }
   if (!allowSyncWrite()) return false;
-  if (!isSignedIn() && !app._autoConnectDeclined && navigator.onLine && !isSyncBusy()) {
-    await connectAndSync({ auto: true });
+  if (needsConnect()) {
+    let stopped = false;
+    await connectAndSync({ auto: true, next, onStop: () => (stopped = true) });
+    // Closing the card releases its history entry; wait so the next dialog can take its own.
+    await whenOverlayHistorySettled();
+    if (stopped) {
+      onCancel?.();
+      return false;
+    }
   }
   if (!allowSyncWrite()) return false;
   if (isSyncBusy() && !(await whenSyncIdle())) {
@@ -314,8 +338,11 @@ export async function performWriteAction(opts: {
   keepDisabledOnSuccess?: boolean;
   successMessage?: string;
   errorPrefix?: string;
+  next?: string;
+  /** The person cancelled the connecting card. */
+  onCancel?: () => void;
 }): Promise<boolean> {
-  if (!(await ensureWriteAccess(opts.msgId))) return false;
+  if (!(await ensureWriteAccess(opts.msgId, opts.next, opts.onCancel))) return false;
   try {
     await runSynchronizedWrite({
       action: opts.action,
@@ -746,8 +773,7 @@ function initHeader(): void {
       networkRetry.stop();
       if (!isSyncBusy() && !_conflictRecovery.needsRefresh()) settleSyncStatus();
     } else if (status === 'error' && isNetworkError(getSyncError())) {
-      setSyncStatus('offline');
-      networkRetry.schedule();
+      showNetworkFailure(getSyncError());
     } else if (status === 'error') {
       setSyncStatus('error', getSyncError());
     } else if (status === 'idle' && !isSyncBusy()) {
@@ -910,56 +936,95 @@ const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
 
 /** Gets a token from a click, checks the account, then syncs. With `auto`, a dismissed popup keeps later saves local. */
-export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boolean> {
+export async function connectAndSync(
+  opts: { auto?: boolean; next?: string; onStop?: () => void } = {},
+): Promise<boolean> {
   if (app._connecting) return false;
   app._connecting = true;
   let cancelled = false;
+  let signedIn = false;
+  let verified = false;
+  // Cancel answers at once; whatever is still running finishes behind it.
+  let stop: (value: false) => void = () => {};
+  const stopped = new Promise<false>((resolve) => (stop = resolve));
   showSigninOverlay(() => {
     cancelled = true;
-  });
-  try {
-    setAuthStatus('Signing in…', false, true);
-    await withTimeout(gisSignIn(), SIGNIN_TIMEOUT_MS);
-    hideSigninOverlay();
+    // Cancelled at Google: the next tap works locally instead of asking again.
+    if (!signedIn) app._autoConnectDeclined = true;
     setAuthStatus('');
-    if (!(await verifyAccount())) {
-      app._autoConnectDeclined = true;
+    // Never leave an unchecked account connected: it could sync into the wrong Drive.
+    if (signedIn && !verified) {
+      dropToken();
       updateAuthUI(false);
-      return false;
     }
-    app._autoConnectDeclined = false;
-    updateAuthUI(true);
-    if (state.cacheLoaded) await syncInBackground({ userInitiated: !opts.auto });
-    else await loadAllData();
-    return true;
-  } catch (err) {
-    hideSigninOverlay();
-    const msg = (err as Error).message;
-    if (opts.auto || cancelled || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
-    if (cancelled) {
-      setAuthStatus('');
-    } else if (msg === 'popup_closed') {
-      setAuthStatus('Sign-in cancelled', true);
-    } else if (msg === 'popup_failed_to_open') {
-      setAuthStatus('The Google sign-in window was blocked. Please try again.', true);
-    } else if (msg === 'signin_timeout') {
-      setAuthStatus('Sign-in timed out, please try again', true);
-    } else {
-      setAuthStatus('Sign-in failed: ' + msg, true);
-    }
-    if (hasEverGranted() && !cancelled && msg !== 'popup_closed') {
-      // The auth status line is hidden once data is shown; use a toast instead.
-      notify(
-        msg === 'popup_failed_to_open'
-          ? 'The Google sign-in window was blocked. Select the sync status to try again.'
-          : `Could not connect to Google: ${shortSyncError(msg)}`,
-        { variant: 'error', source: 'sync' },
-      );
-    }
-    renderHeaderStatus();
-    return false;
+    opts.onStop?.();
+    stop(false);
+  }, opts.next);
+  try {
+    return await Promise.race([signInAndLoad(), stopped]);
   } finally {
     app._connecting = false;
+    hideSigninOverlay();
+  }
+
+  async function signInAndLoad(): Promise<boolean> {
+    try {
+      setAuthStatus('Signing in…', false, true);
+      const popup = gisSignIn();
+      // The Google window can still be finished after Cancel, even past the timeout.
+      void popup.then(
+        () => {
+          if (!cancelled) return;
+          dropToken();
+          updateAuthUI(false);
+        },
+        () => {},
+      );
+      await withTimeout(popup, SIGNIN_TIMEOUT_MS);
+      if (cancelled) return false;
+      signedIn = true;
+      setAuthStatus('');
+      setSigninStage('Checking your account…');
+      const accepted = await verifyAccount(() => cancelled);
+      if (cancelled) return false;
+      verified = true;
+      if (!accepted) {
+        app._autoConnectDeclined = true;
+        updateAuthUI(false);
+        return false;
+      }
+      app._autoConnectDeclined = false;
+      updateAuthUI(true);
+      if (!cancelled) setSigninStage('Getting your latest data…');
+      await whenSyncIdle();
+      if (state.cacheLoaded) await syncInBackground({ userInitiated: !opts.auto });
+      else await loadAllData();
+      return true;
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (cancelled) return false;
+      if (opts.auto || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
+      if (msg === 'popup_closed') {
+        setAuthStatus('Sign-in cancelled', true);
+      } else if (msg === 'popup_failed_to_open') {
+        setAuthStatus('The Google sign-in window was blocked. Please try again.', true);
+      } else if (msg === 'signin_timeout') {
+        setAuthStatus('Sign-in timed out, please try again', true);
+      } else {
+        setAuthStatus('Sign-in failed: ' + msg, true);
+      }
+      if (hasEverGranted() && msg !== 'popup_closed') {
+        // The auth status line is hidden once data is shown; use a toast instead.
+        notify(
+          msg === 'popup_failed_to_open'
+            ? 'The Google sign-in window was blocked. Select the sync status to try again.'
+            : `Could not connect to Google: ${shortSyncError(msg)}`,
+          { variant: 'error', source: 'sync' },
+        );
+      }
+      renderHeaderStatus();
+      return false;
+    }
   }
 }
 
@@ -967,11 +1032,14 @@ export async function connectAndSync(opts: { auto?: boolean } = {}): Promise<boo
  * Warn when the token belongs to a different Google account than the one
  * this browser used before: each account has its own separate Drive data.
  */
-async function verifyAccount(): Promise<boolean> {
+async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
   const email = await fetchAccountEmail();
   if (!email) return true;
   const known = getRememberedAccount();
   if (known && known.toLowerCase() !== email.toLowerCase()) {
+    // Nobody is waiting for the question after a cancel, so stay signed out.
+    if (cancelled()) return false;
+    hideSigninOverlay();
     const ok = await confirmDialog({
       title: 'Different Google account',
       body:
@@ -1157,8 +1225,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
       setSyncStatus('');
     } else if (isNetworkError((err as Error).message)) {
       // No connection is not a failure: show it as offline and try again by itself.
-      setSyncStatus('offline');
-      networkRetry.schedule();
+      showNetworkFailure((err as Error).message);
       if (userInitiated) notify('No connection. Syncing again shortly.', { source: 'sync' });
     } else if (!handleSyncConflict(err)) {
       setSyncStatus('error', (err as Error).message);
@@ -1184,6 +1251,13 @@ async function syncInBackground({ userInitiated = false } = {}) {
 const networkRetry = createNetworkRetry(() => {
   if (isSignedIn()) void syncInBackground();
 });
+
+/** Shows as offline while retrying; after the last retry, as an error that can be tapped. */
+function showNetworkFailure(message: string): void {
+  if (navigator.onLine && networkRetry.exhausted()) setSyncStatus('error', message);
+  else setSyncStatus('offline');
+  networkRetry.schedule();
+}
 
 function isNetworkError(message: string): boolean {
   return /failed to fetch|load failed|networkerror/i.test(message);

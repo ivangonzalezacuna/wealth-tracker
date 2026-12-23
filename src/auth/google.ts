@@ -188,6 +188,12 @@ function _revoke(token: string | undefined): void {
   }
 }
 
+/** Drop a token whose account was never checked, keeping the grant so reconnecting stays light. */
+export function dropToken(): void {
+  _token = null;
+  localStorage.removeItem(STORE_KEY);
+}
+
 /**
  * Drop the current token (e.g. it belongs to an unexpected account) without
  * forgetting that this browser was set up, so local data stays editable.
