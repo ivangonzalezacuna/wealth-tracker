@@ -37,16 +37,13 @@ import { DELETE_ICON, ROW_DISCLOSURE_ICON } from '../views/icons';
 import { ACCOUNT_TYPES, shortAccountType } from '../model/accountTypes';
 import { chipButtonsHtml } from './filterBar';
 import type { SnapshotMapping } from '../import/snapshotMapping';
-import {
-  trackSnapshotFieldStatus,
-  snapshotStatusBadge,
-  type SnapshotFieldStatus,
-} from './snapshotFieldStatus';
+import { trackSnapshotFieldStatus, type SnapshotFieldStatus } from './snapshotFieldStatus';
 import {
   createSnapshotImportDraft,
   importReviews,
   importReviewSummary,
 } from './snapshotImportDraft';
+import { renderSnapshotReviewList } from './snapshotReview';
 import {
   createDialogController,
   focusFirstInvalid,
@@ -1076,7 +1073,6 @@ async function _submit(): Promise<void> {
   const opts = _activeOpts;
   const accounts = _getDialogAccounts(opts.accounts);
   const accountByKey = new Map(accounts.map((acct) => [acct.key, acct]));
-  const isEtf = (key: string) => !!parsePositionKey(key);
   const eurMode = !!(overlay.querySelector('#snapd-eur') as HTMLInputElement | null)?.checked;
   const currencies: Record<string, string> = {};
   (overlay.querySelector('#snapd-review-err') as HTMLElement).textContent = '';
@@ -1126,6 +1122,17 @@ async function _submit(): Promise<void> {
     const totalInput = overlay.querySelector(`#snapd-acc-${acct.key}`) as HTMLInputElement | null;
     const totalRaw = totalInput?.value.trim() || '';
     const totalVal = parseAmountStrict(totalRaw);
+    const wrapper = totalInput?.closest('.snap-dialog-account');
+    if (
+      !totalRaw &&
+      wrapper?.hasAttribute('data-unopened') &&
+      Array.from(wrapper.querySelectorAll<HTMLInputElement>('[data-etf-isin]')).every(
+        (input) => !input.value.trim(),
+      )
+    ) {
+      delete snap[acct.key];
+      continue;
+    }
     if (totalRaw === '' || !Number.isFinite(totalVal)) {
       setErr(
         `snapd-acc-${acct.key}`,
@@ -1192,7 +1199,6 @@ async function _submit(): Promise<void> {
     }
     if (hasInvalidEtf) {
       _setSectionOpen(acct.key, true);
-      section.querySelectorAll('details').forEach((d) => (d.open = true));
       setSectionErr(
         acct.key,
         closed
@@ -1208,7 +1214,7 @@ async function _submit(): Promise<void> {
       // Under the total, which is the field that gets focus.
       setErr(
         `snapd-acc-${acct.key}`,
-        `${acct.label}: holding values (${fmtEur2(allocated)}) cannot exceed the account total (${fmtEur2(totalVal)}). Reduce holding values or increase the account total.`,
+        `${acct.label}: holding values (${fmtMoney2(allocated, currencies[acct.key]!)}) cannot exceed the account total (${fmtMoney2(totalVal, currencies[acct.key]!)}). Reduce holding values or increase the account total.`,
       );
       totalInput?.setAttribute('aria-invalid', 'true');
       valid = false;
@@ -1280,9 +1286,17 @@ async function _submit(): Promise<void> {
     });
     const sourceReview = importReviews.get(overlay);
     const fieldStatuses = _fieldStatuses.get(overlay)?.();
-    const missingValues = [...(fieldStatuses?.values() || [])].filter(
-      (status) => status.kind === 'missing',
-    ).length;
+    const unopened = new Set(
+      Array.from(
+        overlay.querySelectorAll<HTMLInputElement>('[data-unopened] [data-account-key]'),
+        (input) => input.dataset.accountKey!,
+      ),
+    );
+    const missingValues = [...(fieldStatuses || [])].filter(([key, status]) => {
+      const account = parsePositionKey(key)?.accountId ?? key;
+      const skipped = unopened.has(account) && _reviewed![account] === undefined;
+      return status.kind === 'missing' && !skipped;
+    }).length;
     const imported = sourceReview
       ? {
           ...sourceReview,
@@ -1291,7 +1305,7 @@ async function _submit(): Promise<void> {
           ),
         }
       : undefined;
-    const labelFor = (key: string): string => {
+    const labelFor = (key: string, withAccount = true): string => {
       const position = parsePositionKey(key);
       const isin = position?.isin || '';
       const baseLabel =
@@ -1299,70 +1313,43 @@ async function _submit(): Promise<void> {
         opts.configHoldings?.find((h) => h.isin === isin)?.name ||
         imported?.fields.get(key)?.name ||
         (isin ? `Holding ${isin}` : key);
-      return position
+      return position && withAccount
         ? `${accountByKey.get(position.accountId)?.label || position.accountId} · ${baseLabel}`
         : baseLabel;
     };
-    const renderValues = (entries: typeof numeric): string =>
-      entries
-        .map(([key, value]) => {
-          const isin = parsePositionKey(key)?.isin || '';
-          const source = imported?.fields.get(key);
-          const label = labelFor(key);
-          const detail = isin ? `<span class="snapd-review-isin">${esc(isin)}</span>` : '';
-          const provenance = source
-            ? `${source.before ? `Previously ${esc(source.before)} ${esc(source.beforeCurrency)} → ` : 'Added · '}${Number(value) === source.value ? 'Imported EUR' : 'Edited after import'}`
-            : imported
-              ? 'Retained · not verified by this statement'
-              : '';
-          const status = fieldStatuses?.get(key);
-          return `<div data-review-search="${esc(`${label} ${isin}`.toLowerCase())}"><dt>${esc(label)}${status ? snapshotStatusBadge(status) : ''}${detail}${provenance ? `<span class="snapd-review-isin">${provenance}</span>` : ''}</dt><dd>${fmtEur2(Number(value))}</dd></div>`;
-        })
-        .join('');
-    const accountValues = numeric.filter(([key]) => !isEtf(key));
-    const etfValues = numeric
-      .filter(([key]) => isEtf(key))
-      .sort(([a], [b]) => Number(!!imported?.fields.has(b)) - Number(!!imported?.fields.has(a)));
-    const allocation = etfValues.reduce((sum, [, value]) => sum + Number(value), 0);
+    const provenance = (key: string): string => {
+      if (!imported) return '';
+      const source = imported.fields.get(key);
+      if (!source) return 'Retained · not verified by this statement';
+      const before = source.before
+        ? `Previously ${esc(source.before)} ${esc(source.beforeCurrency)} → `
+        : 'Added · ';
+      return `${before}${_reviewed![key] === source.value ? 'Imported EUR' : 'Edited after import'}`;
+    };
     review.innerHTML = `
       <div class="snapd-review-header">
         <div class="dialog-title">Review snapshot: ${esc(fmtMon(date))}</div>
-        <p class="snapd-review-context">Month-end balances · EUR</p>
       </div>
       ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${esc(labelFor(key))}: ${fmtEur2(Number(value))} is over 10 times ${Number(value) > Number(previous![key]) ? 'higher' : 'lower'} than ${fmtEur2(Number(previous![key]))} in ${esc(fmtMon(previous!.date))}. Check for a typo.</p>`).join('')}
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(fmtMon(opts.copiedFromMonth!))}. Values are unchanged; check before saving.</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its holding values did not. Update them, or the gain will be off.</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} holding fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
       ${rateSummary ? `<p class="snapd-review-context">FX applied: ${rateSummary}</p>` : ''}
-      ${replacing ? '<p class="snapd-review-warning" role="alert">Saving will replace the existing snapshot for this month.</p>' : ''}
       ${imported ? importReviewSummary(imported, numeric.filter(([key]) => !imported.fields.has(key)).length) : ''}
-      <section class="snapd-review-section" aria-label="Account balances">
-        <div class="section-label">Accounts</div>
-        <dl class="snapd-review-values">${renderValues(accountValues)}</dl>
-      </section>
-      ${etfValues.length ? `<section class="snapd-review-section" aria-label="holding values"><div class="section-label">Holdings breakdown · ${etfValues.length} positions</div><dl class="snapd-review-values">${renderValues(etfValues.slice(0, 10))}</dl>${etfValues.length > 10 ? `<details class="snapd-review-more"><summary>Show ${etfValues.length - 10} more positions</summary><label class="form-label" for="snapd-review-search">Find remaining positions</label><input id="snapd-review-search" class="form-input" type="search"><dl class="snapd-review-values">${renderValues(etfValues.slice(10))}</dl></details>` : ''}</section>` : ''}
-      ${`<div class="snapd-review-summary"><p class="snapd-review-context">Global recorded holding total: ${fmtEur2(allocation)}</p><dl class="snapd-review-values">${accounts
-        .filter((a) => a.showEtfBreakdown)
-        .map((a) => {
-          const subtotal = etfValues
-            .filter(([key]) => parsePositionKey(key)?.accountId === a.key)
-            .reduce((sum, [, value]) => sum + Number(value), 0);
-          return `<div><dt>${esc(a.label)} · recorded holdings / remainder</dt><dd>${fmtEur2(subtotal)} / ${fmtEur2(Number(_reviewed![a.key]) - subtotal)}</dd></div>`;
-        })
-        .join(
-          '',
-        )}</dl><p class="snapd-review-context">Remainder may be cash or unrecorded holdings. Check against your statement before saving.</p></div>`}
+      ${renderSnapshotReviewList({
+        snapshot: _reviewed,
+        previous,
+        accounts,
+        closed: new Set(
+          (opts.importAccounts?.() || opts.accounts)
+            .filter((account) => isAccountClosedInMonth(account, date))
+            .map((account) => account.id || account.key || ''),
+        ),
+        replacing: !!replacing,
+        holdingName: (key) => labelFor(key, false),
+        provenance,
+      })}
       ${_reviewed.notes ? `<p class="snapd-review-context snapd-review-notes"><strong>Notes:</strong> ${esc(_reviewed.notes)}</p>` : ''}`;
-    review
-      .querySelector<HTMLInputElement>('#snapd-review-search')
-      ?.addEventListener('input', (event) => {
-        const query = (event.target as HTMLInputElement).value.toLowerCase().trim();
-        review
-          .querySelectorAll<HTMLElement>('.snapd-review-more [data-review-search]')
-          .forEach((row) => {
-            row.hidden = !row.dataset.reviewSearch?.includes(query);
-          });
-      });
     overlay.querySelector('.info-tip')?.dispatchEvent(new Event('blur'));
     (overlay.querySelector('.dialog-fields') as HTMLElement).hidden = true;
     (overlay.querySelector('.dialog-header') as HTMLElement).hidden = true;

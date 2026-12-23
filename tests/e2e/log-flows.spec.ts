@@ -95,14 +95,14 @@ test('draft and review distinguish copied, modified and missing valuations', asy
   await page.click('#btn-add-snap');
   await page.fill('#snapd-date', '2024-01');
   await page.getByLabel('Fictional marker account (EUR)').fill('1000');
-  await expect(page.getByLabel('Add existing holding')).toHaveAttribute('role', 'combobox');
+  await expect(page.locator('[data-add-existing]')).toHaveAttribute('role', 'combobox');
   await expect(page.locator('[data-position-account]')).toHaveCount(0);
   await addManualEtfs(page, FAKE_ISINS.slice(0, 2), '100');
   await reviewAndSaveSnapshot(page);
   await waitForSyncIdle(page);
   await page.click('#btn-add-snap');
   await page.fill('#snapd-date', '2024-02');
-  await openOtherEtfs(page);
+  await openHoldings(page);
   const account = page.locator('.snap-dialog-account > .dialog-field .snap-field-status');
   await expect(account).toHaveText('Copied');
   const rows = page.locator('.snap-etf-extra');
@@ -147,10 +147,7 @@ test('draft and review distinguish copied, modified and missing valuations', asy
     await page.screenshot({ path: testInfo.outputPath(`field-labels-${name}-draft.png`) });
   }
   await page.click('.js-snapd-submit');
-  await expect(page.locator('.snapd-review [data-field-status="copied"]')).toHaveCount(1);
-  await expect(page.locator('.snapd-review [data-field-status="modified"]')).toHaveCount(1);
   await expect(page.locator('.snapd-review')).toContainText('will be omitted');
-  await expect(page.locator('.snapd-review .snap-field-status').first()).toHaveCSS('width', '5px');
   for (const [name, width, height] of [
     ['mobile', 390, 1000],
     ['laptop', 1440, 1000],
@@ -175,8 +172,7 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   await page.getByLabel(/^Primary investment account with a long label \(/).fill('19845.48');
   await expect(page.locator('[data-position-account]')).toHaveCount(0);
   await addManualEtfs(page, ['IE00BYX2JD69', 'IE00B4L5Y983', 'IE00BDBRDM35'], '1314.96');
-  await expect(page.getByLabel('Add existing holding')).toHaveAttribute('role', 'combobox');
-  await expect(page.getByRole('button', { name: 'Add holding', exact: true })).toBeVisible();
+  await expect(page.locator('[data-add-existing]')).toHaveAttribute('role', 'combobox');
   for (const width of [390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -201,21 +197,21 @@ test('snapshot review uses compact aligned rows on mobile and desktop', async ({
   for (const width of [390, 320, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const layout = await review.evaluate((element) => {
-      const rows = Array.from(element.querySelectorAll('.snapd-review-values > div'));
+      const rows = Array.from(element.querySelectorAll('.snapd-row'));
       return {
-        fontSize: getComputedStyle(element).fontSize,
         titleSize: getComputedStyle(element.querySelector('.dialog-title')!).fontSize,
         overflow: element.scrollWidth > element.clientWidth,
         rowsAligned: rows.every((row) => {
-          const label = row.querySelector('dt')!.getBoundingClientRect();
-          const value = row.querySelector('dd')!.getBoundingClientRect();
-          return label.right <= value.left && value.top < label.bottom;
+          const name = row.querySelector('.snapd-row-name')!.getBoundingClientRect();
+          const value = row.querySelector('.snapd-row-value')!.getBoundingClientRect();
+          return name.right <= value.left + 1 && value.top < name.bottom;
         }),
-        repeatedCurrency: rows.some((row) => row.querySelector('dd')!.textContent?.includes('EUR')),
+        repeatedCurrency: rows.some((row) =>
+          row.querySelector('.snapd-row-value')!.textContent?.includes('EUR'),
+        ),
       };
     });
     expect(layout).toEqual({
-      fontSize: '12px',
       titleSize: '15px',
       overflow: false,
       rowsAligned: true,
@@ -280,7 +276,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page.getByRole('button', { name: 'Remove other holding' }).click();
   await expect(page.getByRole('button', { name: 'Add holding', exact: true })).toBeFocused();
   await page.click('.js-snapd-submit');
-  await expect(page.locator('.snapd-review')).toContainText('replace');
+  await expect(page.locator('.snapd-review')).toContainText('Replaces saved');
   await expect(page.locator('.snapd-review')).not.toContainText('Copied from');
   await waitForSynced(page);
   await page.click('.js-snapd-submit');
