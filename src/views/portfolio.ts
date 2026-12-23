@@ -37,13 +37,7 @@ import type { PortfolioData, Snapshot, EtfPosition, Holding, HoldingKind } from 
 import { isAccumulating, KINDS } from '../model/holdingKinds';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import { applyAttention } from '../ui/attention';
-import {
-  bindChipGroup,
-  bindSearchClear,
-  chipGroupHtml,
-  revealActiveChip,
-  searchHtml,
-} from '../ui/filterBar';
+import { bindChipGroup, chipGroupHtml, revealActiveChip } from '../ui/filterBar';
 import { attachScrollHint } from '../ui/scrollHint';
 import { attachEtfPopovers } from '../ui/etfPopover';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
@@ -61,6 +55,7 @@ import {
   type ChartTokens,
 } from './charts';
 import { revealElement } from './drill';
+import { bindSearch, matchesQuery, searchHtml, setSearch } from '../ui/search';
 import {
   createTableState,
   getTableFilter,
@@ -454,9 +449,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   if (kindsInUse.length < 2) _holdTableState.filters.type = '';
   const typeFilter = getTableFilter(_holdTableState, 'type');
   const holdingsSearch = getTableFilter(_holdTableState, 'search');
-  const q = holdingsSearch.toLowerCase();
   const matchesSearch = (row: HoldingRow) =>
-    !q || row.isin.toLowerCase().includes(q) || (row.name || '').toLowerCase().includes(q);
+    matchesQuery([row.shortName, row.name, row.isin], holdingsSearch);
   const matchesStatus = (row: HoldingRow) =>
     holdingsFilter === 'all' ||
     (holdingsFilter === 'closed' ? isExitedRow(row) : !isExitedRow(row));
@@ -545,25 +539,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
           ],
         })
       : '';
-  // Same layout as the ledger: search first, chips on their own row below.
-  const filterHtml =
-    allEtfs.length > 1 ||
-    holdingsSearch ||
-    statusChips ||
-    kindsInUse.length > 1 ||
-    (showAccountFilter && accountChoices.length)
-      ? `
-    <div class="filter-bar filter-bar-stacked hold-filter-bar">
-      ${
-        allEtfs.length > 1 || holdingsSearch
-          ? searchHtml({
-              id: 'port-holdings-search',
-              value: holdingsSearch,
-              placeholder: 'Search ISIN or name',
-              ariaLabel: 'Search holdings by ISIN or name',
-            })
-          : ''
-      }
+  const showSearch = allEtfs.length > 1 || !!holdingsSearch;
+  const chipsHtml = `
       ${statusChips}
       ${
         kindsInUse.length > 1
@@ -586,9 +563,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
               chips: [{ value: '', label: 'All accounts', count: accountTotal }, ...accountChoices],
             })
           : ''
-      }
-    </div>`
-      : '';
+      }`;
   const noMatch =
     pageItems.length === 0 && (holdingsSearch || accountFilter || typeFilter)
       ? `<div class="empty-state hold-empty" role="row">No holdings match${holdingsSearch ? ` “${esc(holdingsSearch)}”` : ' these filters'}. <button type="button" class="filter-clear-all" data-clear-hold-search>${accountFilter || typeFilter ? 'Clear filters' : 'Clear search'}</button></div>`
@@ -603,8 +578,22 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     })
     .join('');
 
-  document.getElementById('port-table')!.innerHTML = `
-    ${filterHtml}
+  // The search box is never rebuilt, so typing keeps focus and cursor.
+  const tableEl = document.getElementById('port-table')!;
+  if (!tableEl.querySelector('.hold-filter-bar'))
+    tableEl.innerHTML = `<div class="filter-bar filter-bar-stacked hold-filter-bar">${searchHtml({
+      id: 'port-holdings-search',
+      placeholder: 'Search ISIN or name',
+      ariaLabel: 'Search holdings by ISIN or name',
+    })}</div><div></div>`;
+  const bar = tableEl.firstElementChild as HTMLElement;
+  const searchBox = bar.firstElementChild as HTMLElement;
+  searchBox.hidden = !showSearch;
+  setSearch('port-holdings-search', holdingsSearch);
+  while (searchBox.nextSibling) searchBox.nextSibling.remove();
+  searchBox.insertAdjacentHTML('afterend', chipsHtml);
+  bar.hidden = !showSearch && !bar.querySelector('.filter-chips');
+  bar.nextElementSibling!.innerHTML = `
     ${noValues ? '<p class="note">To see market value and gain per holding, add holding values in your next monthly snapshot.</p>' : ''}
     <div class="hold-grid${noValues ? ' hold-grid--no-values' : ''}">
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
@@ -646,7 +635,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       rerender: () => _holdRender?.(),
     });
   });
-  bindSearchClear(portTableEl);
   if (portTableEl && !portTableEl.dataset.holdClearBound) {
     portTableEl.dataset.holdClearBound = '1';
     portTableEl.addEventListener('click', (e) => {
@@ -659,22 +647,9 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     });
   }
 
-  // Bind search input (re-bound each render since the element is recreated)
-  const searchInput = document.getElementById('port-holdings-search') as HTMLInputElement | null;
-  if (searchInput) {
-    searchInput.addEventListener('input', (event) => {
-      const input = event.currentTarget as HTMLInputElement;
-      setTableFilter(_holdTableState, 'search', input.value, {
-        rerender: () => renderHoldingsTable(pd, snaps),
-      });
-      const nextInput = document.getElementById('port-holdings-search') as HTMLInputElement | null;
-      if (nextInput) {
-        nextInput.focus();
-        const pos = getTableFilter(_holdTableState, 'search').length;
-        nextInput.setSelectionRange(pos, pos);
-      }
-    });
-  }
+  bindSearch('port-holdings-search', (value) => {
+    setTableFilter(_holdTableState, 'search', value, { rerender: () => _holdRender?.() });
+  });
 
   // Row tap-to-expand detail panel (delegated on #port-table)
   const tbl = document.getElementById('port-table');

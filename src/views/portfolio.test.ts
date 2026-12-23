@@ -261,7 +261,10 @@ describe('renderPortfolio', () => {
     expect(document.querySelector('[data-hold-account="acct1"] .chip-count')!.textContent).toBe(
       '1',
     );
-    expect(document.getElementById('port-holdings-search')).toBeNull();
+    expect(
+      document.getElementById('port-holdings-search')!.closest<HTMLElement>('.filter-search')!
+        .hidden,
+    ).toBe(true);
     expect(document.querySelector('.hold-filter-bar')).not.toBeNull();
     expect(document.querySelector('.hold-row[data-etf-key] .hold-account-count')!.textContent).toBe(
       '2',
@@ -351,6 +354,7 @@ describe('renderPortfolio', () => {
     document.querySelector<HTMLButtonElement>('[data-hold-account="acct1"]')!.click();
     expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(1);
     const search = document.getElementById('port-holdings-search') as HTMLInputElement;
+    search.focus();
     search.value = 'not-found';
     search.dispatchEvent(new Event('input'));
     expect(document.querySelectorAll('.hold-row[data-etf-key]')).toHaveLength(0);
@@ -795,9 +799,20 @@ describe('renderPortfolio', () => {
     search.value = 'em';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     const nextSearch = document.getElementById('port-holdings-search') as HTMLInputElement;
-    expect(document.activeElement).toBe(nextSearch);
+    expect(nextSearch).toBe(search);
+    expect(document.activeElement).toBe(search);
     expect(nextSearch.value).toBe('em');
     expect(document.getElementById('port-table')!.textContent).toContain('EIMI');
+  });
+
+  it('finds a holding by the short name shown in the table', () => {
+    renderPortfolio(makePD(), []);
+    const search = document.getElementById('port-holdings-search') as HTMLInputElement | null;
+    const rows = () => document.querySelectorAll('.hold-row[data-etf-key]').length;
+    expect(search).not.toBeNull();
+    search!.value = 'iwda';
+    search!.dispatchEvent(new Event('input'));
+    expect(rows()).toBe(1);
   });
 
   it('filter toggle switches between held and closed positions', () => {

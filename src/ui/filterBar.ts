@@ -1,5 +1,5 @@
 /**
- * Shared filter controls: chip groups with counts, a search box with a clear button and a
+ * Shared filter controls: chip groups with counts and an
  * "x of y · Clear filters" status line. Views keep their own filter state and semantics.
  */
 import { esc } from '../utils';
@@ -107,39 +107,6 @@ export function bindChipGroup(
     [...root.querySelectorAll<HTMLElement>(`[data-${attr}]`)]
       .find((candidate) => candidate.getAttribute(`data-${attr}`) === value)
       ?.focus();
-  });
-}
-
-interface SearchOptions {
-  id: string;
-  value: string;
-  placeholder: string;
-  ariaLabel: string;
-}
-
-/** Search input wrapped with a clear (×) button that shows only while there is text. */
-export function searchHtml(o: SearchOptions): string {
-  return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value)}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>`;
-}
-
-const _boundClear = new WeakSet<HTMLElement>();
-
-/**
- * Clear buttons inside `root` empty their sibling input and fire `input`, so the view's own
- * search handler runs. Bound once per root.
- */
-export function bindSearchClear(root: HTMLElement | null): void {
-  if (!root || _boundClear.has(root)) return;
-  _boundClear.add(root);
-  root.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-clear-search]');
-    if (!btn || !root.contains(btn)) return;
-    const input = btn.parentElement?.querySelector<HTMLInputElement>('input');
-    if (!input) return;
-    input.value = '';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    // The view may have re-rendered the input; focus whichever one is current.
-    (document.getElementById(input.id) as HTMLInputElement | null)?.focus();
   });
 }
 

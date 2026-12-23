@@ -17,15 +17,6 @@ interface SetTableFilterOptions {
   rerender?: () => void;
 }
 
-interface BindTableSearchFilterOptions {
-  elementId: string;
-  state: TableState;
-  filterKey?: string;
-  resetSort?: boolean;
-  normalize?: (value: string) => string;
-  rerender: () => void;
-}
-
 export function createTableState(options: CreateTableStateOptions = {}): TableState {
   return {
     page: Math.max(1, options.page ?? 1),
@@ -61,23 +52,4 @@ export function setTableFilter(
   state.page = 1;
   if (options.resetSort) resetTableSort(state);
   options.rerender?.();
-}
-
-export function bindTableSearchFilter(opts: BindTableSearchFilterOptions): void {
-  const {
-    elementId,
-    state,
-    filterKey = 'search',
-    resetSort = false,
-    normalize = (value) => value.toLowerCase(),
-    rerender,
-  } = opts;
-  const input = document.getElementById(elementId) as
-    | (HTMLInputElement & { _bound?: boolean })
-    | null;
-  if (!input || input._bound) return;
-  input._bound = true;
-  input.addEventListener('input', () => {
-    setTableFilter(state, filterKey, normalize(input.value), { resetSort, rerender });
-  });
 }
