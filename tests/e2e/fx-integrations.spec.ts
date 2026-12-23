@@ -172,7 +172,7 @@ test('snapshot dialog shows currency-specific placeholder for non-EUR accounts',
   const unit = page.locator('[data-currency="GBP"] + .input-unit');
   await expect(unit).toBeVisible();
   await page.locator('.snap-dialog-overlay [data-eur="0"]').click();
-  await expect(unit).toHaveText('GBP');
+  await expect(unit).toHaveText('£');
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const overflow = await page

@@ -988,7 +988,7 @@ describe('snapshotDialog', () => {
       );
     expect(new Set(units())).toEqual(new Set(['€']));
     toggle.click();
-    expect(units()).toContain('USD');
+    expect(units()).toContain('$');
     expect(broker.value).toBe('978,26');
     expect(broker.dataset.fieldStatus).toBe('unchanged');
     toggle.click();
@@ -999,7 +999,7 @@ describe('snapshotDialog', () => {
     expect(broker.nextElementSibling!.textContent).toBe('€');
     broker.value = '';
     broker.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(broker.nextElementSibling!.textContent).toBe('USD');
+    expect(broker.nextElementSibling!.textContent).toBe('$');
     getCancel()!.click();
   });
 
