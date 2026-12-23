@@ -10,7 +10,8 @@ function rateRow([currency, rate]: [string, number]): string {
 
 export function ratesHtml(rates: Record<string, number>, month: string): string {
   const entries = Object.entries(rates).sort(([a], [b]) => a.localeCompare(b));
-  if (!entries.length) return '';
+  // A month still being typed has no rates to date.
+  if (!entries.length || !/^\d{4}-\d{2}$/.test(month)) return '';
   const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
   return `<details class="hold-detail-accounts snapd-rates"><summary>${ROW_DISCLOSURE_ICON}Month-end rates · ${esc(fmtDay(`${month}-${end}`))}</summary><div class="note">${entries.map(rateRow).join('')}</div></details>`;
 }
