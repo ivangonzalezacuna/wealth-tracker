@@ -605,7 +605,11 @@ function resolveInitialSection(): void {
   const targetBtn = document.querySelector(
     `.nav button[data-section="${targetSection}"]`,
   ) as HTMLElement | null;
+  // Set every sub-tab before drawing, so a section never opens on its default first.
   if (targetSection === 'settings') setSettingsView(subview as SettingsView | null);
+  if (targetSection === 'portfolio')
+    app._portfolioSubview = (subview || 'holdings') as typeof app._portfolioSubview;
+  if (targetSection === 'log') app._logView = (subview as LogView | null) || 'transactions';
   showSection(targetSection, targetBtn);
   if (targetSection === 'portfolio') {
     showPortfolioSubview(subview || 'holdings');
@@ -921,7 +925,9 @@ function initAuth() {
  */
 function markAppReady(): void {
   document.documentElement.dataset.appReady = 'true';
-  updatePageSub();
+  // Without a cache, what was held back while pending is drawn now.
+  if (state.cacheLoaded) updatePageSub();
+  else renderAll();
 }
 
 /** Load the local database without contacting Drive (not connected right now). */
@@ -1386,7 +1392,7 @@ function pageSubText(section: string): string {
   if (section === 'settings') return SETTINGS_TABS.find((t) => t.view === getSettingsView())!.desc;
   if (section === 'networth' || section === 'analytics' || section === 'log') {
     // Stay silent until the data is in: "none yet" would be a guess.
-    if (!state.cacheLoaded && !document.documentElement.dataset.appReady) return '';
+    if (isDataPending()) return '';
   }
   if (section === 'networth') {
     if (!latest) return 'No snapshots yet';
@@ -1478,7 +1484,13 @@ function drawAnalytics(): void {
   renderAnalytics(pd, state.snaps, state.txs, note);
 }
 
+/** Before the cache or startup is done, an empty list only means "not read yet". */
+function isDataPending(): boolean {
+  return !state.cacheLoaded && !document.documentElement.dataset.appReady;
+}
+
 function renderPortfolioSubview(sub: string): void {
+  if (isDataPending()) return;
   if (sub === 'holdings') {
     const { pd, note } = valuation();
     renderPortfolio(pd, state.snaps, note);

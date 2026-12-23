@@ -8,6 +8,7 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
   const resize = new ResizeObserver(() => schedule());
   // Some views rebuild their toggle on a pick; the new one slides on from the old position.
   const lastPlaced = new Map<string, string[]>();
+  const lastActive = new WeakMap<Element, Element>();
 
   function schedule(): void {
     if (!frame) frame = requestAnimationFrame(syncAll);
@@ -38,7 +39,18 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
       void getComputedStyle(list, '::before').transform; // commit the start position
       list.classList.add('tab-indicator-animate');
     }
+    // Only a new pick slides. When labels or counts resize the same tab, it follows at once.
+    const resized =
+      lastActive.get(list) === active &&
+      next.some((value, i) => list.style.getPropertyValue(VARS[i]) !== value);
+    const animated = resized && list.classList.contains('tab-indicator-animate');
+    if (animated) list.classList.remove('tab-indicator-animate');
     place(list, next);
+    if (animated) {
+      void getComputedStyle(list, '::before').transform;
+      list.classList.add('tab-indicator-animate');
+    }
+    lastActive.set(list, active);
     if (key) lastPlaced.set(key, next);
     if (first && !previous) {
       // Enable the transition after the first placement has painted.
