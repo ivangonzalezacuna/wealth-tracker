@@ -170,3 +170,67 @@ test.describe('Subtitle on other ways of starting', () => {
     }
   }
 });
+
+/** Samples every painted frame for the selected sub-tab, empty states and moving tabs. */
+async function recordFrames(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen = { tabs: [] as string[], empty: [] as string[], moved: [] as string[] };
+    Object.assign(window, { __frames: seen });
+    const add = (list: string[], value: string) => list.includes(value) || list.push(value);
+    const sample = () => {
+      const id = location.hash.startsWith('#log') ? 'log-subnav' : 'portfolio-subnav';
+      const nav = document.getElementById(id);
+      if (nav?.getClientRects().length) {
+        const tab = nav.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (tab) add(seen.tabs, tab.id);
+        for (const el of document.querySelectorAll('.empty-title'))
+          if (el.getClientRects().length) add(seen.empty, el.textContent ?? '');
+        for (const animation of nav.getAnimations({ subtree: true }))
+          if (animation instanceof CSSTransition) add(seen.moved, animation.transitionProperty);
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+const frames = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __frames: { tabs: string[]; empty: string[]; moved: string[] } })
+        .__frames,
+  );
+
+const SUB_PAGES: [hash: string, tab: string][] = [
+  ['portfolio', 'tab-holdings'],
+  ['portfolio/contributions', 'tab-contributions'],
+  ['portfolio/dividends', 'tab-dividends'],
+  ['log', 'log-tab-transactions'],
+  ['log/snapshots', 'log-tab-snapshots'],
+];
+
+for (const [device, viewport] of [
+  ['laptop', { width: 1440, height: 900 }],
+  ['phone', { width: 412, height: 915 }],
+] as const) {
+  test.describe(`Sub-tabs after reload, ${device}`, () => {
+    test.use({ viewport });
+
+    for (const [hash, tab] of SUB_PAGES) {
+      test(`#${hash} opens in place`, async ({ page }) => {
+        await page.clock.setFixedTime(NOW);
+        await preparePage(page);
+        await recordFrames(page);
+        await gotoApp(page);
+        await restoreData(page);
+        const before = await storedData(page);
+        await reloadOn(page, hash);
+        await expect(page.locator(`#${tab}`)).toHaveAttribute('aria-selected', 'true');
+        // Let late counts and status dots land before reading the record.
+        await page.waitForTimeout(500);
+        expect(await frames(page)).toEqual({ tabs: [tab], empty: [], moved: [] });
+        await expectData(page, before);
+      });
+    }
+  });
+}
