@@ -1003,6 +1003,27 @@ describe('snapshotDialog', () => {
     getCancel()!.click();
   });
 
+  it('saves the exact euros of a converted balance that was not edited', async () => {
+    let reviewed: Snapshot | undefined;
+    snapshotDialog(
+      baseOpts({
+        prefill: { date: '2024-06', cash: 0, broker: 900 },
+        onFxPrefetchMonth: async () => fxPrefetchResult({ rates: { USD: 0.92 } }),
+        onReview: async (snap) => {
+          reviewed = { ...snap, broker: Number(snap.broker) * 0.92 };
+          return { snapshot: reviewed, rates: { USD: 0.92 } };
+        },
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
+    );
+    document.querySelector<HTMLInputElement>('#snapd-eur')!.click();
+    document.querySelector<HTMLButtonElement>('.js-snapd-submit')!.click();
+    await vi.waitFor(() => expect(reviewed?.broker).toBe(900));
+    getCancel()!.click();
+  });
+
   it.each<Record<string, number>>([
     {},
     { GBP: 1.25 },

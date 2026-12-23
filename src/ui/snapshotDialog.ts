@@ -452,8 +452,9 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         const rate = currency === 'EUR' ? 1 : fxRates[currency];
         const group = account.closest('[data-group]');
         if (rate) {
-          total += value * rate;
-          if (group) groups.set(group, (groups.get(group) || 0) + value * rate);
+          const inEur = untouchedEur(field) ?? value * rate;
+          total += inEur;
+          if (group) groups.set(group, (groups.get(group) || 0) + inEur);
         } else {
           unconverted = true;
           if (group) groups.set(group, NaN);
@@ -1128,6 +1129,11 @@ async function _submit(): Promise<void> {
     date,
     notes: (overlay.querySelector('#snapd-notes') as HTMLInputElement | null)?.value.trim() || '',
   };
+  const exact: Record<string, number> = {};
+  const keepExact = (key: string, input: HTMLInputElement | null): void => {
+    const eur = input ? untouchedEur(input) : undefined;
+    if (eur !== undefined) exact[key] = eur;
+  };
   // Remove original keys so renamed or deleted rows do not survive.
   for (const key of _representedEtfKeys.get(overlay) || []) delete snap[key];
   let valid = !(overlay.querySelector('#snapd-date-err') as HTMLElement | null)?.textContent;
@@ -1167,6 +1173,7 @@ async function _submit(): Promise<void> {
       valid = false;
     }
     snap[acct.key] = totalVal;
+    keepExact(acct.key, totalInput);
     currencies[acct.key] =
       closed && totalVal === 0
         ? 'EUR'
@@ -1209,6 +1216,7 @@ async function _submit(): Promise<void> {
         anySet = true;
         allocated += value;
         snap[key] = value;
+        keepExact(key, input);
         currencies[key] =
           closed && value === 0
             ? 'EUR'
@@ -1269,6 +1277,7 @@ async function _submit(): Promise<void> {
         result.error || 'Unable to prepare review. Retry.';
       return;
     }
+    Object.assign(result.snapshot, exact);
     const canonicalError = _validateLifecycleSnapshot(opts, result.snapshot, overlay);
     if (canonicalError) {
       (overlay.querySelector('#snapd-review-err') as HTMLElement).textContent = canonicalError;
@@ -1413,6 +1422,15 @@ function _validateLifecycleSnapshot(
 }
 
 const parseAmountStrict = (raw: string): number => parseNumberInput(raw, 'money');
+
+/** The euros behind a converted field nobody has edited, so rounding cannot move them. */
+function untouchedEur(input: HTMLInputElement): number | undefined {
+  const { converted, original, pdfCurrency } = input.dataset;
+  const eurMode = input.closest('.dialog-fields')!.querySelector<HTMLInputElement>('#snapd-eur');
+  if (eurMode?.checked || pdfCurrency || converted === undefined) return undefined;
+  if (numberKey(input.value, 'money') !== numberKey(converted, 'money')) return undefined;
+  return parseAmountStrict(original!);
+}
 
 /** Stored values are numbers; a restored draft already holds the typed text. */
 function prefillText(value: unknown): string {
