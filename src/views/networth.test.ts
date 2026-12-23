@@ -10,6 +10,7 @@ import {
   resetMockCharts,
 } from '../test-support/echartsMock';
 import { addMonths, loadCharts } from './charts';
+import { fmtPctVal } from '../utils';
 
 type AnyRec = Record<string, any>;
 const seriesNames = (id: string): string[] =>
@@ -406,6 +407,14 @@ describe('renderNW', () => {
     const kpis = document.getElementById('nw-detail')!.textContent!;
     expect(kpis).toContain('Trade Republic');
     expect(kpis).toContain('Savings');
+  });
+
+  it('shows each account share beside its bar, apart from the balance', () => {
+    renderNW([makeSnap('2026-01-01', 750, 250)]);
+    const rows = [...document.querySelectorAll('#nw-detail .nw-acct-row')];
+    const shares = rows.map((r) => r.querySelector('.nw-acct-line .nw-acct-pct')!.textContent);
+    expect(shares).toEqual([fmtPctVal(75), fmtPctVal(25)]);
+    expect(rows[0].querySelector('.row-val')!.textContent).not.toContain('%');
   });
 
   it('does not render liquid/locked tiles when all accounts are liquid', () => {

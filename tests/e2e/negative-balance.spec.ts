@@ -21,7 +21,7 @@ test('an overdrawn account stays listed in the snapshot row and on net worth', a
   await openTab(page, 'tab-networth');
   await expect(page.locator('#nw-detail .nw-acct-row')).toHaveCount(2);
   await expect(page.locator('#nw-detail .b-overdrawn')).toHaveCount(1);
-  await expect(page.locator('#nw-detail .nw-acct-row .row-val').first()).toContainText('100%');
+  await expect(page.locator('#nw-detail .nw-acct-pct').first()).toContainText('100%');
   await expect(page.locator('#nw-detail .row-val.neg')).toContainText('-250');
   await openTab(page, 'tab-log');
   await snapshotRow(page, monthOffsetValue(-1)).click();

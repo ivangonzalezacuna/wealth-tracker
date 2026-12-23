@@ -176,17 +176,7 @@ summary.section-label {
 
 /* Net worth accounts card */
 .nw-acct-row .row-label {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
   min-width: 0;
-}
-.nw-acct-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-round);
-  flex-shrink: 0;
-  margin-top: 5px;
 }
 .nw-acct-text {
   display: flex;
