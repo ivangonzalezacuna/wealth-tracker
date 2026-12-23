@@ -198,6 +198,8 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       (overlay.querySelector('.js-snapd-submit') as HTMLElement).textContent = 'Review';
       (overlay.querySelector('#snapd-date') as HTMLElement).focus();
     });
+    /** Set by anything that reopening on another month would lose. */
+    let typed = false;
     overlay.addEventListener('click', (e) => {
       const remove = (e.target as HTMLElement).closest('.js-snapd-remove') as HTMLElement | null;
       if (remove) {
@@ -207,6 +209,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         const rows = Array.from(group.querySelectorAll('.snap-etf-extra'));
         const next = rows[rows.indexOf(row) + 1] || rows[rows.indexOf(row) - 1];
         row.remove();
+        typed = true;
         updateCrossAccountCues();
         _updateRecon(key);
         (
@@ -604,7 +607,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
             : ''
         }`;
     };
-    let typed = false;
     let redating = false;
     // Neither the month nor the currency switch is an edit that reopening would lose.
     overlay.addEventListener('input', (e) => {

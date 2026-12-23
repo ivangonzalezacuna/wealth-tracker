@@ -1643,6 +1643,19 @@ describe('snapshotDialog', () => {
     getCancel()!.click();
   });
 
+  it('stays on its month after a holding is removed', () => {
+    const onSwitchMonth = vi.fn();
+    snapshotDialog(baseOpts({ prefill: { date: '2024-03' }, onSwitchMonth }));
+    (document.querySelector('.snap-etf-toggle') as HTMLButtonElement).click();
+    addHolding('US0378331005');
+    const remove = document.querySelector<HTMLElement>('.js-snapd-remove')!;
+    expect(remove).not.toBeNull();
+    remove.click();
+    document.querySelector<HTMLElement>('[data-month-step="-1"]')!.click();
+    expect(onSwitchMonth).not.toHaveBeenCalled();
+    getCancel()!.click();
+  });
+
   it('rejects an incomplete ISIN in the holding search', () => {
     snapshotDialog(baseOpts());
     const rows = document.querySelectorAll('.snap-etf-extra').length;
