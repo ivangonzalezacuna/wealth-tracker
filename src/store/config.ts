@@ -12,6 +12,7 @@ import {
   saveAccountConfiguration,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
+import { isSignedIn } from '../auth/google';
 import type {
   Account,
   Holding,
@@ -255,6 +256,14 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   }
 }
 
+/**
+ * Net worth view inputs never ask to sign in. Changed while signed out, they are not marked as
+ * unsent, so a newer Drive copy may replace them.
+ */
+function staysOnDevice(keys: string[]): boolean {
+  return !isSignedIn() && keys.every((k) => k.startsWith('dd_') || k === 'nw_inflation_rate');
+}
+
 export async function setSetting(
   key: string,
   value: string,
@@ -270,7 +279,7 @@ export async function setSetting(
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
     // UI-only keys reach Drive with the next real change.
     if (!uiOnly) {
-      scheduleUpload();
+      if (!staysOnDevice([key])) scheduleUpload();
       _onChange?.('settings');
     }
   } catch (err) {
@@ -294,7 +303,7 @@ export async function setSettings(
     await persistSettings();
     await logConfigChanges(diffSettings(previous, settings));
     if ('fx_integration_enabled' in settings) applyFxServiceConfig();
-    scheduleUpload();
+    if (!staysOnDevice(Object.keys(settings))) scheduleUpload();
     if (_onChange) _onChange('settings');
   } catch (err) {
     _settings = previous;

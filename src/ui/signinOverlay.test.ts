@@ -2,7 +2,12 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { showSigninOverlay, hideSigninOverlay } from './signinOverlay';
+import {
+  showSigninOverlay,
+  hideSigninOverlay,
+  setSigninStage,
+  SIGNIN_SLOW_MS,
+} from './signinOverlay';
 
 describe('signinOverlay', () => {
   beforeEach(() => {
@@ -67,5 +72,18 @@ describe('signinOverlay', () => {
     const cancelBtn = document.querySelector('.js-signin-cancel') as HTMLElement;
     cancelBtn.click();
     expect(cb2).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the next step and offers Stop once the data steps run long', () => {
+    vi.useFakeTimers();
+    showSigninOverlay(() => {}, 'Opening Nov 2026 next.');
+    const text = () => document.querySelector('#signin-overlay')!.textContent;
+    expect(text()).toContain('Opening Nov 2026 next.');
+    setSigninStage('Checking your account\u2026');
+    expect(text()).toContain('Checking your account');
+    vi.advanceTimersByTime(SIGNIN_SLOW_MS);
+    expect(text()).toContain('taking longer than usual');
+    expect(document.querySelector('.js-signin-cancel')!.textContent).toBe('Stop');
+    vi.useRealTimers();
   });
 });

@@ -65,7 +65,9 @@ test('actual PDF worker imports fake valuations through review, preserves them a
   await expect(page.locator('.toast').filter({ hasText: 'saved' })).toHaveCount(0);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  for (const isin of FAKE_ISINS) await expect(page.locator('.snapd-review')).toContainText(isin);
+  await expect(page.locator('.snapd-depot > summary')).toContainText('holdings');
+  // Seven holdings plus the cash row.
+  await expect(page.locator('.snapd-depot-rows > .snapd-row')).toHaveCount(8);
   await page.click('.js-snapd-back');
   await page.click('.js-snapd-submit');
   await page.click('.js-snapd-submit');
@@ -158,6 +160,8 @@ test('blocks wrong months and unverified English, while keeping manual entry usa
 test('keeps imported review after a busy save and retries without losing the draft', async ({
   page,
 }, testInfo) => {
+  // A save waits half a minute for the other operation before giving up.
+  test.slow();
   await openImport(page);
   await upload(page);
   await mapCombined(page);
@@ -173,7 +177,7 @@ test('keeps imported review after a busy save and retries without losing the dra
   });
   try {
     await page.click('.js-snapd-submit');
-    await expect(page.locator('#snapd-save-err')).toBeVisible();
+    await expect(page.locator('#snapd-save-err')).toBeVisible({ timeout: 35_000 });
     await expect(page.locator('#snapd-save-err')).toContainText('Your draft is kept');
     await expect(page.locator('#snapd-save-err')).toBeFocused();
     await expect(page.locator('#snap-msg')).toContainText('sync or save is in progress');
@@ -274,17 +278,12 @@ test('maps separate securities and cash accounts without counting cash twice', a
   await expect(page.getByLabel('Fictional Cash (EUR)')).toHaveValue('876,54');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  await expect(page.locator('.snapd-review')).toContainText('recorded holdings / remainder');
-  await expect(page.locator('.snapd-review')).toContainText(
-    'Remainder may be cash or unrecorded holdings',
-  );
+  await expect(page.locator('.snapd-review')).toContainText('Cash or other');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.toast').filter({ hasText: 'saved' }).first()).toBeVisible();
 });
 
-test('fills 200 positions without approvals and keeps final review bounded and searchable', async ({
-  page,
-}) => {
+test('fills 200 positions without approvals and keeps them folded on review', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await openImport(page);
   await upload(page, syntheticLargeStatementLines());
@@ -293,11 +292,10 @@ test('fills 200 positions without approvals and keeps final review bounded and s
   await expect(page.locator('[data-pdf-select]')).toHaveCount(0);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  await expect(page.locator('[aria-label="holding values"] > dl > div')).toHaveCount(10);
-  await expect(page.locator('.snapd-review-more')).not.toHaveAttribute('open');
-  await page.locator('.snapd-review-more summary').click();
-  await page.getByLabel('Find remaining positions').fill('Invented large fund 200');
-  await expect(page.locator('.snapd-review-more [data-review-search]:visible')).toHaveCount(1);
+  const depot = page.locator('details.snapd-depot');
+  await expect(depot).not.toHaveAttribute('open');
+  await depot.locator('summary').click();
+  await expect(depot.locator('.snapd-depot-rows')).toContainText('Invented large fund 200');
   expect(
     await page.locator('.snapd-review').evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
@@ -343,7 +341,7 @@ test('PDF chooser and mapping work by keyboard in narrow light and dark layouts'
   await page.emulateMedia({ colorScheme: 'light' });
   await openImport(page);
   await page.bringToFront();
-  const button = page.getByRole('button', { name: 'Choose statement PDF', exact: true });
+  const button = page.getByRole('button', { name: 'Import PDF', exact: true });
   await button.focus();
   await expect(button).toBeFocused();
   const chooserEvent = page.waitForEvent('filechooser');

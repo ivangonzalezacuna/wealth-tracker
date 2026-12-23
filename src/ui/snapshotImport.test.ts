@@ -318,9 +318,6 @@ describe('single-review PDF import', () => {
     });
     expect(document.querySelector('.snapd-review')!.textContent).toContain('Previously 9000 USD');
     expect(document.querySelector('.snapd-review')!.textContent).toContain('Fictional fund');
-    expect(document.querySelectorAll('.snapd-review [data-field-status="imported"]')).toHaveLength(
-      8,
-    );
     click('.js-snapd-back');
     expect(document.querySelector<HTMLInputElement>('#snapd-acc-cash')!.value).toBe('25');
     await review();
@@ -446,7 +443,7 @@ describe('single-review PDF import', () => {
     expect(document.querySelector('.snapd-review')!.textContent).toContain('not verified');
   });
   it.each([200, 1000])(
-    'bulk-fills %i positions without approval controls and bounds initial review',
+    'bulk-fills %i positions without approval controls and keeps them folded',
     async (count) => {
       open(combined);
       const positions = Array.from({ length: count }, (_, i) => ({
@@ -459,13 +456,10 @@ describe('single-review PDF import', () => {
       expect(document.querySelectorAll('.snap-etf-extra')).toHaveLength(count);
       expect(document.querySelectorAll('[data-pdf-select]')).toHaveLength(0);
       await review();
-      expect(document.querySelectorAll('[aria-label="holding values"] > dl > div')).toHaveLength(
-        10,
-      );
-      const details = document.querySelector<HTMLDetailsElement>('.snapd-review-more')!;
-      expect(details.open).toBe(false);
-      input('#snapd-review-search', `Invented ETF ${count - 1}`);
-      expect(details.querySelectorAll('[data-review-search]:not([hidden])')).toHaveLength(1);
+      // A long depot stays folded on Review.
+      const depot = document.querySelector<HTMLDetailsElement>('.snapd-review .snapd-depot')!;
+      expect(depot.open).toBe(false);
+      expect(depot.querySelectorAll('.snapd-depot-rows > .snapd-row')).toHaveLength(count + 1);
     },
     15_000,
   );

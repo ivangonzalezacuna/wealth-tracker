@@ -193,14 +193,6 @@ for (const theme of ['light', 'dark'] as const) {
       await page.fill('#snapd-acc-daily', '200');
       await page.fill('#snapd-acc-spain', '400');
       await page.fill('#snapd-acc-france', '600');
-      await expect(page.locator('.snap-etf-toggle[data-acct-key="france"]')).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
-      await expect(page.locator('.snap-etf-toggle[data-acct-key="spain"]')).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
       await capture(page, info, 'account-primary-only', '.snap-dialog-overlay');
       for (const [id, value] of [
         ['spain', '400'],
@@ -364,20 +356,20 @@ for (const theme of ['light', 'dark'] as const) {
       await waitForSyncIdle(page);
       await page.click('#btn-add-snap');
       const franceSection = page.locator('#snapd-etf-section-france');
-      const other = franceSection.locator('.snap-etf-other');
-      await expect(other).not.toHaveAttribute('open', '');
+      const other = franceSection.locator('[data-other-etfs]');
+      await page.locator('.snap-etf-toggle[data-acct-key="france"]').click();
       await expect(
         franceSection.locator(`[data-usual-etfs] [data-etf-isin="${ISIN}"]`),
       ).toBeVisible();
       await expect(other.locator('[data-etf-isin="IE00B3XXRP09"]')).toHaveValue('100');
-      await expect(other.locator('[data-etf-isin="IE00B3XXRP09"]')).toBeHidden();
       await franceSection.scrollIntoViewIfNeeded();
-      await capture(page, info, 'snapshot-usual-other-collapsed', '.snap-dialog-overlay');
+      await capture(page, info, 'snapshot-usual-other', '.snap-dialog-overlay');
+      await franceSection.getByRole('button', { name: 'Add holding', exact: true }).click();
       await page.fill('#snapd-existing-france', 'IE00B3XXRP09');
       await page.locator('#snapd-existing-france').press('Enter');
       await expect(other.locator('[data-etf-isin="IE00B3XXRP09"]')).toBeVisible();
       await expect(other.locator('[data-etf-isin="IE00B3XXRP09"]')).toHaveCount(1);
-      await capture(page, info, 'snapshot-other-expanded', '.snap-dialog-overlay');
+      await capture(page, info, 'snapshot-other-searched', '.snap-dialog-overlay');
       await page.locator('.js-snapd-cancel').click();
     });
   }

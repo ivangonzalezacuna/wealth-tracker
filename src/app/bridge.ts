@@ -4,6 +4,10 @@
  */
 export interface AppBridge {
   allowSyncWrite(): boolean;
+  /** True when a write would have to sign in first. */
+  needsConnect(): boolean;
+  /** Signs in with the connecting card; false if that did not finish. */
+  connectForEdit(msgId: string, next?: string): Promise<boolean>;
   hasSyncConflict(): boolean;
   openSyncConflictResolver(): Promise<void>;
   forceFullResync(): Promise<void>;
@@ -33,6 +37,14 @@ function required<K extends keyof AppBridge>(name: K): NonNullable<AppBridge[K]>
 /** Writes are allowed unless a registered guard says no. */
 export function allowSyncWrite(): boolean {
   return registered.allowSyncWrite?.() ?? true;
+}
+
+export function needsConnect(): boolean {
+  return registered.needsConnect?.() ?? false;
+}
+
+export async function connectForEdit(msgId: string, next?: string): Promise<boolean> {
+  return (await registered.connectForEdit?.(msgId, next)) ?? true;
 }
 
 export function hasSyncConflict(): boolean {

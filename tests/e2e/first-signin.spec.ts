@@ -119,6 +119,29 @@ test.describe('first sign-in on a new browser', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('finishing Google after Cancel does not leave the account connected', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ggranted', '1'));
+    await page.route('https://accounts.google.com/**', (route) =>
+      route.fulfill({
+        contentType: 'application/javascript',
+        body: `window.google = { accounts: { oauth2: {
+          initTokenClient: (cfg) => { const c = { callback: cfg.callback,
+            requestAccessToken: () => { window.finishGoogle = () =>
+              c.callback({ access_token: 'e2e-token', expires_in: 3600 }); } };
+            return c; },
+          revoke: (_t, cb) => cb && cb() } } };`,
+      }),
+    );
+    await gotoApp(page);
+    await page.click('#sync-status');
+    await page.waitForFunction(() => 'finishGoogle' in window);
+    await page.click('#signin-overlay .js-signin-cancel');
+    await page.evaluate(() => (window as unknown as { finishGoogle(): void }).finishGoogle());
+
+    await expect(page.locator('#sync-status')).toContainText('Not connected');
+    expect(await page.evaluate(() => localStorage.getItem('gtoken'))).toBeNull();
+  });
+
   test('with a token already present, boot sync loads Drive without a conflict', async ({
     page,
   }) => {

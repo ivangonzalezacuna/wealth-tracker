@@ -16,6 +16,12 @@ export function snapTotal(
   }, 0);
 }
 
+/** Two decimals in an account's own currency. */
+export function fmtMoney2(n: number, currency: string): string {
+  const value = Math.abs(n) < 0.005 ? 0 : n;
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(value);
+}
+
 export function fmt(n: number, d = 0): string {
   const v = Number(n);
   if (!isFinite(v)) return '–';

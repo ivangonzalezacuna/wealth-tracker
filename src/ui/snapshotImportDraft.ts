@@ -149,7 +149,7 @@ export function createSnapshotImportDraft(
         );
       }
       for (const [accountId, fragment] of additions)
-        overlay.querySelector(`.js-snapd-extra[data-acct-key="${accountId}"]`)!.before(fragment);
+        overlay.querySelector(`[data-other-etfs][data-acct-key="${accountId}"]`)!.append(fragment);
       importReviews.set(overlay, review);
       refresh();
     },

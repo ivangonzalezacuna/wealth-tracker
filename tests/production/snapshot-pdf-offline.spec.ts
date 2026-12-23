@@ -59,7 +59,7 @@ test('production CSP permits the local PDF worker and installed PWA imports offl
   await page.getByRole('button', { name: 'Save mapping and fill draft' }).click();
   await expect(page.locator('.snap-pdf-status')).toContainText('filled automatically');
   await page.click('.js-snapd-submit');
-  await expect(page.locator('.snapd-review')).toContainText('Holdings breakdown');
+  await expect(page.locator('.snapd-review')).toContainText('Cash or other');
   await page.click('.js-snapd-submit');
   await expect(
     page.locator('.toast').filter({ hasText: 'saved. It will sync' }).first(),

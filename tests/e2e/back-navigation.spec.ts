@@ -39,7 +39,7 @@ test('choosing another month in the offered edit opens that month instead', asyn
   const month = page.locator('#snapd-date');
   await expect(title).toContainText('Edit');
   await month.fill(monthOffsetValue(-3));
-  await expect(title).toHaveText('Add monthly snapshot');
+  await expect(title).toHaveText('Add snapshot');
   await expect(month).toHaveValue(monthOffsetValue(-3));
   await month.fill(monthOffsetValue(-1));
   await expect(title).toContainText('Edit');
@@ -60,7 +60,7 @@ test('a missing month is filled from the month before it, not a later one', asyn
   await page.click('#btn-add-snap');
   await expect(page.locator('#snapd-date')).toHaveValue(monthOffsetValue(-2));
   await expect(page.locator('[data-account-key]')).toHaveValue('300');
-  await expect(page.locator('#snap-dialog-title')).toHaveText('Add monthly snapshot');
+  await expect(page.locator('#snap-dialog-title')).toHaveText('Add snapshot');
   await page.locator('#snapd-date').fill(monthOffsetValue(-7));
   await expect(page.locator('[data-account-key]')).toHaveValue('');
 });

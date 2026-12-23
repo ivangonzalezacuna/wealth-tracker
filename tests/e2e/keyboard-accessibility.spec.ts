@@ -21,7 +21,7 @@ test('snapshot dialog traps focus and closes on Escape', async ({ page }) => {
 
   const dialog = page.locator('.snap-dialog-overlay');
   await expect(dialog).toBeVisible();
-  const first = dialog.locator('#snapd-date');
+  const first = dialog.getByRole('button', { name: 'Previous month' });
   const review = dialog.getByRole('button', { name: 'Review', exact: true });
   await review.focus();
   await page.keyboard.press('Tab');

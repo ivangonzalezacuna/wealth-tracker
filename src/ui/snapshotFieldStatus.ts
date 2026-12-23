@@ -1,17 +1,12 @@
 import type { Snapshot } from '../types';
 import { numberKey } from '../number';
 import { isValidISIN, normalizeISIN } from '../model/isin';
-import { esc } from '../utils';
 import { positionKey } from '../model/snapshotPositions';
 
 export interface SnapshotFieldStatus {
   kind: 'copied' | 'unchanged' | 'modified' | 'new' | 'missing' | 'imported';
   label: string;
   description: string;
-}
-
-export function snapshotStatusBadge(status: SnapshotFieldStatus): string {
-  return `<span class="snap-field-status" data-field-status="${status.kind}" title="${esc(`${status.label}: ${status.description}`)}"><span class="sr-only">${status.label}: ${esc(status.description)}</span></span>`;
 }
 
 export function trackSnapshotFieldStatus(
