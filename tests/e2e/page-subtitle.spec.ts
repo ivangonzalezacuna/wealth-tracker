@@ -142,19 +142,23 @@ test.describe('Subtitle on other ways of starting', () => {
       if (mode === 'offline') Object.defineProperty(navigator, 'onLine', { get: () => false });
       if (mode === 'disconnected' || mode === 'signed-out') localStorage.removeItem('gtoken');
       if (mode === 'signed-out') localStorage.removeItem('ggranted');
+      if (mode === 'no-cache-refocused') {
+        const timer = setInterval(() => window.dispatchEvent(new Event('focus')), 1);
+        setTimeout(() => clearInterval(timer), 1500);
+      }
     });
     await recordSubtitle(page);
     await gotoApp(page);
     await restoreData(page);
   });
 
-  for (const mode of ['no-cache', 'offline', 'disconnected', 'signed-out']) {
+  for (const mode of ['no-cache', 'no-cache-refocused', 'offline', 'disconnected', 'signed-out']) {
     for (const [hash, subtitle] of DATA_ROUTES) {
       test(`${mode}: #${hash}`, async ({ page }) => {
         const before = await storedData(page);
         await page.evaluate(async (m) => {
           sessionStorage.setItem('start-mode', m);
-          if (m !== 'no-cache') return;
+          if (!m.startsWith('no-cache')) return;
           const { load } = (window as unknown as E2EWindow).__wtE2E;
           const cache = await load<typeof import('../../src/cache/db')>('/src/cache/db.ts');
           await cache.clearCache();

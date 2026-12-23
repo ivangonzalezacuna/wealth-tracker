@@ -853,6 +853,8 @@ function renderHeaderStatus(): void {
 }
 /** Trigger syncInBackground only when shouldAutoResync passes. */
 function autoResyncIfNeeded(): void {
+  // Startup runs its own sync: one started before it would make it skip and finish without data.
+  if (!document.documentElement.dataset.appReady) return;
   if (getPendingSyncConflict() || _conflictRecovery.needsRefresh() || _conflictRecovery.isOpen())
     return;
   if (
