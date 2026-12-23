@@ -409,10 +409,10 @@ describe('renderNW', () => {
     expect(kpis).toContain('Savings');
   });
 
-  it('shows each account share beside its bar, apart from the balance', () => {
+  it('shows each account share beside its name, apart from the balance', () => {
     renderNW([makeSnap('2026-01-01', 750, 250)]);
     const rows = [...document.querySelectorAll('#nw-detail .nw-acct-row')];
-    const shares = rows.map((r) => r.querySelector('.nw-acct-line .nw-acct-pct')!.textContent);
+    const shares = rows.map((r) => r.querySelector('.row-label .nw-acct-pct')!.textContent);
     expect(shares).toEqual([fmtPctVal(75), fmtPctVal(25)]);
     expect(rows[0].querySelector('.row-val')!.textContent).not.toContain('%');
   });
