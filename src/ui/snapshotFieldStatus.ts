@@ -18,7 +18,9 @@ export function trackSnapshotFieldStatus(
 ) {
   const markers = new WeakMap<HTMLInputElement, HTMLElement>();
   const keyFor = (input: HTMLInputElement) => {
-    const extra = input.parentElement?.querySelector<HTMLInputElement>('[data-extra-isin]');
+    const extra = input
+      .closest('.snap-etf-row')
+      ?.querySelector<HTMLInputElement>('[data-extra-isin]');
     const isin = normalizeISIN(extra?.value || input.dataset.etfIsin || '');
     return (
       input.dataset.accountKey ||

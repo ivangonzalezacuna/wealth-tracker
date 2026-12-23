@@ -544,6 +544,10 @@ input:is([type='date'], [type='month']) {
   align-items: center;
   column-gap: var(--space-3);
 }
+/* As much room as the unit needs, so long amounts stay readable in narrow fields. */
+.snap-dialog-account .input-suffix .form-input-sm {
+  padding-right: calc(var(--unit-chars, 1) * 1ch + 11px);
+}
 .snap-dialog-account > .dialog-field > .dialog-error {
   grid-column: 1 / -1;
 }
@@ -599,7 +603,7 @@ input:is([type='date'], [type='month']) {
 .snap-dialog-account.is-idle > [data-closed-note] {
   margin: 0;
 }
-.snap-dialog-account.is-idle input[data-account-key],
+.snap-dialog-account.is-idle .dialog-field > .input-suffix,
 .snap-dialog-account.is-idle .snap-etf-wrap,
 .snap-dialog-account.is-idle .snap-etf-toggle :is(svg, .snap-etf-count) {
   display: none;

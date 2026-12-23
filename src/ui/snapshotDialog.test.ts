@@ -981,11 +981,25 @@ describe('snapshotDialog', () => {
     );
     const broker = document.querySelector<HTMLInputElement>('#snapd-acc-broker')!;
     const toggle = document.querySelector<HTMLInputElement>('#snapd-eur')!;
+    const units = () =>
+      Array.from(
+        document.querySelectorAll('[data-type] .input-suffix .input-unit'),
+        (unit) => unit.textContent,
+      );
+    expect(new Set(units())).toEqual(new Set(['€']));
     toggle.click();
+    expect(units()).toContain('USD');
     expect(broker.value).toBe('978,26');
     expect(broker.dataset.fieldStatus).toBe('unchanged');
     toggle.click();
     expect(broker.value).toBe('900');
+    // A cleared imported value is typed in the account currency again.
+    broker.dataset.pdfCurrency = 'EUR';
+    toggle.click();
+    expect(broker.nextElementSibling!.textContent).toBe('€');
+    broker.value = '';
+    broker.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(broker.nextElementSibling!.textContent).toBe('USD');
     getCancel()!.click();
   });
 
@@ -1150,7 +1164,7 @@ describe('snapshotDialog', () => {
     setField('snapd-etf-broker-IE00B4L5Y983', '100');
     for (const isin of ['IE0000000001', 'IE0000000002']) {
       addHolding(isin);
-      const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.parentElement!;
+      const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.closest('.snap-etf-row')!;
       (row.querySelector('[data-etf-isin]') as HTMLInputElement).value = '100';
     }
     const isins = document.querySelectorAll<HTMLInputElement>(
@@ -1300,7 +1314,7 @@ describe('snapshotDialog', () => {
       }),
     );
     for (const isin of ['IE00B4L5Y983']) {
-      const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.parentElement!;
+      const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.closest('.snap-etf-row')!;
       expect(row.querySelector('[data-extra-isin]')).toBeNull();
       expect(row.querySelector('.js-snapd-remove')).not.toBeNull();
       expect(row.closest('[data-other-etfs]')).not.toBeNull();

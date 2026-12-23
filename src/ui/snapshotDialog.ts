@@ -50,6 +50,7 @@ import {
   makeDialogHelpers,
   openDialogShell,
 } from './modalShell';
+import { currencyUnit, suffixed } from './dialogParts';
 import { confirmDiscard } from './discardDialog';
 
 let _activeOpts: SnapshotDialogOptions | null = null;
@@ -256,6 +257,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         delete target.dataset.pdfCurrency;
         delete target.dataset.pdfDate;
         target.removeAttribute('aria-description');
+        updateUnits();
       }
       fieldStatus.refresh(target);
       _markUnreadable(overlay, target);
@@ -668,16 +670,22 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       _steppedBy = 0;
     }
     const eurMode = overlay.querySelector('#snapd-eur') as HTMLInputElement | null;
+    const shownCurrency = (input: HTMLInputElement) =>
+      input.dataset.pdfCurrency || (eurMode?.checked ? 'EUR' : fieldCurrency(input));
+    const updateUnits = () => {
+      for (const input of overlay.querySelectorAll<HTMLInputElement>('.input-suffix > input')) {
+        const unit = currencyUnit(shownCurrency(input));
+        input.nextElementSibling!.textContent = unit;
+        input.parentElement!.style.setProperty('--unit-chars', String(unit.length));
+      }
+    };
     const updateCurrencyLabels = () => {
       for (const acct of accounts) {
-        const label = overlay.querySelector(`label[for="snapd-acc-${acct.key}"]`);
-        if (label)
-          label.textContent = `${acct.label} (${eurMode?.checked ? 'EUR' : acct.currency})`;
+        const code = `(${eurMode?.checked ? 'EUR' : acct.currency})`;
+        const label = overlay.querySelector(`label[for="snapd-acc-${acct.key}"] [data-ccy]`);
+        if (label) label.textContent = code;
       }
-      for (const name of overlay.querySelectorAll<HTMLElement>('[data-name-of]'))
-        name.textContent = overlay.querySelector(
-          `label[for="snapd-acc-${name.dataset.nameOf}"]`,
-        )!.textContent;
+      updateUnits();
       for (const chip of overlay.querySelectorAll<HTMLElement>('[data-eur]')) {
         const on = (chip.dataset.eur === '1') === !!eurMode?.checked;
         chip.classList.toggle('active', on);
@@ -736,6 +744,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           row.innerHTML = _renderManualEtfFields(key, isin);
           const usual = _usualEtfIsins(opts.configHoldings || [], opts.holdings).has(isin);
           section.querySelector(usual ? '[data-usual-etfs]' : '[data-other-etfs]')!.append(row);
+          updateUnits();
           fieldStatus.refresh();
           refreshEligibility();
           updateCrossAccountCues();
@@ -752,8 +761,9 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     const importDraft = createSnapshotImportDraft(
       overlay,
       primary?.key,
-      (input) => input.dataset.pdfCurrency || (eurMode?.checked ? 'EUR' : fieldCurrency(input)),
+      shownCurrency,
       () => {
+        updateUnits();
         for (const acct of accounts) _updateRecon(acct.key);
         _updateAllFxHints(overlay, eurMode?.checked ? {} : fxRates);
         fieldStatus.refresh();
@@ -836,7 +846,8 @@ function _renderAccountFields(
   const fields = dialogAccounts.map((acct, order) => {
     const value = draft?.[acct.key];
     const id = `snapd-acc-${esc(acct.key)}`;
-    const name = `${esc(acct.label)} (${esc(acct.currency)})`;
+    // The unit inside the field shows the currency; the code is kept for screen readers.
+    const name = `${esc(acct.label)} <span class="sr-only" data-ccy>(${esc(acct.currency)})</span>`;
     const hint =
       acct.currency !== 'EUR'
         ? `<span id="${id}-fx" class="note snapd-fx-hint" style="display:none" aria-live="polite"></span>`
@@ -844,7 +855,7 @@ function _renderAccountFields(
     const nameCell = acct.showEtfBreakdown
       ? `<div class="snapd-name">
           <button type="button" class="snap-etf-toggle" data-acct-key="${esc(acct.key)}" aria-expanded="false" aria-controls="snapd-etf-section-${esc(acct.key)}">
-            ${ROW_DISCLOSURE_ICON}<span><span class="form-label" data-name-of="${esc(acct.key)}">${name}</span><span class="snapd-subline"><small class="note snap-etf-count"></small>${hint}</span></span>
+            ${ROW_DISCLOSURE_ICON}<span><span class="form-label">${esc(acct.label)}</span><span class="snapd-subline"><small class="note snap-etf-count"></small>${hint}</span></span>
           </button>
           <label class="sr-only" for="${id}">${name}</label>
         </div>`
@@ -855,14 +866,17 @@ function _renderAccountFields(
         <div class="snap-dialog-account" role="group" aria-label="${esc(acct.label)}" data-type="${esc(acct.type)}" data-order="${order}">
           <div class="dialog-field">
             ${nameCell}
-            <input type="text" inputmode="decimal" id="${id}"
+            ${suffixed(
+              `<input type="text" inputmode="decimal" id="${id}"
               data-account-key="${esc(acct.key)}"
               data-number="money"
               data-currency="${esc(acct.currency)}"
               class="form-input"
               aria-describedby="${id}-err${acct.showEtfBreakdown ? ` snapd-etf-${esc(acct.key)}-err` : ''}"
               value="${esc(prefillText(value))}"
-              placeholder="${acct.currency !== 'EUR' ? `total value in ${esc(acct.currency)}` : 'total value'}">
+              placeholder="total value">`,
+              '',
+            )}
             <span class="dialog-error dialog-error-compact" id="${id}-err"></span>
           </div>
           ${acct.showEtfBreakdown ? _renderEtfBreakdown(acct.key, holdings, configHoldings, draft) : ''}
@@ -963,7 +977,8 @@ function _renderEtfBreakdown(
             <span class="snap-etf-isin">${esc(pos.isin)}</span>
           </div>
         </div>
-        <input type="text" inputmode="decimal"
+        ${suffixed(
+          `<input type="text" inputmode="decimal"
                id="snapd-etf-${esc(acctKey)}-${esc(pos.isin)}"
                data-etf-isin="${esc(pos.isin)}"
                data-number="money"
@@ -972,7 +987,9 @@ function _renderEtfBreakdown(
                aria-label="${esc(`${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · ${pos.isin} · `)}${esc(getName(pos.isin, pos.name, pos.shortName))} holding value"
                class="form-input form-input-sm snap-etf-input"
                value="${esc(prefillText(value))}"
-               placeholder="Value">
+               placeholder="Value">`,
+          '',
+        )}
         ${_removeButton(acctKey, `Remove holding ${pos.isin}`)}
       </div>`;
   };
@@ -1009,7 +1026,7 @@ function _removeButton(acctKey: string, label: string): string {
 
 function _renderManualEtfFields(acctKey: string, isin = '', value?: Snapshot[string]): string {
   const accountLabel = `${_activeOpts?.accounts.find((a) => (a.id || a.key) === acctKey)?.label || acctKey} · `;
-  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other holding ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}"><input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other holding value" data-number="money" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}">${_removeButton(acctKey, 'Remove other holding')}`;
+  return `<input class="form-input form-input-sm" placeholder="ISIN" aria-label="${esc(accountLabel)}Other holding ISIN" data-extra-isin data-acct-key="${esc(acctKey)}" value="${esc(isin)}">${suffixed(`<input class="form-input form-input-sm snap-etf-input" inputmode="decimal" placeholder="Value" aria-label="${esc(accountLabel)}Other holding value" data-number="money" data-etf-isin="${esc(isin)}" data-acct-key="${esc(acctKey)}" data-position-account="${esc(acctKey)}" value="${esc(prefillText(value))}">`, '')}${_removeButton(acctKey, 'Remove other holding')}`;
 }
 
 async function _submit(): Promise<void> {
@@ -1167,7 +1184,9 @@ async function _submit(): Promise<void> {
     for (const input of inputs) {
       const raw = input.value.trim();
       const value = parseAmountStrict(raw);
-      const extraIsin = input.parentElement?.querySelector<HTMLInputElement>('[data-extra-isin]');
+      const extraIsin = input
+        .closest('.snap-etf-row')
+        ?.querySelector<HTMLInputElement>('[data-extra-isin]');
       const isin = normalizeISIN(extraIsin ? extraIsin.value : input.dataset.etfIsin || '');
       if (extraIsin && !raw && !isin) continue;
       if (!isin || !/^[A-Z0-9]+$/.test(isin) || seen.has(isin) || !isValidISIN(isin)) {

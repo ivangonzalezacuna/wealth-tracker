@@ -73,6 +73,9 @@ export function bindDialogTabs(overlay: HTMLElement): void {
   });
 }
 
+/** The unit shown in an amount field: `€`, otherwise the currency code. */
+export const currencyUnit = (currency: string): string => (currency === 'EUR' ? '€' : currency);
+
 /** Wraps an input so a unit (`€`, `%`, `%/yr`) sits inside it on the right. */
 export function suffixed(inputHtml: string, unit: string, unitId?: string): string {
   return `<div class="input-suffix">${inputHtml}<span class="input-unit"${unitId ? ` id="${unitId}"` : ''} aria-hidden="true">${esc(unit)}</span></div>`;
