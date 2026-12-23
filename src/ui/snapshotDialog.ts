@@ -18,17 +18,7 @@ import {
 import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
-import {
-  fmtDay,
-  currentMonth,
-  fmtEur2,
-  fmtMoney2,
-  fmtMon,
-  safeColor,
-  esc,
-  fmtFixed,
-  plural,
-} from '../utils';
+import { fmtDay, currentMonth, fmtEur2, fmtMoney2, fmtMon, safeColor, esc, plural } from '../utils';
 import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
@@ -44,6 +34,7 @@ import {
   importReviewSummary,
 } from './snapshotImportDraft';
 import { renderSnapshotReviewList } from './snapshotReview';
+import { ratesHtml } from './snapshotRates';
 import {
   createDialogController,
   focusFirstInvalid,
@@ -829,7 +820,7 @@ function _currencyHtml(eur: boolean, status: string): string {
     <div class="range-toggle segmented" role="group" aria-label="Entry currency">${chips}</div>
     <input type="checkbox" id="snapd-eur" hidden ${eur ? 'checked' : ''}>
     ${infoTip('Account currency uses each account’s native currency. Stored values are EUR. Switching converts the draft only when FX rates are available.')}
-    <span class="note snapd-fx-rates"></span>
+    <div class="snapd-fx-rates"></div>
     ${status}
   </div>`;
 }
@@ -1301,9 +1292,6 @@ async function _submit(): Promise<void> {
       !opts.existing && !replacing && opts.mode !== 'edit' && opts.prefill
         ? accountsWithStaleEtfValues(_getDialogAccounts(opts.accounts), _reviewed, opts.prefill)
         : [];
-    const rateSummary = Object.entries(result.rates || {})
-      .map(([currency, rate]) => `1 ${esc(currency)} = ${rate} EUR`)
-      .join(': ');
     // A slipped or doubled digit. Zero is left out: it is how closed accounts are recorded.
     const previous = opts.previousFor?.(date);
     const outliers = numeric.filter(([key, value]) => {
@@ -1362,7 +1350,7 @@ async function _submit(): Promise<void> {
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">Copied from ${esc(fmtMon(opts.copiedFromMonth!))}. Values are unchanged; check before saving.</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${esc(staleEtfAccounts.join(', '))}: the account total changed but its holding values did not. Update them, or the gain will be off.</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${missingValues} holding fields have no value and will be omitted, not recorded as zero. Back to edit to complete missing valuations.</p>` : ''}
-      ${rateSummary ? `<p class="snapd-review-context">FX applied: ${rateSummary}</p>` : ''}
+      ${ratesHtml(result.rates || {}, date)}
       ${imported ? importReviewSummary(imported, numeric.filter(([key]) => !imported.fields.has(key)).length) : ''}
       ${renderSnapshotReviewList({
         snapshot: _reviewed,
@@ -1376,6 +1364,10 @@ async function _submit(): Promise<void> {
         replacing: !!replacing,
         holdingName: (key) => labelFor(key, false),
         provenance,
+        original: (key) =>
+          (currencies[key] || 'EUR') === 'EUR'
+            ? ''
+            : fmtMoney2(Number(snap[key]), currencies[key]!),
       })}
       ${_reviewed.notes ? `<p class="snapd-review-context snapd-review-notes"><strong>Notes:</strong> ${esc(_reviewed.notes)}</p>` : ''}`;
     overlay.querySelector('.info-tip')?.dispatchEvent(new Event('blur'));
@@ -1578,10 +1570,15 @@ function _updateFxHint(
 function _updateAllFxHints(overlay: HTMLElement, rates: Record<string, number>): void {
   if ((overlay.querySelector('#snapd-eur') as HTMLInputElement | null)?.checked) rates = {};
   const summary = overlay.querySelector('.snapd-fx-rates');
-  if (summary)
-    summary.textContent = Object.entries(rates)
-      .map(([currency, rate]) => `1 ${currency} = ${fmtFixed(rate, 4)} €`)
-      .join(' · ');
+  if (summary) {
+    const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
+    const html = ratesHtml(rates, month);
+    // Redrawn only when it changes, so typing does not close it.
+    if (summary.getAttribute('data-shown') !== html) {
+      summary.setAttribute('data-shown', html);
+      summary.innerHTML = html;
+    }
+  }
   const inputs = overlay.querySelectorAll<HTMLInputElement>('[data-account-key]');
   for (const input of Array.from(inputs)) {
     const acctKey = input.dataset.accountKey || '';

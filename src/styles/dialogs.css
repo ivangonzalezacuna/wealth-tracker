@@ -577,8 +577,20 @@ input:is([type='date'], [type='month']) {
   display: none !important;
 }
 .snapd-fx-rates {
-  margin: 0 0 0 auto;
-  text-align: end;
+  flex-basis: 100%;
+}
+.snapd-fx-rates:empty {
+  display: none;
+}
+.snapd-rates > div {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-top: var(--space-1);
+}
+.snapd-rate {
+  display: flex;
+  justify-content: space-between;
 }
 /* Same height and borders open or closed, so opening moves nothing above it. */
 .snap-dialog-account:has(.snap-etf-toggle):not(.is-idle) {

@@ -1019,8 +1019,16 @@ describe('snapshotDialog', () => {
       expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
     );
     document.querySelector<HTMLInputElement>('#snapd-eur')!.click();
+    expect(document.querySelector('.snapd-fx-rates .snapd-rate')!.textContent).toBe(
+      '1 USD0,9200 €',
+    );
     document.querySelector<HTMLButtonElement>('.js-snapd-submit')!.click();
     await vi.waitFor(() => expect(reviewed?.broker).toBe(900));
+    await vi.waitFor(() =>
+      expect(document.querySelector('.snapd-review .snapd-row-name small')!.textContent).toContain(
+        '$',
+      ),
+    );
     getCancel()!.click();
   });
 
