@@ -587,12 +587,18 @@ describe('snapshotDialog', () => {
     void p.then(() => {
       settled = true;
     });
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
     getSubmit()!.click();
     await Promise.resolve();
     expect(settled).toBe(false);
     expect((document.querySelector('#snapd-acc-broker-err') as HTMLElement).textContent).toContain(
       'cannot exceed the account total',
     );
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+    expect(scrolled).toContain('snapd-acc-broker-err');
     expect(document.activeElement?.id).toBe('snapd-acc-broker');
     expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement?.getAttribute('aria-describedby')).toContain(

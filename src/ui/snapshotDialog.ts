@@ -1244,7 +1244,7 @@ async function _submit(): Promise<void> {
     // Focus alone only brings the field into view, not the message under it.
     overlay
       .querySelector(
-        '[aria-invalid="true"] ~ .dialog-error:not(:empty), [id^="snapd-etf-"][id$="-err"]:not(:empty)',
+        '.input-suffix:has([aria-invalid="true"]) ~ .dialog-error:not(:empty), [id^="snapd-etf-"][id$="-err"]:not(:empty)',
       )
       ?.scrollIntoView?.({ block: 'nearest' });
     return;
