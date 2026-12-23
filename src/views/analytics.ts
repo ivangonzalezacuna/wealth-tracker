@@ -796,6 +796,39 @@ const ALLOC_LEGEND_GAP = 12;
 /** Legend row pitch: 12px text line + gap. */
 const ALLOC_LEGEND_ROW = 24;
 
+/** Paints over the bar's corners, so the whole bar is a pill however thin the end slices are. */
+function _pillEnds(fill: string) {
+  const c = ALLOC_BAR_H / 2;
+  // The slices' 1px surface border trims the visible bar by 1px on every side.
+  const r = c - 1;
+  // What lies outside the left half circle; mirrored for the right end.
+  const left = [
+    [0, 0],
+    [c, 0],
+  ];
+  for (let i = 0; i <= 16; i++) {
+    const a = -Math.PI / 2 - (Math.PI * i) / 16;
+    left.push([c + r * Math.cos(a), c + r * Math.sin(a)]);
+  }
+  left.push([c, ALLOC_BAR_H], [0, ALLOC_BAR_H]);
+  const corner = (side: 'left' | 'right', points: number[][]) => ({
+    type: 'polygon' as const,
+    [side]: 0,
+    top: ALLOC_HEAD,
+    z: 10,
+    silent: true,
+    shape: { points },
+    style: { fill },
+  });
+  return [
+    corner('left', left),
+    corner(
+      'right',
+      left.map(([x, y]) => [c - x, y]),
+    ),
+  ];
+}
+
 /** One bar split by share, with a full-width legend carrying the percentages. */
 function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName: string): void {
   const canvasId = `c-an-alloc-${key}`;
@@ -829,7 +862,9 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
       const nameFont = `12px ${t.fontFamily}`;
       return {
         grid: { left: 0, right: 0, top: ALLOC_HEAD, height: ALLOC_BAR_H, containLabel: false },
-        xAxis: { type: 'value', max: total, show: false },
+        // The bar always spans the full width, also with slices hidden in the legend.
+        xAxis: { type: 'value', max: 'dataMax', show: false },
+        graphic: _pillEnds(t.surface),
         yAxis: { type: 'category', data: [seriesName], show: false },
         tooltip: {
           trigger: 'item',
