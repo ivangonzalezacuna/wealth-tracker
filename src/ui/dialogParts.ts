@@ -73,6 +73,14 @@ export function bindDialogTabs(overlay: HTMLElement): void {
   });
 }
 
+/** The unit shown in an amount field, as `fmtMoney2` prints it: `€`, `$`, `CHF`. */
+export function currencyUnit(currency: string): string {
+  // Stored data can hold a code Intl rejects: show it as it is.
+  if (!/^[A-Z]{3}$/i.test(currency)) return currency;
+  const parts = new Intl.NumberFormat('de-DE', { style: 'currency', currency }).formatToParts(0);
+  return parts.find((part) => part.type === 'currency')!.value;
+}
+
 /** Wraps an input so a unit (`€`, `%`, `%/yr`) sits inside it on the right. */
 export function suffixed(inputHtml: string, unit: string, unitId?: string): string {
   return `<div class="input-suffix">${inputHtml}<span class="input-unit"${unitId ? ` id="${unitId}"` : ''} aria-hidden="true">${esc(unit)}</span></div>`;

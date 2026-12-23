@@ -6,7 +6,7 @@
 import { isRecordableDate } from '../import/parse';
 import { allowSyncWrite } from '../app/bridge';
 import { esc, localToday, fmtFixed } from '../utils';
-import { suffixed } from './dialogParts';
+import { currencyUnit, suffixed } from './dialogParts';
 import { formatNumberInput, numberError, parseNumberInput, type NumberKind } from '../number';
 import type { SecuritySuggestionPair, SecuritySuggestions } from '../model/securitySuggestions';
 import { IDENTIFIER_HINT, isValidIdentifier, normalizeISIN } from '../model/isin';
@@ -481,7 +481,7 @@ function _bindCurrencyLabels(overlay: HTMLElement): void {
   const update = (): void => {
     const raw = currencyInput.value.toUpperCase().trim();
     const currency = /^[A-Z]{3}$/.test(raw) ? raw : 'EUR';
-    const unit = currency === 'EUR' ? '€' : currency;
+    const unit = currencyUnit(currency);
     for (const id of ['amount', 'fee', 'tax'])
       overlay.querySelector('#txd-' + id + '-unit')!.textContent = unit;
     fxRateLabel.textContent = `FX rate (1 ${currency} → EUR)`;

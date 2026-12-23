@@ -15,6 +15,8 @@ export interface SnapshotReviewList {
   holdingName: (key: string) => string;
   /** Where an imported value came from, or ''. */
   provenance: (key: string) => string;
+  /** The amount as entered in its own currency, or ''. */
+  original: (key: string) => string;
 }
 
 /** "Oct", or "Dec 2025" when the other month is in another year. */
@@ -35,8 +37,12 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
     return `<span class="${diff > 0 ? 'pos' : 'neg'}">${diff > 0 ? '+' : '−'}${amount} €</span>`;
   };
   const row = (name: string, value: string, delta = '', key = ''): string => {
-    const source = key ? opts.provenance(key) : '';
-    return `<div class="snapd-row"><span class="snapd-row-name">${name}${source ? `<small>${source}</small>` : ''}</span><span class="snapd-row-change">${delta}</span><span class="snapd-row-value">${value}</span></div>`;
+    const notes = key ? [opts.original(key), opts.provenance(key)] : [];
+    const small = notes
+      .filter(Boolean)
+      .map((note) => `<small>${note}</small>`)
+      .join('');
+    return `<div class="snapd-row"><span class="snapd-row-name">${name}${small}</span><span class="snapd-row-change">${delta}</span><span class="snapd-row-value">${value}</span></div>`;
   };
   const fold = (summary: string, body: string, open = false): string =>
     `<details class="snapd-depot"${open ? ' open' : ''}><summary>${summary}</summary><div class="snapd-depot-rows">${body}</div></details>`;

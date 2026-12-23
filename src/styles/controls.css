@@ -321,7 +321,8 @@ summary.section-label {
 .snap-etf-row.snap-etf-extra {
   grid-template-columns: minmax(0, 1fr) minmax(84px, 118px) auto;
 }
-.snap-etf-extra > input {
+.snap-etf-extra > input,
+.snap-etf-extra > .input-suffix {
   min-width: 0;
   width: 100%;
 }
@@ -382,7 +383,7 @@ summary.section-label {
 @media (width <= 480px) {
   .snap-etf-row,
   .snap-etf-row.snap-etf-extra {
-    grid-template-columns: minmax(0, 1fr) minmax(84px, 96px) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(84px, 114px) auto;
     gap: var(--space-2);
   }
 }

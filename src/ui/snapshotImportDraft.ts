@@ -47,7 +47,9 @@ export function createSnapshotImportDraft(
       Array.from(
         overlay.querySelectorAll<HTMLInputElement>('[data-account-key], [data-etf-isin]'),
       ).map((input) => {
-        const extra = input.parentElement?.querySelector<HTMLInputElement>('[data-extra-isin]');
+        const extra = input
+          .closest('.snap-etf-row')
+          ?.querySelector<HTMLInputElement>('[data-extra-isin]');
         const isin = normalizeISIN(extra?.value || input.dataset.etfIsin || '');
         return [
           input.dataset.accountKey ||
@@ -156,8 +158,9 @@ export function createSnapshotImportDraft(
     undo(): string {
       let kept = 0;
       for (const field of undoFields) {
-        const extra =
-          field.input.parentElement?.querySelector<HTMLInputElement>('[data-extra-isin]');
+        const extra = field.input
+          .closest('.snap-etf-row')
+          ?.querySelector<HTMLInputElement>('[data-extra-isin]');
         if (
           !field.input.isConnected ||
           field.input.value !== field.applied ||

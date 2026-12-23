@@ -123,7 +123,8 @@ test('draft and review distinguish copied, modified and missing valuations', asy
     await valueInput.evaluate(
       (input) =>
         getComputedStyle(input).borderTopColor !==
-        getComputedStyle(input.parentElement!.querySelector('[data-extra-isin]')!).borderTopColor,
+        getComputedStyle(input.closest('.snap-etf-row')!.querySelector('[data-extra-isin]')!)
+          .borderTopColor,
     ),
   ).toBe(true);
   await expect(page.locator('.snapd-status-legend')).toHaveCount(0);

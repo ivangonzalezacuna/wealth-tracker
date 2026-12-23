@@ -465,7 +465,7 @@ describe('transactionDialog', () => {
     expect(isin.value).toBe('US00AAA');
     expect((document.querySelector('#txd-name') as HTMLInputElement).value).toBe('Gamma Inc');
     expect(currency.value).toBe('USD');
-    expect(document.querySelector('#txd-amount-unit')?.textContent).toBe('USD');
+    expect(document.querySelector('#txd-amount-unit')?.textContent).toBe('$');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     transactionDialog({
