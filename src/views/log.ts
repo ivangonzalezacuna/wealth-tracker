@@ -1,5 +1,6 @@
 import { renderMonthStrip } from './monthStrip';
 import { quarterSearchText } from './charts/periods';
+import { bindSearch, matchesQuery, setSearch } from '../ui/search';
 import { bindRowGestures } from '../ui/rowGestures';
 import {
   snapTotal,
@@ -31,12 +32,11 @@ import { activateModalShell } from '../ui/modalShell';
 import {
   bindChipGroup,
   bindFilterStatus,
-  bindSearchClear,
   chipButtonsHtml,
   renderFilterStatus,
 } from '../ui/filterBar';
 import {
-  bindTableSearchFilter,
+  setTableFilter,
   createTableState,
   getTableFilter,
   setTablePage,
@@ -95,7 +95,6 @@ const _txTableState = createTableState({
 let _txPageSize = loadPageSize(TX_PAGE_SIZE_KEY, TX_PAGE_SIZES, TX_PAGE_SIZES[0]);
 /** Filters were set by a chart drill-down (shown as a "From chart" note until changed). */
 let _txFromChart = false;
-let _txSearchTimer: ReturnType<typeof setTimeout> | undefined;
 const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
@@ -245,14 +244,9 @@ function attachFilterListeners(): void {
     if (_lastOnEdit && _lastOnDel) renderSnapList(_snaps, _lastOnEdit, _lastOnDel);
   };
 
-  bindTableSearchFilter({
-    elementId: 'snap-search',
-    state: _snapTableState,
-    filterKey: 'search',
-    resetSort: true,
-    rerender,
+  bindSearch('snap-search', (value) => {
+    setTableFilter(_snapTableState, 'search', value, { resetSort: true, rerender });
   });
-  bindSearchClear(document.getElementById('snap-filter-bar'));
   bindFilterStatus(document.getElementById('snap-filter-status'), clearSnapFilters);
 }
 
@@ -260,21 +254,16 @@ function clearSnapFilters(): void {
   _snapTableState.filters.search = '';
   _snapFromChart = false;
   setTablePage(_snapTableState, 1);
-  const searchEl = document.getElementById('snap-search') as HTMLInputElement | null;
-  if (searchEl) searchEl.value = '';
+  setSearch('snap-search', '');
   if (_lastOnEdit && _lastOnDel) renderSnapList(_snaps, _lastOnEdit, _lastOnDel);
 }
 
 function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
   let filtered = [...snaps].reverse();
-  const searchTerm = getTableFilter(_snapTableState, 'search');
-  if (searchTerm) {
-    filtered = filtered.filter(
-      (s) =>
-        s.date.includes(searchTerm) ||
-        (s.notes || '').toLowerCase().includes(searchTerm) ||
-        fmtMon(s.date).toLowerCase().includes(searchTerm) ||
-        quarterSearchText(s.date).toLowerCase().includes(searchTerm),
+  const query = getTableFilter(_snapTableState, 'search');
+  if (query) {
+    filtered = filtered.filter((s) =>
+      matchesQuery([s.date, s.notes, fmtMon(s.date), quarterSearchText(s.date)], query),
     );
   }
   return filtered;
@@ -295,6 +284,39 @@ interface TxScan {
   allSources: Map<string, number>;
 }
 
+/** Short names of the configured holdings, by ISIN. */
+export function holdingShortNames(): Map<string, string> {
+  return new Map(getHoldings().map((h) => [h.isin, h.shortName]));
+}
+
+// Formatting a row is the slow part of a search, so each row is formatted once.
+const _txSearchText = new WeakMap<Transaction, string>();
+
+/** A test for one search: finds a transaction by what is stored and what is shown. */
+export function txMatcher(query: string): (t: Transaction) => boolean {
+  const shortNames = new Map(getHoldings().map((h) => [h.isin, h.shortName]));
+  return (t) => {
+    let text = _txSearchText.get(t);
+    if (text === undefined) {
+      text = [
+        t.date,
+        fmtDay(t.date),
+        t.date.split('-').reverse().join('.'),
+        quarterSearchText(t.date),
+        t.name,
+        t.isin,
+        t.source,
+        sourceLabel(sourceOf(t)),
+        t.type,
+        fmtEur2(t.amount),
+        String(t.amount).replace('.', ','),
+      ].join(' ');
+      _txSearchText.set(t, text);
+    }
+    return matchesQuery([text, shortNames.get(t.isin)], query);
+  };
+}
+
 /** One pass over the ledger for the list and for both chip groups' counts. */
 function scanTxs(txs: Transaction[]): TxScan {
   const type = getTableFilter(_txTableState, 'type');
@@ -309,30 +331,14 @@ function scanTxs(txs: Transaction[]): TxScan {
     allTypes: new Set(),
     allSources: new Map(),
   };
+  const matches = search ? txMatcher(search) : null;
   // Newest first by default, matching the snapshot history.
   for (let i = txs.length - 1; i >= 0; i--) {
     const t = txs[i]!;
     const src = sourceOf(t);
     if (t.type) scan.allTypes.add(t.type);
     scan.allSources.set(src, (scan.allSources.get(src) ?? 0) + 1);
-    if (
-      search &&
-      ![
-        t.date,
-        fmtDay(t.date),
-        t.date.split('-').reverse().join('.'),
-        quarterSearchText(t.date),
-        t.name,
-        t.isin,
-        t.source,
-        t.type,
-      ]
-        .concat(fmtEur2(t.amount), String(t.amount).replace('.', ','))
-        .join(' ')
-        .toLowerCase()
-        .includes(search)
-    )
-      continue;
+    if (matches && !matches(t)) continue;
     const typeOk = !type || t.type === type;
     const sourceOk = !source || src === source;
     if (sourceOk) {
@@ -355,10 +361,9 @@ function scanTxs(txs: Transaction[]): TxScan {
 export function revealSnapshot(date: string): HTMLElement | null {
   if (!_lastOnEdit || !_lastOnDel || !_snaps.some((s) => s.date === date)) return null;
   const month = fmtMon(date);
-  _snapTableState.filters.search = month.toLowerCase();
+  _snapTableState.filters.search = month;
   _snapFromChart = true;
-  const searchEl = document.getElementById('snap-search') as HTMLInputElement | null;
-  if (searchEl) searchEl.value = month;
+  setSearch('snap-search', month);
   const { pageItems: ordered } = sortAndPaginate(
     getFilteredSnaps(_snaps),
     snapColumns(),
@@ -387,13 +392,11 @@ export function revealSnapshot(date: string): HTMLElement | null {
 export function showTransactions(filter: { search?: string; type?: string }): HTMLElement | null {
   const search = filter.search ?? '';
   const type = filter.type ?? '';
-  clearTimeout(_txSearchTimer);
-  _txTableState.filters.search = search.toLowerCase();
+  _txTableState.filters.search = search;
   _txTableState.filters.type = type;
   _txFromChart = true;
   setTablePage(_txTableState, 1);
-  const searchEl = document.getElementById('tx-search') as HTMLInputElement | null;
-  if (searchEl) searchEl.value = search;
+  setSearch('tx-search', search);
   renderTxList(_txs);
   return document.getElementById('tx-ledger-card');
 }
@@ -1034,9 +1037,6 @@ export function fmtTxMoney(n: number, currency: string | undefined): string {
 }
 
 function attachTxListeners(): void {
-  const searchEl = document.getElementById('tx-search') as
-    | (HTMLInputElement & { _bound?: boolean })
-    | null;
   const typeEl = document.getElementById('tx-type-filter');
   const sourceEl = document.getElementById('tx-source-filter');
   const addBtn = document.getElementById('btn-add-tx') as
@@ -1046,18 +1046,16 @@ function attachTxListeners(): void {
     | (HTMLElement & { _bound?: boolean })
     | null;
 
-  if (searchEl && !searchEl._bound) {
-    searchEl._bound = true;
-    searchEl.addEventListener('input', () => {
-      clearTimeout(_txSearchTimer);
-      _txSearchTimer = setTimeout(() => {
-        _txTableState.filters.search = searchEl.value.toLowerCase();
-        _txFromChart = false;
-        setTablePage(_txTableState, 1);
-        renderTxList(_txs);
-      }, TX_SEARCH_DELAY_MS);
-    });
-  }
+  bindSearch(
+    'tx-search',
+    (value) => {
+      _txTableState.filters.search = value;
+      _txFromChart = false;
+      setTablePage(_txTableState, 1);
+      renderTxList(_txs);
+    },
+    TX_SEARCH_DELAY_MS,
+  );
   bindChipGroup(typeEl, 'tx-type', (value) => {
     if (value === getTableFilter(_txTableState, 'type')) return;
     _txTableState.filters.type = value;
@@ -1072,16 +1070,13 @@ function attachTxListeners(): void {
     setTablePage(_txTableState, 1);
     renderTxList(_txs);
   });
-  bindSearchClear(document.getElementById('tx-filter-bar'));
   const clearTxFilters = () => {
-    clearTimeout(_txSearchTimer);
     _txTableState.filters.search = '';
     _txTableState.filters.type = '';
     _txTableState.filters.source = '';
     _txFromChart = false;
     setTablePage(_txTableState, 1);
-    const input = document.getElementById('tx-search') as HTMLInputElement | null;
-    if (input) input.value = '';
+    setSearch('tx-search', '');
     renderTxList(_txs);
   };
   bindFilterStatus(document.getElementById('tx-filter-status'), clearTxFilters);
