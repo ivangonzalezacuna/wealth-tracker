@@ -158,8 +158,6 @@ test('blocks wrong months and unverified English, while keeping manual entry usa
 test('keeps imported review after a busy save and retries without losing the draft', async ({
   page,
 }, testInfo) => {
-  // A save waits half a minute for the other operation before giving up.
-  test.slow();
   await openImport(page);
   await upload(page);
   await mapCombined(page);
@@ -175,7 +173,7 @@ test('keeps imported review after a busy save and retries without losing the dra
   });
   try {
     await page.click('.js-snapd-submit');
-    await expect(page.locator('#snapd-save-err')).toBeVisible({ timeout: 35_000 });
+    await expect(page.locator('#snapd-save-err')).toBeVisible();
     await expect(page.locator('#snapd-save-err')).toContainText('Your draft is kept');
     await expect(page.locator('#snapd-save-err')).toBeFocused();
     await expect(page.locator('#snap-msg')).toContainText('sync or save is in progress');
@@ -345,7 +343,7 @@ test('PDF chooser and mapping work by keyboard in narrow light and dark layouts'
   await page.emulateMedia({ colorScheme: 'light' });
   await openImport(page);
   await page.bringToFront();
-  const button = page.getByRole('button', { name: 'Choose statement PDF', exact: true });
+  const button = page.getByRole('button', { name: 'Import PDF', exact: true });
   await button.focus();
   await expect(button).toBeFocused();
   const chooserEvent = page.waitForEvent('filechooser');

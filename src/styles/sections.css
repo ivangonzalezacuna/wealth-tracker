@@ -367,13 +367,16 @@
   background: var(--surface-2);
 }
 .snapd-live-total {
-  font-size: var(--fs-13);
+  font-size: var(--fs-4);
   font-weight: 600;
 }
-.snapd-live progress {
-  width: 100%;
-  height: 6px;
-  accent-color: var(--accent);
+.snapd-live .goal-progress-bar {
+  flex: none;
+  margin-bottom: 0;
+  background: var(--line-2);
+}
+.snapd-live .goal-progress-fill {
+  background: var(--brand);
 }
 .snapd-live-copied {
   color: var(--warn-fg);
@@ -415,18 +418,17 @@
   }
   aside.snapd-live > .snapd-live-total {
     margin-left: auto;
-    font-size: 1.25rem;
+    font-size: var(--fs-4);
   }
   aside.snapd-live > span:not(.note, .snapd-live-copied) {
     flex-basis: 100%;
     text-align: right;
   }
-  aside.snapd-live > progress {
+  aside.snapd-live > .goal-progress-bar {
     order: 5;
     flex-basis: 100%;
-    height: 3px;
   }
-  aside.snapd-live > progress + .note {
+  aside.snapd-live > .goal-progress-bar + .note {
     order: 6;
   }
   aside.snapd-live > .snapd-live-copied {
@@ -440,7 +442,7 @@
   aside.snapd-live > .snapd-live-total {
     margin-left: 0;
   }
-  aside.snapd-live > progress {
+  aside.snapd-live > .goal-progress-bar {
     display: none;
   }
   aside.snapd-live > span:not(.note, .snapd-live-copied) {

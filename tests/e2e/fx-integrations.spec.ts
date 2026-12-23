@@ -11,6 +11,7 @@ import {
   preparePage,
   snapshotRow,
   expectToast,
+  setSnapshotEur,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -109,14 +110,14 @@ test('unavailable native FX blocks review, keeps draft and permits explicit EUR 
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
-  await page.uncheck('#snapd-eur');
+  await setSnapshotEur(page, false);
   await page.getByLabel('USD Cash (USD)').fill('1000');
   await page.click('.js-snapd-submit');
   await expect(page.locator('#snapd-review-err')).toContainText('FX unavailable');
   await expect(page.getByLabel('USD Cash (USD)')).toHaveValue('1.000');
   await expect(page.locator('.snapd-review')).toBeHidden();
   await page.getByLabel('USD Cash (USD)').fill('');
-  await page.check('#snapd-eur');
+  await setSnapshotEur(page, true);
   await page.getByLabel('USD Cash (EUR)').fill('900');
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toContainText(formatUiMoney(900));
@@ -172,55 +173,10 @@ test('snapshot dialog shows currency-specific placeholder for non-EUR accounts',
   await expect(input).toHaveAttribute('placeholder', 'total value in GBP');
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
-    const monthLayout = await page.locator('#snapd-date').evaluate((input) => {
-      const note = document.querySelector('#snapd-month-note')!;
-      const error = document.querySelector('#snapd-date-err')!;
-      const notes = document.querySelector('#snapd-notes')!;
-      const field = input.parentElement!;
-      const noteRect = note.getBoundingClientRect();
-      return {
-        gap: noteRect.top - input.getBoundingClientRect().bottom,
-        aligned: noteRect.left === input.getBoundingClientRect().left,
-        errorHidden: getComputedStyle(error).display === 'none',
-        notesBelowOrBeside:
-          notes.getBoundingClientRect().left >= field.getBoundingClientRect().right ||
-          notes.getBoundingClientRect().top >= field.getBoundingClientRect().bottom,
-      };
-    });
-    expect(monthLayout.gap).toBeCloseTo(3, 0);
-    expect(monthLayout).toMatchObject({
-      aligned: true,
-      errorHidden: true,
-      notesBelowOrBeside: true,
-    });
-    const layout = await page.locator('.snapd-currency-help').evaluate((row) => {
-      const label = row.querySelector('label')!;
-      const checkbox = label.querySelector('input')!;
-      const tip = label.querySelector('.info-tip')!;
-      const text = Array.from(label.childNodes).find(
-        (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.includes('Enter all'),
-      )!;
-      const range = document.createRange();
-      range.selectNode(text);
-      const textRect = range.getBoundingClientRect();
-      const checkRect = checkbox.getBoundingClientRect();
-      const tipRect = tip.getBoundingClientRect();
-      return {
-        fontSize: getComputedStyle(label).fontSize,
-        fontStyle: getComputedStyle(label).fontStyle,
-        sameLine:
-          checkRect.top < textRect.bottom &&
-          tipRect.top < textRect.bottom &&
-          tipRect.bottom > textRect.top,
-        overflow: row.scrollWidth > row.clientWidth,
-      };
-    });
-    expect(layout).toEqual({
-      fontSize: '12px',
-      fontStyle: 'normal',
-      sameLine: true,
-      overflow: false,
-    });
+    const overflow = await page
+      .locator('.snap-dialog-card')
+      .evaluate((card) => card.scrollWidth > card.clientWidth);
+    expect(overflow).toBe(false);
   }
   const eurChecked = await page.locator('#snapd-eur').isChecked();
   await page.locator('.snapd-currency-help .info-tip').hover();

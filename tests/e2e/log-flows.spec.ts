@@ -19,19 +19,19 @@ import {
   chooseTheme,
 } from './helpers';
 
-async function openOtherEtfs(page: Page) {
-  const details = page.locator('.snap-etf-other');
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open)))
-    await details.locator('summary').click();
+async function openHoldings(page: Page) {
+  const toggle = page.locator('.snap-etf-toggle').first();
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
 }
 
 async function addManualEtfs(page: Page, isins: string[], value: string) {
-  await openOtherEtfs(page);
+  await openHoldings(page);
   for (const isin of isins) {
-    await page.click('.js-snapd-extra');
-    const row = page.locator('.snap-etf-extra').last();
-    await row.getByLabel('Other holding ISIN').fill(isin);
-    await row.getByLabel('Other holding value').fill(value);
+    const button = page.getByRole('button', { name: 'Add holding', exact: true });
+    if (await button.isVisible()) await button.click();
+    await page.getByLabel('Add holding').fill(isin);
+    await page.getByLabel('Add holding').press('Enter');
+    await page.locator(`[data-etf-isin="${isin}"]`).fill(value);
   }
 }
 
@@ -252,7 +252,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toContainText(/Copied from [A-Z][a-z]{2} \d{4}/);
   await page.click('.js-snapd-back');
-  await openOtherEtfs(page);
+  await openHoldings(page);
   await page
     .locator('.snap-etf-extra')
     .first()
@@ -274,7 +274,7 @@ test('untracked ETF keys can be renamed and removed after saving without returni
   await snapshotRow(page, nextMonth).click();
   await waitForSyncIdle(page);
   await page.click('.snap-detail .js-edit-snap');
-  await openOtherEtfs(page);
+  await openHoldings(page);
   await expect(page.locator('.snap-etf-extra')).toHaveCount(1);
   await expect(page.getByLabel('Other holding ISIN')).toHaveValue('IE0000000003');
   await page.getByRole('button', { name: 'Remove other holding' }).click();

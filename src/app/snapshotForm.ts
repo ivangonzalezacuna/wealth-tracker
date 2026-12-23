@@ -1,6 +1,5 @@
 import { showStripYear } from '../views/monthStrip';
 import { ledgerProblem } from '../model/ledgerError';
-import { whenOverlayHistorySettled } from '../ui/overlayHistory';
 import { notify } from '../ui/toast';
 import { app } from './state';
 import {
@@ -102,12 +101,12 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
   return cancelled ? ('cancelled' as const) : saved;
 }
 
-/**
- * Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate.
- * `switchable`: the app chose the month, so choosing another one reopens the dialog for it.
- */
-async function saveMonthlyUpdate(editDate?: string, month?: string, switchable = !editDate) {
-  if (!(await ensureWriteAccess('snap-msg'))) return showLogView('snapshots');
+/** Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate. */
+async function saveMonthlyUpdate(editDate?: string, month?: string, switching = false) {
+  const opening = editDate ?? month ?? lastLoggableMonth();
+  // Switching months stays in the open editor, which already passed the gate; saving checks again.
+  if (!switching && !(await ensureWriteAccess('snap-msg', `Opening ${fmtMon(opening)} next.`)))
+    return showLogView('snapshots');
 
   const accounts = getAccounts();
   if (!editDate && !month) {
@@ -132,7 +131,8 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switchable =
     configHoldings: getHoldings(),
     existingMonths: state.snaps.map((s) => s.date),
     previousFor: (date) => snapshotBefore(date.slice(0, 7)),
-    onSwitchMonth: switchable ? (next) => void switchMonth(next) : undefined,
+    firstMonths: firstSavedMonths(),
+    onSwitchMonth: (next) => void switchMonth(next),
     copiedFromMonth: existing ? undefined : snapshotBefore(target)?.date,
     onFxPrefetchMonth: (yearMonth) => prefetchSnapshotFxMonth(accounts, yearMonth),
     importAccounts: getAccounts,
@@ -150,7 +150,6 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switchable =
 }
 
 async function switchMonth(month: string) {
-  await whenOverlayHistorySettled();
   const saved = state.snaps.find((s) => s.date.startsWith(month))?.date;
   await saveMonthlyUpdate(saved, saved ? undefined : month, true);
 }
@@ -423,6 +422,15 @@ export async function delTransactionsBulk(
     },
     successMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
   });
+}
+
+/** `state.snaps` is sorted, so the first hit per key is its earliest month. */
+function firstSavedMonths(): Record<string, string> {
+  const first: Record<string, string> = {};
+  for (const snap of state.snaps)
+    for (const [key, value] of Object.entries(snap))
+      if (typeof value === 'number') first[key] ??= snap.date.slice(0, 7);
+  return first;
 }
 
 /** The last snapshot before `month`: a gap is never filled from a later one. */

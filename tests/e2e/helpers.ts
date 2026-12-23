@@ -259,6 +259,11 @@ export async function addGoal(
   await saveSettings(page, 'goal', 'Goals saved');
 }
 
+export async function setSnapshotEur(page: Page, eur: boolean): Promise<void> {
+  await page.click(`[data-eur="${eur ? 1 : 0}"]`);
+  await expect(page.locator('#snapd-eur')).toBeChecked({ checked: eur });
+}
+
 export async function addSnapshot(
   page: Page,
   opts: { month: string; note?: string; accountValues?: Record<string, string | number> },
@@ -270,7 +275,7 @@ export async function addSnapshot(
   await page.fill('#snapd-date', opts.month);
   await expect(page.locator('#snapd-date')).toHaveValue(opts.month);
   if (opts.note) await page.fill('#snapd-notes', opts.note);
-  if (await page.locator('#snapd-eur').count()) await page.check('#snapd-eur');
+  if (await page.locator('#snapd-eur').count()) await setSnapshotEur(page, true);
   for (const input of await page.locator('[data-account-key]').all()) {
     if (!(await input.inputValue()).trim()) await input.fill('0');
   }

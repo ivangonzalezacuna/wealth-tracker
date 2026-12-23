@@ -34,10 +34,12 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
   let applied = false;
   let saving = false;
   panel.innerHTML = `
-    <div class="snap-pdf-panel">
+    <div class="snapd-actions">
+      <button type="button" class="btn btn-sm btn-outline snap-pdf-choose">Import PDF</button>
+    </div>
+    <input id="snapd-pdf-file" type="file" accept=".pdf,application/pdf" hidden aria-label="Statement PDF">
+    <div class="snap-pdf-panel" hidden>
       <div class="form-actions">
-        <button type="button" class="btn btn-sm btn-outline snap-pdf-choose">Choose statement PDF</button>
-        <input id="snapd-pdf-file" type="file" accept=".pdf,application/pdf" hidden aria-label="Statement PDF">
         <button type="button" class="btn btn-sm btn-ghost snap-pdf-cancel" hidden>Cancel import</button>
         <button type="button" class="btn btn-sm btn-ghost snap-pdf-undo" hidden>Undo import</button>
         <button type="button" class="btn btn-sm btn-ghost snap-pdf-change" hidden>Change mapping</button>
@@ -170,6 +172,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     choose.focus();
   });
   file.addEventListener('change', () => {
+    get('.snap-pdf-panel').hidden = false;
     const selected = file.files?.[0];
     file.value = '';
     if (!selected) return;

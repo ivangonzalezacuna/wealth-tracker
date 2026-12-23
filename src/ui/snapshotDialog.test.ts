@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snapshotDialog, type SnapshotDialogFxPrefetchResult } from './snapshotDialog';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
-import { fmtEur2 } from '../utils';
+import { fmtEur2, fmtMoney2 } from '../utils';
 import { positionKey } from '../model/snapshotPositions';
 import { FAKE_ISINS } from '../../tests/fixtures/snapshot-import/synthetic';
 
@@ -92,6 +92,12 @@ function getSubmit() {
 }
 function getCancel() {
   return document.querySelector('.js-snapd-cancel') as HTMLElement | null;
+}
+/** Adds a holding through the account's search field, as picking or typing an ISIN does. */
+function addHolding(isin: string) {
+  const search = document.querySelector<HTMLInputElement>('[data-add-existing]')!;
+  search.value = isin;
+  search.dispatchEvent(new Event('change', { bubbles: true }));
 }
 async function reviewDraft() {
   getSubmit()!.click();
@@ -187,10 +193,9 @@ describe('snapshotDialog', () => {
         },
       }),
     );
-    const other = document.querySelector<HTMLDetailsElement>(
-      '#snapd-etf-section-spain .snap-etf-other',
+    const other = document.querySelector<HTMLElement>(
+      '#snapd-etf-section-spain [data-other-etfs]',
     )!;
-    expect(other.open).toBe(false);
     expect(other.querySelector(`[data-etf-isin="${FAKE_ISINS[1]}"]`)).not.toBeNull();
     expect(
       document.querySelector(
@@ -257,7 +262,7 @@ describe('snapshotDialog', () => {
       document
         .querySelector('.snap-etf-toggle[data-acct-key="spain"]')
         ?.getAttribute('aria-expanded'),
-    ).toBe('true');
+    ).toBe('false');
     expect(
       document
         .querySelector('.snap-etf-toggle[data-acct-key="france"]')
@@ -572,7 +577,9 @@ describe('snapshotDialog', () => {
     setField('snapd-acc-broker', '0.3');
     setField('snapd-etf-broker-IE00B4L5Y983', '0.1');
     setField('snapd-etf-broker-IE00B3F81R35', '0.2');
-    expect(document.querySelector('.snap-etf-recon-remain b')!.textContent).toBe(fmtEur2(0));
+    expect(document.querySelector('.snap-etf-recon-remain b')!.textContent).toBe(
+      fmtMoney2(0, 'USD'),
+    );
     await reviewDraft();
     const remainder = Array.from(document.querySelectorAll('.snapd-review-summary dl > div')).find(
       (row) => row.querySelector('dt')?.textContent === 'Broker · recorded holdings / remainder',
@@ -646,7 +653,7 @@ describe('snapshotDialog', () => {
     ).toBe('500');
     expect(
       (document.querySelector('.snap-etf-toggle') as HTMLElement).getAttribute('aria-expanded'),
-    ).toBe('true');
+    ).toBe('false');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   });
 
@@ -939,7 +946,6 @@ describe('snapshotDialog', () => {
       'position:broker:IE00B4L5Y983': 0,
     };
     const p = snapshotDialog(baseOpts({ existing }));
-    expect((document.querySelector('.snap-etf-other') as HTMLDetailsElement).open).toBe(false);
     expect(document.querySelector('[data-etf-isin="IE00B4L5YC18"]')).not.toBeNull();
     expect(document.querySelector<HTMLInputElement>('[data-extra-isin]')!.value).toBe(
       'IE00B4L5YC18',
@@ -1058,7 +1064,7 @@ describe('snapshotDialog', () => {
       else reject(new Error('offline'));
       await Promise.resolve();
       await Promise.resolve();
-      expect(status.textContent).toContain('fetching');
+      expect(status.textContent).toContain('Fetching');
       expect(getOverlay()).toBeNull();
     },
   );
@@ -1156,8 +1162,7 @@ describe('snapshotDialog', () => {
     );
     const usual = document.querySelector('.snap-etf-group')!;
     expect(usual.textContent).toContain('World ETF');
-    expect(usual.closest('details')).toBeNull();
-    expect(document.querySelector('.snap-etf-other')!.textContent).toContain('Legacy ETF');
+    expect(document.querySelector('[data-other-etfs]')!.textContent).toContain('Legacy ETF');
     getCancel()!.click();
   });
 
@@ -1167,14 +1172,12 @@ describe('snapshotDialog', () => {
     setField('snapd-acc-broker', '1000');
     setField('snapd-etf-broker-IE00B4L5Y983', '100');
     for (const isin of ['IE0000000001', 'IE0000000002']) {
-      (document.querySelector('.js-snapd-extra') as HTMLElement).click();
-      const rows = document.querySelectorAll('.snap-etf-extra');
-      const row = rows[rows.length - 1];
-      (row.querySelector('[data-extra-isin]') as HTMLInputElement).value = isin;
+      addHolding(isin);
+      const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.parentElement!;
       (row.querySelector('[data-etf-isin]') as HTMLInputElement).value = '100';
     }
     const isins = document.querySelectorAll<HTMLInputElement>(
-      '[aria-label="Manual entries"] [data-extra-isin]',
+      '[data-other-etfs] [data-extra-isin]',
     );
     isins[1].value = isins[0].value;
     getSubmit()!.click();
@@ -1323,12 +1326,12 @@ describe('snapshotDialog', () => {
       const row = document.querySelector(`[data-etf-isin="${isin}"]`)!.parentElement!;
       expect(row.querySelector('[data-extra-isin]')).toBeNull();
       expect(row.querySelector('.js-snapd-remove')).not.toBeNull();
-      expect(row.closest('[aria-label="Existing holdings"]')).not.toBeNull();
+      expect(row.closest('[data-other-etfs]')).not.toBeNull();
     }
     expect(document.querySelectorAll('.snap-etf-extra:has([data-extra-isin])')).toHaveLength(1);
     expect(document.querySelector('[data-etf-isin="IE00B3F81R35"]')).toBeNull();
     expect(document.querySelector('[data-etf-isin="IE0000000004"]')).toBeNull();
-    expect(document.querySelector('[aria-label="Manual entries"] .snap-etf-extra')).not.toBeNull();
+    expect(document.querySelector('[data-other-etfs] [data-extra-isin]')).not.toBeNull();
     expect((document.querySelector('[data-extra-isin]') as HTMLInputElement).value).toBe(
       'IE0000000001',
     );
@@ -1349,6 +1352,7 @@ describe('snapshotDialog', () => {
         'position:broker:IE00B4L5Y983': 300,
       };
       const p = snapshotDialog(baseOpts({ [source]: baseline }));
+      (document.querySelector('.snap-etf-toggle') as HTMLElement).click();
       const rows = document.querySelectorAll('.snap-etf-extra:has([data-extra-isin])');
       (rows[0].querySelector('.js-snapd-remove') as HTMLElement).click();
       expect(document.activeElement).toBe(rows[1].querySelector('[data-extra-isin]'));
@@ -1386,7 +1390,8 @@ describe('snapshotDialog', () => {
       'position:broker:IE0000000001': 100,
     };
     const p = snapshotDialog(baseOpts({ existing: baseline }));
-    (document.querySelector('.js-snapd-extra') as HTMLElement).click();
+    (document.querySelector('.snap-etf-toggle') as HTMLElement).click();
+    addHolding('IE0000000002');
     const rows = document.querySelectorAll('.snap-etf-extra');
     const isin = rows[1].querySelector('[data-extra-isin]') as HTMLInputElement;
     isin.value = 'IE0000000001';
@@ -1414,8 +1419,6 @@ describe('snapshotDialog', () => {
     snapshotDialog(baseOpts());
     const tip = document.querySelector<HTMLElement>('.snapd-currency-help .info-tip')!;
     const checkbox = document.querySelector<HTMLInputElement>('#snapd-eur')!;
-    expect(tip.closest('label')).toBe(checkbox.closest('label'));
-    expect(checkbox.closest('label')!.classList.contains('form-label')).toBe(true);
     expect(tip.dataset.tipBound).toBe('1');
     expect(tip.tabIndex).toBe(0);
     tip.click();
