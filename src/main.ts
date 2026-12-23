@@ -68,6 +68,7 @@ import {
   getSettingsView,
   refreshSyncRecoveryControls,
 } from './views/settings';
+import { SETTINGS_TABS } from './views/settings/shared';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
 import {
   currentMonth,
@@ -918,6 +919,7 @@ function initAuth() {
  */
 function markAppReady(): void {
   document.documentElement.dataset.appReady = 'true';
+  updatePageSub();
 }
 
 /** Load the local database without contacting Drive (not connected right now). */
@@ -1379,6 +1381,11 @@ function updatePageSub(): void {
 function pageSubText(section: string): string {
   const first = state.snaps[0];
   const latest = state.snaps[state.snaps.length - 1];
+  if (section === 'settings') return SETTINGS_TABS.find((t) => t.view === getSettingsView())!.desc;
+  if (section === 'networth' || section === 'analytics' || section === 'log') {
+    // Stay silent until the data is in: "none yet" would be a guess.
+    if (!state.cacheLoaded && !document.documentElement.dataset.appReady) return '';
+  }
   if (section === 'networth') {
     if (!latest) return 'No snapshots yet';
     // Month ends that have passed since the latest snapshot and are not saved yet.
@@ -1390,11 +1397,6 @@ function pageSubText(section: string): string {
   }
   if (section === 'analytics')
     return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
-  if (section === 'settings')
-    return (
-      document.querySelector<HTMLElement>('[data-settings-view][aria-selected="true"]')?.dataset
-        .desc ?? 'Accounts, planning and your data'
-    );
   if (section === 'log') {
     if (document.getElementById('balance-card')?.hidden === false)
       return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
