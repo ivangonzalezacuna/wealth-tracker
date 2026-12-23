@@ -1038,6 +1038,106 @@ describe('snapshotDialog', () => {
     getCancel()!.click();
   });
 
+  it('accepts a fully allocated depot whose converted figures round a cent over', async () => {
+    let reviewed = false;
+    snapshotDialog(
+      baseOpts({
+        prefill: {
+          date: '2024-06',
+          cash: 0,
+          broker: 30.03,
+          'position:broker:IE00B4L5Y983': 10.01,
+          'position:broker:IE00B3F81R35': 10.01,
+          'position:broker:IE0000000001': 10.01,
+        },
+        onFxPrefetchMonth: async () => fxPrefetchResult({ rates: { USD: 1.17 } }),
+        onReview: async (draft) => {
+          reviewed = true;
+          return { snapshot: draft };
+        },
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
+    );
+    document.querySelector<HTMLInputElement>('#snapd-eur')!.click();
+    expect(document.querySelector('.snap-etf-recon-warn')).toBeNull();
+    document.querySelector<HTMLButtonElement>('.js-snapd-submit')!.click();
+    await vi.waitFor(() => expect(reviewed).toBe(true));
+    getCancel()!.click();
+  });
+
+  it('accepts a fully allocated depot typed in its currency and switched to EUR', async () => {
+    let reviewed: Snapshot | undefined;
+    snapshotDialog(
+      baseOpts({
+        prefill: {
+          date: '2024-06',
+          cash: 0,
+          broker: 0,
+          'position:broker:IE00B4L5Y983': 0,
+          'position:broker:IE00B3F81R35': 0,
+          'position:broker:IE0000000001': 0,
+        },
+        onFxPrefetchMonth: async () => fxPrefetchResult({ rates: { USD: 0.8004 } }),
+        onReview: async (draft) => {
+          reviewed = draft;
+          return { snapshot: draft };
+        },
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
+    );
+    const toggle = document.querySelector<HTMLInputElement>('#snapd-eur')!;
+    toggle.click();
+    for (const input of document.querySelectorAll<HTMLInputElement>(
+      '#snapd-acc-broker, [data-etf-isin]',
+    )) {
+      input.value = input.id === 'snapd-acc-broker' ? '30' : '10';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    toggle.click();
+    expect(document.querySelector('.snap-etf-recon-warn')).toBeNull();
+    // Editing one figure returns the depot to the amounts on screen (8 each, not 8,004).
+    const total = document.querySelector<HTMLInputElement>('#snapd-acc-broker')!;
+    total.value = '24';
+    total.dispatchEvent(new Event('input', { bubbles: true }));
+    const submit = document.querySelector<HTMLButtonElement>('.js-snapd-submit')!;
+    submit.click();
+    await vi.waitFor(() => expect(submit.textContent).toBe('Save snapshot'));
+    expect(reviewed!['position:broker:IE00B4L5Y983']).toBe(8);
+    getCancel()!.click();
+  });
+
+  it('forgets a conversion once the field is emptied, and keeps the rates open', async () => {
+    snapshotDialog(
+      baseOpts({
+        prefill: { date: '2024-06', cash: 0, broker: 10.01 },
+        onFxPrefetchMonth: async () => fxPrefetchResult({ rates: { USD: 1.17 } }),
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('#snapd-fx-status')!.textContent).toContain('ready'),
+    );
+    const broker = document.querySelector<HTMLInputElement>('#snapd-acc-broker')!;
+    const toggle = document.querySelector<HTMLInputElement>('#snapd-eur')!;
+    const type = (value: string) => {
+      broker.value = value;
+      broker.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    toggle.click();
+    document.querySelector<HTMLDetailsElement>('.snapd-rates')!.open = true;
+    toggle.click();
+    toggle.click();
+    expect(document.querySelector<HTMLDetailsElement>('.snapd-rates')!.open).toBe(true);
+    type('');
+    type('8,56');
+    toggle.click();
+    expect(broker.value).toBe('10,02');
+    getCancel()!.click();
+  });
+
   it.each<Record<string, number>>([
     {},
     { GBP: 1.25 },

@@ -244,6 +244,8 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     });
     overlay.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
+      // An emptied field no longer stands for the amount it was converted from.
+      if (!target.value.trim()) delete target.dataset.converted;
       if (target.dataset.pdfCurrency && !target.value.trim()) {
         delete target.dataset.pdfCurrency;
         delete target.dataset.pdfDate;
@@ -443,7 +445,8 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         const rate = currency === 'EUR' ? 1 : fxRates[currency];
         const group = account.closest('[data-group]');
         if (rate) {
-          const inEur = untouchedEur(field) ?? value * rate;
+          const holdings = account.querySelectorAll<HTMLInputElement>('[data-etf-isin]');
+          const inEur = exactEuros(field, holdings).get(field) ?? value * rate;
           total += inEur;
           if (group) groups.set(group, (groups.get(group) || 0) + inEur);
         } else {
@@ -509,6 +512,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         const rate = fxRates[fieldCurrency(field)];
         const converted = toEur ? value * rate : value / rate;
         field.dataset.original = field.value;
+        field.dataset.eur = String(toEur ? converted : value);
         field.value = formatNumberInput(Math.round(converted * 100) / 100, 'money');
         field.dataset.converted = field.value;
       }
@@ -1121,10 +1125,6 @@ async function _submit(): Promise<void> {
     notes: (overlay.querySelector('#snapd-notes') as HTMLInputElement | null)?.value.trim() || '',
   };
   const exact: Record<string, number> = {};
-  const keepExact = (key: string, input: HTMLInputElement | null): void => {
-    const eur = input ? untouchedEur(input) : undefined;
-    if (eur !== undefined) exact[key] = eur;
-  };
   // Remove original keys so renamed or deleted rows do not survive.
   for (const key of _representedEtfKeys.get(overlay) || []) delete snap[key];
   let valid = !(overlay.querySelector('#snapd-date-err') as HTMLElement | null)?.textContent;
@@ -1164,7 +1164,14 @@ async function _submit(): Promise<void> {
       valid = false;
     }
     snap[acct.key] = totalVal;
-    keepExact(acct.key, totalInput);
+    const untouched = totalInput
+      ? exactEuros(totalInput, wrapper!.querySelectorAll<HTMLInputElement>('[data-etf-isin]'))
+      : new Map<HTMLInputElement, number>();
+    const keepExact = (key: string, input: HTMLInputElement): void => {
+      const eur = untouched.get(input);
+      if (eur !== undefined) exact[key] = eur;
+    };
+    if (totalInput) keepExact(acct.key, totalInput);
     currencies[acct.key] =
       closed && totalVal === 0
         ? 'EUR'
@@ -1226,7 +1233,7 @@ async function _submit(): Promise<void> {
       continue;
     }
     if (!anySet) continue;
-    if (sameCurrency && Number.isFinite(totalVal) && allocated - totalVal > 0.005) {
+    if (sameCurrency && Number.isFinite(totalVal) && overshoot(totalInput!, inputs) > 0.005) {
       _setSectionOpen(acct.key, true);
       _updateRecon(acct.key);
       // Under the total, which is the field that gets focus.
@@ -1415,13 +1422,37 @@ function _validateLifecycleSnapshot(
 
 const parseAmountStrict = (raw: string): number => parseNumberInput(raw, 'money');
 
-/** The euros behind a converted field nobody has edited, so rounding cannot move them. */
+/** The unrounded euros behind a converted field nobody has edited. */
 function untouchedEur(input: HTMLInputElement): number | undefined {
-  const { converted, original, pdfCurrency } = input.dataset;
-  const eurMode = input.closest('.dialog-fields')!.querySelector<HTMLInputElement>('#snapd-eur');
-  if (eurMode?.checked || pdfCurrency || converted === undefined) return undefined;
+  const { converted, eur, pdfCurrency } = input.dataset;
+  if (pdfCurrency || converted === undefined) return undefined;
   if (numberKey(input.value, 'money') !== numberKey(converted, 'money')) return undefined;
-  return parseAmountStrict(original!);
+  return Number(eur);
+}
+
+/**
+ * An account's figures in unrounded euros, for checking and saving alike. Editing any of them
+ * returns the whole account to the values shown.
+ */
+function exactEuros(
+  total: HTMLInputElement,
+  holdings: Iterable<HTMLInputElement>,
+): Map<HTMLInputElement, number> {
+  const filled = [total, ...holdings].filter((input) => input.value.trim());
+  const exact = filled.map((input) => [input, untouchedEur(input)] as const);
+  return new Map(
+    exact.every(([, eur]) => eur !== undefined) ? (exact as [HTMLInputElement, number][]) : [],
+  );
+}
+
+/** How far the holdings exceed their total. Unreadable figures count as nothing. */
+function overshoot(total: HTMLInputElement, holdings: Iterable<HTMLInputElement>): number {
+  const exact = exactEuros(total, holdings);
+  const amount = (input: HTMLInputElement) =>
+    exact.get(input) ?? (parseAmountStrict(input.value) || 0);
+  let allocated = 0;
+  for (const input of holdings) allocated += Math.max(0, amount(input));
+  return allocated - amount(total);
 }
 
 /** Stored values are numbers; a restored draft already holds the typed text. */
@@ -1491,7 +1522,10 @@ function _updateRecon(acctKey: string): void {
   }
   if (allocEl) allocEl.textContent = fmtMoney2(allocated, currency(totalInput));
   if (remainEl) remainEl.textContent = fmtMoney2(remain, currency(totalInput));
-  remainWrap?.classList.toggle('snap-etf-recon-warn', remain < -0.005);
+  remainWrap?.classList.toggle(
+    'snap-etf-recon-warn',
+    !!totalInput && overshoot(totalInput, inputs) > 0.005,
+  );
 }
 
 function _setSectionOpen(acctKey: string, open: boolean): void {
@@ -1575,8 +1609,13 @@ function _updateAllFxHints(overlay: HTMLElement, rates: Record<string, number>):
     const html = ratesHtml(rates, month);
     // Redrawn only when it changes, so typing does not close it.
     if (summary.getAttribute('data-shown') !== html) {
+      // Stays open across a currency or month change.
+      const before = summary.querySelector('details');
+      if (before) summary.toggleAttribute('data-open', before.open);
       summary.setAttribute('data-shown', html);
       summary.innerHTML = html;
+      const rates = summary.querySelector('details');
+      if (rates) rates.open = summary.hasAttribute('data-open');
     }
   }
   const inputs = overlay.querySelectorAll<HTMLInputElement>('[data-account-key]');
