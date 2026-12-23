@@ -36,6 +36,7 @@ import {
   onSyncStatus,
   isSyncing as isEngineSyncing,
 } from './sync/engine';
+import { createNetworkRetry } from './sync/networkRetry';
 import { createConflictRecovery } from './sync/conflictRecovery';
 import {
   loadConfig,
@@ -253,11 +254,19 @@ export async function ensureWriteAccess(msgId: string): Promise<boolean> {
     await connectAndSync({ auto: true });
   }
   if (!allowSyncWrite()) return false;
-  if (isSyncBusy()) {
+  if (isSyncBusy() && !(await whenSyncIdle())) {
     showMsg(msgId, 'A sync or save is in progress. Try again in a moment.', false);
     return false;
   }
   return true;
+}
+
+/** Waits for a running sync or save; false if it is still running after half a minute. */
+async function whenSyncIdle(): Promise<boolean> {
+  for (let waited = 0; isSyncBusy() && waited < 30_000; waited += 100) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return !isSyncBusy();
 }
 
 export async function runSynchronizedWrite(opts: {
@@ -734,7 +743,11 @@ function initHeader(): void {
   });
   onSyncStatus((status) => {
     if (status === 'done') {
+      networkRetry.stop();
       if (!isSyncBusy() && !_conflictRecovery.needsRefresh()) settleSyncStatus();
+    } else if (status === 'error' && isNetworkError(getSyncError())) {
+      setSyncStatus('offline');
+      networkRetry.schedule();
     } else if (status === 'error') {
       setSyncStatus('error', getSyncError());
     } else if (status === 'idle' && !isSyncBusy()) {
@@ -821,7 +834,7 @@ function autoResyncIfNeeded(): void {
       online: navigator.onLine,
       // Closing the Google popup focuses the page: don't race connectAndSync.
       syncing: isSyncBusy() || app._connecting,
-      lastSyncAt: app._lastSyncAt,
+      lastSyncAt: networkRetry.active() ? 0 : app._lastSyncAt,
       now: Date.now(),
       minIntervalMs: AUTO_RESYNC_MIN_INTERVAL_MS,
     })
@@ -1136,11 +1149,17 @@ async function syncInBackground({ userInitiated = false } = {}) {
 
     await backupCollapseToSettings();
     settleSyncStatus();
+    networkRetry.stop();
   } catch (err) {
     if (err instanceof NeedsAuthError) {
       // The token expired in the meantime: back to "not connected".
       updateAuthUI(false);
       setSyncStatus('');
+    } else if (isNetworkError((err as Error).message)) {
+      // No connection is not a failure: show it as offline and try again by itself.
+      setSyncStatus('offline');
+      networkRetry.schedule();
+      if (userInitiated) notify('No connection. Syncing again shortly.', { source: 'sync' });
     } else if (!handleSyncConflict(err)) {
       setSyncStatus('error', (err as Error).message);
       // A tooltip is invisible on touch: tell the person who asked for the sync why it failed.
@@ -1160,6 +1179,14 @@ async function syncInBackground({ userInitiated = false } = {}) {
     app._lastSyncAt = Date.now();
     renderAllIfChanged(forceRender);
   }
+}
+
+const networkRetry = createNetworkRetry(() => {
+  if (isSignedIn()) void syncInBackground();
+});
+
+function isNetworkError(message: string): boolean {
+  return /failed to fetch|load failed|networkerror/i.test(message);
 }
 
 // Cached aggregates with invalidation
