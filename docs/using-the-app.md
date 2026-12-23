@@ -111,6 +111,9 @@ You can also add, edit and delete transactions manually, including BUY and SELL.
 The ledger supports search, filters and bulk deletion. Cost basis uses the
 configured average-cost, FIFO, LIFO or HIFO method.
 
+Every search box finds entries containing all the words you type, in any order.
+Escape or the × button empties it.
+
 Standalone fees with an ISIN belong to that holding; fees without one remain
 portfolio-level. Imported taxes/refunds are informational cash-flow history,
 not jurisdiction-aware tax reporting or filing guidance.

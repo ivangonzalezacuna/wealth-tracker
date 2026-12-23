@@ -12,13 +12,18 @@ import {
 } from './log';
 import type { Snapshot, Transaction } from '../types';
 
-vi.mock('../store/config', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../store/config')>()),
-  getACCTS: () => [
-    { key: 'acct_1', label: 'Main', color: '#111' },
-    { key: 'acct_2', label: 'Savings', color: '#222' },
-  ],
-}));
+let _holdings: { isin: string; shortName: string }[] | null = null;
+vi.mock('../store/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../store/config')>();
+  return {
+    ...actual,
+    getACCTS: () => [
+      { key: 'acct_1', label: 'Main', color: '#111' },
+      { key: 'acct_2', label: 'Savings', color: '#222' },
+    ],
+    getHoldings: () => _holdings ?? actual.getHoldings(),
+  };
+});
 
 let _collapseState: Record<string, boolean> = {};
 vi.mock('../ui/collapseState', () => ({
@@ -352,6 +357,29 @@ describe('renderLog', () => {
     vi.advanceTimersByTime(50);
     expect(rows()).toBe(1);
     resetRenderedFilters();
+  });
+
+  it('finds transactions by short name, source label and words in any order', () => {
+    _holdings = [{ isin: 'IE00BKM4GZ66', shortName: 'EIMI' }];
+    renderLog({
+      txs: [
+        makeTx(1n, { name: 'World', source: 'trade_republic' }),
+        makeTx(2n, { name: 'Emerging', isin: 'IE00BKM4GZ66', source: '' }),
+      ],
+      snaps: [],
+      importMeta: null,
+      onEditSnap: vi.fn(),
+      onDelSnap: vi.fn(),
+    });
+    const search = document.getElementById('tx-search') as HTMLInputElement;
+    for (const term of ['eimi', 'republic world ', 'unknown']) {
+      search.value = term;
+      search.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(SEARCH_PAUSE_MS);
+      expect(document.querySelectorAll('#tx-ledger-list .tx-row:not(.th)')).toHaveLength(1);
+    }
+    resetRenderedFilters();
+    _holdings = null;
   });
 
   it('a pending search does not undo a filter set from a chart', () => {

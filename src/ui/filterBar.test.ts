@@ -4,10 +4,8 @@ import {
   revealActiveChip,
   bindChipGroup,
   bindFilterStatus,
-  bindSearchClear,
   chipGroupHtml,
   renderFilterStatus,
-  searchHtml,
 } from './filterBar';
 
 describe('filterBar', () => {
@@ -63,18 +61,6 @@ describe('filterBar', () => {
     expect(group.scrollLeft).toBe(500);
     buttons[0].focus();
     expect(group.scrollLeft).toBe(0);
-  });
-
-  it('clears the search input and fires input', () => {
-    document.body.innerHTML = `<div id="bar">${searchHtml({ id: 's', value: 'abc', placeholder: 'Search', ariaLabel: 'Search' })}</div>`;
-    const input = document.getElementById('s') as HTMLInputElement;
-    const onInput = vi.fn();
-    input.addEventListener('input', onInput);
-    bindSearchClear(document.getElementById('bar'));
-    (document.querySelector('[data-clear-search]') as HTMLButtonElement).click();
-    expect(input.value).toBe('');
-    expect(onInput).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(input);
   });
 
   it('shows the status line only while filtering', () => {

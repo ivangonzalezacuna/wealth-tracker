@@ -21,7 +21,8 @@ import { accountLifecycleDialog } from '../../ui/accountLifecycleDialog';
 import { showMsg, fmtPctNeg } from '../../utils';
 import type { Account, Holding } from '../../types';
 import { accountSuggestions } from '../../model/accountSuggestions';
-import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
+import { bindChipGroup, chipButtonsHtml } from '../../ui/filterBar';
+import { bindSearch, matchesQuery, searchHtml, setSearch } from '../../ui/search';
 import { notify } from '../../ui/toast';
 import { accountDialog } from '../../ui/accountDialog';
 import { ACCOUNT_TYPES, shortAccountType } from '../../model/accountTypes';
@@ -74,7 +75,6 @@ function accountTypesInUse(all: Account[]): string[] {
 }
 
 function filterSettingsAccounts(all: Account[], omit?: 'type' | 'lifecycle'): Account[] {
-  const q = ss._accountsSettingsSearch.trim().toLowerCase();
   return all.filter((a) => {
     if (omit !== 'lifecycle' && ss._accountsLifecycleFilter === 'open' && !isAccountOpenNow(a))
       return false;
@@ -86,15 +86,17 @@ function filterSettingsAccounts(all: Account[], omit?: 'type' | 'lifecycle'): Ac
       accountTypeKey(a) !== ss._accountsSettingsFilter
     )
       return false;
-    if (!q) return true;
-    return [
-      a.label,
-      a.institution,
-      a.group,
-      a.country,
-      a.currency,
-      accountTypeChipLabel(accountTypeKey(a)),
-    ].some((v) => (v || '').toLowerCase().includes(q));
+    return matchesQuery(
+      [
+        a.label,
+        a.institution,
+        a.group,
+        a.country,
+        a.currency,
+        accountTypeChipLabel(accountTypeKey(a)),
+      ],
+      ss._accountsSettingsSearch,
+    );
   });
 }
 
@@ -365,11 +367,10 @@ export function attachAccountListeners(root: HTMLElement): void {
     ss._accountsSettingsFilter = value || 'all';
     applyAccountsFilter(root);
   });
-  root.querySelector<HTMLInputElement>('#settings-acct-search')?.addEventListener('input', (e) => {
-    ss._accountsSettingsSearch = (e.currentTarget as HTMLInputElement).value;
+  bindSearch('settings-acct-search', (value) => {
+    ss._accountsSettingsSearch = value;
     applyAccountsFilter(root);
   });
-  bindSearchClear(root.querySelector<HTMLElement>('.settings-acct-filter-bar'));
   root.querySelector('#btn-add-acct')?.addEventListener('click', async () => {
     const setup = _firstSetup;
     _firstSetup = null;
@@ -503,8 +504,7 @@ export function rerenderAccountsTable(root: HTMLElement, accounts: Account[]): v
   // Edits reset the filter so a new or changed account is always visible.
   ss._accountsSettingsFilter = 'all';
   ss._accountsSettingsSearch = '';
-  const search = root.querySelector<HTMLInputElement>('#settings-acct-search');
-  if (search) search.value = '';
+  setSearch('settings-acct-search', '');
   const tbl = root.querySelector('#settings-accounts-tbl') as HTMLElement | null;
   if (!tbl) return;
   tbl.innerHTML = settingsAccountRows(accounts);

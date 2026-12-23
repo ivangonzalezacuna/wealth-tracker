@@ -1,6 +1,7 @@
 import { APP_TITLE, APP_SUBTITLE } from './appInfo';
 import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
+import { searchHtml } from './ui/search';
 
 const navIcon = (body: string) =>
   `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -291,7 +292,7 @@ export function appTemplate(): string {
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
-          <span class="filter-search"><input type="search" id="tx-search" class="form-input form-input-sm" aria-label="Search transactions" placeholder="Name, ISIN, date, amount…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
+          ${searchHtml({ id: 'tx-search', placeholder: 'Name, ISIN, date, amount…', ariaLabel: 'Search transactions' })}
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
           </div>
@@ -340,7 +341,7 @@ export function appTemplate(): string {
         <div class="month-strip" id="snap-strip" hidden></div>
         <div class="filter-bar log-filter-bar" id="snap-filter-bar">
 
-          <span class="filter-search"><input type="search" id="snap-search" class="form-input form-input-sm" aria-label="Search snapshots by month, year or notes" placeholder="Month, year or notes…" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
+          ${searchHtml({ id: 'snap-search', placeholder: 'Month, year or notes…', ariaLabel: 'Search snapshots by month, year or notes' })}
           <div class="filter-bar-actions">
             <button class="btn btn-outline btn-sm" id="btn-start-del-snaps" aria-pressed="false">Select</button>
           </div>

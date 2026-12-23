@@ -120,6 +120,13 @@ test('quick filters count matching data and scroll without wrapping', async ({ p
     page.locator('[data-hold-account="secondary"][aria-pressed="true"] .chip-count'),
   ).toHaveText('0');
   await expect(page.locator('[data-hold-account="broker"]')).toHaveCount(0);
+  // Editing in the middle of the term keeps the cursor where it was.
+  const holdingsSearch = page.locator('#port-holdings-search');
+  await holdingsSearch.fill('ALPHA');
+  await holdingsSearch.press('ArrowLeft');
+  await holdingsSearch.press('ArrowLeft');
+  await holdingsSearch.pressSequentially('xy');
+  await expect(holdingsSearch).toHaveValue('ALPxyHA');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

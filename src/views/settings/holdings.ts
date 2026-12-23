@@ -5,7 +5,8 @@ import { holdingPastDueNote, KINDS, valueLabel } from '../../model/holdingKinds'
 import { formatEnglishMonth } from '../../dateFormat';
 import { fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding, HoldingKind } from '../../types';
-import { bindChipGroup, bindSearchClear, chipButtonsHtml, searchHtml } from '../../ui/filterBar';
+import { bindChipGroup, chipButtonsHtml } from '../../ui/filterBar';
+import { bindSearch, matchesQuery, searchHtml, setSearch } from '../../ui/search';
 import { holdingDialog } from '../../ui/holdingDialog';
 import {
   buildHoldingSecuritySuggestions,
@@ -38,14 +39,12 @@ import { parseHoldingName } from './helpers';
 let _quiet = new Map<string, string>();
 
 function filterSettingsHoldings(all: Holding[], omit?: 'status' | 'type'): Holding[] {
-  const q = ss._holdingsSettingsSearch.trim().toLowerCase();
   return all.filter((h) => {
     if (omit !== 'status' && ss._holdingsSettingsFilter === 'active' && !h.active) return false;
     if (omit !== 'status' && ss._holdingsSettingsFilter === 'closed' && h.active) return false;
     if (omit !== 'type' && ss._holdingsTypeFilter !== 'all' && h.kind !== ss._holdingsTypeFilter)
       return false;
-    if (!q) return true;
-    return [h.shortName, h.name, h.isin].some((v) => (v || '').toLowerCase().includes(q));
+    return matchesQuery([h.shortName, h.name, h.isin], ss._holdingsSettingsSearch);
   });
 }
 
@@ -287,12 +286,10 @@ export function attachHoldingListeners(root: HTMLElement): void {
     ss._holdingsTypeFilter = value || 'all';
     applyHoldingsFilter(root);
   });
-  root.querySelector<HTMLInputElement>('#settings-hold-search')?.addEventListener('input', (e) => {
-    ss._holdingsSettingsSearch = (e.currentTarget as HTMLInputElement).value;
+  bindSearch('settings-hold-search', (value) => {
+    ss._holdingsSettingsSearch = value;
     applyHoldingsFilter(root);
   });
-  bindSearchClear(root.querySelector<HTMLElement>('.settings-hold-filter-bar'));
-
   root.querySelector('#btn-add-hold')?.addEventListener('click', async () => {
     const order = controller.items().length + 1;
     const draft = await holdingDialog({
@@ -390,8 +387,7 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   ss._holdingsSettingsFilter = 'all';
   ss._holdingsTypeFilter = 'all';
   ss._holdingsSettingsSearch = '';
-  const search = root.querySelector<HTMLInputElement>('#settings-hold-search');
-  if (search) search.value = '';
+  setSearch('settings-hold-search', '');
   const summary = root.querySelector('#settings-heading-holdings .settings-card-summary');
   if (summary)
     summary.textContent = `${plural(holdings.length, 'holding')} · ${holdings.filter((h) => h.active).length} active for allocation`;

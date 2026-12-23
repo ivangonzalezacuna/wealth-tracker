@@ -11,14 +11,22 @@ import {
   type PreviewRow,
 } from '../import/previewRows';
 import { esc, fmtDay, fmtShares, plural } from '../utils';
-import { TX_PAGE_SIZES, createTxDetail, fmtTxMoney, txDetailId, txTypeLabel } from '../views/log';
+import {
+  TX_PAGE_SIZES,
+  createTxDetail,
+  fmtTxMoney,
+  txDetailId,
+  txMatcher,
+  txTypeLabel,
+} from '../views/log';
 import type { ColumnDef } from '../views/tableColumns';
 import { renderTableHeader, renderTableRow } from '../views/tableColumns';
 import { bindSortedTableHeader, sortAndPaginate, tableEmptyStateHtml } from '../views/tableView';
 import { createPageSizePref, renderPagination, rowsFor } from '../views/pagination';
 import { createTableState, setTablePage, setTableSort } from '../views/tableState';
-import { bindChipGroup, bindSearchClear, chipButtonsHtml } from './filterBar';
+import { bindChipGroup, chipButtonsHtml } from './filterBar';
 import { attachEtfPopovers } from './etfPopover';
+import { bindSearch, searchHtml, setSearch } from './search';
 
 interface CsvImportSource {
   csvText: string;
@@ -120,7 +128,7 @@ export function openCsvImportPreview(
     <div id="import-issues"></div>
     <div id="import-preview-body">
       <div class="filter-bar log-filter-bar" id="import-filter-bar">
-        <span class="filter-search"><input type="search" id="import-search" class="form-input form-input-sm" aria-label="Search import rows" placeholder="Name, ISIN, type\u2026" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>
+        ${searchHtml({ id: 'import-search', placeholder: 'Name, ISIN, date, amount…', ariaLabel: 'Search import rows' })}
         <div class="filter-bar-actions import-selection" id="import-selection">
           <span class="note" id="import-selection-count" aria-live="polite"></span>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-import-select"></button>
@@ -151,7 +159,6 @@ export function openCsvImportPreview(
   const confirmBtn = $<HTMLButtonElement>('#btn-confirm-import');
   const cancelBtn = $<HTMLButtonElement>('#btn-cancel-import');
   const profileSelect = $<HTMLSelectElement>('#import-profile-select');
-  const searchEl = $<HTMLInputElement>('#import-search');
   const selectionEl = $('#import-selection');
   const selectionCountEl = $('#import-selection-count');
   const selectBtn = $<HTMLButtonElement>('#btn-import-select');
@@ -206,15 +213,8 @@ export function openCsvImportPreview(
     }
   }
 
+  const matchesSearch = (r: PreviewRow) => !search || txMatcher(search)(r.tx);
   const shownRows = () => rows.filter((r) => matchesStatus(r, statusFilter) && matchesSearch(r));
-
-  function matchesSearch(r: PreviewRow): boolean {
-    if (!search) return true;
-    const t = r.tx;
-    return [t.name, t.isin, t.type, txTypeLabel(t.type), t.date].some((v) =>
-      (v || '').toLowerCase().includes(search),
-    );
-  }
 
   function statusInfo(
     r: PreviewRow,
@@ -640,12 +640,11 @@ export function openCsvImportPreview(
     parse();
     update();
   });
-  searchEl.addEventListener('input', () => {
-    search = searchEl.value.trim().toLowerCase();
+  bindSearch('import-search', (value) => {
+    search = value;
     setTablePage(table, 1);
     update();
   });
-  bindSearchClear($('#import-filter-bar'));
   bindChipGroup(chipsEl, 'import-status', (value) => {
     statusFilter = value as StatusFilter;
     setTablePage(table, 1);
@@ -686,7 +685,7 @@ export function openCsvImportPreview(
       if (target.closest('[data-clear-filters]')) {
         statusFilter = '';
         search = '';
-        searchEl.value = '';
+        setSearch('import-search', '');
         setTablePage(table, 1);
         update();
         return;

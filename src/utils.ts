@@ -22,15 +22,18 @@ export function fmtMoney2(n: number, currency: string): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(value);
 }
 
+// Building a formatter is slow and lists format thousands of amounts.
+const _eurFormats: Intl.NumberFormat[] = [];
+
 export function fmt(n: number, d = 0): string {
   const v = Number(n);
   if (!isFinite(v)) return '–';
-  return new Intl.NumberFormat('de-DE', {
+  return (_eurFormats[d] ??= new Intl.NumberFormat('de-DE', {
     style: 'currency',
     currency: APP_CURRENCY,
     minimumFractionDigits: d,
     maximumFractionDigits: d,
-  }).format(v);
+  })).format(v);
 }
 
 /** Whole-euro display (no decimals). */
