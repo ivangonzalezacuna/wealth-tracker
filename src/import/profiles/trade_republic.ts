@@ -7,6 +7,7 @@ import type { ImportProfile } from '../../types';
 export const tradeRepublicProfile: ImportProfile = {
   id: 'trade_republic',
   label: 'Trade Republic',
+  description: 'Trades, dividends, interest and transfers',
 
   delimiter: 'auto',
   decimal: 'auto',

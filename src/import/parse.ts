@@ -429,6 +429,10 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
   let filtered = transactions.filter((t) => t.date && t.type);
 
   if (profile.mergeTaxIntoInterest) {
+    // A merged row keeps the warning of any row folded into it.
+    const fold = (into: Transaction, row: Transaction) => {
+      if (numberErrorRows.has(row)) numberErrorRows.add(into);
+    };
     const interestByMonth: Record<string, Transaction> = {};
     const taxRowsByMonth: Record<string, Transaction[]> = {};
     const rest: Transaction[] = [];
@@ -438,6 +442,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
         const month = tx.date.slice(0, 7);
         if (interestByMonth[month]) {
           interestByMonth[month].amount += tx.amount;
+          fold(interestByMonth[month], tx);
         } else {
           interestByMonth[month] = tx;
         }
@@ -456,6 +461,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
         for (const tax of taxes) {
           interest.tax = (interest.tax || 0) + tax.amount;
           interest.amount += tax.amount;
+          fold(interest, tax);
         }
       } else {
         unmatchedTaxRows.push(...taxes);
@@ -470,6 +476,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
       if (candidate) {
         candidate.tax = (candidate.tax || 0) + tax.amount;
         candidate.amount += tax.amount;
+        fold(candidate, tax);
       } else {
         rest.push(tax);
       }
