@@ -51,20 +51,23 @@ function renderGoalRow(goal: NamedGoal, idx: number): string {
   );
 }
 
+function goalRows(goals: NamedGoal[]): string {
+  return goals.length
+    ? listHeaderHtml(['Name', 'Date', 'Milestones', '', 'Target']) +
+        goals.map(renderGoalRow).join('')
+    : '';
+}
+
 export function renderGoalCard(_settings: Settings): string {
   const goals = getGoals();
   ss._goals = goals.slice();
-  const rows = goals.length
-    ? listHeaderHtml(['Name', 'Date', 'Milestones', '', 'Target']) +
-      goals.map((g, i) => renderGoalRow(g, i)).join('')
-    : '';
   return `
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
       ${settingsCardHeader('goal', 'Goals', plural(goals.length, 'goal'))}
       <div class="card-body">
-        <p class="note u-mb-3">Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
+        <p class="note u-mb-3 js-list-intro" ${goals.length ? 'hidden' : ''}>Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
         <div id="settings-goals-tbl" class="settings-items settings-list settings-grid">
-          ${rows}
+          ${goalRows(goals)}
         </div>
         <div class="form-actions">
           <button class="btn btn-outline btn-sm" id="btn-add-goal">+ Add goal</button>
@@ -80,9 +83,10 @@ export function rerenderGoalsTable(root: HTMLElement, goals: NamedGoal[]): void 
   ss._goals = goals.slice();
   const summary = root.querySelector('#settings-heading-goal .settings-card-summary');
   if (summary) summary.textContent = plural(goals.length, 'goal');
+  root.querySelector('.js-list-intro')?.toggleAttribute('hidden', goals.length > 0);
   const tbl = root.querySelector('#settings-goals-tbl') as HTMLElement | null;
   if (!tbl) return;
-  tbl.innerHTML = goals.map((g, i) => renderGoalRow(g, i)).join('');
+  tbl.innerHTML = goalRows(goals);
 }
 
 /** Mark a goal for removal (or undo the mark); Save goals commits it. */

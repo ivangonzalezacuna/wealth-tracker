@@ -211,7 +211,7 @@ export function renderAccountsCard(accounts: Account[]): string {
     <div class="card card-collapsible" id="settings-card-accounts" data-card-key="accounts">
       ${settingsCardHeader('accounts', 'Accounts', `${accounts.length} account${accounts.length === 1 ? '' : 's'}`)}
       <div class="card-body">
-        <p class="note u-mb-3">One row per bank account or portfolio, tracked in each monthly snapshot.</p>
+        <p class="note u-mb-3 js-list-intro" ${accounts.length ? 'hidden' : ''}>One row per bank account or portfolio, tracked in each monthly snapshot.</p>
         <div class="filter-bar filter-bar-stacked settings-acct-filter-bar"${accountFilterHidden(accounts) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-acct-search',
@@ -505,6 +505,7 @@ export function rerenderAccountsTable(root: HTMLElement, accounts: Account[]): v
   ss._accountsSettingsFilter = 'all';
   ss._accountsSettingsSearch = '';
   setSearch('settings-acct-search', '');
+  root.querySelector('.js-list-intro')?.toggleAttribute('hidden', accounts.length > 0);
   const tbl = root.querySelector('#settings-accounts-tbl') as HTMLElement | null;
   if (!tbl) return;
   tbl.innerHTML = settingsAccountRows(accounts);

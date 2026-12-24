@@ -121,12 +121,6 @@ for (const theme of ['light', 'dark']) {
       await expect(page.locator('.settings-goal-row')).toHaveCount(0);
       await expect(page.locator('#btn-save-goal')).toBeHidden();
 
-      await ensureCardExpanded(page, 'settings-card-integrations');
-      const mode = await page.locator('#settings-statement-mode').inputValue();
-      await page.selectOption('#settings-statement-mode', 'positions');
-      await capture(page, info, 'integrations', 'mapping-draft');
-      await page.click('#btn-discard-statement-mapping');
-      await expect(page.locator('#settings-statement-mode')).toHaveValue(mode);
       await page.reload();
       await gotoApp(page);
       await openTab(page, 'tab-settings');

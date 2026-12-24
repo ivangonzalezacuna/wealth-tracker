@@ -309,8 +309,10 @@ test('Settings can change and reset mapping without keeping a snapshot', async (
   await page.click('.js-confirm-ok');
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
+  await expect(page.locator('.settings-importer-row .row-col').first()).toHaveText('Remembered');
+  await page.click('.js-edit-importer');
   await page.selectOption('#settings-statement-mode', 'positions');
-  await page.click('#btn-save-statement-mapping');
+  await page.click('.js-importer-save');
   await expectToast(page, 'statement-mapping-msg', 'Mapping saved.');
   await waitForSyncIdle(page);
   await openImport(page);
@@ -321,7 +323,8 @@ test('Settings can change and reset mapping without keeping a snapshot', async (
   await page.click('.js-snapd-cancel');
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
-  await page.click('#btn-reset-statement-mapping');
+  await page.click('.js-edit-importer');
+  await page.click('.js-importer-reset');
   await page
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Reset mapping', exact: true })

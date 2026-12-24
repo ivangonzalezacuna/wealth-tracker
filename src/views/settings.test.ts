@@ -286,140 +286,96 @@ describe('statement mapping settings', () => {
     setupDOM();
     renderSettings();
   });
-  it('keeps suggested mappings saveable without treating them as user drafts', () => {
-    const card = document.getElementById('settings-card-integrations')!;
-    const save = document.getElementById('btn-save-statement-mapping') as HTMLButtonElement;
-    expect(save.dataset.dirty).toBe('true');
-    expect(save.disabled).toBe(false);
-    expect(card.classList.contains('settings-dirty')).toBe(false);
-    renderSettings({ preserveDrafts: true });
-    expect(document.getElementById('settings-card-integrations')).not.toBe(card);
-  });
-  it('offers no save for a suggestion that names no account', () => {
-    MOCK_ACCOUNTS[0]!.isPrimaryInvestment = false;
-    renderSettings();
-    MOCK_ACCOUNTS[0]!.isPrimaryInvestment = true;
-    expect(document.getElementById('btn-save-statement-mapping')!.hidden).toBe(true);
-  });
-  it('preserves actual mapping edits across refresh and clears the draft on reverting', () => {
-    const card = document.getElementById('settings-card-integrations')!;
-    const mode = document.getElementById('settings-statement-mode') as HTMLSelectElement;
-    const original = mode.value;
-    mode.value = 'positions';
-    mode.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(card.classList.contains('settings-dirty')).toBe(true);
-    renderSettings({ preserveDrafts: true });
-    expect(document.getElementById('settings-card-integrations')).toBe(card);
-    mode.value = original;
-    mode.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(card.classList.contains('settings-dirty')).toBe(false);
-    expect(
-      (document.getElementById('btn-save-statement-mapping') as HTMLButtonElement).disabled,
-    ).toBe(false);
-  });
-  it('discards mapping fields without saving', () => {
-    const mode = document.getElementById('settings-statement-mode') as HTMLSelectElement;
-    const original = mode.value;
-    mode.value = 'positions';
-    mode.dispatchEvent(new Event('change', { bubbles: true }));
-    document.getElementById('btn-discard-statement-mapping')!.click();
-    expect(mode.value).toBe(original);
-    expect(
-      (document.getElementById('btn-discard-statement-mapping') as HTMLButtonElement).hidden,
-    ).toBe(true);
-    expect(
-      (document.getElementById('btn-save-statement-mapping') as HTMLButtonElement).hidden,
-    ).toBe(false);
-    expect(saveSnapshotMapping).not.toHaveBeenCalled();
-  });
-  it('saves through the guarded ordinary settings path', async () => {
-    const state = document.querySelector('[data-statement-state]')!;
-    expect(state.textContent).toBe('Not set up');
-    document.querySelector<HTMLButtonElement>('#btn-save-statement-mapping')!.click();
-    await vi.waitFor(() =>
-      expect(saveSnapshotMapping).toHaveBeenCalledWith(TRADE_REPUBLIC_VALUATION, {
-        mode: 'combined',
-        securitiesAccount: 'acct1',
-      }),
-    );
-    await vi.waitFor(() =>
-      expect(notify).toHaveBeenCalledWith(expect.stringContaining('saved'), {
-        variant: 'success',
-        source: 'statement-mapping-msg',
-      }),
-    );
-    expect(state.textContent).toBe('Remembered');
-  });
-  it('uses one editor for dozens of registered reports and preserves section spacing', async () => {
-    for (let i = 0; i < 30; i++)
-      snapshotParsers.push({
-        ...fictionalBalanceParser,
-        id: `fictional:${i}`,
-        label: `Fictional report ${i}`,
-        mapping: {
-          kind: 'balances',
-          slots: [{ key: 'closing', label: 'Closing', moneyTypes: ['investment'] }],
-        },
-      });
-    renderSettings();
-    const selector = document.querySelector<HTMLSelectElement>('#statement-report-type')!;
-    expect(selector.options).toHaveLength(31);
-    expect(document.querySelectorAll('#btn-save-statement-mapping')).toHaveLength(1);
-    selector.value = 'fictional:29';
-    selector.dispatchEvent(new Event('change'));
-    expect(document.querySelectorAll('[data-mapping-balance]')).toHaveLength(1);
-    expect(document.querySelector('[data-mapping-mode]')).toBeNull();
-    const account = document.querySelector<HTMLSelectElement>('[data-mapping-balance]')!;
-    const original = account.value;
-    account.value = original === 'acct1' ? '' : 'acct1';
-    account.dispatchEvent(new Event('change', { bubbles: true }));
-    const discard = document.getElementById('btn-discard-statement-mapping') as HTMLButtonElement;
-    expect(discard.hidden).toBe(false);
-    discard.click();
-    expect(account.value).toBe(original);
-    expect(discard.hidden).toBe(true);
-    expect(
-      document.querySelectorAll('[data-discard-for="btn-save-statement-mapping"]'),
-    ).toHaveLength(1);
-    account.value = 'acct1';
-    account.dispatchEvent(new Event('change', { bubbles: true }));
-    document.querySelector<HTMLButtonElement>('#btn-save-statement-mapping')!.click();
-    await vi.waitFor(() =>
-      expect(saveSnapshotMapping).toHaveBeenCalledWith('fictional:29', {
-        mode: 'balances',
-        balanceAccounts: { closing: 'acct1' },
-      }),
-    );
-    const headings = Array.from(
-      document.querySelectorAll<HTMLElement>('#settings-card-integrations .card-section-head'),
-    );
-    expect(
-      headings
-        .find((heading) => heading.textContent === 'FRANKFURTER')!
-        .classList.contains('u-mt-7'),
-    ).toBe(true);
-    selector.value = TRADE_REPUBLIC_VALUATION;
-    selector.dispatchEvent(new Event('change'));
-    expect(document.querySelector('[data-mapping-mode]')).not.toBeNull();
-    expect(document.querySelector('[data-mapping-balance]')).toBeNull();
-  });
-  it('reports persistence failures instead of success', async () => {
-    vi.mocked(saveSnapshotMapping).mockRejectedValueOnce(new Error('Storage unavailable'));
-    document.querySelector<HTMLButtonElement>('#btn-save-statement-mapping')!.click();
-    await vi.waitFor(() =>
-      expect(showMsg).toHaveBeenCalledWith('statement-mapping-msg', 'Storage unavailable', false),
-    );
-  });
-  it('resets only the current provider after confirmation', async () => {
-    MOCK_SETTINGS[SNAPSHOT_MAPPINGS_KEY] = JSON.stringify({
+  const status = () => document.querySelector('.settings-importer-row .row-col')!.textContent;
+  const open = (idx = 0) =>
+    document.querySelector<HTMLButtonElement>(`.js-edit-importer[data-idx="${idx}"]`)!.click();
+  const dialog = () => document.querySelector<HTMLElement>('.importer-dialog-overlay');
+  const press = (selector: string) => dialog()!.querySelector<HTMLButtonElement>(selector)!.click();
+  const change = (selector: string, value: string) => {
+    const field = dialog()!.querySelector<HTMLSelectElement>(selector)!;
+    field.value = value;
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const saved = () =>
+    JSON.stringify({
       version: 1,
       mappings: {
         [TRADE_REPUBLIC_VALUATION]: { mode: 'combined', securitiesAccount: 'acct1' },
         'future:valuation': { opaque: 'preserved' },
       },
     });
+  afterEach(() => {
+    dialog()?.querySelector<HTMLButtonElement>('.js-importer-cancel')?.click();
+    document.querySelector('.importer-dialog-overlay')?.remove();
+  });
+  it('lists one row per importer, each with its own mapping dialog', async () => {
+    snapshotParsers.push({
+      ...fictionalBalanceParser,
+      mapping: {
+        kind: 'balances',
+        slots: [{ key: 'closing', label: 'Closing', moneyTypes: ['investment'] }],
+      },
+    });
     renderSettings();
-    document.querySelector<HTMLButtonElement>('#btn-reset-statement-mapping')!.click();
+    expect(document.querySelectorAll('.settings-importer-row')).toHaveLength(2);
+    expect(document.querySelector('.js-del-importer')).toBeNull();
+    open(1);
+    expect(dialog()!.querySelector('[data-mapping-mode]')).toBeNull();
+    change('[data-mapping-balance]', 'acct1');
+    press('.js-importer-save');
+    await vi.waitFor(() =>
+      expect(saveSnapshotMapping).toHaveBeenCalledWith(fictionalBalanceParser.id, {
+        mode: 'balances',
+        balanceAccounts: { closing: 'acct1' },
+      }),
+    );
+  });
+  it('saves a suggestion as it is', async () => {
+    expect(status()).toBe('Not set up');
+    open();
+    expect(dialog()!.querySelector('.js-importer-reset')).toBeNull();
+    press('.js-importer-save');
+    await vi.waitFor(() =>
+      expect(saveSnapshotMapping).toHaveBeenCalledWith(TRADE_REPUBLIC_VALUATION, {
+        mode: 'combined',
+        securitiesAccount: 'acct1',
+      }),
+    );
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('saved'), {
+      variant: 'success',
+      source: 'statement-mapping-msg',
+    });
+  });
+  it('offers Save on a saved mapping only after a change', () => {
+    MOCK_SETTINGS[SNAPSHOT_MAPPINGS_KEY] = saved();
+    renderSettings();
+    expect(status()).toBe('Remembered');
+    expect(document.querySelector('.settings-importer-row .row-sub')!.textContent).toMatch(
+      / · Combined$/,
+    );
+    open();
+    const save = dialog()!.querySelector<HTMLButtonElement>('.js-importer-save')!;
+    expect(save.disabled).toBe(true);
+    change('[data-mapping-mode]', 'positions');
+    expect(save.disabled).toBe(false);
+    change('[data-mapping-mode]', 'combined');
+    expect(save.disabled).toBe(true);
+  });
+  it('keeps the dialog open and says why a save failed', async () => {
+    vi.mocked(saveSnapshotMapping).mockRejectedValueOnce(new Error('Storage unavailable'));
+    open();
+    press('.js-importer-save');
+    await vi.waitFor(() =>
+      expect(showMsg).toHaveBeenCalledWith('importer-dialog-msg', 'Storage unavailable', false),
+    );
+    expect(dialog()).not.toBeNull();
+  });
+  it('resets only the current provider after confirmation', async () => {
+    MOCK_SETTINGS[SNAPSHOT_MAPPINGS_KEY] = saved();
+    renderSettings();
+    open();
+    press('.js-importer-reset');
     await vi.waitFor(() =>
       expect(setSettings).toHaveBeenCalledWith({
         [SNAPSHOT_MAPPINGS_KEY]: JSON.stringify({
@@ -435,10 +391,10 @@ describe('statement mapping settings', () => {
   it('explicitly confirms all-provider reset for corrupt preferences', async () => {
     MOCK_SETTINGS[SNAPSHOT_MAPPINGS_KEY] = '{';
     renderSettings();
-    expect(document.querySelector('#statement-mapping')!.textContent).toContain(
-      'could not be read',
-    );
-    document.querySelector<HTMLButtonElement>('#btn-reset-statement-mapping')!.click();
+    expect(status()).toBe('Unreadable');
+    open();
+    expect(dialog()!.textContent).toContain('could not be read');
+    press('.js-importer-reset');
     await vi.waitFor(() =>
       expect(setSettings).toHaveBeenCalledWith({ [SNAPSHOT_MAPPINGS_KEY]: '' }),
     );
@@ -447,11 +403,15 @@ describe('statement mapping settings', () => {
     );
   });
   it('does not reset when confirmation is cancelled', async () => {
+    MOCK_SETTINGS[SNAPSHOT_MAPPINGS_KEY] = saved();
+    renderSettings();
     vi.mocked(confirmDialog).mockResolvedValueOnce(false);
-    document.querySelector<HTMLButtonElement>('#btn-reset-statement-mapping')!.click();
+    open();
+    press('.js-importer-reset');
     await vi.waitFor(() => expect(confirmDialog).toHaveBeenCalled());
     expect(setSettings).not.toHaveBeenCalled();
-    expect(getSettings()[SNAPSHOT_MAPPINGS_KEY]).toBeUndefined();
+    expect(getSettings()[SNAPSHOT_MAPPINGS_KEY]).toBe(saved());
+    expect(dialog()).not.toBeNull();
   });
 });
 
@@ -1723,7 +1683,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
 
       expect(document.getElementById('btn-resolve-sync-conflict')).not.toBeNull();
       expect(document.getElementById('settings-card-cache')?.textContent).toContain(
-        'Sync is paused because Drive changed elsewhere and this device also has local changes.',
+        'Sync is paused: this device and Drive both changed.',
       );
 
       (document.getElementById('btn-resolve-sync-conflict') as HTMLButtonElement).click();

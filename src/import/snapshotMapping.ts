@@ -44,7 +44,7 @@ function decode(raw?: string | null): MappingSettings {
 export function validateSnapshotMapping(
   value: unknown,
   accounts: Account[],
-  type = TRADE_REPUBLIC_VALUATION,
+  type: string,
   month?: string,
 ): SnapshotMapping {
   const schema = getSnapshotParser(type).mapping;
