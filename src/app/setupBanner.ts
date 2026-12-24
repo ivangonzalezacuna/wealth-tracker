@@ -1,6 +1,7 @@
 import { ARROW_CIRCLE_ICON, CHECK_ICON, CIRCLE_ICON, X_ICON } from '../views/icons';
 import { hasEverGranted, isSignedIn } from '../auth/google';
 import { getHoldings, getAccounts } from '../store/config';
+import { t } from '../i18n';
 import { getSetupState } from '../model/setup';
 import type { SetupStep } from '../model/setup';
 import { state, isSyncBusy, isInitialLoad, showSection, connectAndSync } from '../main';
@@ -49,8 +50,8 @@ export function renderSetupBanner(): void {
         ? [
             {
               id: 'import-csv',
-              label: 'Import transactions',
-              note: 'enables cost-basis, P&L & dividends',
+              label: t.shell.setup.importTransactions,
+              note: t.shell.setup.importNote,
             },
           ]
         : []),
@@ -58,8 +59,8 @@ export function renderSetupBanner(): void {
         ? [
             {
               id: 'configure-holdings',
-              label: 'Configure holdings',
-              note: 'enables Portfolio & drift view',
+              label: t.shell.setup.configureHoldings,
+              note: t.shell.setup.configureNote,
             },
           ]
         : []),
@@ -77,14 +78,15 @@ export function renderSetupBanner(): void {
       .join('');
 
     const firstStep = bonusSteps[0];
-    const ctaLabel = firstStep.id === 'import-csv' ? 'Import CSV' : 'Configure in Settings';
+    const ctaLabel =
+      firstStep.id === 'import-csv' ? t.shell.setup.importCsv : t.shell.setup.configureInSettings;
     el.innerHTML = `
       <div class="card setup-card">
-        <div class="u-medium u-fs-6 u-ink">Recommended next steps</div>
+        <div class="u-medium u-fs-6 u-ink">${t.shell.setup.recommended}</div>
         <div class="setup-steps">${stepsHtml}</div>
         <div class="setup-actions">
           <button class="btn btn-primary btn-sm" id="setup-cta">${ctaLabel}</button>
-          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
+          <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="${t.common.dismiss}" aria-label="${t.common.dismiss}">${X_ICON}</button>
         </div>
       </div>
     `;
@@ -105,9 +107,9 @@ export function renderSetupBanner(): void {
   }
 
   const steps = [
-    { id: 'signin', label: 'Sign in', done: step !== 'signin' },
-    { id: 'accounts', label: 'Add accounts', done: step === 'first-update' },
-    { id: 'first-update', label: 'First monthly update', done: false },
+    { id: 'signin', label: t.shell.setup.signIn, done: step !== 'signin' },
+    { id: 'accounts', label: t.shell.setup.addAccounts, done: step === 'first-update' },
+    { id: 'first-update', label: t.shell.setup.firstUpdate, done: false },
   ];
 
   const stepsHtml = steps
@@ -123,20 +125,20 @@ export function renderSetupBanner(): void {
 
   let ctaHtml = '';
   if (step === 'signin') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Sign in to start</button>';
+    ctaHtml = `<button class="btn btn-primary btn-sm" id="setup-cta">${t.shell.setup.signInToStart}</button>`;
   } else if (step === 'accounts') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Add your accounts</button>';
+    ctaHtml = `<button class="btn btn-primary btn-sm" id="setup-cta">${t.shell.setup.addYourAccounts}</button>`;
   } else if (step === 'first-update') {
-    ctaHtml = '<button class="btn btn-primary btn-sm" id="setup-cta">Log your first month</button>';
+    ctaHtml = `<button class="btn btn-primary btn-sm" id="setup-cta">${t.shell.setup.logFirstMonth}</button>`;
   }
 
   el.innerHTML = `
     <div class="card setup-card">
-      <div class="u-medium u-fs-6 u-ink">Get started</div>
+      <div class="u-medium u-fs-6 u-ink">${t.shell.setup.getStarted}</div>
       <div class="setup-steps">${stepsHtml}</div>
       <div class="setup-actions">
         ${ctaHtml}
-        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="Dismiss" aria-label="Dismiss">${X_ICON}</button>
+        <button class="btn btn-ghost btn-sm" id="setup-dismiss" title="${t.common.dismiss}" aria-label="${t.common.dismiss}">${X_ICON}</button>
       </div>
     </div>
   `;

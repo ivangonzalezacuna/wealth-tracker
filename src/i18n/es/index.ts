@@ -1,3 +1,10 @@
+import type { en } from '../en';
 import { common } from './common';
+import { shell } from './shell';
+import { sync } from './sync';
 
-export const es = { common };
+export const es: typeof en = {
+  common,
+  shell,
+  sync,
+};

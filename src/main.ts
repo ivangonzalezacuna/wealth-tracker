@@ -5,7 +5,7 @@ import './ui/numberInput';
 import { initLanguageToggles } from './ui/languageToggle';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
-import { APP_SUBTITLE } from './appInfo';
+import { t } from './i18n';
 import { appTemplate } from './template';
 import { resetShowMore } from './views/pagination';
 import {
@@ -78,7 +78,6 @@ import {
   showMsg,
   reinjectPendingMsg,
   withButtonGuard,
-  plural,
 } from './utils';
 import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
@@ -205,7 +204,7 @@ export const _conflictRecovery = createConflictRecovery({
     renderAll();
   },
   onError: (message) =>
-    notify(`Sync recovery failed: ${shortSyncError(message)}`, {
+    notify(t.sync.toast.recoveryFailed(shortSyncError(message)), {
       variant: 'error',
       source: 'sync',
     }),
@@ -229,13 +228,7 @@ export function isSyncBusy(): boolean {
 
 export function allowSyncWrite(): boolean {
   if (!getPendingSyncConflict() && !_conflictRecovery.needsRefresh()) return true;
-  notify(
-    'Resolve the sync conflict or finish recovery first, then retry saving. Nothing was saved.',
-    {
-      variant: 'error',
-      source: 'sync',
-    },
-  );
+  notify(t.shell.write.resolveFirst, { variant: 'error', source: 'sync' });
   void openSyncConflictResolver();
   return false;
 }
@@ -265,7 +258,7 @@ export async function ensureWriteAccess(
   onCancel?: () => void,
 ): Promise<boolean> {
   if (!canEdit()) {
-    showMsg(msgId, 'Please sign in first.', false);
+    showMsg(msgId, t.shell.write.signInFirst, false);
     return false;
   }
   if (!allowSyncWrite()) return false;
@@ -281,7 +274,7 @@ export async function ensureWriteAccess(
   }
   if (!allowSyncWrite()) return false;
   if (isSyncBusy() && !(await whenSyncIdle())) {
-    showMsg(msgId, 'A sync or save is in progress. Try again in a moment.', false);
+    showMsg(msgId, t.shell.write.busy, false);
     return false;
   }
   return true;
@@ -321,9 +314,8 @@ export async function runSynchronizedWrite(opts: {
 
 /** Says where a change is, when it has not simply gone to Drive. */
 export function syncNote(): string {
-  if (state.offline || !navigator.onLine)
-    return ' It will sync to Drive when you\u2019re back online.';
-  return isSignedIn() ? '' : ' Saved on this device only. Tap the sync status to sync to Drive.';
+  if (state.offline || !navigator.onLine) return t.shell.write.syncsWhenOnline;
+  return isSignedIn() ? '' : t.shell.write.deviceOnly;
 }
 
 /** Results are toasts; only errors stay inline, so drop an earlier one. */
@@ -355,7 +347,12 @@ export async function performWriteAction(opts: {
     if (opts.successMessage) showSuccess(opts.msgId, opts.successMessage);
     return true;
   } catch (err) {
-    showMsg(opts.msgId, (opts.errorPrefix || 'Error: ') + (err as Error).message, false);
+    const { message } = err as Error;
+    showMsg(
+      opts.msgId,
+      opts.errorPrefix ? opts.errorPrefix + message : t.common.errorWith(message),
+      false,
+    );
     return false;
   }
 }
@@ -388,11 +385,7 @@ function applyReadOnlyMode(): void {
   const readOnly = isReadOnly();
   const busy = isSyncBusy();
   const disabled = readOnly || busy;
-  const hint = readOnly
-    ? 'Sign in to enable editing'
-    : busy
-      ? 'Sync in progress - try again in a moment'
-      : '';
+  const hint = readOnly ? t.shell.write.signInToEdit : busy ? t.shell.write.syncInProgress : '';
 
   // Disable write-action buttons
   const writeIds = ['btn-add-snap'];
@@ -415,18 +408,18 @@ function applyReadOnlyMode(): void {
     const detail = zone.querySelector('#csv-import-hint');
     if (label)
       label.textContent = readOnly
-        ? 'Sign in to import CSV'
+        ? t.shell.csvZone.signIn
         : busy
-          ? 'Import unavailable during sync'
+          ? t.shell.csvZone.busy
           : touchInput()
-            ? 'Choose CSV file'
-            : 'Drop CSV file here';
+            ? t.shell.csvZone.choose
+            : t.shell.csvZone.drop;
     if (detail)
       detail.textContent = readOnly
-        ? 'Your cached ledger is still available'
+        ? t.shell.csvZone.cached
         : busy
-          ? 'Try again when sync finishes'
-          : 'or click to browse';
+          ? t.shell.csvZone.retry
+          : t.shell.csvZone.browse;
   }
   if (csvInput) {
     csvInput.disabled = disabled;
@@ -450,7 +443,7 @@ function applyReadOnlyMode(): void {
         roMsg = document.createElement('p');
         roMsg.className = 'note ro-msg';
         roMsg.style.marginTop = '0.5rem';
-        roMsg.textContent = '📦 Read-only mode. Sign in to log monthly updates.';
+        roMsg.textContent = t.shell.readOnlyNote;
         balanceCard.querySelector('.card-title')?.insertAdjacentElement('afterend', roMsg);
       }
       roMsg.style.display = '';
@@ -679,11 +672,7 @@ function initPwaUpdate(): void {
     onNeedRefresh() {
       showUpdateBanner(() => {
         if (isSyncBusy()) {
-          showMsg(
-            'pwa-update-msg',
-            'A save is in progress. Try reloading again in a moment.',
-            false,
-          );
+          showMsg('pwa-update-msg', t.shell.write.saveInProgress, false);
           return;
         }
         updateSW(true);
@@ -707,8 +696,8 @@ function showUpdateBanner(onReload: () => void): void {
   bar.id = 'pwa-update-banner';
   bar.className = 'pwa-update-banner';
   bar.innerHTML = `
-    <span>A new version of Wealth Tracker is available.</span>
-    <button id="pwa-update-reload" class="btn btn-sm btn-primary" type="button">Reload</button>
+    <span>${t.shell.update.available}</span>
+    <button id="pwa-update-reload" class="btn btn-sm btn-primary" type="button">${t.shell.update.reload}</button>
     <span id="pwa-update-msg" class="pwa-update-msg"></span>
   `;
   document.body.appendChild(bar);
@@ -813,11 +802,9 @@ async function confirmSignOut(): Promise<void> {
   }
   if (hasPendingChanges()) {
     const ok = await confirmDialog({
-      title: 'Sign out with unsynced changes?',
-      body:
-        'Some changes on this device are not in Google Drive yet. They stay on this device ' +
-        'and sync the next time you sign in with the same account. Sync first to be safe.',
-      confirmLabel: 'Sign out anyway',
+      title: t.shell.signOutUnsynced.title,
+      body: t.shell.signOutUnsynced.body,
+      confirmLabel: t.shell.signOutUnsynced.confirm,
       danger: true,
     });
     if (!ok) return;
@@ -978,7 +965,7 @@ export async function connectAndSync(
 
   async function signInAndLoad(): Promise<boolean> {
     try {
-      setAuthStatus('Signing in…', false, true);
+      setAuthStatus(t.shell.signin.signingIn, false, true);
       const popup = gisSignIn();
       // The Google window can still be finished after Cancel, even past the timeout.
       void popup.then(
@@ -993,7 +980,7 @@ export async function connectAndSync(
       if (cancelled) return false;
       signedIn = true;
       setAuthStatus('');
-      setSigninStage('Checking your account…');
+      setSigninStage(t.shell.signin.checking);
       const accepted = await verifyAccount(() => cancelled);
       if (cancelled) return false;
       verified = true;
@@ -1004,7 +991,7 @@ export async function connectAndSync(
       }
       app._autoConnectDeclined = false;
       updateAuthUI(true);
-      if (!cancelled) setSigninStage('Getting your latest data…');
+      if (!cancelled) setSigninStage(t.shell.signin.loading);
       await whenSyncIdle();
       if (state.cacheLoaded) await syncInBackground({ userInitiated: !opts.auto });
       else await loadAllData();
@@ -1014,20 +1001,20 @@ export async function connectAndSync(
       if (cancelled) return false;
       if (opts.auto || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
       if (msg === 'popup_closed') {
-        setAuthStatus('Sign-in cancelled', true);
+        setAuthStatus(t.shell.signin.cancelled, true);
       } else if (msg === 'popup_failed_to_open') {
-        setAuthStatus('The Google sign-in window was blocked. Please try again.', true);
+        setAuthStatus(t.shell.signin.blocked, true);
       } else if (msg === 'signin_timeout') {
-        setAuthStatus('Sign-in timed out, please try again', true);
+        setAuthStatus(t.shell.signin.timedOut, true);
       } else {
-        setAuthStatus('Sign-in failed: ' + msg, true);
+        setAuthStatus(t.shell.signin.failed(msg), true);
       }
       if (hasEverGranted() && msg !== 'popup_closed') {
         // The auth status line is hidden once data is shown; use a toast instead.
         notify(
           msg === 'popup_failed_to_open'
-            ? 'The Google sign-in window was blocked. Select the sync status to try again.'
-            : `Could not connect to Google: ${shortSyncError(msg)}`,
+            ? t.shell.signin.blockedToast
+            : t.shell.signin.connectFailed(shortSyncError(msg)),
           { variant: 'error', source: 'sync' },
         );
       }
@@ -1050,11 +1037,9 @@ async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
     if (cancelled()) return false;
     hideSigninOverlay();
     const ok = await confirmDialog({
-      title: 'Different Google account',
-      body:
-        `This device was last synced with ${known}, but you signed in as ${email}. ` +
-        `Each Google account keeps its own separate data in Drive. Continue with ${email}?`,
-      confirmLabel: `Use ${email}`,
+      title: t.shell.signin.otherAccountTitle,
+      body: t.shell.signin.otherAccountBody(known, email),
+      confirmLabel: t.shell.signin.useAccount(email),
       danger: true,
     });
     if (!ok) {
@@ -1093,7 +1078,7 @@ function updateAuthUI(signedIn: boolean) {
       prompt?.style.setProperty('display', 'block');
       content?.style.setProperty('display', 'none');
       signinGlobal?.toggleAttribute('hidden', false);
-      setAuthStatus('Not signed in');
+      setAuthStatus(t.shell.signin.notSignedIn);
     }
   }
   applyReadOnlyMode();
@@ -1108,7 +1093,7 @@ function setAuthStatus(msg: string, isErr = false, isBusy = false) {
   el.hidden = !msg;
   // The sign-in screen covers the header, so it repeats progress and errors.
   const screenMsg = document.getElementById('signin-screen-msg');
-  if (screenMsg) screenMsg.textContent = msg === 'Not signed in' ? '' : msg;
+  if (screenMsg) screenMsg.textContent = msg === t.shell.signin.notSignedIn ? '' : msg;
   el.classList.toggle('auth-status-busy', isBusy);
   el.style.color = isErr ? 'var(--neg)' : 'var(--ink-2)';
 }
@@ -1185,7 +1170,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
     forceRender = await pullFromCloud();
     if (await hasPendingLocalChanges()) {
       cancelPendingUpload();
-      if (!(await pushToCloud())) throw new Error(getSyncError() || 'Sync did not complete.');
+      if (!(await pushToCloud())) throw new Error(getSyncError() || t.sync.didNotComplete);
     }
     setSyncStatus('refreshing');
 
@@ -1235,12 +1220,12 @@ async function syncInBackground({ userInitiated = false } = {}) {
     } else if (isNetworkError((err as Error).message)) {
       // No connection is not a failure: show it as offline and try again by itself.
       showNetworkFailure((err as Error).message);
-      if (userInitiated) notify('No connection. Syncing again shortly.', { source: 'sync' });
+      if (userInitiated) notify(t.sync.toast.noConnection, { source: 'sync' });
     } else if (!handleSyncConflict(err)) {
       setSyncStatus('error', (err as Error).message);
       // A tooltip is invisible on touch: tell the person who asked for the sync why it failed.
       if (userInitiated) {
-        notify(`Sync failed: ${shortSyncError((err as Error).message)}`, {
+        notify(t.sync.toast.failed(shortSyncError((err as Error).message)), {
           variant: 'error',
           source: 'sync',
         });
@@ -1310,7 +1295,7 @@ async function loadAllData() {
     await pullFromCloud();
     if (await hasPendingLocalChanges()) {
       cancelPendingUpload();
-      if (!(await pushToCloud())) throw new Error(getSyncError() || 'Sync did not complete.');
+      if (!(await pushToCloud())) throw new Error(getSyncError() || t.sync.didNotComplete);
     }
 
     setSyncStatus('refreshing');
@@ -1394,29 +1379,33 @@ function pageSubText(section: string): string {
     if (isDataPending()) return '';
   }
   if (section === 'networth') {
-    if (!latest) return 'No snapshots yet';
+    if (!latest) return t.shell.pageSub.noSnapshots;
     // Month ends that have passed since the latest snapshot and are not saved yet.
     const missing =
       latest.date < currentMonth() ? monthsBetween(latest.date, currentMonth()) - 1 : 0;
     return missing >= 2
-      ? `${fmtMon(latest.date)} · ${missing} months old`
-      : `Net worth at end of ${fmtMon(latest.date)}`;
+      ? t.shell.pageSub.monthsOld(fmtMon(latest.date), missing)
+      : t.shell.pageSub.netWorthAt(fmtMon(latest.date));
   }
   if (section === 'analytics')
-    return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
+    return latest
+      ? t.shell.pageSub.range(fmtMon(first.date), fmtMon(latest.date))
+      : t.shell.pageSub.noSnapshots;
   if (section === 'log') {
     if (document.getElementById('balance-card')?.hidden === false)
-      return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
-    const dates = state.txs.map((t) => t.date).sort();
+      return (
+        document.getElementById('snap-latest-meta')?.textContent || t.shell.pageSub.noSnapshots
+      );
+    const dates = state.txs.map((tx) => tx.date).sort();
     return dates.length
-      ? `${fmtDay(dates[0])} to ${fmtDay(dates[dates.length - 1])}`
-      : 'No transactions yet';
+      ? t.shell.pageSub.range(fmtDay(dates[0]), fmtDay(dates[dates.length - 1]))
+      : t.shell.pageSub.noTransactions;
   }
   // Declared here: boot can call this before module-level constants exist.
   const portfolio: Record<string, string> = {
-    holdings: 'Holdings across all accounts',
-    contributions: 'Into investments and pensions',
-    dividends: 'Dividends and interest',
+    holdings: t.shell.pageSub.holdings,
+    contributions: t.shell.pageSub.contributions,
+    dividends: t.shell.pageSub.dividends,
   };
   return portfolio[app._portfolioSubview] ?? '';
 }
@@ -1430,15 +1419,14 @@ for (const type of ['click', 'keyup'])
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
-    parts.push(`Transactions imported ${formatDay(state.importMeta.last_import)}`);
+    parts.push(t.shell.headerImported(formatDay(state.importMeta.last_import)));
   }
   if (state.snaps.length > 0) {
-    parts.push(
-      `${state.snaps.length} snapshot${state.snaps.length > 1 ? 's' : ''} · latest ${fmtMon(state.snaps[state.snaps.length - 1].date)}`,
-    );
+    const latest = fmtMon(state.snaps[state.snaps.length - 1].date);
+    parts.push(t.shell.headerSnapshots(state.snaps.length, latest));
   }
   const el = document.getElementById('app-sub');
-  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : APP_SUBTITLE;
+  if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : t.shell.appSubtitle;
 }
 
 // Portfolio sub-view helpers
@@ -1473,7 +1461,7 @@ function valuation() {
   if (!later) return { pd: state.pd, note: '' };
   return {
     pd: computePD(through, { method: getCostBasisMethod() }),
-    note: `${plural(later, 'transaction')} after ${fmtMon(month!)} will count from the next snapshot.`,
+    note: t.shell.laterTransactions(later, fmtMon(month!)),
   };
 }
 
@@ -1503,7 +1491,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
     if (section && !section.querySelector('.section-loading')) {
       const overlay = document.createElement('div');
       overlay.className = 'section-loading';
-      overlay.innerHTML = '<span class="spinner"></span> Loading\u2026';
+      overlay.innerHTML = `<span class="spinner"></span> ${t.shell.loading}`;
       overlay.style.cssText =
         'display:flex;align-items:center;gap:0.5rem;padding:2rem 1rem;font-size:13px;color:var(--ink-2)';
       section.prepend(overlay);
@@ -1534,7 +1522,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
           if (!anContent.dataset.rendered && !anContent.querySelector('.an-computing')) {
             const placeholder = document.createElement('div');
             placeholder.className = 'an-computing';
-            placeholder.innerHTML = '<span class="spinner"></span> Computing\u2026';
+            placeholder.innerHTML = `<span class="spinner"></span> ${t.shell.computing}`;
             placeholder.style.cssText =
               'display:flex;align-items:center;gap:0.5rem;padding:2rem 1rem;font-size:13px;color:var(--ink-2)';
             anContent.prepend(placeholder);
@@ -1580,8 +1568,7 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
       const msg = document.createElement('div');
       msg.className = 'section-error';
       msg.style.cssText = 'padding:1.5rem 1rem;font-size:13px;color:var(--neg)';
-      msg.textContent =
-        'Something went wrong rendering this section. Try a Force full resync from Settings, or reload the page.';
+      msg.textContent = t.shell.renderError;
       section.prepend(msg);
     }
   }
@@ -1659,9 +1646,7 @@ export function showCacheWriteWarning(): void {
   const banner = document.createElement('div');
   banner.id = 'cache-warn-banner';
   banner.className = 'status-bar status-warn cache-warn-banner';
-  banner.innerHTML =
-    'Local cache could not be saved. Reopen the app while online to reload from your backup.' +
-    '<button class="cache-warn-dismiss" aria-label="Dismiss">&#x2715;</button>';
+  banner.innerHTML = `${t.shell.cacheWarning}<button class="cache-warn-dismiss" aria-label="${t.common.dismiss}">&#x2715;</button>`;
   banner.querySelector('button')?.addEventListener('click', () => banner.remove());
   const main = document.querySelector('main') || document.body;
   main.prepend(banner);

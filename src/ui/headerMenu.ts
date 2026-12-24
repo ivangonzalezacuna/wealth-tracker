@@ -9,44 +9,44 @@ import { SIGN_OUT_ICON, THEME_ICON_BODIES, USER_ICON } from '../views/icons';
 const THEME_ICONS: Record<UserThemePref, string> = THEME_ICON_BODIES;
 
 const THEME_LABELS: Record<UserThemePref, string> = {
-  light: 'Light',
-  dark: 'Dark',
-  system: 'System',
+  light: t.shell.theme.light,
+  dark: t.shell.theme.dark,
+  system: t.shell.theme.system,
 };
 
 export function headerMenuMarkup(): string {
   const themes = (Object.keys(THEME_LABELS) as UserThemePref[])
     .map(
-      (t) =>
-        `<button type="button" role="menuitemradio" aria-checked="false" class="header-menu-item" data-theme-choice="${t}" tabindex="-1">${THEME_ICONS[t]}<span>${THEME_LABELS[t]}</span></button>`,
+      (id) =>
+        `<button type="button" role="menuitemradio" aria-checked="false" class="header-menu-item" data-theme-choice="${id}" tabindex="-1">${THEME_ICONS[id]}<span>${THEME_LABELS[id]}</span></button>`,
     )
     .join('');
   return `<div class="header-menu">
-    <button type="button" id="btn-header-menu" class="header-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="header-menu" aria-label="Account menu: theme and sign out" title="Theme and account"><span class="header-menu-avatar">${USER_ICON}</span></button>
-    <div id="header-menu" class="header-menu-list" role="menu" aria-label="Theme and account" hidden>
+    <button type="button" id="btn-header-menu" class="header-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="header-menu" aria-label="${t.shell.accountMenu}" title="${t.shell.theme.menuButtonTitle}"><span class="header-menu-avatar">${USER_ICON}</span></button>
+    <div id="header-menu" class="header-menu-list" role="menu" aria-label="${t.shell.theme.menuGroup}" hidden>
       <div class="header-menu-sync" id="header-menu-sync" hidden></div>
-      <div class="header-menu-label" id="header-menu-theme-label">Theme</div>
+      <div class="header-menu-label" id="header-menu-theme-label">${t.shell.theme.heading}</div>
       <div role="group" aria-labelledby="header-menu-theme-label">${themes}</div>
       <div class="header-menu-sep" role="separator"></div>
       <div class="header-menu-lang"><span class="header-menu-label">${t.common.language}</span>${languageToggle('', true)}</div>
       <div class="header-menu-account" hidden>
         <div class="header-menu-sep" role="separator"></div>
-        <div class="header-menu-note">Signed in with Google</div>
-        <button type="button" id="btn-signout" role="menuitem" class="header-menu-item" tabindex="-1">${SIGN_OUT_ICON}<span>Sign out</span></button>
+        <div class="header-menu-note">${t.shell.signedInNote}</div>
+        <button type="button" id="btn-signout" role="menuitem" class="header-menu-item" tabindex="-1">${SIGN_OUT_ICON}<span>${t.shell.signOut}</span></button>
       </div>
     </div>
   </div>
-  <div class="side-account" role="group" aria-label="Theme and account">
-    <div class="range-toggle segmented side-theme" role="group" aria-label="Theme">${(
+  <div class="side-account" role="group" aria-label="${t.shell.theme.menuGroup}">
+    <div class="range-toggle segmented side-theme" role="group" aria-label="${t.shell.theme.heading}">${(
       Object.keys(THEME_LABELS) as UserThemePref[]
     )
       .map(
-        (t) =>
-          `<button type="button" class="btn btn-sm btn-ghost" data-side-theme="${t}" aria-pressed="false">${THEME_LABELS[t]}</button>`,
+        (id) =>
+          `<button type="button" class="btn btn-sm btn-ghost" data-side-theme="${id}" aria-pressed="false">${THEME_LABELS[id]}</button>`,
       )
       .join('')}</div>
     ${languageToggle('side-lang')}
-    <div class="side-signed" hidden><span class="side-signed-note">Signed in with Google</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">Sign out</button></div>
+    <div class="side-signed" hidden><span class="side-signed-note">${t.shell.sideNote(null)}</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">${t.shell.signOut}</button></div>
   </div>`;
 }
 
@@ -224,12 +224,12 @@ export function initHeaderMenu(opts: {
         if (initial) avatar.textContent = initial;
         else avatar.innerHTML = USER_ICON;
       }
-      note.textContent = email ? `Signed in as ${email}` : 'Signed in with Google';
+      note.textContent = email ? t.shell.signedInAs(email) : t.shell.signedInNote;
       note.title = email ?? '';
       const sideNote = side?.querySelector<HTMLElement>('.side-signed-note');
       if (sideNote) {
-        sideNote.textContent = note.textContent;
-        sideNote.title = note.title;
+        sideNote.textContent = t.shell.sideNote(email);
+        sideNote.title = email ? t.shell.sideTitle(email) : '';
       }
     },
     close: () => close(),

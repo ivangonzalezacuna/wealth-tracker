@@ -1,5 +1,6 @@
+import { t } from './i18n';
 import { languageToggle } from './ui/languageToggle';
-import { APP_TITLE, APP_SUBTITLE } from './appInfo';
+import { APP_TITLE } from './appInfo';
 import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
 import { searchHtml } from './ui/search';
@@ -11,32 +12,32 @@ export function appTemplate(): string {
   return `
 <header>
   <h1>${brandMarkSvg({ className: 'brand-mark--header' })}<span>${APP_TITLE}</span></h1>
-  <h2 id="page-title" class="page-title">Net worth</h2>
+  <h2 id="page-title" class="page-title">${t.shell.nav.networth}</h2>
   <div class="page-sub-row"><p class="page-sub" id="page-sub"></p><button type="button" id="sync-sub" class="sync-sub" hidden></button></div>
-  <div class="sub" id="app-sub">${APP_SUBTITLE}</div>
+  <div class="sub" id="app-sub">${t.shell.appSubtitle}</div>
   ${headerMenuMarkup()}
   <div id="auth-bar">
     <span id="auth-status" class="auth-status"></span>
     <button type="button" id="sync-status" class="status-pill sync-chip" hidden></button>
-    <button id="btn-signin-global" class="btn btn-primary btn-sm" hidden>Sign in</button>
+    <button id="btn-signin-global" class="btn btn-primary btn-sm" hidden>${t.shell.signIn}</button>
   </div>
 </header>
 
-<nav class="nav" role="tablist" aria-label="Main sections">
-  <button id="tab-networth" class="active" data-section="networth" role="tab" aria-selected="true" aria-controls="networth">${navIcon('<path d="M3 20h18"/><path d="M4 15l5-5 4 3 7-7"/><path d="M15 6h5v5"/>')}<span>Net worth</span></button>
-  <button id="tab-portfolio" data-section="portfolio" role="tab" aria-selected="false" aria-controls="portfolio">${navIcon('<path d="M11 3.1A9 9 0 1 0 20.9 13H11z"/><path d="M14 2.2A8 8 0 0 1 21.8 10H14z"/>')}<span>Portfolio</span></button>
-  <button id="tab-analytics" data-section="analytics" role="tab" aria-selected="false" aria-controls="analytics">${navIcon('<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>')}<span>Analytics</span></button>
-  <button id="tab-settings" data-section="settings" role="tab" aria-selected="false" aria-controls="settings">${navIcon('<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>')}<span>Settings</span></button>
-  <button id="tab-log" class="log-btn" data-section="log" role="tab" aria-selected="false" aria-controls="log" aria-label="Log data (add snapshot or import CSV)">${navIcon('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/>')}<span>Log data</span></button>
+<nav class="nav" role="tablist" aria-label="${t.shell.nav.label}">
+  <button id="tab-networth" class="active" data-section="networth" role="tab" aria-selected="true" aria-controls="networth">${navIcon('<path d="M3 20h18"/><path d="M4 15l5-5 4 3 7-7"/><path d="M15 6h5v5"/>')}<span>${t.shell.nav.networth}</span></button>
+  <button id="tab-portfolio" data-section="portfolio" role="tab" aria-selected="false" aria-controls="portfolio">${navIcon('<path d="M11 3.1A9 9 0 1 0 20.9 13H11z"/><path d="M14 2.2A8 8 0 0 1 21.8 10H14z"/>')}<span>${t.shell.nav.portfolio}</span></button>
+  <button id="tab-analytics" data-section="analytics" role="tab" aria-selected="false" aria-controls="analytics">${navIcon('<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>')}<span>${t.shell.nav.analytics}</span></button>
+  <button id="tab-settings" data-section="settings" role="tab" aria-selected="false" aria-controls="settings">${navIcon('<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>')}<span>${t.shell.nav.settings}</span></button>
+  <button id="tab-log" class="log-btn" data-section="log" role="tab" aria-selected="false" aria-controls="log" aria-label="${t.shell.nav.logAria}">${navIcon('<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M12 13v5M9.5 15.5h5"/>')}<span>${t.shell.nav.log}</span></button>
 </nav>
 
 <main id="signin-screen" aria-labelledby="signin-screen-title">
   <span class="signin-tile">${brandMarkSvg({ className: 'brand-mark--tile' })}</span>
   <h2 id="signin-screen-title">${APP_TITLE}</h2>
-  <p>Your data stays on this device and in your own Google Drive.</p>
-  <button type="button" id="btn-signin-screen" class="btn btn-primary">Sign in with Google</button>
+  <p>${t.shell.localData}</p>
+  <button type="button" id="btn-signin-screen" class="btn btn-primary">${t.shell.signInWithGoogle}</button>
   <p class="note" id="signin-screen-msg" role="status" aria-live="polite"></p>
-  <a href="./privacy.html">Privacy</a>
+  <a href="./privacy.html">${t.shell.privacyLink}</a>
   ${languageToggle('signin-lang')}
 </main>
 
@@ -268,9 +269,9 @@ export function appTemplate(): string {
 <div id="log" class="section" role="tabpanel" aria-labelledby="tab-log">
   <div id="auth-prompt" class="card" style="display:none">
     <div class="empty-state">
-      <div class="empty-title">Sign in to sync data</div>
-      <p class="u-fs-6 u-mb-7 u-ink-2">Your data is stored securely in your Google Drive. Sign in once and it syncs across all devices.</p>
-      <button id="btn-signin" class="btn btn-primary">Sign in with Google</button>
+      <div class="empty-title">${t.shell.authPromptTitle}</div>
+      <p class="u-fs-6 u-mb-7 u-ink-2">${t.shell.authPromptBody}</p>
+      <button id="btn-signin" class="btn btn-primary">${t.shell.signInWithGoogle}</button>
     </div>
   </div>
 
