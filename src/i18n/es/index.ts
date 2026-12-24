@@ -5,6 +5,7 @@ import { common } from './common';
 import { dialogs } from './dialogs';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
+import { misc } from './misc';
 import { networth, planning, retirement, property, goalError } from './networth';
 import { portfolio, drift, contributions, dividends, returns } from './portfolio';
 import { settings } from './settings';
@@ -34,6 +35,7 @@ export const es: typeof en = {
   log,
   txForm,
   csv,
+  misc,
   networth,
   planning,
   retirement,

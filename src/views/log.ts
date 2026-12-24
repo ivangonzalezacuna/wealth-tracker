@@ -1169,8 +1169,8 @@ function renderTxList(txs: Transaction[]): void {
     if (!tx?.rowId || _readOnly || _txBulkMode) return [];
     const id = tx.rowId;
     return [
-      ...(_lastOnEditTx ? [{ label: 'Edit', run: () => _lastOnEditTx?.(id) }] : []),
-      ...(_lastOnDelTx ? [{ label: 'Delete', run: () => _lastOnDelTx?.(id) }] : []),
+      ...(_lastOnEditTx ? [{ label: t.common.edit, run: () => _lastOnEditTx?.(id) }] : []),
+      ...(_lastOnDelTx ? [{ label: t.common.delete, run: () => _lastOnDelTx?.(id) }] : []),
     ];
   });
   if (addBtn) addBtn.disabled = _readOnly;

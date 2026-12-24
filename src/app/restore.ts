@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { renderSettings } from '../views/settings';
 import { forgetPlanningSettings } from '../views/networth';
 import { ledgerProblem } from '../model/ledgerError';
@@ -132,8 +133,7 @@ export async function refreshStateFromLocalDb(
   ]);
   if (cached.some((saved) => saved === false)) {
     showCacheWriteWarning();
-    if (opts.requireCache)
-      throw new Error('Local cache could not be saved. Retry updating local data.');
+    if (opts.requireCache) throw new Error(t.misc.cacheNotSaved);
   }
 }
 
@@ -152,21 +152,20 @@ export async function restoreFromBackup(
   file: File,
   run: RestoreRunner = (apply) => apply(),
 ): Promise<'cancelled' | 'busy' | 'done'> {
-  if (!isSignedIn())
-    throw new Error('Connect to Google first: select the sync status at the top of the page.');
+  if (!isSignedIn()) throw new Error(t.misc.connectFirst);
   if (!allowSyncWrite()) return 'cancelled';
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
   } catch {
-    throw new Error('That file is not valid JSON.');
+    throw new Error(t.misc.notJson);
   }
   const parsed = validateBackup(raw);
-  if (!parsed) throw new Error('That file is not a recognized Wealth Tracker backup.');
+  if (!parsed) throw new Error(t.misc.notBackup);
   const backup = migrateBackup(parsed);
   // A ledger the app cannot compute must be rejected before anything is replaced.
   const problem = ledgerProblem(backup.data.transactions);
-  if (problem) throw new Error(`This backup cannot be restored. ${problem}`);
+  if (problem) throw new Error(t.misc.cannotRestore(problem));
 
   const ok = await restoreDialog({
     fileName: file.name,

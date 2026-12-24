@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** Stable `parseCSV()`/`parseNum()` exports wrapping the generic import engine. */
 
 import { parseWithProfile, detectProfile } from './import/parse';
@@ -16,7 +17,7 @@ export function parseNum(s: string | null | undefined): number {
 export function parseCSV(text: string): Transaction[] {
   const headerLine = text.trim().split('\n')[0] || '';
   const profile = detectProfile(headerLine);
-  if (!profile) throw new Error('Unsupported CSV format: no known profile matches the header.');
+  if (!profile) throw new Error(t.misc.unknownCsv);
   const { transactions } = parseWithProfile(text, profile);
   return transactions;
 }

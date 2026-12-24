@@ -99,7 +99,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'isin',
-        message: `"${h.isin}" is not a valid ISIN or ticker.`,
+        message: t.misc.invalidIsin(h.isin),
       });
     } else {
       // Duplicate check (only if format is valid)
@@ -108,7 +108,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
         errors.push({
           index: i,
           field: 'isin',
-          message: `Duplicate ISIN "${h.isin}". Another holding already uses it.`,
+          message: t.misc.duplicateIsin(h.isin),
         });
       } else {
         seenIsin.set(h.isin, i);
@@ -120,7 +120,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'shortName',
-        message: `Short name "${h.shortName}" is not valid. ${SHORT_NAME_HINT}.`,
+        message: t.misc.invalidShortName(h.shortName, SHORT_NAME_HINT),
       });
     }
   }

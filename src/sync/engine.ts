@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Two-way sync of the local database with Drive AppData. A conflict pauses sync until the user picks. */
 
 import { exportDb, importDb, summarizeDb, type DbSummary } from '../db/connection';
@@ -47,7 +48,7 @@ export class SyncConflictError extends Error {
   readonly conflict: SyncConflict;
 
   constructor(conflict: SyncConflict) {
-    super('Drive changed elsewhere and this device also has local changes.');
+    super(t.misc.driveConflict);
     this.name = 'SyncConflictError';
     this.conflict = conflict;
   }
@@ -219,7 +220,7 @@ export async function pullFromCloud(): Promise<boolean> {
     const generation = _changeGeneration;
     const result = await downloadDbFile();
     if (!result) {
-      throw new Error('The Google Drive copy disappeared before it could be downloaded.');
+      throw new Error(t.misc.driveGone);
     }
 
     await importDb(result.data, { preserveLocalConfig: !neverSynced });
@@ -294,7 +295,7 @@ export async function pushToCloud(
 
     const data = exportDb();
     if (!data) {
-      throw new Error('The local database could not be exported for sync.');
+      throw new Error(t.misc.exportFailedForSync);
     }
 
     const generation = _changeGeneration;
@@ -397,9 +398,7 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
     const generation = _changeGeneration;
     const result = await downloadDbFile();
     if (!result) {
-      throw new Error(
-        'The Google Drive copy is no longer available. Choose another recovery action.',
-      );
+      throw new Error(t.misc.driveUnavailable);
     }
     await importDb(result.data, { preserveLocalTransactions: false });
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {

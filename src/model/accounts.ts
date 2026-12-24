@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatMonth } from '../dateFormat';
 import type { Account, Snapshot } from '../types';
 
@@ -14,7 +15,7 @@ function accountMonth(value: string): string | null {
 
 export function isAccountClosedInMonth(account: Account, month: string): boolean {
   const normalized = accountMonth(month);
-  if (!normalized) throw new Error(`Invalid account month "${month}".`);
+  if (!normalized) throw new Error(t.misc.invalidAccountMonth(month));
   return (account.closedPeriods || []).some(
     (period) =>
       normalized >= period.closedFromMonth &&
@@ -32,20 +33,19 @@ export function isAccountOpenNow(account: Account): boolean {
 
 export function validateClosedPeriods(value: unknown): string | null {
   if (value === undefined) return null;
-  if (!Array.isArray(value)) return 'Closed periods must be a list.';
+  if (!Array.isArray(value)) return t.misc.closedPeriodsList;
   let previousEnd = '';
   for (const [index, period] of value.entries()) {
-    if (!period || typeof period !== 'object') return 'Invalid closed period.';
+    if (!period || typeof period !== 'object') return t.misc.invalidClosedPeriod;
     const { closedFromMonth: start, reopenedFromMonth: end } = period;
     if (typeof start !== 'string' || start.length !== 7 || !accountMonth(start))
-      return 'Closure requires a valid YYYY-MM month.';
+      return t.misc.closureMonth;
     if (
       end !== undefined &&
       (typeof end !== 'string' || end.length !== 7 || !accountMonth(end) || end <= start)
     )
-      return 'Reopening must be a valid month after closure.';
-    if (index && (!previousEnd || start <= previousEnd))
-      return 'Closed periods must be ordered, separated and non-overlapping.';
+      return t.misc.reopeningMonth;
+    if (index && (!previousEnd || start <= previousEnd)) return t.misc.periodsOrdered;
     previousEnd = end || '';
   }
   return null;
@@ -57,7 +57,7 @@ export function validateAccountLifecycle(
 ): string | null {
   for (const account of accounts) {
     const malformed = validateClosedPeriods(account.closedPeriods);
-    if (malformed) return `${account.label}: ${malformed}`;
+    if (malformed) return t.misc.accountError(account.label, malformed);
     const aliases = new Set(
       [account.id, account.key].filter(Boolean).map((id) => id!.toLowerCase()),
     );
@@ -73,15 +73,15 @@ export function validateAccountLifecycle(
           values(snap).some(([, value]) => typeof value === 'number' && value === 0),
         )
       )
-        return `${account.label}: save an explicit zero balance for ${formatMonth(period.closedFromMonth)} before closing.`;
+        return t.misc.zeroBeforeClosing(account.label, formatMonth(period.closedFromMonth));
     }
     for (const snap of snapshots) {
       if (!(account.closedPeriods || []).length) continue;
-      if (!accountMonth(snap.date)) return `Invalid snapshot month "${snap.date}".`;
+      if (!accountMonth(snap.date)) return t.misc.invalidSnapshotMonth(snap.date);
       if (!isAccountClosedInMonth(account, snap.date)) continue;
       for (const [, value] of values(snap)) {
         if (typeof value !== 'number' || !Number.isFinite(value) || value !== 0)
-          return `${account.label}: ${formatMonth(snap.date)} has a nonzero or invalid balance in a closed period.`;
+          return t.misc.balanceInClosed(account.label, formatMonth(snap.date));
       }
       for (const [key, value] of Object.entries(snap)) {
         const parts = key.split(':');
@@ -90,7 +90,7 @@ export function validateAccountLifecycle(
           aliases.has((parts[1] || '').toLowerCase()) &&
           (typeof value !== 'number' || !Number.isFinite(value) || value !== 0)
         )
-          return `${account.label}: ${formatMonth(snap.date)} still has a nonzero holding valuation (${parts[2]}).`;
+          return t.misc.holdingInClosed(account.label, formatMonth(snap.date), parts[2]);
       }
     }
     if (
@@ -99,7 +99,7 @@ export function validateAccountLifecycle(
         (account.contribAmount || 0) !== 0 ||
         (account.extraContrib || 0) !== 0)
     )
-      return `${account.label}: closed accounts cannot receive planned contributions or be primary.`;
+      return t.misc.closedPlanned(account.label);
   }
   return null;
 }
@@ -108,15 +108,15 @@ export function validateAccountIds(accounts: Account[]): string | null {
   const seen = new Set<string>();
   for (const a of accounts) {
     const id = (a.id || '').trim();
-    if (!id) return `"${a.label || 'Account'}" has an empty ID.`;
+    if (!id) return t.misc.emptyId(a.label || t.misc.accountFallback);
     if (!ACCOUNT_ID_RE.test(id)) {
-      return `"${a.label || id}" has invalid ID "${id}". Use lowercase letters, numbers, and underscores (max 30).`;
+      return t.misc.invalidId(a.label || id, id);
     }
     if (id.startsWith(RESERVED_ETF_PREFIX)) {
-      return `"${a.label || id}" has invalid ID "${id}". Prefix "etf_" is reserved for snapshot holding values.`;
+      return t.misc.reservedId(a.label || id, id);
     }
     if (seen.has(id)) {
-      return `Duplicate account ID "${id}". Account IDs must be unique.`;
+      return t.misc.duplicateId(id);
     }
     seen.add(id);
   }
@@ -129,12 +129,12 @@ export function validateAccountLabels(accounts: Account[]): string | null {
   for (const a of accounts) {
     const label = (a.label || '').trim();
     if (label && !/[a-zA-Z0-9]/.test(label)) {
-      return `"${label}" is not a valid account name. Names must contain at least one letter or digit.`;
+      return t.misc.invalidName(label);
     }
     const normalized = normalizeAccountLabel(label);
     if (!normalized) continue;
     if (seen.has(normalized)) {
-      return `Duplicate account name "${label}". Account names must be unique.`;
+      return t.misc.duplicateName(label);
     }
     seen.set(normalized, label);
   }
@@ -149,11 +149,11 @@ export function normalizeAccountLabel(label: string): string {
 export function validatePrimaryInvestment(accounts: Account[]): string | null {
   const primary = accounts.filter((a) => a.isPrimaryInvestment);
   if (primary.length > 1) {
-    return 'Only one account can be the primary investment account.';
+    return t.misc.onePrimary;
   }
   const bad = primary.find((a) => (a.moneyType || '').toLowerCase() !== 'investment');
   if (bad) {
-    return `"${bad.label || bad.id}" is marked primary investment but its type is not "investment".`;
+    return t.misc.primaryNotInvestment(bad.label || bad.id!);
   }
   return null;
 }
@@ -165,7 +165,7 @@ export function validateAccountRanges(accounts: Account[]): string | null {
     // Below -100% breaks the math: fractional exponent of a negative number is NaN.
     // No upper cap; high returns are valid and the isFinite guard in forecast.ts handles edge cases.
     if (pct < -100) {
-      return `"${a.label || a.id}": annual return cannot be below −100%.`;
+      return t.misc.returnTooLow(a.label || a.id!);
     }
   }
   return null;

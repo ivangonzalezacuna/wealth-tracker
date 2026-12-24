@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 /**
  * Config repository - CRUD for accounts, holdings, and settings tables.
  * Mirrors the persistence API of the old store/config.ts module.
@@ -296,7 +297,7 @@ function rowToHolding(row: unknown[]): Holding {
     // Falls through to the error below.
   }
   if (!details || !isHoldingKind(kind)) {
-    throw new Error(`The holding "${isin}" is stored with invalid data. Restore a backup.`);
+    throw new Error(t.misc.brokenHolding(isin));
   }
   const targetPct = Number(row[7]) || 0;
   const notes = String(row[10] ?? '');

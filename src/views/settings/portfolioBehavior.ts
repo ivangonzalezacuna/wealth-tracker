@@ -16,7 +16,7 @@ import {
 
 function summary(): string {
   const threshold = getAlertSettings().driftThresholdPct || 5;
-  return `Drift alert · ${formatNumberInput(threshold, 'decimal')} pp`;
+  return t.misc.driftSummary(formatNumberInput(threshold, 'decimal'));
 }
 
 export function renderPortfolioBehaviorCard(): string {

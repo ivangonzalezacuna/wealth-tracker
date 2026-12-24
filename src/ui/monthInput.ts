@@ -10,9 +10,9 @@ export function validateMonthInput(input: HTMLInputElement): boolean {
   if (value && !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
     message = t.dialogs.monthFormat;
   } else if (value && input.min && value < input.min) {
-    message = `Use ${input.min} or later.`;
+    message = t.misc.orLater(input.min);
   } else if (value && input.max && value > input.max) {
-    message = `Use ${input.max} or earlier.`;
+    message = t.misc.orEarlier(input.max);
   } else if (input.validity.badInput) {
     message = t.dialogs.monthIncomplete;
   }
@@ -35,7 +35,7 @@ export function wireMonthInputs(root: HTMLElement): void {
     monthHost(input)?.appendChild(error);
     const describedBy = [input.getAttribute('aria-describedby'), error.id].filter(Boolean);
     if (input.type !== 'month') {
-      input.placeholder = 'YYYY-MM';
+      input.placeholder = t.misc.monthPlaceholder;
       const hint = document.createElement('span');
       hint.id = `${input.id}-hint`;
       hint.className = 'month-input-hint';

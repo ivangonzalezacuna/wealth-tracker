@@ -16,7 +16,9 @@ export function bindExportButton(
       status.textContent = t.dialogs.backupDownloaded;
       onExported?.();
     } catch (error) {
-      status.textContent = `Export failed: ${error instanceof Error ? error.message : String(error)}`;
+      status.textContent = t.misc.exportFailed(
+        error instanceof Error ? error.message : String(error),
+      );
     } finally {
       button.disabled = false;
     }

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   getPendingSyncConflict,
   getSyncError,
@@ -27,19 +28,19 @@ type Conflict = NonNullable<ReturnType<typeof getPendingSyncConflict>>;
 
 function confirmation(choice: ConflictChoice, conflict: Conflict, exported: boolean) {
   const when = (iso: string) => formatDateTime(new Date(iso));
-  const drive = `Google Drive copy from ${when(conflict.cloudModifiedTime)}`;
-  const lost = conflict.lastSyncedAt
-    ? `Changes made here since ${when(conflict.lastSyncedAt)}`
-    : 'Unsynced changes on this device';
+  const date = when(conflict.cloudModifiedTime);
   const local = choice === 'keep-local';
+  const text = t.misc.confirm;
   return {
-    title: local ? 'Overwrite the Drive copy?' : 'Replace data on this device?',
+    title: local ? text.overwriteTitle : text.replaceTitle,
     body: local
-      ? `The ${drive} will be discarded. This device's data takes its place.`
-      : `${lost} will be lost. The ${drive} takes their place.`,
-    warning: exported ? undefined : 'No backup exported while resolving this conflict.',
-    confirmLabel: local ? 'Overwrite Drive' : 'Replace device data',
-    cancelLabel: 'Back',
+      ? text.overwriteBody(date)
+      : conflict.lastSyncedAt
+        ? text.replaceBodySince(when(conflict.lastSyncedAt), date)
+        : text.replaceBody(date),
+    warning: exported ? undefined : text.noBackup,
+    confirmLabel: local ? text.overwrite : text.replace,
+    cancelLabel: text.back,
     danger: true,
     sheet: true,
   };
@@ -95,12 +96,12 @@ export function createConflictRecovery(options: RecoveryOptions) {
           conflict = getPendingSyncConflict();
           continue;
         }
-        if (isBusy() || isSyncing()) throw new Error('A sync or save is in progress. Try again.');
+        if (isBusy() || isSyncing()) throw new Error(t.misc.syncBusy);
         options.setBusy(true);
         options.setStatus(local ? 'checking' : 'downloading');
         try {
           const succeeded = await (local ? overwriteCloudWithLocal() : replaceLocalWithCloud());
-          if (!succeeded) throw new Error(getSyncError() || 'Sync did not complete. Try again.');
+          if (!succeeded) throw new Error(getSyncError() || t.misc.syncIncomplete);
           refreshRequired = true;
           exported = false;
           await finishRefresh();

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { fmtFixed } from './utils';
 import { X_ICON } from './views/icons';
 /** Warns on startup when browser storage is nearly full, so the user can back up first. */
@@ -43,8 +44,8 @@ function _injectBanner(usage: number, quota: number, ratio: number): void {
   banner.id = STORAGE_BANNER_ID;
   banner.setAttribute('role', 'alert');
   banner.innerHTML = `
-    <span>Storage is ${pct}% full (${usedMB} MB of ${totalMB} MB). Export a backup to avoid data loss.</span>
-    <button id="storage-warn-dismiss" aria-label="Dismiss storage warning">${X_ICON}</button>
+    <span>${t.misc.storageFull(pct, usedMB, totalMB)}</span>
+    <button id="storage-warn-dismiss" aria-label="${t.misc.storageDismiss}">${X_ICON}</button>
   `;
   document.body.prepend(banner);
 

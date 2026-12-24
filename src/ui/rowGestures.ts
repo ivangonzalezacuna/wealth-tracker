@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { bindGesture, isPhone, reducedMotion } from './gesture';
 import { trackOverlay } from './overlayHistory';
 import { DELETE_ICON, EDIT_ICON } from '../views/icons';
@@ -92,7 +93,7 @@ export function bindRowGestures(
     for (const action of actions) {
       const button = document.createElement('button');
       button.type = 'button';
-      const remove = action.label === 'Delete';
+      const remove = action.label === t.common.delete;
       if (popover) {
         button.className = 'header-menu-item';
         button.setAttribute('role', 'menuitem');
@@ -119,7 +120,7 @@ export function bindRowGestures(
     menu = document.createElement('div');
     menu.className = 'header-menu-list gesture-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'Row actions');
+    menu.setAttribute('aria-label', t.misc.rowActions);
     buttons(menu, true);
     document.body.append(menu);
     const rect = row.getBoundingClientRect();

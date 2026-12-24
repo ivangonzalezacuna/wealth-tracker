@@ -196,7 +196,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       (overlay.querySelector('.dialog-header') as HTMLElement).hidden = false;
       (overlay.querySelector('.snapd-review') as HTMLElement).hidden = true;
       (overlay.querySelector('.js-snapd-back') as HTMLElement).hidden = true;
-      (overlay.querySelector('.js-snapd-submit') as HTMLElement).textContent = 'Review';
+      (overlay.querySelector('.js-snapd-submit') as HTMLElement).textContent = t.misc.review;
       (overlay.querySelector('#snapd-date') as HTMLElement).focus();
     });
     /** Set by anything that reopening on another month would lose. */

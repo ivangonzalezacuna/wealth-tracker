@@ -252,6 +252,3 @@ export function showNote(id: string, text: string): void {
 }
 
 export const OVERDRAWN_BADGE = `<span class="badge b-overdrawn">${t.common.overdrawn}</span>`;
-
-export const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;

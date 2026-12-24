@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Drive REST v3 file operations on `wealth-tracker.db` in the per-app appDataFolder. */
 
 import { getToken } from '../auth/google';
@@ -99,12 +100,10 @@ export function findDbFile(): Promise<DriveFile | null> {
     const res = await checkedFetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error(`Drive list error: ${res.status} ${await res.text()}`);
+    if (!res.ok) throw new Error(t.misc.driveList(`${res.status} ${await res.text()}`));
     const data = await res.json();
     if (!Array.isArray(data.files)) {
-      throw new Error(
-        `Drive list response missing files array: ${JSON.stringify(data).slice(0, 200)}`,
-      );
+      throw new Error(t.misc.driveListShape(JSON.stringify(data).slice(0, 200)));
     }
     const files: DriveFile[] = data.files;
     return pickCanonicalDbFile(files);
@@ -124,7 +123,7 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
     // 404 means file was deleted between findDbFile and download; not retryable.
     if (!res.ok) {
       if (res.status === 404) return null;
-      throw new Error(`Drive download error: ${res.status} ${await res.text()}`);
+      throw new Error(t.misc.driveDownload(`${res.status} ${await res.text()}`));
     }
     const buf = await res.arrayBuffer();
     return { data: new Uint8Array(buf), modifiedTime: file.modifiedTime };
@@ -146,7 +145,7 @@ export function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Prom
         },
         body: data as BodyInit,
       });
-      if (!res.ok) throw new Error(`Drive upload error: ${res.status} ${await res.text()}`);
+      if (!res.ok) throw new Error(t.misc.driveUpload(`${res.status} ${await res.text()}`));
       const result = await res.json();
       return result.modifiedTime || new Date().toISOString();
     });
@@ -186,7 +185,7 @@ export function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Prom
         },
         body: combined as BodyInit,
       });
-      if (!res.ok) throw new Error(`Drive create error: ${res.status} ${await res.text()}`);
+      if (!res.ok) throw new Error(t.misc.driveCreate(`${res.status} ${await res.text()}`));
       const result = await res.json();
       return result.modifiedTime || new Date().toISOString();
     });

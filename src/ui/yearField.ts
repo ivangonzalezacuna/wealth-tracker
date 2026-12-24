@@ -6,7 +6,7 @@ const CALENDAR_ICON =
 
 /** Markup for a year text field with a calendar button on its right; bind it with `bindYearField`. */
 export function yearFieldHtml(id: string, value: string, placeholder: string): string {
-  return `<div class="year-field"><input type="text" inputmode="numeric" maxlength="4" id="${id}" class="form-input" value="${value}" placeholder="${placeholder}" autocomplete="off"><button type="button" class="year-field-btn" aria-label="Pick a year" aria-haspopup="true">${CALENDAR_ICON}</button></div>`;
+  return `<div class="year-field"><input type="text" inputmode="numeric" maxlength="4" id="${id}" class="form-input" value="${value}" placeholder="${placeholder}" autocomplete="off"><button type="button" class="year-field-btn" aria-label="${t.misc.pickYear}" aria-haspopup="true">${CALENDAR_ICON}</button></div>`;
 }
 
 const PAGE = 12;

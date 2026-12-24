@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Attention trail: a dot on the tab and sub-tab chip, and a warning state on the affected card. */
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
@@ -40,17 +41,12 @@ function driftAttention(
   const status = driftStatus(maxDrift, thresholdPct);
   if (status.level === 'ok') return null;
   const high = status.level === 'high';
-  const limit = high
-    ? `over ${fmtPctVal(status.highThreshold, 'auto')} (high threshold)`
-    : `over ${fmtPctVal(status.threshold, 'auto')} (threshold)`;
+  const limit = fmtPctVal(high ? status.highThreshold : status.threshold, 'auto');
+  const describe = high ? t.misc.attention.overHigh : t.misc.attention.over;
   return {
     level: high ? 'alert' : 'warn',
-    text: `${status.label}: max allocation drift is ${fmtPctVal(maxDrift)}, ${limit}`,
+    text: describe(status.label, fmtPctVal(maxDrift), limit),
   };
-}
-
-function dueLabel(due: string[]): string {
-  return `${monthRunLabel(due[0]!, due[due.length - 1]!)} snapshot${due.length === 1 ? '' : 's'}`;
 }
 
 export function collectAttention(input: AttentionInput): AttentionItem[] {
@@ -71,8 +67,8 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       id: 'backup',
       level: 'warn',
       cardId: 'settings-card-backup',
-      badge: backup.lastBackupAt ? 'Backup due' : 'No backup',
-      text: backup.lastBackupAt ? 'Last backup is over 30 days old' : 'No backup yet',
+      badge: backup.lastBackupAt ? t.misc.attention.backupDue : t.misc.attention.noBackup,
+      text: backup.lastBackupAt ? t.misc.attention.backupOld : t.misc.attention.noBackupYet,
     });
   }
   const due = input.snapshotDates ? dueMonths(input.snapshotDates, input.now) : [];
@@ -83,7 +79,7 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       tabId: 'tab-log',
       chipId: 'log-tab-snapshots',
       cardId: 'snap-strip',
-      text: `${dueLabel(due)} not logged yet`,
+      text: t.misc.attention.notLogged(monthRunLabel(due[0]!, due.at(-1)!), due.length),
     });
   }
   for (const chipId of input.draftChipIds ?? []) {
@@ -93,7 +89,7 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
       tabId: 'tab-settings',
       chipId,
       cardId: '',
-      text: 'Unsaved changes',
+      text: t.settings.unsaved,
     });
   }
   return items;
@@ -135,7 +131,7 @@ function markWithDot(el: HTMLElement, items: AttentionItem[]): void {
   const text = [...new Set(items.map((i) => i.text))].join('. ');
   const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '';
   el.dataset.attnLabel = el.getAttribute('aria-label') ?? NO_LABEL;
-  el.setAttribute('aria-label', `${name}, needs attention: ${text}`);
+  el.setAttribute('aria-label', t.misc.attention.needsAttention(name, text));
   const dot = tipTrigger(`attn-dot attn-dot--${level}`, text, level);
   // Navigation dots explain on hover but never intercept selection.
   dot.dataset.tipClick = 'navigate';
@@ -189,7 +185,7 @@ export function applyAttention(root: Document = document): void {
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'btn btn-sm btn-outline';
-      open.textContent = 'Go to backup';
+      open.textContent = t.misc.attention.goToBackup;
       open.addEventListener('click', () => {
         root.getElementById('settings-tab-advanced')?.click();
         const header = root.getElementById('settings-heading-backup');

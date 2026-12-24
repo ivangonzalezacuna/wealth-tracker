@@ -73,10 +73,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     (a) => a.annualContrib > 0 || a.annualReturnPct > 0,
   );
   if (!hasGrowthPotential) {
-    _setPanelHtml(
-      forecastEl,
-      '<p class="u-ink-3 note">Configure return rates or contributions in Settings \u2192 Accounts to see a forecast.</p>',
-    );
+    _setPanelHtml(forecastEl, `<p class="u-ink-3 note">${t.misc.forecastEmpty}</p>`);
     return;
   }
 
