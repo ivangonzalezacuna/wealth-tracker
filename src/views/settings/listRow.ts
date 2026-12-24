@@ -3,7 +3,13 @@
  * the main figure and a status right) and a table row with a header on wider screens.
  */
 import { esc } from '../../utils';
-import { draftBadge, draftRowClass, rowActionsHtml, rowErrorHtml } from './editableList';
+import {
+  draftBadge,
+  draftRowClass,
+  rowActionsHtml,
+  rowErrorHtml,
+  type RowNoun,
+} from './editableList';
 
 export interface ListRow {
   /** Colour square before the name. */
@@ -41,7 +47,7 @@ export function listRowHtml(
   item: object,
   i: number,
   kind: string,
-  noun: string,
+  noun: RowNoun,
   rowClass: string,
 ): string {
   const name = esc(row.name);

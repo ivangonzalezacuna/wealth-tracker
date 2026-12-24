@@ -145,7 +145,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   const el = document.getElementById('settings-content');
   if (!el) return;
   if (!isConfigLoaded() || !(isSignedIn() || hasEverGranted())) {
-    el.innerHTML = '<p class="note">Sign in and load data to manage settings.</p>';
+    el.innerHTML = `<p class="note">${t.settings.signInFirst}</p>`;
     renderDraftBar();
     return;
   }
@@ -165,10 +165,10 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   applySettingsDefaultCollapseState();
 
   el.innerHTML = `
-    <div class="subnav range-toggle settings-tabs" role="tablist" aria-label="Settings sections">
+    <div class="subnav range-toggle settings-tabs" role="tablist" aria-label="${t.settings.sectionsLabel}">
       ${SETTINGS_TABS.map(
-        (t) =>
-          `<button type="button" class="btn btn-sm btn-ghost" id="settings-tab-${t.view}" role="tab" data-settings-view="${t.view}" data-desc="${t.desc}" aria-controls="${t.panel}">${t.label}</button>`,
+        (tab) =>
+          `<button type="button" class="btn btn-sm btn-ghost" id="settings-tab-${tab.view}" role="tab" data-settings-view="${tab.view}" data-desc="${tab.desc}" aria-controls="${tab.panel}">${tab.label}</button>`,
       ).join('')}
     </div>
     <div class="note settings-attn-note" id="settings-attn-note" hidden></div>
@@ -184,13 +184,13 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
     </div>
     <div class="settings-group" id="settings-group-advanced" role="tabpanel" aria-labelledby="settings-tab-advanced">
       <section class="settings-adv-group" aria-labelledby="adv-data">
-        <h3 class="settings-adv-label" id="adv-data">Your data</h3>
+        <h3 class="settings-adv-label" id="adv-data">${t.settings.yourData}</h3>
         ${cardHtml('backup', renderBackupCard)}
         ${cardHtml('reports', renderReportCard)}
         ${cardHtml('config-history', () => renderConfigHistoryCard([]))}
       </section>
       <section class="settings-adv-group" aria-labelledby="adv-behaviour">
-        <h3 class="settings-adv-label" id="adv-behaviour">Behaviour and connections</h3>
+        <h3 class="settings-adv-label" id="adv-behaviour">${t.settings.behaviour}</h3>
         <div class="card settings-lang-card">
           <h3 class="card-title">${t.common.language}</h3>
           ${languageToggle()}
@@ -199,7 +199,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
         ${cardHtml('integrations', () => renderFxIntegrationsCard(settings))}
       </section>
       <section class="settings-adv-group" aria-labelledby="adv-trouble">
-        <h3 class="settings-adv-label" id="adv-trouble">Troubleshooting</h3>
+        <h3 class="settings-adv-label" id="adv-trouble">${t.settings.troubleshooting}</h3>
         ${cardHtml('cache', renderCacheCard)}
       </section>
     </div>
@@ -225,8 +225,8 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
     const remove = row.querySelector<HTMLButtonElement>('.settings-row-actions [class*="js-del-"]');
     if (!edit || edit.disabled || !remove || remove.disabled) return [];
     return [
-      { label: 'Edit', run: () => edit.click() },
-      { label: 'Delete', run: () => remove.click() },
+      { label: t.common.edit, run: () => edit.click() },
+      { label: t.common.delete, run: () => remove.click() },
     ];
   });
   if (!el.dataset.connectBound) {
@@ -300,8 +300,8 @@ function connectBeforeEdit(event: Event): void {
   const before = rowText();
   const next =
     control.id.startsWith('btn-save-') || wanted !== null
-      ? 'Saving your changes next.'
-      : 'Opening your settings next.';
+      ? t.settings.savingNext
+      : t.settings.openingNext;
   void connectForEdit('settings-connect-msg', next).then((connected) => {
     // The row may have changed with the newer data; leave the tap to the user then.
     const target = document.querySelector<HTMLElement>(selector);
@@ -367,9 +367,9 @@ function loadHistoryCard(): void {
     })
     .catch((error: unknown) => {
       if (!card.isConnected) return;
-      body.textContent =
-        'Change history could not be loaded: ' +
-        (error instanceof Error ? error.message : String(error));
+      body.textContent = t.settings.historyLoadFailed(
+        error instanceof Error ? error.message : String(error),
+      );
       body.setAttribute('role', 'status');
     });
 }
@@ -476,7 +476,7 @@ export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
 
 function propertiesSummary(properties: Property[]): string {
   const count = keptItems(properties).length;
-  return `${count} ${count === 1 ? 'property' : 'properties'}`;
+  return t.settings.properties.count(count);
 }
 
 function renderPropertyRow(property: Property, idx: number): string {
@@ -484,16 +484,20 @@ function renderPropertyRow(property: Property, idx: number): string {
   const share = property.share.toLocaleString('de-DE', { maximumFractionDigits: 4 });
   const mortgage =
     property.mortgage === 'known'
-      ? `Mortgage ${fmtEur(property.debt ?? 0)}`
+      ? t.settings.properties.mortgage(fmtEur(property.debt ?? 0))
       : property.mortgage === 'none'
-        ? 'No mortgage'
-        : 'Mortgage unknown';
+        ? t.settings.properties.noMortgage
+        : t.settings.properties.mortgageUnknown;
   return listRowHtml(
     {
       name: property.label,
-      sub: `${property.use} \u00B7 ${share}% owned`,
-      cols: [property.use, `${share}% of ${fmtEur(property.value)}`, mortgage],
-      primary: equity === null ? '' : `${fmtEur2(equity)} equity`,
+      sub: t.settings.properties.sub(t.property.uses[property.use], share),
+      cols: [
+        t.property.uses[property.use],
+        t.settings.properties.ownership(share, fmtEur(property.value)),
+        mortgage,
+      ],
+      primary: equity === null ? '' : t.settings.properties.equity(fmtEur2(equity)),
       negative: equity !== null && equity < 0,
       fallback: mortgage,
     },
@@ -507,8 +511,13 @@ function renderPropertyRow(property: Property, idx: number): string {
 
 function propertyRows(properties: Property[]): string {
   return properties.length
-    ? listHeaderHtml(['Name', 'Type', 'Ownership', 'Mortgage', 'Equity']) +
-        properties.map(renderPropertyRow).join('')
+    ? listHeaderHtml([
+        t.settings.columns.name,
+        t.settings.columns.type,
+        t.settings.columns.ownership,
+        t.settings.columns.mortgage,
+        t.settings.columns.equity,
+      ]) + properties.map(renderPropertyRow).join('')
     : '';
 }
 
@@ -519,12 +528,12 @@ function propertiesSettingsBody(): string {
     const properties = parseProperties(baseline);
     ss._properties = properties;
     ss._propertiesBaseline = baseline;
-    return `<p class="note">Estimates in EUR, not counted in totals.</p>
+    return `<p class="note">${t.settings.properties.intro}</p>
       <div id="settings-properties-tbl" class="settings-items settings-list settings-grid">${propertyRows(properties)}</div>
-      <p id="properties-empty" class="note" ${properties.length ? 'hidden' : ''}>No properties yet.</p>
+      <p id="properties-empty" class="note" ${properties.length ? 'hidden' : ''}>${t.settings.properties.empty}</p>
       <div class="form-actions">
-        <button type="button" class="btn btn-outline btn-sm" id="btn-add-property">+ Add property</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-save-properties" data-save-for="properties-msg" data-dirty="false" disabled>Save properties</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-add-property">${t.settings.properties.add}</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-properties" data-save-for="properties-msg" data-dirty="false" disabled>${t.settings.properties.save}</button>
         <span class="settings-draft-status" role="status"></span>
         <span id="properties-msg" class="form-msg" role="status" aria-live="polite"></span>
       </div>`;
@@ -536,7 +545,7 @@ function propertiesSettingsBody(): string {
 function renderPropertiesCard(): string {
   const body = propertiesSettingsBody();
   return `<div class="card card-collapsible" id="settings-card-properties" data-card-key="properties">
-    ${settingsCardHeader('properties', 'Properties', propertiesSummary(ss._properties))}
+    ${settingsCardHeader('properties', t.settings.properties.title, propertiesSummary(ss._properties))}
     <div class="card-body">${body}</div>
   </div>`;
 }
@@ -561,7 +570,7 @@ function attachProperties(root: HTMLElement): void {
       rerenderPropertiesTable(root, properties);
       setListDraftState('properties-msg', false);
     } catch (error) {
-      toastResult('properties-msg', 'Could not discard properties: ' + errorText(error), 'error');
+      toastResult('properties-msg', t.settings.properties.discardFailed(errorText(error)), 'error');
     }
   });
   const controller = createEditableListController<Property>({
@@ -581,11 +590,7 @@ function attachProperties(root: HTMLElement): void {
             ? undefined
             : () => {
                 if (getSettings()[PROPERTIES_KEY] !== baseline) {
-                  toastResult(
-                    'properties-msg',
-                    'Properties changed elsewhere. Reopen the property before removing it.',
-                    'error',
-                  );
+                  toastResult('properties-msg', t.settings.properties.changedBeforeRemove, 'error');
                   return;
                 }
                 controller.toggleRemoval(idx);
@@ -594,9 +599,7 @@ function attachProperties(root: HTMLElement): void {
         // oxlint-disable-next-line require-await -- a throw must surface as a rejection
         onSave: async (property) => {
           if (getSettings()[PROPERTIES_KEY] !== baseline) {
-            throw new Error(
-              'Properties changed elsewhere. Cancel and discard this draft to reload them.',
-            );
+            throw new Error(t.settings.properties.changedBeforeUpdate);
           }
           if (idx === undefined) controller.previewAdd(property);
           else controller.previewUpdate(idx, property);
@@ -604,7 +607,7 @@ function attachProperties(root: HTMLElement): void {
       });
       if (applied) root.querySelector<HTMLButtonElement>('#btn-add-property')?.focus();
     } catch (error) {
-      toastResult('properties-msg', 'Could not edit property: ' + errorText(error), 'error');
+      toastResult('properties-msg', t.settings.properties.editFailed(errorText(error)), 'error');
     }
   };
   root.querySelector('#btn-add-property')?.addEventListener('click', () => void edit());
@@ -628,21 +631,21 @@ function attachProperties(root: HTMLElement): void {
         button,
         async () => {
           if (getSettings()[PROPERTIES_KEY] !== ss._propertiesBaseline) {
-            throw new Error('Properties changed elsewhere. Discard this draft to reload them.');
+            throw new Error(t.settings.properties.changedBeforeSave);
           }
           await setSettings({ [PROPERTIES_KEY]: serializeProperties(properties) });
           return true;
         },
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       if (!saved) return;
       clearDraftMarks(all);
       ss._propertiesBaseline = getSettings()[PROPERTIES_KEY];
       rerenderPropertiesTable(root, properties);
       setListDraftState('properties-msg', false);
-      toastResult('properties-msg', 'Properties saved', 'success');
+      toastResult('properties-msg', t.settings.properties.saved, 'success');
     } catch (error) {
-      toastResult('properties-msg', 'Could not save properties: ' + errorText(error), 'error');
+      toastResult('properties-msg', t.settings.properties.saveFailed(errorText(error)), 'error');
     }
   });
 }

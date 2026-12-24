@@ -104,7 +104,7 @@ input[type='color'] {
   display: none;
 }
 .settings-dirty.collapsed .settings-card-summary::after {
-  content: ' · Unsaved changes';
+  content: ' · ' attr(data-unsaved);
   color: var(--warn-fg);
 }
 /* Closed items are dimmed; a removed draft, below, fades further. */

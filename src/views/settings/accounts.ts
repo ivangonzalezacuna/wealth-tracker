@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import {
   getAccounts,
   setAccounts,
@@ -64,7 +65,7 @@ function accountTypeKey(a: Account): string {
 }
 
 function accountTypeChipLabel(type: string): string {
-  return type === 'other' ? 'Other' : shortAccountType(type);
+  return type === 'other' ? t.settings.chips.other : shortAccountType(type);
 }
 
 /** Account types in use, in the canonical ACCOUNT_TYPES order (unknown types last). */
@@ -106,7 +107,7 @@ function settingsAccountChips(all: Account[]): string {
     attr: 'afilter',
     value: ss._accountsSettingsFilter,
     chips: [
-      { value: 'all', label: 'All', count: context.length },
+      { value: 'all', label: t.settings.chips.all, count: context.length },
       ...accountTypesInUse(all)
         .map((type) => ({
           value: type,
@@ -121,11 +122,17 @@ function settingsAccountChips(all: Account[]): string {
 function settingsAccountRows(all: Account[]): string {
   const filtered = filterSettingsAccounts(all);
   if (!filtered.length && all.length)
-    return `<p class="note settings-acct-empty">No accounts match the current filter.</p>`;
+    return `<p class="note settings-acct-empty">${t.settings.accounts.noMatch}</p>`;
   // Keep the original index so edit/remove operations target the right account.
   if (!filtered.length) return '';
   return (
-    listHeaderHtml(['Name', 'Institution', 'Type', 'Details', 'Role']) +
+    listHeaderHtml([
+      t.settings.columns.name,
+      t.settings.columns.institution,
+      t.settings.columns.type,
+      t.settings.columns.details,
+      t.settings.columns.role,
+    ]) +
     closedLast(filtered, (a) => !isAccountOpenNow(a))
       .map((a) => renderAccountRow(a, all.indexOf(a)))
       .join('')
@@ -138,11 +145,15 @@ function settingsLifecycleChips(all: Account[]): string {
     attr: 'lfilter',
     value: ss._accountsLifecycleFilter,
     chips: [
-      { value: 'all', label: 'All', count: context.length },
-      { value: 'open', label: 'Open', count: context.filter(isAccountOpenNow).length },
+      { value: 'all', label: t.settings.chips.all, count: context.length },
+      {
+        value: 'open',
+        label: t.settings.chips.open,
+        count: context.filter(isAccountOpenNow).length,
+      },
       {
         value: 'closed',
-        label: 'Closed',
+        label: t.settings.chips.closed,
         count: context.filter((a) => !isAccountOpenNow(a)).length,
       },
     ],
@@ -209,25 +220,25 @@ export function renderAccountsCard(accounts: Account[]): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-accounts" data-card-key="accounts">
-      ${settingsCardHeader('accounts', 'Accounts', `${accounts.length} account${accounts.length === 1 ? '' : 's'}`)}
+      ${settingsCardHeader('accounts', t.settings.accounts.title, t.settings.accounts.count(accounts.length))}
       <div class="card-body">
-        <p class="note u-mb-3 js-list-intro" ${accounts.length ? 'hidden' : ''}>One row per bank account or portfolio, tracked in each monthly snapshot.</p>
+        <p class="note u-mb-3 js-list-intro" ${accounts.length ? 'hidden' : ''}>${t.settings.accounts.intro}</p>
         <div class="filter-bar filter-bar-stacked settings-acct-filter-bar"${accountFilterHidden(accounts) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-acct-search',
             value: ss._accountsSettingsSearch,
-            placeholder: 'Search name, institution or group',
-            ariaLabel: 'Search accounts by name, institution, group or country',
+            placeholder: t.settings.accounts.search,
+            ariaLabel: t.settings.accounts.searchLabel,
           })}
-          <div class="range-toggle segmented filter-chips" id="acct-lifecycle-toggle" role="group" aria-label="Show account lifecycle"${ss._accountsLifecycleFilter === 'all' && !accounts.some((a) => !isAccountOpenNow(a)) ? ' hidden' : ''}>${settingsLifecycleChips(accounts)}</div>
-          <div class="range-toggle segmented filter-chips" id="acct-filter-toggle" role="group" aria-label="Show account types"${types.length < 2 ? ' hidden' : ''}>${settingsAccountChips(accounts)}</div>
+          <div class="range-toggle segmented filter-chips" id="acct-lifecycle-toggle" role="group" aria-label="${t.settings.accounts.lifecycleLabel}"${ss._accountsLifecycleFilter === 'all' && !accounts.some((a) => !isAccountOpenNow(a)) ? ' hidden' : ''}>${settingsLifecycleChips(accounts)}</div>
+          <div class="range-toggle segmented filter-chips" id="acct-filter-toggle" role="group" aria-label="${t.settings.accounts.typesLabel}"${types.length < 2 ? ' hidden' : ''}>${settingsAccountChips(accounts)}</div>
         </div>
         <div id="settings-accounts-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>
         <div class="form-actions">
-          <button class="btn btn-outline btn-sm" id="btn-add-acct">+ Add account</button>
-          <button class="btn btn-primary btn-sm" id="btn-save-accts" data-save-for="accts-msg" data-dirty="false" title="No changes to save" disabled>Save accounts</button>
+          <button class="btn btn-outline btn-sm" id="btn-add-acct">${t.settings.accounts.add}</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-accts" data-save-for="accts-msg" data-dirty="false" title="${t.settings.noChangesTitle}" disabled>${t.settings.accounts.save}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="accts-msg" class="form-msg"></span>
         </div>
@@ -242,21 +253,33 @@ function renderAccountRow(a: Account, i: number): string {
   const currency = a.currency && a.currency.toUpperCase() !== 'EUR' ? a.currency.toUpperCase() : '';
   const details = [currency, a.group ?? ''].filter(Boolean);
   const status = [
-    open ? '' : `Closed${lastClosed ? ' ' + formatMonth(lastClosed) : ''}`,
-    a.locked ? `Locked${a.lockedUntil ? ' to ' + a.lockedUntil : ''}` : '',
+    open
+      ? ''
+      : lastClosed
+        ? t.settings.accounts.closedOn(formatMonth(lastClosed))
+        : t.settings.accounts.closed,
+    !a.locked
+      ? ''
+      : a.lockedUntil
+        ? t.settings.accounts.lockedTo(a.lockedUntil)
+        : t.settings.accounts.locked,
   ].filter(Boolean);
   return listRowHtml(
     {
       color: a.color || DEFAULT_ITEM_COLOR,
-      name: a.label || 'New account',
+      name: a.label || t.settings.accounts.newName,
       sub: [type, a.institution === a.label ? '' : a.institution, ...status]
         .filter(Boolean)
         .join(' · '),
       cols: [a.institution ?? '', type, details.join(' · ')],
-      primary: a.annualReturnPct ? `${fmtPctNeg(a.annualReturnPct, 2)}/yr` : '',
+      primary: a.annualReturnPct
+        ? t.settings.accounts.perYear(fmtPctNeg(a.annualReturnPct, 2))
+        : '',
       negative: (a.annualReturnPct ?? 0) < 0,
-      note: [a.isPrimaryInvestment ? 'Primary' : '', ...status].filter(Boolean).join(' · '),
-      mobileNote: a.isPrimaryInvestment ? 'Primary' : '',
+      note: [a.isPrimaryInvestment ? t.settings.accounts.primary : '', ...status]
+        .filter(Boolean)
+        .join(' · '),
+      mobileNote: a.isPrimaryInvestment ? t.settings.accounts.primary : '',
       closed: !open,
     },
     a,
@@ -282,7 +305,7 @@ async function toggleAccountRemoval(
     return;
   }
   if (a.closedPeriods?.length) {
-    notify('Cannot remove an account with lifecycle history. Reopen this logical record instead.', {
+    notify(t.settings.accounts.hasLifecycle, {
       variant: 'error',
       source: 'accts-msg',
     });
@@ -297,10 +320,7 @@ async function toggleAccountRemoval(
         Object.keys(s).some((key) => accountKeys.includes(parsePositionKey(key)?.accountId || '')),
     );
     if (hasHistory) {
-      notify(
-        'Cannot remove this account because it has historical snapshot values or account-linked holding history. Keep its identity and use Close instead.',
-        { variant: 'error', source: 'accts-msg' },
-      );
+      notify(t.settings.accounts.hasHistory, { variant: 'error', source: 'accts-msg' });
       return;
     }
   }
@@ -431,7 +451,7 @@ export function attachAccountListeners(root: HTMLElement): void {
       });
     if (
       blocked((list) =>
-        list.some((a) => !a.label) ? 'Each account needs a name.' : validateAccountLabels(list),
+        list.some((a) => !a.label) ? t.settings.accounts.needsName : validateAccountLabels(list),
       )
     )
       return;
@@ -457,7 +477,7 @@ export function attachAccountListeners(root: HTMLElement): void {
     )
       return;
     try {
-      let message = 'Accounts saved';
+      let message = t.settings.accounts.saved;
       // setAccounts runs before retireAccountIdsSafely so getAccounts() is
       // correct before retirement's own settings write can trigger a refresh.
       // Retirement never throws: a failed write is queued and retried on load.
@@ -470,11 +490,11 @@ export function attachAccountListeners(root: HTMLElement): void {
             await setAccounts(accounts);
           }
           if (removedIds.length > 0 && !(await retireAccountIdsSafely(removedIds))) {
-            message = 'Accounts saved (will finish reserving removed ids once back online)';
+            message = t.settings.accounts.savedPendingIds;
           }
           return true;
         },
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       if (!saved) return;
       clearDraftMarks(all);
@@ -484,7 +504,7 @@ export function attachAccountListeners(root: HTMLElement): void {
       setListDraftState('accts-msg', false);
       toastResult('accts-msg', message, 'success');
     } catch (err) {
-      toastResult('accts-msg', 'Could not save accounts: ' + errorText(err), 'error');
+      toastResult('accts-msg', t.settings.accounts.saveFailed(errorText(err)), 'error');
     }
   });
 
@@ -499,8 +519,7 @@ export function attachAccountListeners(root: HTMLElement): void {
 export function rerenderAccountsTable(root: HTMLElement, accounts: Account[]): void {
   ss._accounts = accounts.slice();
   const summary = root.querySelector('#settings-heading-accounts .settings-card-summary');
-  if (summary)
-    summary.textContent = `${accounts.length} account${accounts.length === 1 ? '' : 's'}`;
+  if (summary) summary.textContent = t.settings.accounts.count(accounts.length);
   // Edits reset the filter so a new or changed account is always visible.
   ss._accountsSettingsFilter = 'all';
   ss._accountsSettingsSearch = '';

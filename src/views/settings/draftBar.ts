@@ -1,15 +1,8 @@
 import { connectForEdit, needsConnect } from '../../app/bridge';
 import { isBusy } from '../../sync/lock';
 import { isSyncing } from '../../sync/engine';
-import { plural } from '../../utils';
+import { t } from '../../i18n';
 import { refreshAttention } from '../../ui/attention';
-
-const LIST_NOUNS: Record<string, [string, string?]> = {
-  accounts: ['account'],
-  holdings: ['holding'],
-  properties: ['property', 'properties'],
-  goal: ['goal'],
-};
 
 const dirtySaves = (): HTMLButtonElement[] =>
   Array.from(
@@ -18,17 +11,18 @@ const dirtySaves = (): HTMLButtonElement[] =>
     ),
   );
 
+type ListCard = 'accounts' | 'holdings' | 'properties' | 'goal';
+
 function changes(save: HTMLButtonElement): { count: number; label: string } {
   const card = save.closest<HTMLElement>('[data-card-key]');
-  const noun = LIST_NOUNS[card?.dataset.cardKey ?? ''];
-  if (!noun) {
-    const name = (save.getAttribute('aria-label') ?? '').replace(/^Save\s+/i, '');
-    return { count: 1, label: name.charAt(0).toUpperCase() + name.slice(1) };
+  const key = card?.dataset.cardKey as ListCard;
+  if (!['accounts', 'holdings', 'properties', 'goal'].includes(key)) {
+    return { count: 1, label: t.settings.drafts[save.id].name };
   }
   const count =
     card!.querySelectorAll('.settings-item-new, .settings-item-edited, .settings-item-removed')
       .length || 1;
-  return { count, label: plural(count, ...noun) };
+  return { count, label: t.settings.draftBar[key](count) };
 }
 
 /** The Settings sub-tabs that hold a draft, for the attention dots. */
@@ -57,10 +51,10 @@ export function renderDraftBar(): void {
   const drafts = dirtySaves().map(changes);
   bar.hidden = drafts.length === 0;
   const total = drafts.reduce((sum, d) => sum + d.count, 0);
-  bar.querySelector('b')!.textContent = plural(total, 'unsaved change');
+  bar.querySelector('b')!.textContent = t.settings.draftBar.count(total);
   const busy = isBusy() || isSyncing();
   bar.querySelector('.note')!.textContent = busy
-    ? 'Syncing, one moment'
+    ? t.settings.draftBar.syncing
     : drafts.map((d) => d.label).join(' · ');
   bar.querySelectorAll('button').forEach((button) => (button.disabled = busy));
   const marked = draftChipIds().join();
@@ -92,10 +86,7 @@ function reveal(saveId: string): void {
 /** Saves one card at a time and stops at the first that stays unsaved (invalid or cancelled). */
 async function saveAll(): Promise<void> {
   // Sign in once up front: the connecting card would otherwise read as a cancelled save.
-  if (
-    needsConnect() &&
-    !(await connectForEdit('settings-connect-msg', 'Saving your changes next.'))
-  )
+  if (needsConnect() && !(await connectForEdit('settings-connect-msg', t.settings.savingNext)))
     return;
   const tried = new Set<string>();
   for (;;) {

@@ -10,6 +10,8 @@ export const common = {
   close: 'Close',
   delete: 'Delete',
   save: 'Save',
+  edit: 'Edit',
+  saveAll: 'Save all',
   discard: 'Discard',
   dismiss: 'Dismiss',
   done: 'Done',

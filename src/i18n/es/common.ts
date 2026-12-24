@@ -12,6 +12,8 @@ export const common: typeof en = {
   close: 'Cerrar',
   delete: 'Eliminar',
   save: 'Guardar',
+  edit: 'Editar',
+  saveAll: 'Guardar todo',
   discard: 'Descartar',
   dismiss: 'Ocultar',
   done: 'Listo',

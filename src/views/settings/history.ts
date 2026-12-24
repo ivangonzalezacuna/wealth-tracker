@@ -8,7 +8,8 @@ import {
   type ChangeArea,
   type ConfigChange,
 } from '../../model/configChanges';
-import { esc, plural } from '../../utils';
+import { esc } from '../../utils';
+import { t } from '../../i18n';
 import { settingsCardHeader } from './shared';
 
 const LATEST_COUNT = 3;
@@ -82,11 +83,13 @@ function whenText(date: Date | null): string {
 }
 
 function rowHtml(item: HistoryItem): string {
-  const before = item.before ? `<span class="history-was">was </span>${esc(item.before)}` : '';
+  const before = item.before
+    ? `<span class="history-was">${t.settings.history.was}</span>${esc(item.before)}`
+    : '';
   return `
     <li class="history-row">
       <span class="history-when">${esc(whenText(item.date))}</span>
-      <span class="history-area">${esc(item.area)}</span>
+      <span class="history-area">${esc(t.settings.history.areas[item.area] ?? item.area)}</span>
       <span class="history-label">${esc(item.label)}</span>
       <span class="history-before">${before}</span>
       <span class="history-after">${esc(item.after)}</span>
@@ -106,8 +109,8 @@ export function historyTableHtml(items: HistoryItem[], byMonth: boolean): string
   return `
     <ul class="history-list">
       <li class="history-row history-head" aria-hidden="true">
-        <span>When</span><span>Area</span><span>Change</span>
-        <span class="history-before">Before</span><span class="history-after">After</span>
+        <span>${t.settings.history.when}</span><span>${t.settings.history.area}</span><span>${t.settings.history.change}</span>
+        <span class="history-before">${t.settings.history.before}</span><span class="history-after">${t.settings.history.after}</span>
       </li>
       ${rows.join('')}
     </ul>`;
@@ -115,20 +118,20 @@ export function historyTableHtml(items: HistoryItem[], byMonth: boolean): string
 
 export function historySummary(items: HistoryItem[]): string {
   const date = items[0]?.date;
-  if (!date) return 'No changes yet';
+  if (!date) return t.settings.history.noneYet;
   if (date.toDateString() === new Date().toDateString())
-    return `Last change today, ${timeOf(date)}`;
-  return `Last change ${whenText(date)}`;
+    return t.settings.history.lastToday(timeOf(date));
+  return t.settings.history.last(whenText(date));
 }
 
 export function historyBodyHtml(items: HistoryItem[]): string {
-  if (!items.length) return '<p class="note u-mt-3">No changes recorded yet.</p>';
+  if (!items.length) return `<p class="note u-mt-3">${t.settings.history.empty}</p>`;
   const latest = items.slice(0, LATEST_COUNT);
   return `
     ${historyTableHtml(latest, false)}
     <div class="history-foot">
-      <p class="note">Latest ${latest.length} of ${plural(items.length, 'change')}</p>
-      <button type="button" class="btn btn-sm btn-ghost" id="btn-view-history">View all</button>
+      <p class="note">${t.settings.history.latest(latest.length, items.length)}</p>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-view-history">${t.settings.history.viewAll}</button>
     </div>`;
 }
 
@@ -136,7 +139,7 @@ export function renderConfigHistoryCard(entries: ConfigHistoryEntry[]): string {
   const items = historyItems(entries);
   return `
     <div class="card card-collapsible collapsed" id="settings-card-config-history" data-card-key="config-history">
-      ${settingsCardHeader('config-history', 'Change history', historySummary(items))}
+      ${settingsCardHeader('config-history', t.settings.history.title, historySummary(items))}
       <div class="card-body">${historyBodyHtml(items)}</div>
     </div>`;
 }

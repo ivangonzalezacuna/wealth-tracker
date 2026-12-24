@@ -5,6 +5,7 @@ import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
 import { networth, planning, retirement, property, goalError } from './networth';
 import { portfolio, drift, contributions, dividends, returns } from './portfolio';
+import { settings } from './settings';
 import { shell } from './shell';
 import {
   accountTypes,
@@ -39,6 +40,7 @@ export const es: typeof en = {
   contributions,
   dividends,
   returns,
+  settings,
   shell,
   accountTypes,
   snapshot,

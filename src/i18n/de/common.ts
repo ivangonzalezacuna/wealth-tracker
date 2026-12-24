@@ -12,6 +12,8 @@ export const common: typeof en = {
   close: 'Schließen',
   delete: 'Löschen',
   save: 'Speichern',
+  edit: 'Bearbeiten',
+  saveAll: 'Alle speichern',
   discard: 'Verwerfen',
   dismiss: 'Ausblenden',
   done: 'Erledigt',

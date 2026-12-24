@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { inputKey } from '../../ui/numberInput';
 import { allowSyncWrite } from '../../app/bridge';
 import { withButtonGuard, esc } from '../../utils';
@@ -15,7 +16,7 @@ export function settingsCardHeader(key: CardKey, title: string, summary = ''): s
     <button type="button" class="card-header js-card-toggle" id="settings-heading-${key}"
       aria-expanded="${!collapsed}" aria-controls="settings-body-${key}">
       <span class="settings-card-label"><span class="card-title">${title}</span>
-      <span class="settings-card-summary">${esc(summary)}</span></span>
+      <span class="settings-card-summary" data-unsaved="${t.settings.unsaved}">${esc(summary)}</span></span>
       <span class="card-chevron" aria-hidden="true"></span>
     </button>
   </h3>`;
@@ -32,14 +33,14 @@ export function setListDraftState(msgId: string, dirty: boolean): void {
   card.classList.toggle('settings-dirty', dirty);
   const status = card.querySelector<HTMLElement>('.settings-draft-status');
   if (status) {
-    status.textContent = dirty ? 'Unsaved changes' : '';
+    status.textContent = dirty ? t.settings.unsaved : '';
     status.classList.remove('is-error');
   }
   const save = card.querySelector<HTMLButtonElement>('button[data-save-for="' + msgId + '"]');
   if (save) setSaveDirty(save, dirty);
 }
 
-/** Puts a reason the list cannot be saved where "Unsaved changes" stands. */
+/** Puts a reason the list cannot be saved where the unsaved note stands. */
 export function setListDraftError(msgId: string, text: string): void {
   const card = document.getElementById(msgId)?.closest<HTMLElement>('.card');
   const status = card?.querySelector<HTMLElement>('.settings-draft-status');
@@ -49,7 +50,7 @@ export function setListDraftError(msgId: string, text: string): void {
   card!.querySelector('.settings-item-error')?.scrollIntoView({ block: 'nearest' });
 }
 
-const NO_CHANGES_TITLE = 'No changes to save';
+const NO_CHANGES_TITLE = t.settings.noChangesTitle;
 
 // Reapply data-dirty after card guards and sync locks release their buttons.
 function setSaveDirty(btn: HTMLButtonElement, dirty: boolean, draftDirty = dirty): void {
@@ -85,16 +86,15 @@ export function applySaveDirtyState(btn: HTMLButtonElement): void {
 
 export function bindDraftActions(save: HTMLButtonElement | null, discardDraft: () => void): void {
   if (!save || save.parentElement?.querySelector(`[data-discard-for="${save.id}"]`)) return;
-  const label = save.textContent?.trim() || 'Save';
-  save.setAttribute('aria-label', label);
-  save.textContent = 'Save';
+  save.setAttribute('aria-label', save.textContent?.trim() || t.common.save);
+  save.textContent = t.common.save;
   const discard = document.createElement('button');
   discard.type = 'button';
   discard.id = save.id.replace('btn-save-', 'btn-discard-');
   discard.className = 'btn btn-sm btn-ghost';
   discard.dataset.discardFor = save.id;
-  discard.textContent = 'Discard';
-  discard.setAttribute('aria-label', `Discard unsaved ${label.replace(/^Save\s+/i, '')} changes`);
+  discard.textContent = t.common.discard;
+  discard.setAttribute('aria-label', t.settings.drafts[save.id].discard);
   discard.hidden = true;
   discard.addEventListener('click', () => {
     if (isBusy() || isSyncing() || isCardBusy(btnCardKey(save))) return;
@@ -147,14 +147,14 @@ export function trackFormDirty(
     if (!btn) return;
     setSaveDirty(btn, forceDirty() || changed, changed);
     const status = btn.closest('.form-actions')?.querySelector('.settings-draft-status');
-    if (status) status.textContent = changed ? 'Unsaved changes' : '';
+    if (status) status.textContent = changed ? t.settings.unsaved : '';
   };
   scope?.addEventListener('input', refresh);
   scope?.addEventListener('change', refresh);
   const discardDraft = () => {
     const currentFields = fields();
     if (currentFields.length !== savedFields.length) {
-      notify('Settings fields changed. Reload before discarding this draft.', {
+      notify(t.settings.fieldsChanged, {
         variant: 'error',
       });
       return;
@@ -212,7 +212,7 @@ export function toastResult(source: string, text: string, variant: ToastVariant)
 }
 
 export function errorText(err: unknown): string {
-  return (err as Error)?.message || 'unknown error';
+  return (err as Error)?.message || t.settings.unknownError;
 }
 
 /**
@@ -235,7 +235,7 @@ export async function withCardGuard<T>(
   opts: { busyText?: string; keepDisabledOnSuccess?: boolean; allowDuringConflict?: boolean } = {},
 ): Promise<T | undefined> {
   if (!opts.allowDuringConflict && !allowSyncWrite()) {
-    throw new Error('Resolve sync recovery first, then retry saving. Nothing was saved.');
+    throw new Error(t.settings.resolveFirst);
   }
   // isBusy() is the lock main.ts holds during background writes. Checking it stops a save racing an
   // auto-resync, and holding it for this card's write stops the reverse.
@@ -277,7 +277,7 @@ export const SYNC_LOCK_EXEMPT_IDS = new Set([
   'btn-retry-report',
   'btn-view-history',
 ]);
-export const SYNC_BUSY_TITLE = 'Sync in progress, try again in a moment';
+export const SYNC_BUSY_TITLE = t.settings.syncBusyTitle;
 const SETTINGS_DEFAULT_COLLAPSE_MARKER = 'settings-defaults-v1';
 const SETTINGS_DEFAULT_COLLAPSED_CARDS: ReadonlySet<CardKey> = new Set([
   'portfolio-behavior',
@@ -297,20 +297,17 @@ export const SETTINGS_TABS: ReadonlyArray<{
 }> = [
   {
     view: 'portfolio',
-    label: 'Portfolio',
-    desc: 'Accounts, holdings, properties',
+    ...t.settings.tabs.portfolio,
     panel: 'settings-group-portfolio',
   },
   {
     view: 'planning',
-    label: 'Planning',
-    desc: 'Plans, assumptions and goals',
+    ...t.settings.tabs.planning,
     panel: 'settings-group-tracking',
   },
   {
     view: 'advanced',
-    label: 'Advanced',
-    desc: 'Behaviour, sync, backup, reports',
+    ...t.settings.tabs.advanced,
     panel: 'settings-group-advanced',
   },
 ];

@@ -258,10 +258,10 @@ export function appTemplate(): string {
 <!-- ════ SETTINGS ════ -->
 <div id="settings" class="section" role="tabpanel" aria-labelledby="tab-settings">
   <div id="settings-content"></div>
-  <div id="draft-bar" class="card draft-bar" role="region" aria-label="Unsaved changes" hidden>
+  <div id="draft-bar" class="card draft-bar" role="region" aria-label="${t.settings.unsaved}" hidden>
     <div class="draft-bar-text"><b></b><span class="note"></span></div>
-    <button type="button" class="btn btn-ghost btn-sm" id="btn-draft-discard-all">Discard</button>
-    <button type="button" class="btn btn-primary btn-sm" id="btn-draft-save-all">Save all</button>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-draft-discard-all">${t.common.discard}</button>
+    <button type="button" class="btn btn-primary btn-sm" id="btn-draft-save-all">${t.common.saveAll}</button>
   </div>
 </div>
 

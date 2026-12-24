@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { setSettings, getAlertSettings } from '../../store/config';
 import { showMsg } from '../../utils';
@@ -23,12 +24,12 @@ export function renderPortfolioBehaviorCard(): string {
   const threshold = alertSettings.driftThresholdPct || 5;
   return `
     <div class="card card-collapsible" id="settings-card-portfolio-behavior" data-card-key="portfolio-behavior">
-      ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', summary())}
+      ${settingsCardHeader('portfolio-behavior', t.settings.behaviourCard.title, summary())}
       <div class="card-body">
                 <div class="form-group field-row" id="settings-alert-fields">
           <label class="form-label" for="alert-drift-threshold">
-            Drift alert threshold
-            ${infoTip('A badge appears on the Portfolio tab when max drift exceeds this threshold. Status colors in the drift table also use this threshold (2x for high drift).')}
+            ${t.settings.behaviourCard.threshold}
+            ${infoTip(t.settings.behaviourCard.thresholdTip)}
           </label>
           ${suffixed(
             `<input
@@ -38,13 +39,13 @@ export function renderPortfolioBehaviorCard(): string {
             class="form-input"
             value="${formatNumberInput(threshold, 'decimal')}"
             placeholder="5"
-            aria-label="Drift alert threshold (percentage points)"
+            aria-label="${t.settings.behaviourCard.thresholdLabel}"
           />`,
-            'pp',
+            t.settings.behaviourCard.unit,
           )}
         </div>
         <div class="form-actions">
-          <button class="btn btn-primary btn-sm" id="btn-save-alerts">Save alerts</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-alerts">${t.settings.behaviourCard.save}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="alerts-msg" class="form-msg"></span>
         </div>
@@ -60,7 +61,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
     const value = parseNumberInput(input.value, 'decimal');
 
     if (isNaN(value) || value < 1 || value > 20) {
-      showMsg('alerts-msg', 'Threshold must be between 1 and 20', false);
+      showMsg('alerts-msg', t.settings.behaviourCard.range, false);
       return;
     }
 
@@ -74,15 +75,15 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
             alerts: JSON.stringify(alertSettings),
           }),
         {
-          busyText: 'Saving...',
+          busyText: t.settings.saving,
         },
       );
       alertsDirty.commit();
       setCardSummary('portfolio-behavior', summary());
-      toastResult('alerts-msg', 'Alerts saved', 'success');
+      toastResult('alerts-msg', t.settings.behaviourCard.saved, 'success');
       refreshAttention();
     } catch (err) {
-      toastResult('alerts-msg', 'Could not save alerts: ' + errorText(err), 'error');
+      toastResult('alerts-msg', t.settings.behaviourCard.saveFailed(errorText(err)), 'error');
     }
   });
 }

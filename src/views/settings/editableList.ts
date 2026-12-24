@@ -1,6 +1,9 @@
 import { EDIT_ICON, DELETE_ICON, UNDO_ICON } from '../icons';
-import { esc, plural } from '../../utils';
+import { esc } from '../../utils';
+import { t } from '../../i18n';
 import { setListDraftError, setListDraftState } from './shared';
+
+export type RowNoun = keyof typeof t.settings.rows;
 
 const _newDrafts = new WeakSet<object>();
 const _editedDrafts = new WeakSet<object>();
@@ -41,7 +44,7 @@ export function rowErrorHtml(item: object): string {
  */
 export function blockInvalidRows<T extends object>(opts: {
   msgId: string;
-  noun: string;
+  noun: RowNoun;
   items: T[];
   check: (items: T[]) => string | null;
   rerender: () => void;
@@ -58,7 +61,7 @@ export function blockInvalidRows<T extends object>(opts: {
   const invalid = opts.items.length - valid.length;
   if (!invalid) return false;
   opts.rerender();
-  setListDraftError(opts.msgId, `Fix ${plural(invalid, opts.noun)} to save`);
+  setListDraftError(opts.msgId, t.settings.rows[opts.noun].fix(invalid));
   return true;
 }
 
@@ -70,9 +73,12 @@ export function draftRowClass(item: object): string {
 }
 
 export function draftBadge(item: object): string {
-  if (_removedDrafts.has(item)) return '<span class="badge b-draft-removed">Removed</span>';
-  if (_newDrafts.has(item)) return '<span class="badge b-draft-new">New</span>';
-  if (_editedDrafts.has(item)) return '<span class="badge b-draft-edited">Edited</span>';
+  if (_removedDrafts.has(item))
+    return `<span class="badge b-draft-removed">${t.settings.badge.removed}</span>`;
+  if (_newDrafts.has(item))
+    return `<span class="badge b-draft-new">${t.settings.badge.added}</span>`;
+  if (_editedDrafts.has(item))
+    return `<span class="badge b-draft-edited">${t.settings.badge.edited}</span>`;
   return '';
 }
 
@@ -81,18 +87,19 @@ export function rowActionsHtml(
   item: object,
   i: number,
   kind: string,
-  noun: string,
+  noun: RowNoun,
   name: string,
   editOnly = false,
 ): string {
+  const text = t.settings.rows[noun];
   if (_removedDrafts.has(item)) {
     return `<div class="settings-row-actions">
-      <button class="btn btn-sm btn-outline btn-icon js-del-${kind}" data-idx="${i}" aria-label="Undo remove ${noun} ${name}" title="Undo remove">${UNDO_ICON}</button>
+      <button class="btn btn-sm btn-outline btn-icon js-del-${kind}" data-idx="${i}" aria-label="${text.undoNamed(name)}" title="${t.settings.undoRemove}">${UNDO_ICON}</button>
     </div>`;
   }
   return `<div class="settings-row-actions">
-      <button class="btn btn-sm btn-outline btn-icon js-edit-${kind}" data-idx="${i}" aria-label="Edit ${noun} ${name}" title="Edit ${noun}">${EDIT_ICON}</button>
-      ${editOnly ? '' : `<button class="btn btn-sm btn-danger btn-icon js-del-${kind}" data-idx="${i}" aria-label="Delete ${noun} ${name}" title="Delete ${noun}">${DELETE_ICON}</button>`}
+      <button class="btn btn-sm btn-outline btn-icon js-edit-${kind}" data-idx="${i}" aria-label="${text.editNamed(name)}" title="${text.edit}">${EDIT_ICON}</button>
+      ${editOnly ? '' : `<button class="btn btn-sm btn-danger btn-icon js-del-${kind}" data-idx="${i}" aria-label="${text.removeNamed(name)}" title="${text.remove}">${DELETE_ICON}</button>`}
     </div>`;
 }
 
