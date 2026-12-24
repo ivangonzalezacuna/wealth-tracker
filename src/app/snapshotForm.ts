@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { txTypeCode } from '../views/log';
 import { showStripYear } from '../views/monthStrip';
 import { ledgerProblem } from '../model/ledgerError';
 import { notify } from '../ui/toast';
@@ -25,7 +27,7 @@ import { parsePositionKey } from '../model/snapshotPositions';
 import { isAccountClosedInMonth } from '../model/accounts';
 import { computePD } from '../portfolio';
 import { accountCurrencyList } from '../model/accountSuggestions';
-import { fmtMon, showMsg, currentMonth, fmtDay, plural } from '../utils';
+import { fmtMon, showMsg, currentMonth, fmtDay } from '../utils';
 import { lastLoggableMonth, monthRange } from '../model/monthCalendar';
 import {
   setCachedSnapshots,
@@ -63,11 +65,11 @@ export function initSnapForm() {
 async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
   const date = snap.date;
   if (!date) {
-    showMsg('snap-msg', 'Please select a month.', false);
+    showMsg('snap-msg', t.snapshot.selectMonth, false);
     return false;
   }
   if (date > currentMonth()) {
-    showMsg('snap-msg', 'Cannot log a future month.', false);
+    showMsg('snap-msg', t.snapshot.futureMonth, false);
     return false;
   }
 
@@ -77,8 +79,8 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
     onCancel: () => (cancelled = true),
     msgId: 'snap-msg',
     button: btn,
-    busyText: 'Saving...',
-    next: `Saving ${fmtMon(date)} next.`,
+    busyText: t.snapshot.saving,
+    next: t.snapshot.savingNext(fmtMon(date)),
     action: async () => {
       await upsertSnapshot(snap);
       scheduleUpload();
@@ -94,7 +96,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
       // Show the saved month in the history right away.
       if (app._activeSection === 'log') showLogView('snapshots');
     },
-    successMessage: `Snapshot for ${fmtMon(date)} saved.`,
+    successMessage: t.snapshot.saved(fmtMon(date)),
   });
   // Its errors sit in the snapshot card, which the + button can be pressed away from.
   if (!saved) showLogView('snapshots');
@@ -105,7 +107,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
 async function saveMonthlyUpdate(editDate?: string, month?: string, switching = false) {
   const opening = editDate ?? month ?? lastLoggableMonth();
   // Switching months stays in the open editor, which already passed the gate; saving checks again.
-  if (!switching && !(await ensureWriteAccess('snap-msg', `Opening ${fmtMon(opening)} next.`)))
+  if (!switching && !(await ensureWriteAccess('snap-msg', t.snapshot.openingNext(fmtMon(opening)))))
     return showLogView('snapshots');
 
   const accounts = getAccounts();
@@ -139,10 +141,8 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
     importMapping: (type) =>
       getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts()),
     onSaveImportMapping: async (type, mapping) => {
-      if (!(await ensureWriteAccess('snap-msg', 'Saving the import mapping next.')))
-        throw new Error(
-          'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
-        );
+      if (!(await ensureWriteAccess('snap-msg', t.snapshot.mappingNext)))
+        throw new Error(t.snapshot.mappingBlocked);
       await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
     },
     onSave: saveSnapshot,
@@ -176,20 +176,20 @@ export function addSnapForMonth(month: string) {
 }
 
 export async function delSnap(date: string, btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg', `Deleting ${fmtMon(date)} next.`))) return;
+  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingNext(fmtMon(date))))) return;
   const ok = await confirmDialog({
-    title: `Delete snapshot for ${fmtMon(date)}?`,
-    body: 'This cannot be undone.',
-    confirmLabel: 'Delete',
+    title: t.snapshot.deleteTitle(fmtMon(date)),
+    body: t.snapshot.cannotUndo,
+    confirmLabel: t.common.delete,
     danger: true,
   });
   if (!ok) return;
   await performWriteAction({
     msgId: 'snap-msg',
     button: btn,
-    busyText: 'Removing...',
+    busyText: t.snapshot.removing,
     keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
+    errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
       const previous = state.snaps;
       state.snaps = state.snaps.filter((s) => s.date !== date);
@@ -204,32 +204,30 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    successMessage: `Snapshot for ${fmtMon(date)} deleted.`,
+    successMessage: t.snapshot.deleted(fmtMon(date)),
   });
 }
 
 export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg', 'Deleting your snapshots next.'))) return;
+  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingManyNext))) return;
   const existingDates = new Set(state.snaps.map((s) => s.date));
   const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
   if (!selectedDates.length) return;
   const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
-  const summary =
-    summaryItems.join(', ') +
-    (selectedDates.length > 3 ? ` and ${selectedDates.length - 3} more` : '');
+  const summary = t.snapshot.listWithMore(summaryItems.join(', '), selectedDates.length - 3);
   const ok = await confirmDialog({
-    title: `Delete ${plural(selectedDates.length, 'snapshot')}?`,
-    body: `This cannot be undone. Selected months: ${summary}.`,
-    confirmLabel: 'Delete',
+    title: t.snapshot.deleteManyTitle(selectedDates.length),
+    body: t.snapshot.deleteManyBody(summary),
+    confirmLabel: t.common.delete,
     danger: true,
   });
   if (!ok) return;
   await performWriteAction({
     msgId: 'snap-msg',
     button: btn,
-    busyText: 'Removing...',
+    busyText: t.snapshot.removing,
     keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
+    errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
       const previous = state.snaps;
       const selected = new Set(selectedDates);
@@ -245,7 +243,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
         throw err;
       }
     },
-    successMessage: `${plural(selectedDates.length, 'snapshot')} deleted.`,
+    successMessage: t.snapshot.deletedMany(selectedDates.length),
   });
 }
 
@@ -269,10 +267,10 @@ export async function persistTransactionsState(nextPd: PortfolioData | null): Pr
 
 /** Keeps the dialog, and what was typed, open while a write would be refused. */
 const writeProblem = (ledger: Transaction[]): string | null =>
-  isSyncBusy() ? 'A sync or save is in progress. Try again in a moment.' : ledgerProblem(ledger);
+  isSyncBusy() ? t.shell.write.busy : ledgerProblem(ledger);
 
 export async function addManualTransaction(): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', 'Adding a transaction next.'))) return;
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.addingNext))) return;
   try {
     const suggestions = buildAppSecuritySuggestions(state.txs);
     const draft = await transactionDialog({
@@ -294,18 +292,18 @@ export async function addManualTransaction(): Promise<void> {
         await persistTransactionsState(nextPd);
         renderAll();
       },
-      successMessage: 'Transaction added.',
+      successMessage: t.txActions.added,
     });
   } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
+    showMsg('tx-msg', t.common.errorWith((err as Error).message), false);
   }
 }
 
 export async function editManualTransaction(rowId: bigint): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', 'Opening the transaction next.'))) return;
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.openingNext))) return;
   const existing = state.txs.find((t) => t.rowId === rowId);
   if (!existing) {
-    showMsg('tx-msg', 'Transaction not found.', false);
+    showMsg('tx-msg', t.txActions.notFound, false);
     return;
   }
 
@@ -331,48 +329,48 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
         await persistTransactionsState(nextPd);
         renderAll();
       },
-      successMessage: 'Transaction updated.',
+      successMessage: t.txActions.updated,
     });
   } catch (err) {
-    showMsg('tx-msg', 'Error: ' + (err as Error).message, false);
+    showMsg('tx-msg', t.common.errorWith((err as Error).message), false);
   }
 }
 
 export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', 'Deleting the transaction next.'))) return;
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingNext))) return;
   const tx = state.txs.find((t) => t.rowId === rowId);
   if (!tx) {
-    showMsg('tx-msg', 'Transaction not found.', false);
+    showMsg('tx-msg', t.txActions.notFound, false);
     return;
   }
 
   const ok = await confirmDialog({
-    title: `Delete transaction on ${fmtDay(tx.date)}?`,
-    body: `${tx.type} ${tx.isin || tx.name || ''}`.trim() || 'This cannot be undone.',
-    confirmLabel: 'Delete',
+    title: t.txActions.deleteTitle(fmtDay(tx.date)),
+    body: `${txTypeCode(tx.type)} ${tx.isin || tx.name || ''}`.trim() || t.snapshot.cannotUndo,
+    confirmLabel: t.common.delete,
     danger: true,
   });
   if (!ok) return;
   const candidate = state.txs.filter((t) => t.rowId !== rowId);
   const problem = ledgerProblem(candidate);
   if (problem) {
-    notify(`Not deleted. ${problem}`, { variant: 'error' });
+    notify(t.txActions.notDeleted(problem), { variant: 'error' });
     return;
   }
   const nextPd = computePdOrThrow(candidate);
   await performWriteAction({
     msgId: 'tx-msg',
     button: btn,
-    busyText: 'Deleting...',
+    busyText: t.txActions.deleting,
     keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
+    errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
       await deleteTransaction(rowId);
       scheduleUpload();
       await persistTransactionsState(nextPd);
       renderAll();
     },
-    successMessage: 'Transaction deleted.',
+    successMessage: t.txActions.deleted,
   });
 }
 
@@ -380,7 +378,7 @@ export async function delTransactionsBulk(
   rowIds: bigint[],
   btn?: HTMLButtonElement,
 ): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', 'Deleting your transactions next.'))) return;
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingManyNext))) return;
   const selectedKeys = new Set(rowIds.map((id) => id.toString()));
   const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
   const uniqueIds = [
@@ -389,38 +387,37 @@ export async function delTransactionsBulk(
   if (!uniqueIds.length) return;
   const summaryItems = selectedTxs
     .slice(0, 3)
-    .map((tx) => `${tx.date} ${tx.type}`)
+    .map((tx) => `${tx.date} ${txTypeCode(tx.type)}`)
     .join(', ');
-  const summary =
-    summaryItems + (selectedTxs.length > 3 ? ` and ${selectedTxs.length - 3} more` : '');
+  const summary = t.snapshot.listWithMore(summaryItems, selectedTxs.length - 3);
   const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
   const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
   const problem = ledgerProblem(candidate);
   if (problem) {
-    notify(`Nothing deleted. ${problem}`, { variant: 'error' });
+    notify(t.txActions.nothingDeleted(problem), { variant: 'error' });
     return;
   }
   const nextPd = computePdOrThrow(candidate);
   const ok = await confirmDialog({
-    title: `Delete ${plural(uniqueIds.length, 'transaction')}?`,
-    body: `This cannot be undone. Selected transactions: ${summary}.`,
-    confirmLabel: 'Delete',
+    title: t.txActions.deleteManyTitle(uniqueIds.length),
+    body: t.txActions.deleteManyBody(summary),
+    confirmLabel: t.common.delete,
     danger: true,
   });
   if (!ok) return;
   await performWriteAction({
     msgId: 'tx-msg',
     button: btn,
-    busyText: 'Deleting...',
+    busyText: t.txActions.deleting,
     keepDisabledOnSuccess: true,
-    errorPrefix: 'Delete failed: ',
+    errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
       await deleteTransactions(uniqueIds);
       await persistTransactionsState(nextPd);
       scheduleUpload();
       renderAll();
     },
-    successMessage: `${plural(uniqueIds.length, 'transaction')} deleted.`,
+    successMessage: t.txActions.deletedMany(uniqueIds.length),
   });
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** The month-end rates, folded, as the snapshot editor and its Review step show them. */
 import { ROW_DISCLOSURE_ICON } from '../views/icons';
 import { esc, fmtDay, fmtFixed } from '../utils';
@@ -13,5 +14,5 @@ export function ratesHtml(rates: Record<string, number>, month: string): string 
   // A month still being typed has no rates to date.
   if (!entries.length || !/^\d{4}-\d{2}$/.test(month)) return '';
   const end = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
-  return `<details class="hold-detail-accounts snapd-rates"><summary>${ROW_DISCLOSURE_ICON}Month-end rates · ${esc(fmtDay(`${month}-${end}`))}</summary><div class="note">${entries.map(rateRow).join('')}</div></details>`;
+  return `<details class="hold-detail-accounts snapd-rates"><summary>${ROW_DISCLOSURE_ICON}${t.editor.monthEndRates(esc(fmtDay(`${month}-${end}`)))}</summary><div class="note">${entries.map(rateRow).join('')}</div></details>`;
 }

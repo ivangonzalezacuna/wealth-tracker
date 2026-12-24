@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Account, Snapshot } from '../types';
 import { isValidISIN, normalizeISIN } from './isin';
 import { isAccountClosedInMonth } from './accounts';
@@ -7,7 +8,7 @@ const POSITION_TOLERANCE = 0.005;
 
 export function positionKey(accountId: string, isin: string): string {
   if (!/^[a-z0-9_]{1,30}$/.test(accountId) || !isValidISIN(normalizeISIN(isin)))
-    throw new Error('Holding valuations require a valid account ID and ISIN.');
+    throw new Error(t.validation.positionKey);
   return `position:${accountId}:${normalizeISIN(isin)}`;
 }
 
@@ -65,18 +66,18 @@ export function validateSnapshotPositions(snap: Snapshot, accounts: Account[]): 
   const totals = new Map<string, number>();
   for (const [key, value] of Object.entries(snap)) {
     if (key.startsWith('etf_') && !accounts.some((a) => a.id === key || a.key === key)) {
-      return `${snap.date}: legacy holding valuations are no longer supported. Use an account-linked backup exported after migration in the previous release.`;
+      return t.validation.legacy(snap.date);
     }
     if (!key.startsWith('position:')) continue;
     const parsed = parsePositionKey(key);
-    if (!parsed) return `${snap.date}: invalid holding valuation key "${key}".`;
+    if (!parsed) return t.validation.invalidKey(snap.date, key);
     const account = accounts.find((a) => (a.id || a.key) === parsed.accountId);
     if (!account || account.moneyType?.toLowerCase() !== 'investment')
-      return `${snap.date}: Holding valuation refers to an unknown investment account "${parsed.accountId}".`;
+      return t.validation.unknownAccount(snap.date, parsed.accountId);
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
-      return `${snap.date}: Holding values must be finite and non-negative (${account.label}, ${parsed.isin}).`;
+      return t.validation.negative(snap.date, account.label, parsed.isin);
     if (value !== 0 && isAccountClosedInMonth(account, snap.date))
-      return `${snap.date}: ${account.label} is closed; its holding values must be zero.`;
+      return t.validation.closed(snap.date, account.label);
     totals.set(parsed.accountId, (totals.get(parsed.accountId) || 0) + value);
   }
   for (const [id, total] of totals) {
@@ -91,7 +92,7 @@ export function validateSnapshotPositions(snap: Snapshot, accounts: Account[]): 
       !Number.isFinite(balance) ||
       total - balance > POSITION_TOLERANCE
     )
-      return `${snap.date}: Holding values for ${account.label} exceed or lack its recorded account balance.`;
+      return t.validation.exceeds(snap.date, account.label);
   }
   return null;
 }

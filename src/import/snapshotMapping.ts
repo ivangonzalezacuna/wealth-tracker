@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Account } from '../types';
 import { getSnapshotParser } from './snapshotParsers';
 import { isAccountClosedInMonth } from '../model/accounts';
@@ -35,9 +36,7 @@ function decode(raw?: string | null): MappingSettings {
     typeof parsed.mappings !== 'object' ||
     Array.isArray(parsed.mappings)
   )
-    throw new Error(
-      'Statement import preferences are invalid or use an unsupported version. Reset this mapping in Settings.',
-    );
+    throw new Error(t.statementError.invalidPreferences);
   return { version: 1, mappings: { ...parsed.mappings } };
 }
 
@@ -59,7 +58,7 @@ export function validateSnapshotMapping(
       typeof value.balanceAccounts !== 'object' ||
       Array.isArray(value.balanceAccounts)
     )
-      throw new Error('Set up the statement account mapping.');
+      throw new Error(t.statementError.setUpMapping);
     const balanceAccounts: Record<string, string> = {};
     const used = new Set<string>();
     for (const slot of schema.slots) {
@@ -72,7 +71,7 @@ export function validateSnapshotMapping(
         !slot.moneyTypes.includes((account.moneyType || '').toLowerCase()) ||
         used.has(key)
       )
-        throw new Error(`Choose a distinct eligible account for ${slot.label}.`);
+        throw new Error(t.statementError.distinctAccount(slot.label));
       used.add(key);
       balanceAccounts[slot.key] = key;
     }
@@ -86,14 +85,12 @@ export function validateSnapshotMapping(
     !('securitiesAccount' in value) ||
     typeof value.securitiesAccount !== 'string'
   )
-    throw new Error('Set up the statement account mapping.');
+    throw new Error(t.statementError.setUpMapping);
   const primary = accounts.find((a) => (a.id || a.key) === value.securitiesAccount);
   if (!primary || primary.moneyType?.toLowerCase() !== 'investment')
-    throw new Error(
-      'The saved securities account is no longer an investment account. Update the mapping.',
-    );
+    throw new Error(t.statementError.notInvestment);
   if (month && isAccountClosedInMonth(primary, month))
-    throw new Error('The securities account is closed in the statement month. Update the mapping.');
+    throw new Error(t.statementError.securitiesClosedUpdate);
   const mode = value.mode;
   if (mode !== 'split') return { mode, securitiesAccount: value.securitiesAccount };
   const cashId = 'cashAccount' in value ? value.cashAccount : undefined;
@@ -105,7 +102,7 @@ export function validateSnapshotMapping(
     cashId === value.securitiesAccount ||
     !['cash', 'savings'].includes((cash.moneyType || '').toLowerCase())
   )
-    throw new Error('Choose a separate cash or savings account for the cash balance.');
+    throw new Error(t.statementError.separateCash);
   return { mode, securitiesAccount: value.securitiesAccount, cashAccount: cashId };
 }
 
@@ -128,9 +125,7 @@ export function getSnapshotMapping(
   try {
     settings = decode(raw);
   } catch {
-    throw new Error(
-      'Statement import preferences could not be read. Reset or replace the mapping in Settings.',
-    );
+    throw new Error(t.statementError.unreadablePreferences);
   }
   const mapping = settings.mappings[type];
   return mapping === undefined ? undefined : validateSnapshotMapping(mapping, accounts, type);

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { parseSnapshotStatement } from './snapshotParsers';
 import type { PdfTextPage, SnapshotStatement } from './snapshotStatement';
 
@@ -14,23 +15,21 @@ export async function extractSnapshotPdf(
   signal: AbortSignal,
 ): Promise<SnapshotStatement> {
   if (!/\.pdf$/i.test(file.name) || (file.type && file.type !== 'application/pdf'))
-    throw new Error('Choose a PDF file.');
-  if (file.size > PDF_LIMITS.bytes) throw new Error('PDF exceeds the 10 MiB limit.');
+    throw new Error(t.statementError.choosePdf);
+  if (file.size > PDF_LIMITS.bytes) throw new Error(t.statementError.tooLarge);
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal.addEventListener('abort', abort, { once: true });
   if (signal.aborted) abort();
   const timer = setTimeout(() => controller.abort(), PDF_LIMITS.milliseconds);
   const check = () => {
-    if (controller.signal.aborted)
-      throw new Error('PDF import cancelled or timed out. Retry or enter values manually.');
+    if (controller.signal.aborted) throw new Error(t.statementError.timedOut);
   };
   const bounded = async <T>(operation: Promise<T>): Promise<T> => {
     check();
     let onAbort: () => void = () => {};
     const cancelled = new Promise<never>((_resolve, reject) => {
-      onAbort = () =>
-        reject(new Error('PDF import cancelled or timed out. Retry or enter values manually.'));
+      onAbort = () => reject(new Error(t.statementError.timedOut));
       controller.signal.addEventListener('abort', onAbort, { once: true });
     });
     try {
@@ -49,7 +48,7 @@ export async function extractSnapshotPdf(
     const bytes = new Uint8Array(await bounded(file.arrayBuffer()));
     check();
     if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-')
-      throw new Error('This file does not have a valid PDF signature.');
+      throw new Error(t.statementError.notPdf);
     const [pdf, worker] = await bounded(
       Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]),
     );
@@ -65,7 +64,7 @@ export async function extractSnapshotPdf(
     });
     const document = await bounded(task.promise);
     check();
-    if (document.numPages > PDF_LIMITS.pages) throw new Error('PDF exceeds the 20-page limit.');
+    if (document.numPages > PDF_LIMITS.pages) throw new Error(t.statementError.tooManyPages);
     const pages: PdfTextPage[] = [];
     let itemCount = 0;
     let characterCount = 0;
@@ -85,7 +84,7 @@ export async function extractSnapshotPdf(
             itemCount++;
             characterCount += item.str.length;
             if (itemCount > PDF_LIMITS.items || characterCount > PDF_LIMITS.characters)
-              throw new Error('PDF text exceeds the processing limit.');
+              throw new Error(t.statementError.tooMuchText);
             items.push({ text: item.str, x: item.transform[4], y: item.transform[5] });
           }
         }
@@ -98,18 +97,13 @@ export async function extractSnapshotPdf(
     }
     check();
     if (!pages.some((p) => p.items.some((i) => i.text.trim())))
-      throw new Error(
-        'No readable text found. Scanned PDFs require manual entry; OCR is not supported.',
-      );
+      throw new Error(t.statementError.noText);
     return parseSnapshotStatement(pages);
   } catch (error) {
-    if (controller.signal.aborted)
-      throw new Error('PDF import cancelled or timed out. Retry or enter values manually.');
+    if (controller.signal.aborted) throw new Error(t.statementError.timedOut);
     if (error instanceof Error && error.name === 'PasswordException')
-      throw new Error('Password-protected PDFs are not supported. Use manual entry.');
-    throw new Error(
-      error instanceof Error ? error.message : 'Unable to read PDF. Use manual entry.',
-    );
+      throw new Error(t.statementError.password);
+    throw new Error(error instanceof Error ? error.message : t.statementError.cannotRead);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);

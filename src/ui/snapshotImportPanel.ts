@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { extractSnapshotPdf } from '../import/snapshotPdf';
 import {
   proposeMappedStatement,
@@ -35,25 +36,25 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
   let saving = false;
   panel.innerHTML = `
     <div class="snapd-actions">
-      <button type="button" class="btn btn-sm btn-outline snap-pdf-choose">Import PDF</button>
+      <button type="button" class="btn btn-sm btn-outline snap-pdf-choose">${t.statement.importPdf}</button>
     </div>
-    <input id="snapd-pdf-file" type="file" accept=".pdf,application/pdf" hidden aria-label="Statement PDF">
+    <input id="snapd-pdf-file" type="file" accept=".pdf,application/pdf" hidden aria-label="${t.statement.fileLabel}">
     <div class="snap-pdf-panel" hidden>
       <div class="form-actions">
-        <button type="button" class="btn btn-sm btn-ghost snap-pdf-cancel" hidden>Cancel import</button>
-        <button type="button" class="btn btn-sm btn-ghost snap-pdf-undo" hidden>Undo import</button>
-        <button type="button" class="btn btn-sm btn-ghost snap-pdf-change" hidden>Change mapping</button>
+        <button type="button" class="btn btn-sm btn-ghost snap-pdf-cancel" hidden>${t.statement.cancelImport}</button>
+        <button type="button" class="btn btn-sm btn-ghost snap-pdf-undo" hidden>${t.statement.undoImport}</button>
+        <button type="button" class="btn btn-sm btn-ghost snap-pdf-change" hidden>${t.statement.changeMapping}</button>
       </div>
-      <p class="note">Local PDF import · Supported statement reports · Review before saving.</p>
+      <p class="note">${t.statement.intro}</p>
       <p class="note snap-pdf-status" role="status" aria-live="polite"></p>
       <p class="snap-pdf-source note"></p>
       <div class="snap-pdf-error dialog-error" role="alert"></div>
-      <button type="button" class="btn btn-sm btn-outline snap-pdf-month" hidden>Select document month</button>
+      <button type="button" class="btn btn-sm btn-outline snap-pdf-month" hidden>${t.statement.selectDocumentMonth}</button>
       <div class="snap-pdf-setup" hidden>
-        <div class="section-label">Where should these balances go?</div>
+        <div class="section-label">${t.statement.whereBalances}</div>
         <div class="snap-pdf-mapping-fields"></div>
-        <p class="note">Remembered in Settings → Integrations, including backups and sync. Only account mapping preferences are saved, not this snapshot or document.</p>
-        <button type="button" class="btn btn-sm btn-primary snap-pdf-save">Save mapping and fill draft</button>
+        <p class="note">${t.statement.remembered}</p>
+        <button type="button" class="btn btn-sm btn-primary snap-pdf-save">${t.statement.saveAndFill}</button>
       </div>
     </div>`;
   const get = <T extends HTMLElement>(selector: string) => panel.querySelector<T>(selector)!;
@@ -119,7 +120,13 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     undo.hidden = false;
     change.hidden = false;
     error.textContent = '';
-    status.textContent = `${investment ? `${statement.positions.length} holding values` : `${values.length} account balances`} filled automatically. ${partial ? 'Incomplete statement: account balances were kept, not verified. Complete them manually.' : mapping.mode === 'positions' ? 'Account balances kept; complete them manually.' : 'Mapped balances filled.'} Nothing saved; continue with Review.`;
+    const count = investment ? statement.positions.length : values.length;
+    const balances = partial
+      ? t.statement.incomplete
+      : mapping.mode === 'positions'
+        ? t.statement.balancesKept
+        : t.statement.balancesFilled;
+    status.textContent = `${t.statement.filled(investment, count)} ${balances} ${t.statement.nothingSaved}`;
   };
   const resolveMapping = () => {
     if (!statement) return;
@@ -135,7 +142,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
           )
         : undefined;
     } catch (reason) {
-      error.textContent = reason instanceof Error ? reason.message : 'Mapping needs repair.';
+      error.textContent = reason instanceof Error ? reason.message : t.statement.needsRepair;
       showSetup();
       return;
     }
@@ -146,9 +153,8 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     try {
       fill(mapping);
     } catch (reason) {
-      error.textContent =
-        reason instanceof Error ? reason.message : 'The draft could not be filled.';
-      status.textContent = 'No values filled. Check the mapping or use manual entry.';
+      error.textContent = reason instanceof Error ? reason.message : t.statement.notFilled;
+      status.textContent = t.statement.noValues;
       showSetup(mapping);
     }
   };
@@ -166,7 +172,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     setup.hidden = true;
     change.hidden = true;
     month.hidden = true;
-    status.textContent = 'Import cancelled. Existing form values are unchanged.';
+    status.textContent = t.statement.cancelled;
     get('.snap-pdf-source').textContent = '';
     error.textContent = '';
     choose.focus();
@@ -187,18 +193,18 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     controller = new AbortController();
     const request = sequence;
     setBusy(true);
-    status.textContent = 'Reading PDF locally...';
+    status.textContent = t.statement.reading;
     cancel.hidden = false;
     void extractSnapshotPdf(selected, controller.signal)
       .then((result) => {
         if (disposed || request !== sequence) return;
         statement = result;
         get('.snap-pdf-source').textContent =
-          `${getSnapshotParser(result.documentType).label} · ${result.date}${getSnapshotParser(result.documentType).mapping.kind === 'investment' ? ` · securities ${result.securities === undefined ? 'unverified' : fmtEur2(result.securities)} · cash ${result.cash === undefined ? 'unverified' : fmtEur2(result.cash)}` : ''}. ${result.warnings.join(' ')}`;
+          `${getSnapshotParser(result.documentType).label} · ${result.date}${getSnapshotParser(result.documentType).mapping.kind === 'investment' ? ` · ${t.statement.securities(result.securities === undefined ? t.statement.unverified : fmtEur2(result.securities))} · ${t.statement.cash(result.cash === undefined ? t.statement.unverified : fmtEur2(result.cash))}` : ''}. ${result.warnings.join(' ')}`;
         status.textContent =
           getSnapshotParser(result.documentType).mapping.kind === 'investment'
-            ? `${result.positions.length} holding positions recognized.`
-            : `${Object.keys(result.balances || {}).length} account balances recognized.`;
+            ? t.statement.positionsRecognized(result.positions.length)
+            : t.statement.balancesRecognized(Object.keys(result.balances || {}).length);
         change.hidden = false;
         const issue = validateStatementMonth(result.date, host.month(), currentMonth());
         if (issue) {
@@ -210,9 +216,8 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
       })
       .catch((reason: unknown) => {
         if (disposed || request !== sequence) return;
-        status.textContent = 'No values filled. Manual entry remains available.';
-        error.textContent =
-          reason instanceof Error ? reason.message : 'Unknown or unreadable statement.';
+        status.textContent = t.statement.manualAvailable;
+        error.textContent = reason instanceof Error ? reason.message : t.statement.unreadable;
         cancel.hidden = true;
       })
       .finally(() => {
@@ -229,7 +234,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
     try {
       showSetup(host.mapping(statement.documentType));
     } catch (reason) {
-      error.textContent = reason instanceof Error ? reason.message : 'Mapping needs repair.';
+      error.textContent = reason instanceof Error ? reason.message : t.statement.needsRepair;
       showSetup();
     }
   });
@@ -252,7 +257,7 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
         current.date.slice(0, 7),
       );
     } catch (reason) {
-      error.textContent = reason instanceof Error ? reason.message : 'Invalid mapping.';
+      error.textContent = reason instanceof Error ? reason.message : t.statement.invalidMapping;
       return;
     }
     saving = true;
@@ -269,7 +274,9 @@ export function mountSnapshotImport(panel: HTMLElement, host: SnapshotImportHost
       })
       .catch((reason: unknown) => {
         if (!disposed && request === sequence)
-          error.textContent = `${persisted ? 'Mapping saved, but draft could not be filled' : 'Mapping was not saved'}: ${reason instanceof Error ? reason.message : 'retry in Settings'}`;
+          error.textContent = (
+            persisted ? t.statement.mappingSavedNotFilled : t.statement.mappingNotSaved
+          )(reason instanceof Error ? reason.message : t.statement.retryInSettings);
       })
       .finally(() => {
         saving = false;

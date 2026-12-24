@@ -1,6 +1,17 @@
 import { common } from './common';
 import { log, txForm, csv } from './log';
 import { shell } from './shell';
+import {
+  accountTypes,
+  snapshot,
+  txActions,
+  editor,
+  fields,
+  review,
+  statement,
+  statementError,
+  validation,
+} from './snapshot';
 import { sync } from './sync';
 
 export const en = {
@@ -9,5 +20,14 @@ export const en = {
   txForm,
   csv,
   shell,
+  accountTypes,
+  snapshot,
+  txActions,
+  editor,
+  fields,
+  review,
+  statement,
+  statementError,
+  validation,
   sync,
 };

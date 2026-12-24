@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Snapshot } from '../types';
 import { numberKey } from '../number';
 import { isValidISIN, normalizeISIN } from '../model/isin';
@@ -36,8 +37,8 @@ export function trackSnapshotFieldStatus(
     if (!raw)
       return {
         kind: 'missing',
-        label: 'Missing',
-        description: 'No current value entered. Blank holding values are omitted, not zero.',
+        label: t.fields.missing,
+        description: t.fields.missingText,
       };
     // Switching the display currency is not an edit: judge the EUR figure it came from.
     const onlyConverted =
@@ -47,23 +48,22 @@ export function trackSnapshotFieldStatus(
     if (!Number.isFinite(value))
       return {
         kind: 'missing',
-        label: 'Check value',
-        description: 'Enter a valid finite number before saving.',
+        label: t.fields.check,
+        description: t.fields.checkText,
       };
-    const source = copiedFrom ? `the ${copiedFrom} snapshot` : 'the saved snapshot';
+    const source = copiedFrom || '';
     if (input.dataset.pdfCurrency) {
       return {
         kind: 'imported',
-        label: 'Updated',
-        description:
-          'Filled from a statement or edited after import. This field remains in EUR. Check the import details in Review.',
+        label: t.fields.updated,
+        description: t.fields.updatedText,
       };
     }
     if (!hasPrevious)
       return {
         kind: 'new',
-        label: 'New',
-        description: 'No value for this field in the starting snapshot.',
+        label: t.fields.new,
+        description: t.fields.newText,
       };
     if (
       Number.isFinite(value) &&
@@ -73,15 +73,19 @@ export function trackSnapshotFieldStatus(
       return copiedFrom
         ? {
             kind: 'copied',
-            label: 'Copied',
-            description: `Unchanged from ${source}; check this month's valuation.`,
+            label: t.fields.copied,
+            description: t.fields.copiedText(source),
           }
-        : { kind: 'unchanged', label: 'Unchanged', description: `Unchanged from ${source}.` };
+        : {
+            kind: 'unchanged',
+            label: t.fields.unchanged,
+            description: t.fields.unchangedText(source),
+          };
     }
     return {
       kind: 'modified',
-      label: 'Modified',
-      description: `Different from ${source} (value or currency).`,
+      label: t.fields.modified,
+      description: t.fields.modifiedText(source),
     };
   };
   const inputs = () =>
