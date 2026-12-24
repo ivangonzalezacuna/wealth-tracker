@@ -147,6 +147,7 @@ export function buildAnnualReport(
   holdings: Holding[],
   accounts: Account[],
   method: Method = 'avgco',
+  combinedAccount?: string,
 ) {
   const snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
   const txs = [...transactions].sort((a, b) => a.date.localeCompare(b.date));
@@ -211,12 +212,10 @@ export function buildAnnualReport(
   const closingTotal = closing ? sum(closing) : null;
   const change =
     openingTotal !== null && closingTotal !== null ? closingTotal - openingTotal : null;
-  const netFlows = now.deposits - now.withdrawals;
   const income = now.div.net + now.int.net;
   const otherTax = now.otherTaxPaid - now.otherTaxRefund;
-  const rest = change === null ? null : change - netFlows - income + otherTax + now.otherFees;
 
-  const perf = buildInvestmentPerformanceData(snaps, txs, accounts);
+  const perf = buildInvestmentPerformanceData(snaps, txs, accounts, { combinedAccount });
   const months = perf.monthlyReturns.filter(
     (m) => m.months === 1 && m.date >= `${year}-01` && m.date <= now.asOf,
   );
@@ -236,6 +235,23 @@ export function buildAnnualReport(
     mwr = rate === null ? null : Math.pow(1 + rate, months.length / 12) - 1;
   }
 
+  // Only trades show what was put in, so only then is the remaining gain a price change.
+  // Dividends paid inside those months have their own row.
+  let priceChange: number | null = null;
+  if (complete && months.every((m) => m.basis === 'trades')) {
+    priceChange = 0;
+    const lastMeasured = months.at(-1)!.date;
+    for (const t of txs) {
+      const month = t.date.slice(0, 7);
+      if (t.type !== TxType.DIVIDEND || !month.startsWith(`${year}-`) || month > lastMeasured)
+        continue;
+      priceChange -= toBase(t.amount, t.currency, t.fxRate) || 0;
+    }
+    for (const m of months) priceChange += m.endValue - m.startValue - m.externalFlow;
+  }
+  const rest =
+    change === null ? null : change - (priceChange ?? 0) - income + otherTax + now.otherFees;
+
   const monthly = snaps
     .filter((s) => s.date.startsWith(`${year}-`))
     .map((s) => ({ month: s.date.slice(0, 7), total: sum(s) }));
@@ -251,7 +267,7 @@ export function buildAnnualReport(
     openingTotal,
     closingTotal,
     change,
-    netFlows,
+    priceChange,
     income,
     otherTax,
     rest,
@@ -322,7 +338,7 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
   const glance = `<div class="stats">
 ${stat(`Net worth, ${report.hasClosing ? asOf : year}`, money(report.closingTotal), true)}
 ${stat('Change', signed(report.change))}
-${stat('Net deposits', signed(report.netFlows))}
+${report.priceChange === null ? '' : stat('Investment price changes', signed(report.priceChange))}
 ${stat('Return, time-weighted', pct(report.twr))}
 ${stat('Return, money-weighted', pct(report.mwr))}
 </div>`;
@@ -331,13 +347,19 @@ ${stat('Return, money-weighted', pct(report.mwr))}
     ['Step', currency],
     [
       ['Opening net worth', money(report.openingTotal)],
-      ['Deposits', signed(now.deposits)],
-      ['Withdrawals', signed(-now.withdrawals)],
+      ...(report.priceChange === null
+        ? []
+        : [['Investment price changes', signed(report.priceChange)]]),
       ['Dividends, net', signed(now.div.net)],
       ['Interest, net', signed(now.int.net)],
       ['Separate tax entries', signed(-report.otherTax)],
       ['Separate fees', signed(-now.otherFees)],
-      ['Market movement and unrecorded transfers', signed(report.rest)],
+      [
+        report.priceChange === null
+          ? 'Saving, spending, price changes and other'
+          : 'Saving, spending and other changes',
+        signed(report.rest),
+      ],
     ],
     ['Closing net worth', money(report.closingTotal)],
     'plain',
@@ -534,7 +556,7 @@ ${section('Sales', sales)}
 ${section('Dividends and interest', income)}
 ${section('Taxes and fees', costs)}
 ${report.monthly.length ? section('Net worth by month', months) : ''}
-<footer>Cost is calculated by ${METHOD_LABEL[report.method]}. Returns cover investment accounts, use recorded deposits and withdrawals, and are not annualised. Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.</footer>
+<footer>Cost is calculated by ${METHOD_LABEL[report.method]}. Returns cover investment accounts and are not annualised. Money in and out counts from its date: purchases, sales and dividends where all investment accounts hold only securities, otherwise deposits and withdrawals. Month values are read as month-end values.${report.priceChange === null ? ' Price changes are not shown separately unless every month was measured from purchases.' : ''} Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.</footer>
 <script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));</script>
 </body>
 </html>`;

@@ -1,4 +1,5 @@
-import { getAccounts, getHoldings, getCostBasisMethod } from '../../store/config';
+import { getAccounts, getHoldings, getCostBasisMethod, getSettings } from '../../store/config';
+import { combinedCashAccount, SNAPSHOT_MAPPINGS_KEY } from '../../import/snapshotMapping';
 import { loadTransactions, loadSnapshots } from '../../db';
 import { showMsg } from '../../utils';
 import { buildAnnualReport, renderAnnualReportHtml } from '../../model/annualReport';
@@ -133,7 +134,15 @@ export function attachReportListeners(root: HTMLElement): void {
       const accounts = getAccounts();
       const holdings = getHoldings();
       const method = getCostBasisMethod();
-      const report = buildAnnualReport(year, txs, snaps, holdings, accounts, method);
+      const report = buildAnnualReport(
+        year,
+        txs,
+        snaps,
+        holdings,
+        accounts,
+        method,
+        combinedCashAccount(getSettings()[SNAPSHOT_MAPPINGS_KEY]),
+      );
       const html = renderAnnualReportHtml(report, 'EUR');
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
