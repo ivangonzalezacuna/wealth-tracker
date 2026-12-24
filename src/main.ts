@@ -476,7 +476,7 @@ initNav();
 initSnapForm();
 initCSVDrop();
 initDraftBar();
-initLanguageToggles();
+initLanguageToggles(isSyncBusy);
 initAuth();
 initOnlineListeners();
 initThemeListener();
