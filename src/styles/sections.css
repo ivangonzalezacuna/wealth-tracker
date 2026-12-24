@@ -1953,7 +1953,10 @@ body.signed-out {
 #signin-screen .signin-lang {
   margin-top: var(--space-6);
 }
-.settings-lang-card {
+#settings-content .settings-lang-card {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
