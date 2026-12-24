@@ -795,3 +795,17 @@ input[type='checkbox']:disabled {
   margin: 0 0 var(--space-1);
   font-style: normal;
 }
+
+/* The count and both buttons never fit one phone row, least of all in German or Spanish. */
+.import-selection {
+  flex-wrap: wrap;
+}
+@media (width <= 640px) {
+  .filter-bar > .import-selection {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .import-selection > .note {
+    flex: 1 1 100%;
+  }
+}
