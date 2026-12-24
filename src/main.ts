@@ -605,11 +605,7 @@ function resolveInitialSection(): void {
   const targetBtn = document.querySelector(
     `.nav button[data-section="${targetSection}"]`,
   ) as HTMLElement | null;
-  // Set every sub-tab before drawing, so a section never opens on its default first.
   if (targetSection === 'settings') setSettingsView(subview as SettingsView | null);
-  if (targetSection === 'portfolio')
-    app._portfolioSubview = (subview || 'holdings') as typeof app._portfolioSubview;
-  if (targetSection === 'log') app._logView = (subview as LogView | null) || 'transactions';
   showSection(targetSection, targetBtn);
   if (targetSection === 'portfolio') {
     showPortfolioSubview(subview || 'holdings');
@@ -666,7 +662,9 @@ export function showSection(id: string, btn: Element | null) {
 export function showLogView(view: LogView): void {
   app._logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
   applyLogView(app._logView);
-  if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
+  if (app._activeSection !== 'log') return;
+  updatePageSub();
+  replaceRoute(navHash('log', app._logView));
 }
 
 // Updates are prompted, not applied silently: swapping the bundle mid-edit would bypass the status
@@ -926,8 +924,7 @@ function initAuth() {
 function markAppReady(): void {
   document.documentElement.dataset.appReady = 'true';
   // Without a cache, what was held back while pending is drawn now.
-  if (state.cacheLoaded) updatePageSub();
-  else renderAll();
+  if (!state.cacheLoaded) renderAll();
 }
 
 /** Load the local database without contacting Drive (not connected right now). */
@@ -1425,8 +1422,7 @@ function pageSubText(section: string): string {
 // Sub-tabs change what a page shows; refresh the line after they have switched.
 for (const type of ['click', 'keyup'])
   document.addEventListener(type, (event) => {
-    if ((event.target as Element).closest?.('[data-logview], [data-settings-view]'))
-      setTimeout(updatePageSub);
+    if ((event.target as Element).closest?.('[data-settings-view]')) setTimeout(updatePageSub);
   });
 
 function updateSub() {
