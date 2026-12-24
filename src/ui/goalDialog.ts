@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { numberError, UNCLEAR_NUMBER } from '../number';
 import { bindDialogTabs, dialogHeaderHtml, dialogTabsHtml, suffixed } from './dialogParts';
 import { esc } from '../utils';
@@ -44,41 +45,41 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
       return `
     <div class="goal-milestone-row" data-ms-idx="${i}" data-ms-stored-date="${esc(m.targetDate || '')}">
       <div class="ms-header">
-        <span class="ms-title">Milestone ${i + 1}</span>
+        <span class="ms-title">${t.dialogs.goal.milestone(i + 1)}</span>
         <button type="button" class="btn btn-sm btn-ghost btn-icon js-ms-del" data-ms-idx="${i}"
-          aria-label="Remove milestone ${i + 1}" title="Remove milestone">${DELETE_ICON}</button>
+          aria-label="${t.dialogs.goal.removeMilestoneN(i + 1)}" title="${t.dialogs.goal.removeMilestone}">${DELETE_ICON}</button>
       </div>
       <div class="ms-body">
         <div class="ms-row">
           <div class="ms-field">
-            <span class="form-label">Amount</span>
+            <span class="form-label">${t.dialogs.goal.amount}</span>
             ${suffixed(
               `<input class="form-input ms-amount" data-number="money" type="text" inputmode="decimal"
-              value="${esc(groupThousands(normalizeGoalAmount(m.targetAmount)))}" placeholder="e.g. 250000"
-              aria-label="Milestone ${i + 1} amount" aria-describedby="goald-ms-err">`,
+              value="${esc(groupThousands(normalizeGoalAmount(m.targetAmount)))}" placeholder="${t.dialogs.goal.amountPlaceholder}"
+              aria-label="${t.dialogs.goal.amountLabel(i + 1)}" aria-describedby="goald-ms-err">`,
               '€',
             )}
           </div>
           <div class="ms-field ms-date-field">
-            <span class="form-label">Deadline <span class="ms-opt">(optional)</span></span>
+            <span class="form-label">${t.dialogs.goal.deadline} <span class="ms-opt">${t.dialogs.optional}</span></span>
             <div class="ms-date-wrap ${dateVal ? 'has-clear' : ''}" data-month-host>
               <span class="ms-date-control">
               <input id="goald-ms-date-${i}" class="form-input ms-date" type="month" value="${esc(dateVal)}" data-month-input
                 max="${esc(hasGoalDate ? (goalDate ?? '') : '')}"
-                ${!hasGoalDate ? 'disabled title="Set a target date on the goal first"' : ''}
-                aria-label="Milestone ${i + 1} deadline" aria-describedby="goald-ms-err">
+                ${!hasGoalDate ? `disabled title="${t.dialogs.goal.needsGoalDate}"` : ''}
+                aria-label="${t.dialogs.goal.deadlineLabel(i + 1)}" aria-describedby="goald-ms-err">
               <button type="button" class="btn btn-sm btn-ghost btn-icon ms-date-clear-btn js-ms-date-clear"
-                ${dateVal ? '' : 'hidden'} data-ms-idx="${i}" aria-label="Clear deadline for milestone ${i + 1}" title="Clear deadline">${CLEAR_ICON}</button>
+                ${dateVal ? '' : 'hidden'} data-ms-idx="${i}" aria-label="${t.dialogs.goal.clearDeadlineN(i + 1)}" title="${t.dialogs.goal.clearDeadline}">${CLEAR_ICON}</button>
               </span>
             </div>
           </div>
         </div>
         <div class="ms-row">
           <div class="ms-field ms-label-field">
-            <span class="form-label">Label <span class="ms-opt">(optional)</span></span>
+            <span class="form-label">${t.dialogs.goal.milestoneName} <span class="ms-opt">${t.dialogs.optional}</span></span>
             <input class="form-input ms-label" type="text"
-              value="${esc(m.label || '')}" placeholder="e.g. Halfway"
-              aria-label="Milestone ${i + 1} label">
+              value="${esc(m.label || '')}" placeholder="${t.dialogs.goal.milestoneNamePlaceholder}"
+              aria-label="${t.dialogs.goal.milestoneNameLabel(i + 1)}">
           </div>
         </div>
       </div>
@@ -107,7 +108,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
     _activeExistingLabels = opts.existingLabels ?? [];
     _milestones = (opts.existing?.milestones ?? []).map((m) => ({ ...m }));
     const existing = opts.existing;
-    const title = existing ? 'Edit goal' : 'Add goal';
+    const title = existing ? t.dialogs.goal.editTitle : t.dialogs.goal.addTitle;
 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay goal-dialog-overlay';
@@ -122,8 +123,8 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
         ${dialogHeaderHtml({ titleId: 'goal-dialog-title', title })}
         ${dialogTabsHtml(
           [
-            { value: 'goal', label: 'Goal' },
-            { value: 'milestones', label: 'Milestones' },
+            { value: 'goal', label: t.dialogs.goal.tabs.goal },
+            { value: 'milestones', label: t.dialogs.goal.tabs.milestones },
           ],
           'goal',
         )}
@@ -131,29 +132,29 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
           <div class="dialog-panel" data-panel="goal">
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
-              <label class="form-label" for="goald-label">Goal label</label>
-              <input id="goald-label" class="form-input" type="text" value="${esc(existing?.label || '')}" placeholder="e.g. Financial independence" aria-describedby="goald-label-err">
+              <label class="form-label" for="goald-label">${t.dialogs.goal.label}</label>
+              <input id="goald-label" class="form-input" type="text" value="${esc(existing?.label || '')}" placeholder="${t.dialogs.goal.labelPlaceholder}" aria-describedby="goald-label-err">
               <span class="dialog-error dialog-error-compact" id="goald-label-err"></span>
             </div>
           </div>
           <div class="dialog-row goal-dialog-row-compact">
             <div class="dialog-field">
               <label class="form-label" for="goald-target">
-                Target net worth${infoTip('Supports plain numbers and German-formatted amounts such as 100.000,00.')}
+                ${t.dialogs.goal.target}${infoTip(t.dialogs.goal.targetTip)}
               </label>
-              ${suffixed(`<input id="goald-target" data-number="money" class="form-input" type="text" inputmode="decimal" value="${esc(groupThousands(normalizeGoalAmount(existing?.targetNetWorth || '')))}" placeholder="e.g. 500000" aria-describedby="goald-target-err">`, '€')}
+              ${suffixed(`<input id="goald-target" data-number="money" class="form-input" type="text" inputmode="decimal" value="${esc(groupThousands(normalizeGoalAmount(existing?.targetNetWorth || '')))}" placeholder="${t.dialogs.goal.targetPlaceholder}" aria-describedby="goald-target-err">`, '€')}
               <span class="dialog-error dialog-error-compact" id="goald-target-err"></span>
             </div>
             <div class="dialog-field goal-date-field">
               <label class="form-label" for="goald-date">
-                Target date${infoTip('Optional. Leave empty to track progress and ETA without a deadline.')}
+                ${t.dialogs.goal.date}${infoTip(t.dialogs.goal.dateTip)}
               </label>
               <div class="ms-date-wrap ${existingDate ? 'has-clear' : ''}" data-month-host>
                 <span class="ms-date-control">
                 <input id="goald-date" class="form-input ms-date" type="month" value="${esc(existingDate)}"
-                  data-month-input aria-label="Goal target date">
+                  data-month-input aria-label="${t.dialogs.goal.dateLabel}">
                 <button type="button" class="btn btn-sm btn-ghost btn-icon ms-date-clear-btn js-goal-date-clear"
-                  ${existingDate ? '' : 'hidden'} aria-label="Clear target date" title="Clear target date">${CLEAR_ICON}</button>
+                  ${existingDate ? '' : 'hidden'} aria-label="${t.dialogs.goal.clearDate}" title="${t.dialogs.goal.clearDate}">${CLEAR_ICON}</button>
                 </span>
               </div>
             </div>
@@ -163,18 +164,18 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
               <label class="form-label">
-                Milestones${infoTip('Optional intermediate targets. Each amount must be less than the goal target. They appear as tick marks on the progress bar.')}
+                ${t.dialogs.goal.tabs.milestones}${infoTip(t.dialogs.goal.milestonesTip)}
               </label>
               <span class="dialog-error dialog-error-compact" id="goald-ms-err" role="alert"></span>
               <div id="goald-ms-list"></div>
-              <button type="button" class="u-mt-1 btn btn-sm btn-outline js-ms-add">+ Add milestone</button>
+              <button type="button" class="u-mt-1 btn btn-sm btn-outline js-ms-add">${t.dialogs.goal.addMilestone}</button>
             </div>
           </div>
           </div>
         </div>
         <div class="dialog-actions">
-          <button class="btn btn-sm btn-ghost js-goald-cancel">Cancel</button>
-          <button class="btn btn-sm btn-primary js-goald-submit">${existing ? 'Update draft' : 'Add to draft'}</button>
+          <button class="btn btn-sm btn-ghost js-goald-cancel">${t.common.cancel}</button>
+          <button class="btn btn-sm btn-primary js-goald-submit">${existing ? t.dialogs.updateDraft : t.dialogs.addToDraft}</button>
         </div>
       </div>`;
 
@@ -193,8 +194,8 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
     _renderMilestoneRows(msList, getGoalDate());
 
     overlay.addEventListener('click', (e) => {
-      const t = e.target as Element;
-      if (t.closest('.js-goal-date-clear')) {
+      const target = e.target as Element;
+      if (target.closest('.js-goal-date-clear')) {
         dateInput.value = '';
         validateMonthInput(dateInput);
         updateGoalDateBtn();
@@ -213,8 +214,8 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
     });
 
     msList.addEventListener('click', (e) => {
-      const t = e.target as Element;
-      const clearBtn = t.closest('.js-ms-date-clear') as HTMLElement | null;
+      const target = e.target as Element;
+      const clearBtn = target.closest('.js-ms-date-clear') as HTMLElement | null;
       if (clearBtn) {
         _syncMilestonesFromDom(msList);
         const idx = parseInt(clearBtn.dataset.msIdx ?? '0', 10);
@@ -223,7 +224,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
         msList.querySelector<HTMLInputElement>(`#goald-ms-date-${idx}`)?.focus();
         return;
       }
-      const delBtn = t.closest('.js-ms-del') as HTMLElement | null;
+      const delBtn = target.closest('.js-ms-del') as HTMLElement | null;
       if (!delBtn) return;
       _syncMilestonesFromDom(msList);
       const index = parseInt(delBtn.dataset.msIdx!, 10);
@@ -298,16 +299,16 @@ function _submit(msList: HTMLElement): void {
     normalizedLabel &&
     _activeExistingLabels.some((l) => normalizeGoalLabel(l) === normalizedLabel)
   ) {
-    setErr('goald-label', 'This goal name is already defined in another goal.');
+    setErr('goald-label', t.dialogs.goal.nameTaken);
   }
   if (!targetNetWorth) {
-    setErr('goald-target', 'Target net worth is required.');
+    setErr('goald-target', t.dialogs.goal.targetRequired);
   } else if (!(parseGoalAmount(targetNetWorth) > 0)) {
     setErr(
       'goald-target',
       numberError(targetNetWorth) === UNCLEAR_NUMBER
         ? UNCLEAR_NUMBER
-        : 'Target must be a positive number.',
+        : t.dialogs.goal.targetPositive,
     );
   }
 
@@ -322,7 +323,7 @@ function _submit(msList: HTMLElement): void {
   const msErrMsg = validateMilestones(filledMilestones, targetNetWorth, targetDate);
   if (datesValid && msErrMsg && msErr) {
     msErr.textContent = msErrMsg;
-    const index = Number(/^Milestone (\d+):/.exec(msErrMsg)?.[1] ?? 1) - 1;
+    const index = Number(/^\D*(\d+):/.exec(msErrMsg)?.[1] ?? 1) - 1;
     filledRows[index]
       ?.querySelector<HTMLInputElement>('.ms-amount')
       ?.setAttribute('aria-invalid', 'true');

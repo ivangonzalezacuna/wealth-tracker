@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** An export action inside a dialog: the dialog stays open and reports the outcome below it. */
 export function bindExportButton(
   overlay: HTMLElement,
@@ -9,10 +10,10 @@ export function bindExportButton(
   if (!button || !status) return;
   button.addEventListener('click', async () => {
     button.disabled = true;
-    status.textContent = 'Exporting...';
+    status.textContent = t.dialogs.exporting;
     try {
       await onExport();
-      status.textContent = 'Backup downloaded.';
+      status.textContent = t.dialogs.backupDownloaded;
       onExported?.();
     } catch (error) {
       status.textContent = `Export failed: ${error instanceof Error ? error.message : String(error)}`;

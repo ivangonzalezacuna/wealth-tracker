@@ -1,5 +1,6 @@
 import { analytics, charts } from './analytics';
 import { common } from './common';
+import { dialogs } from './dialogs';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
 import { networth, planning, retirement, property, goalError } from './networth';
@@ -23,6 +24,7 @@ export const en = {
   analytics,
   charts,
   common,
+  dialogs,
   intervals,
   holdingKinds,
   autofill,

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Account, Snapshot } from '../types';
 import { isAccountOpenNow, validateAccountLifecycle } from '../model/accounts';
 import { currentMonth, esc, fmtEur2, fmtMon } from '../utils';
@@ -31,10 +32,10 @@ export function accountLifecycleDialog(
     const closing = opts.mode === 'close';
     const correcting = opts.mode === 'correct';
     const title = correcting
-      ? 'Correct lifecycle dates'
+      ? t.dialogs.lifecycle.correctTitle
       : closing
-        ? 'Close account'
-        : 'Reopen account';
+        ? t.dialogs.lifecycle.closeTitle
+        : t.dialogs.lifecycle.reopenTitle;
     const now = currentMonth();
     const previous = new Date(`${now}-01T12:00:00`);
     previous.setMonth(previous.getMonth() - 1);
@@ -47,13 +48,24 @@ export function accountLifecycleDialog(
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'lifecycle-title');
-    const contributions = `Stop (now ${fmtEur2(account.contribAmount || 0)} + ${fmtEur2(account.extraContrib || 0)} extra)`;
+    const contributions = t.dialogs.lifecycle.stopContributions(
+      fmtEur2(account.contribAmount || 0),
+      fmtEur2(account.extraContrib || 0),
+    );
     const facts = [
-      ['History and ID', closing ? 'Kept' : 'Kept, even for a replacement account'],
+      [
+        t.dialogs.lifecycle.historyAndId,
+        closing ? t.dialogs.lifecycle.kept : t.dialogs.lifecycle.keptForReplacement,
+      ],
       ...(correcting
         ? []
-        : [['Monthly contributions', closing ? contributions : 'Stay at zero until resumed']]),
-      ['Saved', 'When you Save in Accounts'],
+        : [
+            [
+              t.dialogs.lifecycle.monthlyContributions,
+              closing ? contributions : t.dialogs.lifecycle.stayZero,
+            ],
+          ]),
+      [t.dialogs.lifecycle.saved, t.dialogs.lifecycle.whenYouSave],
     ];
     const hidden = (id: string, value: string, data = '') =>
       `<input type="hidden" id="${id}" value="${esc(value)}" ${data}>`;
@@ -62,7 +74,7 @@ export function accountLifecycleDialog(
       <div class="dialog-fields">
         ${
           correcting
-            ? `<p class="dialog-warning">Changes what counts as open in past months.</p>${periods
+            ? `<p class="dialog-warning">${t.dialogs.lifecycle.correctWarning}</p>${periods
                 .map(
                   (period, i) =>
                     `<div class="lifecycle-months" data-period="${i}"></div>${hidden(`lifecycle-close-${i}`, period.closedFromMonth, `data-close="${i}"`)}${hidden(`lifecycle-reopen-${i}`, period.reopenedFromMonth || '', `data-reopen="${i}"`)}`,
@@ -75,22 +87,22 @@ export function accountLifecycleDialog(
         ${
           closing && account.isPrimaryInvestment
             ? `
-          <label class="form-label" for="lifecycle-primary">Move the ${opts.contributionBudget === undefined ? '' : `${fmtEur2(opts.contributionBudget)} `}monthly budget to</label>
-          <select class="form-input" id="lifecycle-primary"><option value="">Choose explicitly…</option>
+          <label class="form-label" for="lifecycle-primary">${opts.contributionBudget === undefined ? t.dialogs.lifecycle.moveBudgetUnknown : t.dialogs.lifecycle.moveBudget(fmtEur2(opts.contributionBudget))}</label>
+          <select class="form-input" id="lifecycle-primary"><option value="">${t.dialogs.lifecycle.chooseExplicitly}</option>
             ${opts.accounts
               .filter(
                 (a) => a !== account && a.id && a.moneyType === 'investment' && isAccountOpenNow(a),
               )
               .map((a) => `<option value="${esc(a.id!)}">${esc(a.label)}</option>`)
               .join('')}
-            <option value="stop">Stop global contribution budget</option>
+            <option value="stop">${t.dialogs.lifecycle.stopBudget}</option>
           </select>`
             : ''
         }
         <table class="restore-table lifecycle-facts"><tbody>${facts.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join('')}</tbody></table>
-        <label class="dialog-check"><input type="checkbox" id="lifecycle-confirm"> I reviewed these changes</label>
+        <label class="dialog-check"><input type="checkbox" id="lifecycle-confirm"> ${t.dialogs.lifecycle.reviewed}</label>
       </div>
-      <div class="dialog-actions"><a href="#log/snapshots" class="btn btn-sm btn-ghost js-snapshots">Open snapshots</a><button type="button" class="btn btn-sm btn-ghost js-cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary js-submit">Stage changes</button></div>
+      <div class="dialog-actions"><a href="#log/snapshots" class="btn btn-sm btn-ghost js-snapshots">${t.dialogs.lifecycle.openSnapshots}</a><button type="button" class="btn btn-sm btn-ghost js-cancel">${t.common.cancel}</button><button type="button" class="btn btn-sm btn-primary js-submit">${t.dialogs.lifecycle.stage}</button></div>
     </div>`;
     const get = (selector: string) => overlay.querySelector<HTMLInputElement>(selector)!.value;
     const fail = (message: string) => {
@@ -118,9 +130,9 @@ export function accountLifecycleDialog(
             period.closedFromMonth > lastCompleted || (period.reopenedFromMonth || '') > now,
         )
       )
-        return 'Closure must be a completed saved month; reopening cannot be in the future.';
+        return t.dialogs.lifecycle.completedMonth;
       if (proposed.some((period) => !savedMonths.includes(period.closedFromMonth)))
-        return 'Choose a saved closure month. Save its zero balance in Monthly snapshots first.';
+        return t.dialogs.lifecycle.chooseSaved;
       for (const period of proposed) {
         const boundary = opts.snapshots.find(
           (snap) => snap.date.slice(0, 7) === period.closedFromMonth,
@@ -129,7 +141,11 @@ export function accountLifecycleDialog(
           boundary?.[account.id || account.key || ''] ??
           (account.key ? boundary?.[account.key] : undefined);
         if (typeof balance === 'number' && Number.isFinite(balance) && balance !== 0)
-          return `${account.label}: ${fmtMon(period.closedFromMonth)} still has ${fmtEur2(balance)}. Save an explicit zero balance before closing.`;
+          return t.dialogs.lifecycle.stillHas(
+            account.label,
+            fmtMon(period.closedFromMonth),
+            fmtEur2(balance),
+          );
       }
       const candidate = {
         ...account,
@@ -145,16 +161,14 @@ export function accountLifecycleDialog(
       const month = get('#lifecycle-month');
       if (month) return periodError(withMonth(month));
       return closing
-        ? 'Save a completed-month snapshot before closing.'
-        : 'Choose a reopening month.';
+        ? t.dialogs.lifecycle.saveSnapshotFirst
+        : t.dialogs.lifecycle.chooseReopenMonth;
     };
     const updateDates = () => {
       const error = checkDates();
       fail(error || '');
       overlay.querySelector('#lifecycle-blockers')!.textContent =
-        closing && !error
-          ? `Zero balance and no holding value in ${fmtMon(get('#lifecycle-month'))}.`
-          : '';
+        closing && !error ? t.dialogs.lifecycle.zeroIn(fmtMon(get('#lifecycle-month'))) : '';
     };
 
     const firstYear = Number(
@@ -176,12 +190,12 @@ export function accountLifecycleDialog(
           [
             {
               input: close,
-              label: 'Closed from',
+              label: t.dialogs.lifecycle.closedFrom,
               allowed: (m) => savedClosure(m) && (!reopen.value || m < reopen.value),
             },
             {
               input: reopen,
-              label: 'Reopened',
+              label: t.dialogs.lifecycle.reopened,
               allowed: (m) => m > close.value && m <= now,
               optional: true,
             },
@@ -198,7 +212,13 @@ export function accountLifecycleDialog(
       month.value = latest ?? savedMonths.at(-1) ?? '';
       monthGrid(
         host(0),
-        [{ input: month, label: closing ? 'Closed from' : 'Reopened from', allowed }],
+        [
+          {
+            input: month,
+            label: closing ? t.dialogs.lifecycle.closedFrom : t.dialogs.lifecycle.reopenedFrom,
+            allowed,
+          },
+        ],
         years,
       );
       overlay.querySelector<HTMLButtonElement>('.js-submit')!.disabled = latest === undefined;
@@ -229,7 +249,7 @@ export function accountLifecycleDialog(
         const dateError = checkDates();
         if (dateError) return fail(dateError);
         if (!overlay.querySelector<HTMLInputElement>('#lifecycle-confirm')!.checked)
-          return fail('Confirm your review before staging.');
+          return fail(t.dialogs.lifecycle.confirmFirst);
         const nextPeriods = periods.map((period) => ({ ...period }));
         const next = { ...account, closedPeriods: nextPeriods };
         const settingsPatch: Record<string, string> = {};
@@ -239,15 +259,13 @@ export function accountLifecycleDialog(
             const start = get(`[data-close="${i}"]`);
             const end = get(`[data-reopen="${i}"]`);
             if (!start || start > lastCompleted || (end && end > now))
-              return fail('Closure must be a completed month; reopening cannot be in the future.');
+              return fail(t.dialogs.lifecycle.closureCompleted);
             nextPeriods[i] = { closedFromMonth: start, ...(end ? { reopenedFromMonth: end } : {}) };
           }
         } else {
           const month = get('#lifecycle-month');
           if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > (closing ? lastCompleted : now))
-            return fail(
-              'Choose a valid completed closure month or a reopening month no later than today.',
-            );
+            return fail(t.dialogs.lifecycle.validMonth);
           if (closing) {
             nextPeriods.push({ closedFromMonth: month });
             next.contribAmount = 0;
@@ -255,8 +273,7 @@ export function accountLifecycleDialog(
             next.isPrimaryInvestment = false;
             if (account.isPrimaryInvestment) {
               const primary = get('#lifecycle-primary');
-              if (!primary)
-                return fail('Select a replacement primary or explicitly stop the budget.');
+              if (!primary) return fail(t.dialogs.lifecycle.selectPrimary);
               if (primary === 'stop') settingsPatch.monthly_contrib_budget = '0';
               else
                 for (let i = 0; i < accounts.length; i++) {
@@ -269,8 +286,7 @@ export function accountLifecycleDialog(
             }
           } else {
             const last = nextPeriods.at(-1);
-            if (!last || last.reopenedFromMonth)
-              return fail('There is no active closed period to reopen.');
+            if (!last || last.reopenedFromMonth) return fail(t.dialogs.lifecycle.nothingToReopen);
             last.reopenedFromMonth = month;
             next.contribAmount = 0;
             next.extraContrib = 0;
@@ -308,7 +324,7 @@ export function accountLifecycleDialog(
                 );
             })
             .join('; ');
-          return fail(`${error} Review the corresponding month in Monthly snapshots.`);
+          return fail(t.dialogs.lifecycle.reviewMonth(error));
         }
         dialog.dismiss({ accounts, settingsPatch });
       },

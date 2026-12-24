@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Element that receives the error/hint (the nearest `[data-month-host]`, else the parent). */
 function monthHost(input: HTMLInputElement): HTMLElement | null {
   return input.closest<HTMLElement>('[data-month-host]') ?? input.parentElement;
@@ -7,13 +8,13 @@ export function validateMonthInput(input: HTMLInputElement): boolean {
   let message = '';
   const value = input.value;
   if (value && !/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
-    message = 'Use YYYY-MM, for example 2035-06.';
+    message = t.dialogs.monthFormat;
   } else if (value && input.min && value < input.min) {
     message = `Use ${input.min} or later.`;
   } else if (value && input.max && value > input.max) {
     message = `Use ${input.max} or earlier.`;
   } else if (input.validity.badInput) {
-    message = 'Enter a complete month and year.';
+    message = t.dialogs.monthIncomplete;
   }
   const error = monthHost(input)?.querySelector<HTMLElement>('.month-input-error');
   if (error) error.textContent = input.disabled ? '' : message;
@@ -38,7 +39,7 @@ export function wireMonthInputs(root: HTMLElement): void {
       const hint = document.createElement('span');
       hint.id = `${input.id}-hint`;
       hint.className = 'month-input-hint';
-      hint.textContent = 'Use YYYY-MM, for example 2035-06.';
+      hint.textContent = t.dialogs.monthFormat;
       monthHost(input)?.appendChild(hint);
       describedBy.push(hint.id);
     }

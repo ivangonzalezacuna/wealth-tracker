@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { esc, showMsg } from '../utils';
 import type { Account } from '../types';
 import type { SnapshotMapping } from '../import/snapshotMapping';
@@ -43,9 +44,9 @@ export function importerDialog(opts: ImporterDialogOptions): Promise<void> {
           <span id="importer-dialog-msg" class="form-msg" role="status"></span>
         </div>
         <div class="dialog-actions">
-          ${canReset ? '<button type="button" class="btn btn-sm btn-danger dialog-remove js-importer-reset">Reset</button>' : ''}
-          <button type="button" class="btn btn-sm btn-ghost js-importer-cancel">Cancel</button>
-          <button type="button" class="btn btn-sm btn-primary js-importer-save">Save</button>
+          ${canReset ? '<button type="button" class="btn btn-sm btn-danger dialog-remove js-importer-reset">${t.dialogs.importer.reset}</button>' : ''}
+          <button type="button" class="btn btn-sm btn-ghost js-importer-cancel">${t.common.cancel}</button>
+          <button type="button" class="btn btn-sm btn-primary js-importer-save">${t.common.save}</button>
         </div>
       </div>`;
     wireSnapshotMappingFields(overlay);
