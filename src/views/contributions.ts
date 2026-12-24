@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { fmtEur, fmtEur2, fmtMon, esc, safeColor, kpiTile } from '../utils';
 import { monthRange } from '../model/monthCalendar';
 import { readSeriesPalette } from '../theme';
@@ -50,14 +51,14 @@ export function renderDCA(pd: PortfolioData | null): void {
   const lastAmt = pd.monthly[lastM] || 0;
 
   document.getElementById('dca-kpis')!.innerHTML = `
-    ${kpiTile({ label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis.')}`, value: fmtEur2(total), sub: 'shares still owned' })}
-    ${kpiTile({ label: 'Latest month', value: fmtEur2(lastAmt), sub: `purchases in ${fmtMon(lastM)}` })}
+    ${kpiTile({ label: `${t.portfolio.purchaseCost}${infoTip(t.contributions.costTip)}`, value: fmtEur2(total), sub: t.portfolio.stillOwned })}
+    ${kpiTile({ label: t.contributions.latestMonth, value: fmtEur2(lastAmt), sub: t.contributions.purchasesIn(fmtMon(lastM)) })}
     ${
       getMonthlyContribBudget() > 0
         ? kpiTile({
-            label: 'Monthly plan',
-            value: `${fmtEur(getMonthlyContribBudget())} / month`,
-            sub: 'from Settings',
+            label: t.contributions.monthlyPlan,
+            value: t.contributions.perMonth(fmtEur(getMonthlyContribBudget())),
+            sub: t.contributions.fromSettings,
           })
         : ''
     }
@@ -143,9 +144,9 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
         const monthly = getMonthlyContribBudget();
         contribStr =
           monthly > 0
-            ? `${fmtEur(Math.round(monthly))}/mo (from Settings → Contributions)`
-            : 'no monthly budget configured';
-        if (a.extraContrib) contribStr += ` + ${fmtEur(a.extraContrib)} extra`;
+            ? t.contributions.perMonthFromSettings(fmtEur(Math.round(monthly)))
+            : t.contributions.noBudget;
+        if (a.extraContrib) contribStr += ` + ${t.contributions.extra(fmtEur(a.extraContrib))}`;
       } else {
         const amt = a.contribAmount ?? 0;
         const empAmt = a.extraContrib ?? 0;
@@ -153,10 +154,11 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
         const personalStr =
           amt > 0
             ? `${fmtEur(amt)} ${esc((INTERVAL_LABELS[interval] || interval).toLowerCase())}`
-            : 'no contributions';
-        contribStr = empAmt > 0 ? `${personalStr} + ${fmtEur(empAmt)} extra` : personalStr;
+            : t.contributions.none;
+        contribStr =
+          empAmt > 0 ? `${personalStr} + ${t.contributions.extra(fmtEur(empAmt))}` : personalStr;
       }
-      return `<span class="u-ink-2">${esc(a.label || 'Account')}: ${contribStr}</span>`;
+      return `<span class="u-ink-2">${esc(a.label || t.contributions.account)}: ${contribStr}</span>`;
     })
     .join('<br>');
 
@@ -165,19 +167,19 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     () =>
       (projCard.innerHTML = `
     <div class="card">
-      <div class="card-title">Cumulative contributions: <span id="dca-proj-range">${horizonLabel(_dcaFcMonths)}</span></div>
-      <div class="chart-wrap chart-h-md"><div id="c-dca-proj" class="chart-host" role="img" aria-label="Cumulative contributions forecast chart"></div></div>
+      <div class="card-title">${t.contributions.cumulative} <span id="dca-proj-range">${horizonLabel(_dcaFcMonths)}</span></div>
+      <div class="chart-wrap chart-h-md"><div id="c-dca-proj" class="chart-host" role="img" aria-label="${t.contributions.forecastLabel}"></div></div>
       <div class="note contrib-note">
-        <div class="u-mb-1">Projected monthly contributions (Settings \u2192 Accounts):</div>
+        <div class="u-mb-1">${t.contributions.projectedHeading}</div>
         ${acctSummaryLines}
-        <div class="u-mt-2 u-ink-3">Shows cash moved into investments &amp; pensions. Returns are reflected in the Net Worth forecast.</div>
+        <div class="u-mt-2 u-ink-3">${esc(t.contributions.footnote)}</div>
       </div>
     </div>`),
   );
 
   renderChart(
     'c-dca-proj',
-    ({ tokens: t }) => ({
+    ({ tokens: c }) => ({
       legend: {},
       tooltip: {
         trigger: 'axis',
@@ -192,30 +194,30 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
       },
       series: [
         {
-          name: 'Actual',
+          name: t.contributions.actual,
           type: 'line',
           z: 4,
           data: histPoints,
           showSymbol: histPoints.length === 1,
           smooth: 0.3,
-          lineStyle: { width: 2.5, color: t.brand },
-          itemStyle: { color: t.brand },
+          lineStyle: { width: 2.5, color: c.brand },
+          itemStyle: { color: c.brand },
         },
         {
-          name: 'Projected',
+          name: t.contributions.projected,
           type: 'line',
           z: 3,
           data: fcPoints,
           showSymbol: false,
           smooth: 0.3,
-          lineStyle: { width: 2, type: [5, 3], color: t.brand },
-          itemStyle: { color: t.brand },
-          areaStyle: { origin: 'start', color: toRgba(t.brand, 0.07) },
+          lineStyle: { width: 2, type: [5, 3], color: c.brand },
+          itemStyle: { color: c.brand },
+          areaStyle: { origin: 'start', color: toRgba(c.brand, 0.07) },
           markArea: {
             silent: true,
-            itemStyle: { color: toRgba(t.brand, 0.03) },
-            label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
-            data: [[{ name: 'Projected', xAxis: lastTime }, { xAxis: horizonEnd }]],
+            itemStyle: { color: toRgba(c.brand, 0.03) },
+            label: { show: true, position: 'insideTopLeft', color: c.ink3, fontSize: 10 },
+            data: [[{ name: t.contributions.projected, xAxis: lastTime }, { xAxis: horizonEnd }]],
           },
         },
       ],
@@ -258,7 +260,7 @@ function renderDCAChart(
 
   renderChart(
     'c-dca-bar',
-    ({ tokens: t, touch }) => ({
+    ({ tokens: c, touch }) => ({
       legend: {},
       tooltip: {
         trigger: 'axis',
@@ -270,17 +272,17 @@ function renderDCAChart(
           sort: (a, b) => b - a,
           footer: (vals) =>
             vals.filter((v) => v > 0).length > 1
-              ? { label: 'Total', value: fmtEur2(vals.reduce((s, v) => s + v, 0)) }
+              ? { label: t.contributions.total, value: fmtEur2(vals.reduce((s, v) => s + v, 0)) }
               : null,
           footnote: view.average(...values),
-          hint: drillHint({ touch }, `see this ${view.period}'s purchases`),
+          hint: drillHint({ touch }, t.contributions.drillHint[view.period]),
         }),
       },
       xAxis: { type: 'category', data: view.labels, axisTick: { show: false } },
       yAxis: { type: 'value', axisLabel: { formatter: fmtEurCompact } },
       series: ordSyms.flatMap((_, rank) =>
         ordSyms.map((sym, i) => {
-          const fallback = [...readSeriesPalette().slice(0, 5), t.ink3];
+          const fallback = [...readSeriesPalette().slice(0, 5), c.ink3];
           const color = META[sym]?.color
             ? safeColor(META[sym].color)
             : fallback[i % fallback.length];

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { annualReturnsFromMonthlyReturns, type InvestmentReturnPoint } from '../model/insights';
 import { attachInfoTips, infoTip } from '../ui/infoTip';
 import { createDialogController, openDialogShell } from '../ui/modalShell';
@@ -6,7 +7,7 @@ import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 
 const MIN_MONTHS = 24;
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const MONTHS = t.returns.months.split(' ');
 const PAGINATION_ID = 'an-returns-pagination';
 
 interface YearReturns {
@@ -74,8 +75,9 @@ function rowHtml(y: YearReturns): string {
         `<span class="ret-cell ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}">${r === null ? '' : fit(pct(r))}</span>`,
     )
     .join('');
-  const note = y.isPartial ? `, ${y.monthsCount} of 12 months` : '';
-  const coverage = y.year === new Date().getFullYear() ? 'so far' : `${y.monthsCount} mo`;
+  const note = y.isPartial ? `, ${t.returns.partialAria(y.monthsCount)}` : '';
+  const coverage =
+    y.year === new Date().getFullYear() ? t.returns.soFar : t.returns.monthsShort(y.monthsCount);
   return `<button type="button" class="ret-row ret-year" data-year="${y.year}" aria-haspopup="dialog" aria-label="${y.year}: ${pct(y.total)}${note}">
     <span class="ret-name">${y.year}${y.isPartial ? `<span class="ret-coverage">${coverage}</span>` : ''}</span>${cells}<span class="ret-total" data-tone="${returnTone(y.total)}">${fit(pct(y.total))}</span>
   </button>`;
@@ -88,7 +90,7 @@ function renderList(): void {
   const totalPages = Math.max(1, Math.ceil(years.length / size));
   page = Math.min(page, totalPages);
   const head = MONTHS.map((m) => `<span>${m[0]}</span>`).join('');
-  el.innerHTML = `<div class="ret-row ret-head" aria-hidden="true"><span></span>${head}<span class="ret-total">Year</span></div>
+  el.innerHTML = `<div class="ret-row ret-head" aria-hidden="true"><span></span>${head}<span class="ret-total">${t.returns.year}</span></div>
     ${years
       .slice((page - 1) * size, page * size)
       .map(rowHtml)
@@ -122,15 +124,15 @@ function detailHtml(y: YearReturns): string {
   const months = y.months
     .map(
       (r, i) =>
-        `<div class="ret-tile ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}"><span>${MONTHS[i]}${y.spans[i] > 1 ? ` · ${y.spans[i]} mo` : ''}</span><strong>${r === null ? '<span class="sr-only">No data</span>&nbsp;' : fit(pct(r))}</strong></div>`,
+        `<div class="ret-tile ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}"><span>${MONTHS[i]}${y.spans[i] > 1 ? ` · ${t.returns.monthsShort(y.spans[i])}` : ''}</span><strong>${r === null ? '<span class="sr-only">${t.returns.noData}</span>&nbsp;' : fit(pct(r))}</strong></div>`,
     )
     .join('');
   const stat = (label: string, value: string, color = '', tip = '') =>
     `<div><div class="ret-stat-label">${label}${tip ? infoTip(tip) : ''}</div><div class="ret-stat-value" data-tone="${color}">${fit(value)}</div></div>`;
   return `<div class="ret-stats">
-      ${stat('Return', pct(y.total), returnTone(y.total))}
-      ${stat('Market gain', fmtEurSigned(y.market, 2), tone(y.market), 'Change in investment value that is not explained by money put in or taken out: price moves, dividends and interest.')}
-      ${stat('Net added', fmtEurSigned(y.flows, 2), '', 'Money put in minus money taken out during the year: purchases, sales and dividends, or deposits and withdrawals.')}
+      ${stat(t.returns.return, pct(y.total), returnTone(y.total))}
+      ${stat(t.returns.marketGain, fmtEurSigned(y.market, 2), tone(y.market), t.returns.marketGainTip)}
+      ${stat(t.returns.netAdded, fmtEurSigned(y.flows, 2), '', t.returns.netAddedTip)}
     </div>
     <div class="ret-tiles">${months}</div>`;
 }
@@ -157,9 +159,7 @@ function openYear(year: number): void {
     find('.dialog-title').textContent = String(y.year);
     find('.js-ret-body').innerHTML = detailHtml(y);
     attachInfoTips(find('.js-ret-body'));
-    find('.js-ret-note').textContent = y.isPartial
-      ? `${y.monthsCount} of 12 months, not a full year.`
-      : '';
+    find('.js-ret-note').textContent = y.isPartial ? t.returns.partialNote(y.monthsCount) : '';
     prev.disabled = index >= years.length - 1;
     next.disabled = index <= 0;
   };
@@ -190,11 +190,7 @@ export function renderReturns(points: InvestmentReturnPoint[]): void {
   card?.classList.toggle('card-locked', locked);
   if (locked) {
     years = [];
-    el.innerHTML = `<p class="note">${
-      count
-        ? `Heatmap unlocks after 24 recorded months. You have ${count}.`
-        : 'Add more monthly investment snapshots to see the return heatmap.'
-    }</p>`;
+    el.innerHTML = `<p class="note">${count ? t.returns.unlocks(count) : t.returns.addMore}</p>`;
     const pager = document.getElementById(PAGINATION_ID);
     if (pager) pager.innerHTML = '';
     return;

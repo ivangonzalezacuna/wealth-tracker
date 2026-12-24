@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ContribInterval } from '../types';
 
 /** How many times each interval executes per year. */
@@ -9,12 +10,7 @@ export const INTERVAL_PER_YEAR: Record<ContribInterval, number> = {
 };
 
 /** Human-readable labels for each interval. */
-export const INTERVAL_LABELS: Record<ContribInterval, string> = {
-  weekly: 'Weekly',
-  biweekly: 'Every 2 weeks',
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-};
+export const INTERVAL_LABELS: Record<ContribInterval, string> = t.intervals;
 
 /** Annualize a single holding's contribution: amount × executions/year. */
 export function annualizeContrib(amount: number, interval: ContribInterval): number {

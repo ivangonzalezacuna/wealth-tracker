@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatDate } from '../dateFormat';
 import { fmtShares } from '../utils';
 import { computeCostBasis } from './costbasis';
@@ -48,17 +49,16 @@ export function planAutofill(txs: Transaction[], holdings: Holding[]) {
   for (const [isin, buy] of lastBuys) {
     const stale = monthsBetween(buy.date, latest) > QUIET_MONTHS;
     if (known.has(isin)) {
-      if (stale) quiet.set(isin, `No buy since ${month(buy.date)}`);
+      if (stale) quiet.set(isin, t.autofill.noBuySince(month(buy.date)));
       continue;
     }
     const shares = basis[isin]?.shares ?? 0;
     const held = shares >= ZERO_THRESHOLD;
     const count = fmtShares(shares);
-    const unit = detectKind(buy.name || '', isin) === 'crypto' ? 'unit' : 'share';
-    const amount = `${count} ${count === '1' ? unit : `${unit}s`}`;
+    const amount = t.autofill.shares(count, detectKind(buy.name || '', isin) === 'crypto');
     const sale = sorted.filter((t) => t.type === 'SELL' && t.isin === isin).at(-1);
-    let reason = `${amount}, ${stale ? 'no buy since' : 'bought'} ${month(buy.date)}`;
-    if (!held) reason = sale ? `Sold out ${month(sale.date)}` : 'Sold out';
+    let reason = (stale ? t.autofill.stale : t.autofill.bought)(amount, month(buy.date));
+    if (!held) reason = t.autofill.soldOut(sale ? month(sale.date) : '');
     proposals.push({ isin, name: buy.name || '', active: held && !stale, selected: held, reason });
   }
 

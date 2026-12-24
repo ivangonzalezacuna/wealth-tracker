@@ -1,6 +1,8 @@
 import type { en } from '../en';
 import { common } from './common';
+import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
+import { portfolio, drift, contributions, dividends, returns } from './portfolio';
 import { shell } from './shell';
 import {
   accountTypes,
@@ -17,9 +19,17 @@ import { sync } from './sync';
 
 export const es: typeof en = {
   common,
+  intervals,
+  holdingKinds,
+  autofill,
   log,
   txForm,
   csv,
+  portfolio,
+  drift,
+  contributions,
+  dividends,
+  returns,
   shell,
   accountTypes,
   snapshot,

@@ -74,16 +74,16 @@ export function appTemplate(): string {
 
 <!-- ════ PORTFOLIO ════ -->
 <div id="portfolio" class="section" role="tabpanel" aria-labelledby="tab-portfolio">
-  <div class="subnav range-toggle" id="portfolio-subnav" role="tablist" aria-label="Portfolio views">
-    <button id="tab-holdings" class="btn btn-sm btn-ghost active" data-subview="holdings" role="tab" aria-selected="true" aria-controls="subview-holdings">Holdings</button>
-    <button id="tab-contributions" class="btn btn-sm btn-ghost" data-subview="contributions" role="tab" aria-selected="false" aria-controls="subview-contributions">Contributions</button>
-    <button id="tab-dividends" class="btn btn-sm btn-ghost" data-subview="dividends" role="tab" aria-selected="false" aria-controls="subview-dividends">Dividends</button>
+  <div class="subnav range-toggle" id="portfolio-subnav" role="tablist" aria-label="${t.portfolio.subnavLabel}">
+    <button id="tab-holdings" class="btn btn-sm btn-ghost active" data-subview="holdings" role="tab" aria-selected="true" aria-controls="subview-holdings">${t.portfolio.holdingsTab}</button>
+    <button id="tab-contributions" class="btn btn-sm btn-ghost" data-subview="contributions" role="tab" aria-selected="false" aria-controls="subview-contributions">${t.portfolio.contributionsTab}</button>
+    <button id="tab-dividends" class="btn btn-sm btn-ghost" data-subview="dividends" role="tab" aria-selected="false" aria-controls="subview-dividends">${t.portfolio.dividendsTab}</button>
   </div>
   <div class="subview" id="subview-holdings" role="tabpanel" aria-labelledby="tab-holdings" style="display:block">
     <div id="port-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-title">No transaction data imported</div>
-      <p class="u-fs-6 u-mb-5">Import your transaction export CSV to see exact purchase costs, shares, and dividends.</p>
-      <button class="btn btn-primary" data-goto="log">Import CSV</button>
+      <div class="empty-title">${t.portfolio.noDataTitle}</div>
+      <p class="u-fs-6 u-mb-5">${t.portfolio.noDataBody}</p>
+      <button class="btn btn-primary" data-goto="log">${t.portfolio.importCsv}</button>
     </div></div></div>
     <div id="port-content" style="display:none">
       <p class="note u-mb-4" id="port-asof-note" hidden></p>
@@ -91,63 +91,63 @@ export function appTemplate(): string {
       <div class="kpi-row" id="port-kpis"></div>
       <div class="two-col port-two">
         <div class="card" id="port-return-card">
-          <div class="card-title">How total return adds up</div>
+          <div class="card-title">${t.portfolio.totalReturnCard}</div>
           <div id="port-summary"></div>
         </div>
         <div class="card" id="port-alloc-card" data-view="target">
-          <div class="card-title port-alloc-title">Allocation</div>
-          <div class="range-toggle segmented" id="port-alloc-basis" role="group" aria-label="Allocation view" hidden>
-            <button type="button" class="btn btn-sm btn-ghost active" data-basis="target" aria-pressed="true">Market value vs target</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-basis="cost" aria-pressed="false">Purchase cost</button>
+          <div class="card-title port-alloc-title">${t.portfolio.allocation}</div>
+          <div class="range-toggle segmented" id="port-alloc-basis" role="group" aria-label="${t.portfolio.allocationView}" hidden>
+            <button type="button" class="btn btn-sm btn-ghost active" data-basis="target" aria-pressed="true">${t.portfolio.marketVsTarget}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-basis="cost" aria-pressed="false">${t.portfolio.purchaseCost}</button>
           </div>
           <div id="port-drift"></div>
-          <div class="chart-wrap chart-h-sm chart-h-fit" id="port-alloc-cost"><div id="c-port-donut" class="chart-host" role="img" aria-label="Purchase cost allocation chart"></div></div>
+          <div class="chart-wrap chart-h-sm chart-h-fit" id="port-alloc-cost"><div id="c-port-donut" class="chart-host" role="img" aria-label="${t.portfolio.costChartLabel}"></div></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Holdings</div>
-        <div class="tbl" role="table" aria-label="Holdings"><div id="port-table"></div></div>
+        <div class="card-title">${t.portfolio.holdingsTab}</div>
+        <div class="tbl" role="table" aria-label="${t.portfolio.holdingsTab}"><div id="port-table"></div></div>
         <div id="port-pagination" class="pagination"></div>
       </div>
     </div>
   </div>
   <div class="subview" id="subview-contributions" role="tabpanel" aria-labelledby="tab-contributions" style="display:none">
     <div id="dca-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-title">No transaction data imported</div>
-      <button class="btn btn-primary" data-goto="log">Import CSV</button>
+      <div class="empty-title">${t.portfolio.noDataTitle}</div>
+      <button class="btn btn-primary" data-goto="log">${t.portfolio.importCsv}</button>
     </div></div></div>
     <div id="dca-content" style="display:none">
       <div class="kpi-row" id="dca-kpis"></div>
       <div class="card">
-        <div class="card-title-row"><div class="card-title">Purchases</div><div id="c-dca-bar-period" class="range-toggle segmented" role="group" aria-label="Group purchases by" style="display:none"></div></div>
-        <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="Purchases bar chart"></div></div>
+        <div class="card-title-row"><div class="card-title">${t.contributions.purchases}</div><div id="c-dca-bar-period" class="range-toggle segmented" role="group" aria-label="${t.contributions.groupBy}" style="display:none"></div></div>
+        <div class="chart-wrap chart-h-lg"><div id="c-dca-bar" class="chart-host" role="img" aria-label="${t.contributions.barChartLabel}"></div></div>
       </div>
       <div id="dca-proj-card"></div>
     </div>
   </div>
   <div class="subview" id="subview-dividends" role="tabpanel" aria-labelledby="tab-dividends" style="display:none">
     <div id="div-empty" style="display:none"><div class="card"><div class="empty-state">
-      <div class="empty-title" id="div-empty-title">No transaction data imported</div>
-      <p class="u-fs-6 u-mb-5 u-measure u-mx-auto" id="div-empty-body">Import your broker CSV to unlock dividend and interest tracking.</p>
-      <button class="btn btn-primary" data-goto="log">Import CSV</button>
+      <div class="empty-title" id="div-empty-title">${t.portfolio.noDataTitle}</div>
+      <p class="u-fs-6 u-mb-5 u-measure u-mx-auto" id="div-empty-body">${t.dividends.emptyNoDataBody}</p>
+      <button class="btn btn-primary" data-goto="log">${t.portfolio.importCsv}</button>
     </div></div></div>
     <div id="div-content" style="display:none">
       <div class="kpi-row" id="div-kpis"></div>
       <div class="div-grid">
       <div class="card">
-        <div class="card-title">Payments</div>
-        <div class="range-toggle segmented" id="div-filter" role="group" aria-label="Payment type" hidden>
-          <button type="button" class="btn btn-sm btn-ghost active" data-kind="all" aria-pressed="true">All</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-kind="dividend" aria-pressed="false">Dividends</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-kind="interest" aria-pressed="false">Interest</button>
+        <div class="card-title">${t.dividends.payments}</div>
+        <div class="range-toggle segmented" id="div-filter" role="group" aria-label="${t.dividends.paymentType}" hidden>
+          <button type="button" class="btn btn-sm btn-ghost active" data-kind="all" aria-pressed="true">${t.dividends.all}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="dividend" aria-pressed="false">${t.dividends.dividends}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-kind="interest" aria-pressed="false">${t.dividends.interestFilter}</button>
         </div>
-        <div class="tbl" role="table" aria-label="Payment history"><div id="div-history"></div></div>
+        <div class="tbl" role="table" aria-label="${t.dividends.historyLabel}"><div id="div-history"></div></div>
         <div id="div-pagination" class="pagination"></div>
-        <p class="note div-disclaimer">Tax figures come from imported transactions. For personal tracking only, not tax filing guidance.</p>
+        <p class="note div-disclaimer">${t.dividends.disclaimer}</p>
       </div>
       <div class="card">
-        <div class="card-title">By year</div>
-        <div class="chart-wrap chart-h-sm"><div id="c-div-year" class="chart-host" role="img" aria-label="Net income by year"></div></div>
+        <div class="card-title">${t.dividends.byYear}</div>
+        <div class="chart-wrap chart-h-sm"><div id="c-div-year" class="chart-host" role="img" aria-label="${t.dividends.byYearLabel}"></div></div>
         <div id="div-annual"></div>
         <div id="div-annual-pagination" class="pagination"></div>
       </div>

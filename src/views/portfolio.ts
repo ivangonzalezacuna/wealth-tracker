@@ -1,5 +1,6 @@
 import { DEFAULT_ITEM_COLOR } from '../colors';
-import { holdingColor, plural } from '../utils';
+import { holdingColor } from '../utils';
+import { t } from '../i18n';
 import {
   fmtEur,
   fmtEur2,
@@ -240,7 +241,7 @@ function holdingsColumns(
   const cols: ColumnDef<EtfPosition>[] = [
     {
       key: 'shortName',
-      label: 'Holding',
+      label: t.portfolio.holding,
       sortValue: (e) => e.shortName || '',
       cellClass: () => 'hold-etf-cell',
       cell: (e) => {
@@ -250,10 +251,10 @@ function holdingsColumns(
     },
     {
       key: 'cost',
-      label: 'Purchase cost',
+      label: t.portfolio.purchaseCost,
       align: 'right',
       sortValue: (e) => e.cost || 0,
-      tip: 'What you paid for the shares you still own, from your imported transactions.',
+      tip: t.portfolio.costTip,
       cell: (e) => {
         const pct = pd.totalInv > 0 ? (e.cost / pd.totalInv) * 100 : 0;
         return `<div class="hold-value-line"><span>${fmtEur2(e.cost)}</span></div><div class="hold-inline-meta">${fmtPctVal(pct)}</div>`;
@@ -261,7 +262,7 @@ function holdingsColumns(
     },
     {
       key: 'shares',
-      label: 'Shares',
+      label: t.portfolio.shares,
       align: 'right',
       mobileHidden: true,
       detail: true,
@@ -271,7 +272,7 @@ function holdingsColumns(
     },
     {
       key: 'avgPrice',
-      label: 'Avg price',
+      label: t.portfolio.avgPrice,
       align: 'right',
       mobileHidden: true,
       detail: true,
@@ -284,15 +285,15 @@ function holdingsColumns(
     },
     {
       key: 'realizedPnL',
-      label: 'Realized gain',
+      label: t.portfolio.realizedGain,
       align: 'right',
       mobileHidden: true,
       detail: true,
       sortValue: (e) => e.realizedPnL || 0,
-      tip: 'Profit or loss from shares you already sold, after fees.',
+      tip: t.portfolio.realizedTip,
       cellAttrs: (e) => {
         const rpnl = e.realizedPnL || 0;
-        return `data-tone="${rpnl >= 0 ? 'pos' : 'neg'}" aria-label="Realized gain ${rpnl !== 0 ? fmtEurNeg(rpnl, 2) : 'none'}"`;
+        return `data-tone="${rpnl >= 0 ? 'pos' : 'neg'}" aria-label="${t.portfolio.realizedAria(rpnl !== 0 ? fmtEurNeg(rpnl, 2) : '')}"`;
       },
       cell: (e) => {
         const rpnl = e.realizedPnL || 0;
@@ -302,7 +303,7 @@ function holdingsColumns(
     },
     {
       key: 'divNet',
-      label: 'Div (net)',
+      label: t.portfolio.divNet,
       align: 'right',
       mobileHidden: true,
       detail: true,
@@ -312,17 +313,15 @@ function holdingsColumns(
     },
     {
       key: 'marketValue',
-      label: 'Market value',
+      label: t.portfolio.marketValue,
       align: 'right',
       mobileHidden: true,
       detail: true,
       sortValue: (e) => snapEtfValues[e.isin] ?? -Infinity,
-      tip: 'Current market value from the latest snapshot holding breakdown.',
+      tip: t.portfolio.marketValueTip,
       cellAttrs: (e) =>
         `data-tone="${snapEtfValues[e.isin] !== undefined ? 'ink' : 'ink-3'}" title="${
-          snapEtfValues[e.isin] !== undefined
-            ? ''
-            : 'Add this holding value to its account in your next snapshot to populate this field.'
+          snapEtfValues[e.isin] !== undefined ? '' : t.portfolio.addValueTitle
         }"`,
       cell: (e) => {
         const mv = snapEtfValues[e.isin];
@@ -331,21 +330,18 @@ function holdingsColumns(
     },
     {
       key: 'unrealizedPnL',
-      label: 'Unrealized gain',
+      label: t.portfolio.unrealizedGain,
       align: 'right',
       sortValue: (e) => {
         const mv = snapEtfValues[e.isin];
         return mv !== undefined ? mv - e.cost : -Infinity;
       },
-      tip: 'Market value minus purchase cost. Positive means the position is in profit.',
+      tip: t.portfolio.unrealizedColumnTip,
       cellAttrs: (e) => {
         const mv = snapEtfValues[e.isin];
         const pnl = mv !== undefined ? mv - e.cost : null;
         const tone = pnl === null ? 'ink-3' : pnl >= 0 ? 'pos' : 'neg';
-        const title =
-          pnl === null
-            ? 'title="Add this holding value to its account in your next snapshot to populate this field."'
-            : '';
+        const title = pnl === null ? `title="${t.portfolio.addValueTitle}"` : '';
         return `data-tone="${tone}" ${title}`;
       },
       cell: (e) => {
@@ -385,7 +381,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     cellClass: () => (column.key === 'shortName' ? 'hold-etf-cell' : ''),
     cellAttrs: (row) => {
       if (column.key === 'marketValue')
-        return `title="${snapEtfValues[row.isin] === undefined ? 'No saved position valuation in the latest snapshot.' : ''}"`;
+        return `title="${snapEtfValues[row.isin] === undefined ? t.portfolio.noValuationTitle : ''}"`;
       return row.kind === 'ledger' ? (column.cellAttrs?.(row) ?? '') : '';
     },
     detailValueClass: (row) =>
@@ -393,7 +389,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     cell: (row) => {
       if (column.key === 'shortName') {
         const count = positionAccounts(row.isin).length;
-        const accountLabel = `${count} accounts as of ${latSnap ? fmtMon(latSnap.date) : ''}`;
+        const accountLabel = t.portfolio.accountCount(count, latSnap ? fmtMon(latSnap.date) : '');
         const fundName = getHoldings().find((h) => h.isin === row.isin)?.name || row.name || '';
         const shortFund = fundName.replace(
           /^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|UBS)\s+(Core\s+)?/i,
@@ -478,9 +474,12 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   const accountChoices = [
     ...investmentAccounts.map((account) => ({
       value: account.id || account.key || '',
-      label: `${account.label}${latSnap && isAccountClosedInMonth(account, latSnap.date) ? ' (closed)' : ''}`,
+      label:
+        latSnap && isAccountClosedInMonth(account, latSnap.date)
+          ? t.portfolio.closedAccount(account.label)
+          : account.label,
     })),
-    { value: ':multiple', label: 'Multiple accounts' },
+    { value: ':multiple', label: t.portfolio.multipleAccounts },
   ]
     .map((choice) => ({
       ...choice,
@@ -488,7 +487,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     }))
     .filter((choice) => choice.count > 0 || choice.value === accountFilter);
   if (accountFilter && !accountChoices.some((choice) => choice.value === accountFilter))
-    accountChoices.push({ value: accountFilter, label: 'Unavailable account', count: 0 });
+    accountChoices.push({ value: accountFilter, label: t.portfolio.unavailableAccount, count: 0 });
   const typeChoices = kindsInUse.map((kind) => ({
     value: kind,
     label: KINDS[kind].label,
@@ -529,13 +528,13 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     (exited.length > 0 && held.length > 0) || (holdingsFilter === 'closed' && held.length > 0)
       ? chipGroupHtml({
           id: 'port-filter-toggle',
-          ariaLabel: 'Show holdings',
+          ariaLabel: t.portfolio.showHoldings,
           attr: 'filter',
           value: holdingsFilter,
           chips: [
-            { value: 'all', label: 'All', count: statusContext.length },
-            { value: 'held', label: 'Held', count: heldCount },
-            { value: 'closed', label: 'Closed', count: exitedCount },
+            { value: 'all', label: t.portfolio.all, count: statusContext.length },
+            { value: 'held', label: t.portfolio.held, count: heldCount },
+            { value: 'closed', label: t.portfolio.closed, count: exitedCount },
           ],
         })
       : '';
@@ -546,10 +545,13 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
         kindsInUse.length > 1
           ? chipGroupHtml({
               id: 'port-type-filter',
-              ariaLabel: 'Filter holdings by type. Metrics and totals remain portfolio-wide.',
+              ariaLabel: t.portfolio.typeFilterLabel,
               attr: 'hold-type',
               value: typeFilter,
-              chips: [{ value: '', label: 'All types', count: typeContext.length }, ...typeChoices],
+              chips: [
+                { value: '', label: t.portfolio.allTypes, count: typeContext.length },
+                ...typeChoices,
+              ],
             })
           : ''
       }
@@ -557,16 +559,19 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
         showAccountFilter && accountChoices.length
           ? chipGroupHtml({
               id: 'port-account-filter',
-              ariaLabel: 'Filter holdings by account. Metrics and totals remain portfolio-wide.',
+              ariaLabel: t.portfolio.accountFilterLabel,
               attr: 'hold-account',
               value: accountFilter,
-              chips: [{ value: '', label: 'All accounts', count: accountTotal }, ...accountChoices],
+              chips: [
+                { value: '', label: t.portfolio.allAccounts, count: accountTotal },
+                ...accountChoices,
+              ],
             })
           : ''
       }`;
   const noMatch =
     pageItems.length === 0 && (holdingsSearch || accountFilter || typeFilter)
-      ? `<div class="empty-state hold-empty" role="row">No holdings match${holdingsSearch ? ` “${esc(holdingsSearch)}”` : ' these filters'}. <button type="button" class="filter-clear-all" data-clear-hold-search>${accountFilter || typeFilter ? 'Clear filters' : 'Clear search'}</button></div>`
+      ? `<div class="empty-state hold-empty" role="row">${holdingsSearch ? t.portfolio.noMatchSearch(esc(holdingsSearch)) : t.portfolio.noMatchFilters} <button type="button" class="filter-clear-all" data-clear-hold-search>${accountFilter || typeFilter ? t.common.clearFilters : t.common.clearSearch}</button></div>`
       : '';
 
   const rows = pageItems
@@ -583,8 +588,8 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   if (!tableEl.querySelector('.hold-filter-bar'))
     tableEl.innerHTML = `<div class="filter-bar filter-bar-stacked hold-filter-bar">${searchHtml({
       id: 'port-holdings-search',
-      placeholder: 'Search ISIN or name',
-      ariaLabel: 'Search holdings by ISIN or name',
+      placeholder: t.portfolio.searchPlaceholder,
+      ariaLabel: t.portfolio.searchLabel,
     })}</div><div></div>`;
   const bar = tableEl.firstElementChild as HTMLElement;
   const searchBox = bar.firstElementChild as HTMLElement;
@@ -594,7 +599,7 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   searchBox.insertAdjacentHTML('afterend', chipsHtml);
   bar.hidden = !showSearch && !bar.querySelector('.filter-chips');
   bar.nextElementSibling!.innerHTML = `
-    ${noValues ? '<p class="note">To see market value and gain per holding, add holding values in your next monthly snapshot.</p>' : ''}
+    ${noValues ? `<p class="note">${t.portfolio.noValuesNote}</p>` : ''}
     <div class="hold-grid${noValues ? ' hold-grid--no-values' : ''}">
       <div class="tbl-row th hold-row" role="row" id="port-table-header">
         ${renderTableHeader(shownColumns, _holdTableState.sort)}
@@ -718,14 +723,14 @@ function renderHoldPagination(
 
 function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const meta = getMETA()[e.isin] || {};
-  const allocation = meta.active ? 'Active' : 'Inactive';
+  const allocation = meta.active ? t.portfolio.detail.active : t.portfolio.detail.inactive;
   const holdCfg = getHoldings().find((h) => h.isin === e.isin);
   const type =
     holdCfg && holdCfg.kind !== 'fund'
       ? KINDS[holdCfg.kind].label
       : e.acc
-        ? 'Accumulating'
-        : 'Distributing';
+        ? t.portfolio.detail.accumulating
+        : t.portfolio.detail.distributing;
   const displayName = holdCfg?.name || e.name || '';
   const detailCols = _currentColumns.filter((c) => c.detail);
   const detailColRows = detailCols
@@ -741,28 +746,28 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'hold-detail';
   panel.innerHTML = `
-    <div><span class="hold-detail-label">Name</span><span class="hold-detail-value">${esc(displayName)}</span></div>
+    <div><span class="hold-detail-label">${t.portfolio.detail.name}</span><span class="hold-detail-value">${esc(displayName)}</span></div>
     <div><span class="hold-detail-label">ISIN</span><span class="hold-detail-value hold-detail-isin">${esc(e.isin)}</span></div>
-    <div><span class="hold-detail-label">Position</span><span class="hold-detail-value"${e.kind === 'valuation' ? ' title="No transaction data; only saved valuations are available."' : ''}>${e.kind === 'valuation' ? 'Valuation only' : isExitedRow(e) ? 'Closed' : 'Held'}</span></div>
-    <div><span class="hold-detail-label">Allocation</span><span class="hold-detail-value">${allocation}</span></div>
-    <div><span class="hold-detail-label">Type</span><span class="hold-detail-value">${type}</span></div>
+    <div><span class="hold-detail-label">${t.portfolio.detail.position}</span><span class="hold-detail-value"${e.kind === 'valuation' ? ` title="${t.portfolio.detail.valuationOnlyTitle}"` : ''}>${e.kind === 'valuation' ? t.portfolio.detail.valuationOnly : isExitedRow(e) ? t.portfolio.closed : t.portfolio.held}</span></div>
+    <div><span class="hold-detail-label">${t.portfolio.detail.allocation}</span><span class="hold-detail-value">${allocation}</span></div>
+    <div><span class="hold-detail-label">${t.portfolio.detail.type}</span><span class="hold-detail-value">${type}</span></div>
     ${detailColRows}
     ${
       _holdingSnapshot && positionAccounts(e.isin).length > 1
-        ? `<details class="hold-detail-accounts"><summary>Account values · ${fmtMon(_holdingSnapshot!.date)}</summary><div class="hold-account-heading"><span class="note">Values only; purchase cost and gains remain portfolio-wide.</span></div>${getAccounts()
+        ? `<details class="hold-detail-accounts"><summary>${t.portfolio.detail.accountValues(fmtMon(_holdingSnapshot!.date))}</summary><div class="hold-account-heading"><span class="note">${t.portfolio.detail.accountValuesNote}</span></div>${getAccounts()
             .map((account) => {
               const id = account.id || account.key || '';
               const value = accountPositionValues(_holdingSnapshot!, id)[e.isin];
               if (value === undefined) return '';
               const selected = getTableFilter(_holdTableState, 'account') === id;
               const closed = isAccountClosedInMonth(account, _holdingSnapshot!.date)
-                ? ' · closed'
+                ? ` · ${t.portfolio.detail.accountClosed}`
                 : '';
-              return `<div class="hold-account-row"><span>${esc(account.label)}${selected ? ' (selected)' : ''}${closed}</span><span class="hold-detail-value">${selected ? `<strong>${fmtEur2(value)}</strong>` : fmtEur2(value)}</span></div>`;
+              return `<div class="hold-account-row"><span>${selected ? t.portfolio.detail.selected(esc(account.label)) : esc(account.label)}${closed}</span><span class="hold-detail-value">${selected ? `<strong>${fmtEur2(value)}</strong>` : fmtEur2(value)}</span></div>`;
             })
             .join(
               '',
-            )}<div class="hold-account-row hold-account-total"><span>Recorded subtotal</span><span class="hold-detail-value">${extractSnapEtfValues(_holdingSnapshot)[e.isin] === undefined ? '-' : fmtEur2(extractSnapEtfValues(_holdingSnapshot)[e.isin])}</span></div></details>`
+            )}<div class="hold-account-row hold-account-total"><span>${t.portfolio.detail.subtotal}</span><span class="hold-detail-value">${extractSnapEtfValues(_holdingSnapshot)[e.isin] === undefined ? '-' : fmtEur2(extractSnapEtfValues(_holdingSnapshot)[e.isin])}</span></div></details>`
         : ''
     }`;
   return panel;
@@ -860,7 +865,8 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     summaryGain !== null && pd.totalInv > 0 ? (summaryGain / pd.totalInv) * 100 : null;
   const cashUnallocated =
     curVal !== null && snapMarketValue !== null ? curVal - snapMarketValue : null;
-  const gainLabel = snapMarketValue !== null ? 'Unrealized gain (positions)' : 'Unrealized gain';
+  const gainLabel =
+    snapMarketValue !== null ? t.portfolio.unrealizedGainPositions : t.portfolio.unrealizedGain;
   const totalDivGross = pd.totalDivNet + pd.totalTax;
   const totalInterestGross = pd.totalIntGross || pd.totalInterest - pd.totalIntTax;
   // One unrealized figure for both cards. Per-position values win; the account balance is the fallback.
@@ -868,10 +874,10 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
   const unrealizedBasis = hasKnownPositionValues
     ? hasPartialPositionValues
-      ? 'valued holdings only'
+      ? t.portfolio.valuedOnly
       : ''
     : unrealized !== null
-      ? 'from account balance, may include cash'
+      ? t.portfolio.fromBalance
       : '';
   const totalReturn =
     (unrealized ?? 0) +
@@ -881,8 +887,8 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     pd.standaloneFees -
     pd.otherTax;
   const unrealizedTip = hasKnownPositionValues
-    ? 'Current value of your holdings minus their purchase cost. It only becomes real when you sell.'
-    : 'Account value minus purchase cost. May include cash. It only becomes real when you sell.';
+    ? t.portfolio.unrealizedTipHoldings
+    : t.portfolio.unrealizedTipBalance;
   // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
   const allSold = pd.totalInv === 0 && allEtfs.some((e) => e.exited);
   const balanceLooksLikeGain =
@@ -890,16 +896,18 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   showNote(
     'port-balance-note',
     hasValuationOnly
-      ? `Unrealized gain and total return are hidden. No purchase recorded up to ${latSnap ? fmtMon(latSnap.date) : 'now'} for: ${unbought.map((row) => row.shortName).join(', ')}. Add the buy under Log data, or remove the value from the snapshot.`
+      ? t.portfolio.hiddenNote(
+          latSnap ? fmtMon(latSnap.date) : null,
+          unbought.map((row) => row.shortName).join(', '),
+        )
       : balanceLooksLikeGain
-        ? 'The latest snapshot has no holding values and the balance is more than twice your recorded purchases. The gain may include cash or buys that were never recorded.'
+        ? t.portfolio.balanceNote
         : '',
   );
-  const realizedTip = 'Profit or loss from shares you already sold, after fees.';
   const valueNote =
     snapMarketValue !== null
-      ? `Position market value from latest snapshot holding breakdown (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`
-      : `Market value from latest account snapshot (${latSnap ? fmtMon(latSnap.date) : 'none yet'}).`;
+      ? t.portfolio.positionValueNote(latSnap ? fmtMon(latSnap.date) : null)
+      : t.portfolio.accountValueNote(latSnap ? fmtMon(latSnap.date) : null);
 
   const feeDragValues =
     driftValuation.mode === 'market'
@@ -910,22 +918,22 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const openCount = Object.values(pd.etfs).filter((e) => !e.exited).length;
   document.getElementById('port-kpis')!.innerHTML = [
     kpiTile({
-      label: 'Market value',
+      label: t.portfolio.marketValue,
       value: marketValue !== null ? fmtEur2(marketValue) : '-',
       sub:
         marketValue !== null
-          ? fmtMon(latSnap!.date) + ' snapshot'
+          ? t.portfolio.snapshotOf(fmtMon(latSnap!.date))
           : latSnap
-            ? 'no primary investment account flagged'
-            : 'add a snapshot',
+            ? t.portfolio.noPrimaryAccount
+            : t.portfolio.addSnapshot,
     }),
     kpiTile({
-      label: `Purchase cost${infoTip('What you paid for the shares you still own, also called cost basis. Sold shares are not included.')}`,
+      label: `${t.portfolio.purchaseCost}${infoTip(t.portfolio.costKpiTip)}`,
       value: fmtEur2(pd.totalInv),
-      sub: 'shares still owned',
+      sub: t.portfolio.stillOwned,
     }),
     kpiTile({
-      label: `Unrealized gain${infoTip(unrealizedTip)}`,
+      label: `${t.portfolio.unrealizedGain}${infoTip(unrealizedTip)}`,
       value: unrealized !== null ? fmtEurSigned(unrealized, 2) : '-',
       valueClass: unrealized === null ? '' : unrealized >= 0 ? 'pos' : 'neg',
       sub: [unrealizedPct !== null ? fmtPctNeg(unrealizedPct) : '', unrealizedBasis]
@@ -933,22 +941,25 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
         .join(' · '),
     }),
     kpiTile({
-      label: `Total return${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees.')}`,
+      label: `${t.portfolio.totalReturn}${infoTip(t.portfolio.totalReturnTip)}`,
       value: unrealized !== null ? fmtEurSigned(totalReturn, 2) : '-',
       valueClass: unrealized === null ? '' : totalReturn >= 0 ? 'pos' : 'neg',
-      sub: 'incl. income and costs',
+      sub: t.portfolio.inclIncome,
     }),
     kpiTile(
       feeDrag !== null
         ? {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Already reflected in their price. Holdings without a TER are left out.')}`,
+            label: `${t.portfolio.feeDrag}${infoTip(t.portfolio.feeDragTip)}`,
             value: fmtEur2(feeDrag.annualCost),
-            sub: `${fmtPctVal(feeDrag.costPct * 100)}/yr · in fund prices${feeDrag.coveredCount < openCount ? ' (partial)' : ''}`,
+            sub: t.portfolio.feeDragSub(
+              fmtPctVal(feeDrag.costPct * 100),
+              feeDrag.coveredCount < openCount,
+            ),
           }
         : {
-            label: `Annual fee drag${infoTip('What your funds charge per year (TER, for example 0,20%). Add TER values to your holdings in Settings to see it.')}`,
+            label: `${t.portfolio.feeDrag}${infoTip(t.portfolio.feeDragEmptyTip)}`,
             value: '-',
-            sub: 'add TER in Settings',
+            sub: t.portfolio.addTer,
           },
     ),
   ].join('');
@@ -976,14 +987,14 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       const target = toggle.querySelector('[data-basis="target"]');
       if (target)
         target.textContent =
-          driftValuation.mode === 'market' ? 'Market value vs target' : 'Cost vs target';
+          driftValuation.mode === 'market' ? t.portfolio.marketVsTarget : t.portfolio.costVsTarget;
     }
     _renderCostBasisChart(
       held.filter((e) => e.cost > 0).sort((a, b) => b.cost - a.cost),
       pd!.totalInv,
       (isin) => _revealHolding(pd!, snaps, isin),
       (e) => e.cost,
-      'Purchase cost',
+      t.portfolio.purchaseCost,
     );
   };
   _renderDriftCard(pd, snaps);
@@ -1005,12 +1016,12 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   drawAllocation();
   const acctRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
-      ? summaryRow(`Account value (snapshot)`, fmtEur2(curVal!))
+      ? summaryRow(t.portfolio.accountValueRow, fmtEur2(curVal!))
       : '';
   const cashRow =
     cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
       ? summaryRow(
-          `Not in recorded holdings ${infoTip('Account total minus recorded holding values. This may be cash, pending settlement, rounding or missing holding values; it is not confirmed cash.')}`,
+          `${t.portfolio.notInHoldings} ${infoTip(t.portfolio.notInHoldingsTip)}`,
           fmtEurNeg(cashUnallocated, 2),
           cashUnallocated < 0 ? 'neg' : '',
         )
@@ -1018,7 +1029,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const toneOf = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
   const totalReturnRow =
     unrealized !== null
-      ? `<div class="row"><div class="u-semibold row-label">Total return ${infoTip('Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees. An amount over the whole history, not a yearly return.')}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
+      ? `<div class="row"><div class="u-semibold row-label">${t.portfolio.totalReturn} ${infoTip(t.portfolio.totalReturnLongTip)}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
   // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
@@ -1032,12 +1043,12 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       : '';
   document.getElementById('port-summary')!.innerHTML = `
     ${unrealizedRow}
-    ${summaryRow(`Realized gain ${infoTip(realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
-    ${summaryRow(`Dividends (gross)`, fmtEur2(totalDivGross))}
-    ${summaryRow(`Interest received (gross)`, fmtEur2(totalInterestGross))}
-    ${summaryRow(`Fees and taxes ${infoTip('Tax on trades, dividends, savings interest and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.')}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
+    ${summaryRow(`${t.portfolio.realizedGain} ${infoTip(t.portfolio.realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
+    ${summaryRow(t.portfolio.dividendsGross, fmtEur2(totalDivGross))}
+    ${summaryRow(t.portfolio.interestGross, fmtEur2(totalInterestGross))}
+    ${summaryRow(`${t.portfolio.feesAndTaxes} ${infoTip(t.portfolio.feesAndTaxesTip)}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
-    <div class="sum-recon">${phoneRow('Purchase cost', fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow('Annual fee drag', fmtEur2(feeDrag.annualCost)) : ''}</div>
+    <div class="sum-recon">${phoneRow(t.portfolio.purchaseCost, fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow(t.portfolio.feeDrag, fmtEur2(feeDrag.annualCost)) : ''}</div>
     <p class="note">${valueNote}</p>
   `;
   const portSummary = document.getElementById('port-summary');
@@ -1045,22 +1056,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
 }
 
 // ── Drift / rebalance card ──
-
-/** Cadence labels for the rebalance picker. */
-const REBALANCE_INTERVAL_LABEL: Record<string, string> = {
-  weekly: 'Weekly',
-  biweekly: 'Every 2 weeks',
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-};
-
-/** Cadence suffix labels for the rebalance table (e.g. "/wk"). */
-const REBALANCE_INTERVAL_SUFFIX: Record<string, string> = {
-  weekly: '/wk',
-  biweekly: '/2wk',
-  monthly: '/mo',
-  quarterly: '/qtr',
-};
 
 /** Stored callback so the picker can re-render the drift card after a month or interval selection. */
 let _redrawDrift: ((keepRebalanceOpen?: boolean) => void) | null = null;
@@ -1092,23 +1087,23 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   const status = driftStatus(max, getAlertSettings().driftThresholdPct);
   const noteSource =
     valuation.mode === 'market'
-      ? `Actual from market values (snapshot: ${fmtMon(latSnap!.date)}). Legacy = inactive positions still held.`
+      ? t.drift.sourceMarket(fmtMon(latSnap!.date))
       : hasSnapValues
-        ? `Actual from purchase cost (partial holding snapshot coverage). Legacy = inactive positions still held.`
-        : `Actual from cost basis (no holding values in latest snapshot). Legacy = inactive positions still held.`;
+        ? t.drift.sourcePartial
+        : t.drift.sourceCost;
   const hasCostMode = drift.some((d) => d.valuationMode === 'cost');
   const targetSum = getHoldings()
     .filter((h) => h.active)
     .reduce((sum, h) => sum + (h.targetPct ?? 0), 0);
   const leftOutNote = valuation.leftOut.length
-    ? `<p class="note">Not counted, no holding values in this snapshot: ${esc(valuation.leftOut.join(', '))}.</p>`
+    ? `<p class="note">${t.drift.leftOut(esc(valuation.leftOut.join(', ')))}</p>`
     : '';
   const scaledNote =
     Math.abs(targetSum - 100) > 0.05
-      ? `<p class="note">Your targets add up to ${Math.round(targetSum * 10) / 10}%, so each one is scaled to make 100%.</p>`
+      ? `<p class="note">${t.drift.scaled(String(Math.round(targetSum * 10) / 10))}</p>`
       : '';
   const costModeBanner = hasCostMode
-    ? `<div class="u-mb-3 status-bar status-warn">Allocation is based on purchase cost, not current market value. Enter holding values in your next snapshot for market-based drift.</div>`
+    ? `<div class="u-mb-3 status-bar status-warn">${t.drift.costMode}</div>`
     : '';
 
   // Contribution rebalance plan
@@ -1159,37 +1154,30 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     const shouldOpenRebalance = keepRebalanceOpen;
     const pickerBtns = REBALANCE_MONTH_OPTIONS.map((m) => {
       const active = m === selectedMonths;
-      return `<button type="button" class="btn btn-sm btn-ghost ${active ? 'active' : ''}" data-rebalance-months="${m}" aria-pressed="${active ? 'true' : 'false'}" aria-label="${m === 12 ? '1 year' : `${m} ${m === 1 ? 'month' : 'months'}`}">${m}</button>`;
+      return `<button type="button" class="btn btn-sm btn-ghost ${active ? 'active' : ''}" data-rebalance-months="${m}" aria-pressed="${active ? 'true' : 'false'}" aria-label="${m === 12 ? t.drift.oneYear : t.drift.months(m)}">${m}</button>`;
     }).join('');
 
     const cadenceOptions = (['weekly', 'biweekly', 'monthly', 'quarterly'] as const)
       .map(
         (iv) =>
-          `<option value="${iv}"${iv === calibrationInterval ? ' selected' : ''}>${esc(REBALANCE_INTERVAL_LABEL[iv])}</option>`,
+          `<option value="${iv}"${iv === calibrationInterval ? ' selected' : ''}>${esc(t.intervals[iv])}</option>`,
       )
       .join('');
 
-    const suffix = esc(REBALANCE_INTERVAL_SUFFIX[calibrationInterval] ?? '');
+    const suffix = esc(t.drift.intervalSuffix[calibrationInterval] ?? '');
     const activeCurrentMax = maxDrift(drift.filter((d) => d.targetPct > 0));
     const projectedActiveMax =
       Math.round(Math.max(...plan.map((e) => Math.abs(e.projectedDriftPct))) * 10) / 10;
     const hasLegacyDrift = drift.some((d) => d.targetPct === 0 && Math.abs(d.driftPct) > 0);
-    const periodLabel = selectedMonths === 1 ? '1 month' : `${selectedMonths} months`;
-    const horizonShort = selectedMonths === 12 ? '1 yr' : `${selectedMonths} mo`;
-    const legacyScopeNote = hasLegacyDrift
-      ? ' Projection covers active-target holdings only; legacy positions are unchanged.'
-      : '';
+    const periodLabel = t.drift.months(selectedMonths);
+    const horizonShort = t.drift.shortHorizon(selectedMonths);
+    const legacyScopeNote = hasLegacyDrift ? ` ${t.drift.legacyScope}` : '';
 
-    const stateLabel: Record<string, string> = {
-      overweight: 'Overweight',
-      'on-target': 'On target',
-      underweight: 'Underweight',
-    };
     const rowHtml = (e: (typeof plan)[number]) => {
       const zero = e.suggestedAmt < 0.005;
       return `
         <div class="tbl-row rebalance-plan-row${zero ? ' is-zero' : ''}" role="row" data-rebalance-state="${esc(e.state)}">
-          <div role="cell" class="rebalance-etf-cell"><span class="rebalance-name"><span class="rebalance-dot" style="background:${safeColor(e.color)}"></span>${esc(e.shortName)}</span><span class="rebalance-meta"><span class="rebalance-state-${esc(e.state)}">${stateLabel[e.state]}</span> · usual ${fmtEur2(e.targetAmt)}${suffix}</span></div>
+          <div role="cell" class="rebalance-etf-cell"><span class="rebalance-name"><span class="rebalance-dot" style="background:${safeColor(e.color)}"></span>${esc(e.shortName)}</span><span class="rebalance-meta"><span class="rebalance-state-${esc(e.state)}">${t.drift.state[e.state]}</span> · ${t.drift.usual(fmtEur2(e.targetAmt))}${suffix}</span></div>
           <div role="cell" class="rebalance-amount-cell"><span class="rebalance-amount-primary">${fmtEur2(zero ? 0 : e.suggestedAmt)}<span class="rebalance-amount-suffix">${suffix}</span></span></div>
           <div role="cell" class="rebalance-drift-cell">${fmtPctSigned(e.projectedDriftPct)}</div>
         </div>`;
@@ -1199,54 +1187,54 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     // Fold the €0 rows only when there are several; a single one reads fine inline.
     const foldZero = unfunded.length > 1 && funded.length > 0;
     const zeroRows = foldZero
-      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${plural(unfunded.length, 'holding')} ${unfunded.length === 1 ? 'gets' : 'get'} ${fmtEur2(0)} this period</summary>${unfunded.map(rowHtml).join('')}</details>`
+      ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${t.drift.zeroRows(unfunded.length, fmtEur2(0))}</summary>${unfunded.map(rowHtml).join('')}</details>`
       : unfunded.map(rowHtml).join('');
 
-    const disclaimer = `What-if for new contributions only: routing the suggested amounts for ${periodLabel} with a ${fmtEur(monthlyBudget)}/mo budget. It assumes no selling and no market movement, so actual results will vary. It is not buy or sell advice.${legacyScopeNote}`;
+    const disclaimer = `${t.drift.disclaimer(periodLabel, fmtEur(monthlyBudget))}${legacyScopeNote}`;
     const sellNote = needsSell
-      ? `<p class="rebalance-sell-note">Some holdings stay above target after 12 months at this <span class="rebalance-nowrap">budget.&nbsp;${infoTip('A partial sell could rebalance faster. Account for taxes and trading fees before acting; this is not buy or sell advice.')}</span></p>`
+      ? `<p class="rebalance-sell-note">${t.drift.stayAbove} <span class="rebalance-nowrap">${t.drift.stayAboveLastWord}&nbsp;${infoTip(t.drift.sellTip)}</span></p>`
       : '';
 
     rebalanceSection = `
       <details class="rebalance-collapsible" ${shouldOpenRebalance ? 'open' : ''}>
         <summary class="rebalance-summary">
-          Rebalance with contributions
-          <span class="rebalance-summary-note${isRebalanceRecommended ? ' is-suggested' : ''}">${isRebalanceRecommended ? 'Suggested · high drift' : 'Drift is moderate or low'}</span>
+          ${t.drift.rebalance}
+          <span class="rebalance-summary-note${isRebalanceRecommended ? ' is-suggested' : ''}">${isRebalanceRecommended ? t.drift.suggestedHigh : t.drift.notNeeded}</span>
         </summary>
         <div class="rebalance-body">
           <div class="filter-bar rebalance-controls">
-            <span class="rebalance-controls-label">Over</span>
-            <div class="range-toggle segmented filter-chips rebalance-range-toggle" role="group" aria-label="Rebalance timeline">
+            <span class="rebalance-controls-label">${t.drift.over}</span>
+            <div class="range-toggle segmented filter-chips rebalance-range-toggle" role="group" aria-label="${t.drift.timeline}">
               ${pickerBtns}
             </div>
-            <span class="rebalance-controls-label">months</span>
-            <select class="form-input form-input-sm" data-rebalance-interval aria-label="Contribution cadence">${cadenceOptions}</select>
+            <span class="rebalance-controls-label">${t.drift.monthsAfterPicker}</span>
+            <select class="form-input form-input-sm" data-rebalance-interval aria-label="${t.drift.cadence}">${cadenceOptions}</select>
           </div>
-          <p class="rebalance-result">Max drift <strong>${fmtPctVal(activeCurrentMax)} → ${fmtPctVal(projectedActiveMax)}</strong> after ${periodLabel} <span class="rebalance-result-meta">· ${fmtEur(monthlyBudget)}/mo budget&nbsp;${infoTip(disclaimer)}</span></p>
-          <div class="tbl rebalance-plan" role="table" aria-label="Contribution rebalance plan">
+          <p class="rebalance-result">${t.drift.maxDriftLabel} <strong>${fmtPctVal(activeCurrentMax)} → ${fmtPctVal(projectedActiveMax)}</strong> ${t.drift.after(selectedMonths)} <span class="rebalance-result-meta">· ${t.drift.budget(fmtEur(monthlyBudget))}&nbsp;${infoTip(disclaimer)}</span></p>
+          <div class="tbl rebalance-plan" role="table" aria-label="${t.drift.planLabel}">
             <div class="tbl-row th rebalance-plan-row" role="row">
-              <div role="columnheader">Holding</div>
-              <div class="u-right" role="columnheader">Suggested</div>
-              <div class="u-right" role="columnheader">After ${horizonShort}</div>
+              <div role="columnheader">${t.portfolio.holding}</div>
+              <div class="u-right" role="columnheader">${t.drift.suggested}</div>
+              <div class="u-right" role="columnheader">${t.drift.afterColumn(horizonShort)}</div>
             </div>
             ${funded.map(rowHtml).join('')}
             ${zeroRows}
           </div>
-          <p class="note rebalance-note">Estimate for new contributions only: no selling, no market moves.</p>
+          <p class="note rebalance-note">${t.drift.estimateNote}</p>
           ${sellNote}
         </div>
       </details>`;
   } else if (plan.length >= 2 && monthlyBudget <= 0) {
-    rebalanceSection = `<p class="note u-mt-3">Set your contribution amount and cadence in Settings to see the rebalance plan.</p>`;
+    rebalanceSection = `<p class="note u-mt-3">${t.drift.setContribution}</p>`;
   }
-  const driftTip = `${noteSource} Drift = actual minus target share, in percentage points. Your alert threshold is ±${fmtPctVal(status.threshold, 'auto')}, set in Settings. Hover or tap a bar for target, actual and the euro gap; click it to open the holding.`;
+  const driftTip = t.drift.tip(noteSource, fmtPctVal(status.threshold, 'auto'));
   const keptWrap = document.getElementById('c-port-drift')?.parentElement ?? null;
   driftEl.innerHTML = `
     <div id="port-drift-card">
-      <div class="card-title drift-title">Allocation<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · max ${fmtPctVal(max)}</span>${infoTip(driftTip)}</div>
+      <div class="card-title drift-title">${t.portfolio.allocation}<span class="drift-chip" data-level="${esc(status.level)}"><i style="background:${status.color}" aria-hidden="true"></i>${status.label} · ${t.drift.max(fmtPctVal(max))}</span>${infoTip(driftTip)}</div>
       ${costModeBanner}${scaledNote}${leftOutNote}
-      <p class="note drift-legend">Bar = share ${valuation.mode === 'market' ? 'of market value' : 'of purchase cost'}, tick = target</p>
-      <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="Allocation drift per holding: ${esc(status.label)}, max ${esc(fmtPctVal(max))}"></div></div>
+      <p class="note drift-legend">${valuation.mode === 'market' ? t.drift.legendMarket : t.drift.legendCost}</p>
+      <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="${esc(t.drift.chartLabel(status.label, fmtPctVal(max)))}"></div></div>
       ${rebalanceSection}
     </div>`;
   // Reuse the live chart host so re-renders (e.g. rebalance picker) update it in place.
@@ -1320,18 +1308,18 @@ function _renderDriftChart(
   }
   const top = Math.max(1, ...rows.map((d) => Math.max(d.actualPct, d.targetPct)));
   const isLegacy = (d: DriftEntry) => d.targetPct === 0;
-  const levelColor = (t: ChartTokens, d: DriftEntry) => {
+  const levelColor = (c: ChartTokens, d: DriftEntry) => {
     const level = driftStatus(d.driftPct, threshold).level;
-    return level === 'high' ? t.neg : level === 'moderate' ? t.warn : t.pos;
+    return level === 'high' ? c.neg : level === 'moderate' ? c.warn : c.pos;
   };
   const sub = (d: DriftEntry) =>
     isLegacy(d)
-      ? `${fmtPctVal(d.actualPct)} · legacy`
-      : `${fmtPctVal(d.actualPct)} of ${fmtPctVal(d.targetPct)}`;
+      ? `${fmtPctVal(d.actualPct)} · ${t.drift.legacy}`
+      : t.drift.of(fmtPctVal(d.actualPct), fmtPctVal(d.targetPct));
 
   renderChart(
     'c-port-drift',
-    ({ tokens: t, width, touch }) => ({
+    ({ tokens: c, width, touch }) => ({
       tooltip: {
         trigger: 'item',
         confine: true,
@@ -1344,13 +1332,13 @@ function _renderDriftChart(
             }>${esc(val)}</span></div>`;
           return `<div class="ec-tt"><div class="ec-tt-title">${esc(d.shortName)}</div>${
             d.name ? `<div class="ec-tt-note is-plain">${esc(d.name)}</div>` : ''
-          }${row('Target', isLegacy(d) ? 'Legacy (0%)' : fmtPctVal(d.targetPct))}${row(
-            'Actual',
-            fmtPctVal(d.actualPct) + (d.valuationMode === 'cost' ? ' (cost)' : ''),
-          )}${row('Drift', fmtPctSigned(d.driftPct), levelColor(t, d))}${row(
-            d.deltaValue >= 0 ? 'Above target' : 'Below target',
+          }${row(t.drift.target, isLegacy(d) ? t.drift.legacyTarget : fmtPctVal(d.targetPct))}${row(
+            t.drift.actual,
+            fmtPctVal(d.actualPct) + (d.valuationMode === 'cost' ? ` ${t.drift.atCost}` : ''),
+          )}${row(t.drift.drift, fmtPctSigned(d.driftPct), levelColor(c, d))}${row(
+            d.deltaValue >= 0 ? t.drift.aboveTarget : t.drift.belowTarget,
             fmtEurSigned(d.deltaValue, 2),
-          )}${tooltipHint(drillHint({ touch }, 'show it in Holdings'))}</div>`;
+          )}${tooltipHint(drillHint({ touch }, t.portfolio.showInHoldings))}</div>`;
         },
       },
       grid: { left: 4, right: 56, top: 30, bottom: 0, containLabel: true },
@@ -1369,18 +1357,18 @@ function _renderDriftChart(
             return d ? `{n|${d.shortName}}\n{s|${sub(d)}}` : '';
           },
           rich: {
-            n: { color: t.ink2, fontSize: 12, fontWeight: 500, lineHeight: 15 },
-            s: { color: t.ink3, fontSize: 10, lineHeight: 13 },
+            n: { color: c.ink2, fontSize: 12, fontWeight: 500, lineHeight: 15 },
+            s: { color: c.ink3, fontSize: 10, lineHeight: 13 },
           },
         },
       },
       series: [
         {
-          name: 'Share',
+          name: t.portfolio.share,
           type: 'bar',
           barWidth: 7,
           showBackground: true,
-          backgroundStyle: { color: toRgba(t.ink3, 0.14), borderRadius: 4 },
+          backgroundStyle: { color: toRgba(c.ink3, 0.14), borderRadius: 4 },
           data: rows.map((d) => ({
             value: d.actualPct,
             itemStyle: {
@@ -1391,18 +1379,18 @@ function _renderDriftChart(
           })),
         },
         {
-          name: 'Target',
+          name: t.drift.target,
           type: 'line',
           lineStyle: { opacity: 0 },
           silent: true,
           symbol: 'rect',
           symbolSize: [2, 17],
-          itemStyle: { color: t.ink, opacity: 1 },
+          itemStyle: { color: c.ink, opacity: 1 },
           z: 3,
           data: rows.map((d, i) => (isLegacy(d) ? null : [d.targetPct, i])),
         },
         {
-          name: 'Drift',
+          name: t.drift.drift,
           type: 'line',
           lineStyle: { opacity: 0 },
           silent: true,
@@ -1418,7 +1406,7 @@ function _renderDriftChart(
           },
           data: rows.map((d, i) => ({
             value: [Math.ceil(top * 1.12), i],
-            label: { color: levelColor(t, d) },
+            label: { color: levelColor(c, d) },
             // The point only positions the label; the data table needs the drift itself.
             tableValue: d.driftPct,
           })),
@@ -1466,7 +1454,7 @@ function _renderCostBasisChart(
   if (!host) return;
   if (rows.length === 0) {
     disposeChart('c-port-donut');
-    host.innerHTML = '<div class="chart-empty">No open positions with a purchase cost yet.</div>';
+    host.innerHTML = `<div class="chart-empty">${t.portfolio.noOpenPositions}</div>`;
     return;
   }
   host.querySelector('.chart-empty')?.remove();
@@ -1484,7 +1472,7 @@ function _renderCostBasisChart(
 
   renderChart(
     'c-port-donut',
-    ({ tokens: t, width, touch }) => ({
+    ({ tokens: c, width, touch }) => ({
       tooltip: {
         trigger: 'item',
         confine: true,
@@ -1496,11 +1484,11 @@ function _renderCostBasisChart(
             name ? `<div class="ec-tt-note is-plain">${esc(name)}</div>` : ''
           }<div class="ec-tt-row"><span class="ec-tt-name">${label}</span><span class="ec-tt-val">${esc(
             fmtEur2(valueOf(e)),
-          )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">Share</span><span class="ec-tt-val">${esc(
+          )}</span></div><div class="ec-tt-row"><span class="ec-tt-name">${t.portfolio.share}</span><span class="ec-tt-val">${esc(
             share(valueOf(e)),
           )}</span></div><div class="ec-tt-row ec-tt-foot"><span class="ec-tt-name">ISIN</span><span class="ec-tt-val">${esc(
             e.isin,
-          )}</span></div>${tooltipHint(drillHint({ touch }, 'show it in Holdings'))}</div>`;
+          )}</span></div>${tooltipHint(drillHint({ touch }, t.portfolio.showInHoldings))}</div>`;
         },
       },
       grid: { left: 4, right: 76, top: 30, bottom: 0, containLabel: true },
@@ -1519,8 +1507,8 @@ function _renderCostBasisChart(
             return e ? `{n|${e.shortName}}\n{s|${share(valueOf(e))}}` : '';
           },
           rich: {
-            n: { color: t.ink2, fontSize: 12, fontWeight: 500, lineHeight: 15 },
-            s: { color: t.ink3, fontSize: 10, lineHeight: 13 },
+            n: { color: c.ink2, fontSize: 12, fontWeight: 500, lineHeight: 15 },
+            s: { color: c.ink3, fontSize: 10, lineHeight: 13 },
           },
         },
       },
@@ -1530,14 +1518,14 @@ function _renderCostBasisChart(
           type: 'bar',
           barWidth: 7,
           showBackground: true,
-          backgroundStyle: { color: toRgba(t.ink3, 0.14), borderRadius: 4 },
+          backgroundStyle: { color: toRgba(c.ink3, 0.14), borderRadius: 4 },
           data: rows.map((e) => ({
             value: pctOf(e),
             itemStyle: { color: safeColor(e.color), borderRadius: 4 },
           })),
         },
         {
-          name: 'Amount',
+          name: t.portfolio.amount,
           type: 'line',
           lineStyle: { opacity: 0 },
           silent: true,
@@ -1549,7 +1537,7 @@ function _renderCostBasisChart(
             position: 'right',
             fontSize: 11,
             fontWeight: 600,
-            color: t.ink2,
+            color: c.ink2,
             formatter: (p: { dataIndex: number }) =>
               rows[p.dataIndex] ? fmtEur2(valueOf(rows[p.dataIndex])) : '',
           },
