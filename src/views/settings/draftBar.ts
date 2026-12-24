@@ -1,5 +1,6 @@
 import { connectForEdit, needsConnect } from '../../app/bridge';
 import { isBusy } from '../../sync/lock';
+import { isSyncing } from '../../sync/engine';
 import { plural } from '../../utils';
 import { refreshAttention } from '../../ui/attention';
 
@@ -49,7 +50,11 @@ export function renderDraftBar(): void {
   bar.hidden = drafts.length === 0;
   const total = drafts.reduce((sum, d) => sum + d.count, 0);
   bar.querySelector('b')!.textContent = plural(total, 'unsaved change');
-  bar.querySelector('.note')!.textContent = drafts.map((d) => d.label).join(' · ');
+  const busy = isBusy() || isSyncing();
+  bar.querySelector('.note')!.textContent = busy
+    ? 'Syncing, one moment'
+    : drafts.map((d) => d.label).join(' · ');
+  bar.querySelectorAll('button').forEach((button) => (button.disabled = busy));
   const marked = draftChipIds().join();
   if (marked === _marked) return;
   _marked = marked;

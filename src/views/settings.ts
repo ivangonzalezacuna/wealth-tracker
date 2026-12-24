@@ -132,6 +132,7 @@ export function applySyncBusyState(): void {
       applySaveDirtyState(btn);
     }
   });
+  renderDraftBar();
 }
 
 /**
