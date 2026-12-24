@@ -209,7 +209,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     // Reload in-memory config store from the freshly written SQLite tables.
     await loadConfig();
     forgetPlanningSettings();
-    await logConfigChanges([{ area: 'Backup', label: 'Restored from backup' }]);
+    await logConfigChanges([{ area: 'Backup', text: ['restored'] }]);
 
     // Reapply collapse/expand UI state from the backup
     const rawCollapse = settings['ui_collapse_state'];

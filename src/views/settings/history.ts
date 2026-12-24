@@ -2,6 +2,7 @@ import type { ConfigHistoryEntry } from '../../db';
 import { formatDate } from '../../dateFormat';
 import {
   formatSetting,
+  renderChange,
   settingArea,
   settingName,
   UNLOGGED_SETTINGS,
@@ -20,13 +21,13 @@ export interface HistoryItem extends ConfigChange {
 
 /** Rows written before old and new values were stored hold plain text. */
 function parsePlainSummary(entity: string, summary: string): ConfigChange | null {
-  if (summary === 'restored from backup') return { area: 'Backup', label: 'Restored from backup' };
+  if (summary === 'restored from backup') return { area: 'Backup', label: t.changes.restored };
 
   const assignment = /^(\w+) =(?: ([\s\S]*))?$/.exec(summary);
   if (assignment) {
     const [, key, value = ''] = assignment;
     if (UNLOGGED_SETTINGS.has(key)) return null;
-    if (key === 'last_backup_at') return { area: 'Backup', label: 'Backup downloaded' };
+    if (key === 'last_backup_at') return { area: 'Backup', label: t.changes.backupDownloaded };
     const structured = value.startsWith('{') || value.startsWith('[');
     return {
       area: settingArea(key),
@@ -37,22 +38,28 @@ function parsePlainSummary(entity: string, summary: string): ConfigChange | null
 
   const area: ChangeArea = entity === 'Accounts' || entity === 'Holdings' ? entity : 'Other';
   if (area !== 'Other') {
-    const count = /^updated (\d+ \w+)$/.exec(summary)?.[1];
-    return { area, label: count ? `${count} saved` : `${area} saved` };
+    const [, count, noun] = /^updated (\d+) (accounts|holdings)$/.exec(summary) ?? [];
+    if (noun === 'accounts') return { area, label: t.changes.accountsSaved(count) };
+    if (noun === 'holdings') return { area, label: t.changes.holdingsSaved(count) };
+    return { area, label: t.changes.areaSaved(t.settings.history.areas[area]) };
   }
 
   const keys = /^updated ([\w, ]+)$/.exec(summary)?.[1].split(', ');
   if (!keys) return { area, label: summary };
   const logged = keys.filter((key) => !UNLOGGED_SETTINGS.has(key));
   if (!logged.length) return null;
-  return { area: settingArea(logged[0]), label: `${logged.map(settingName).join(', ')} saved` };
+  const names = logged.map(settingName).join(', ');
+  return { area: settingArea(logged[0]), label: t.changes.namesSaved(names) };
 }
 
 function parseSummary(entity: string, summary: string): ConfigChange | null {
   if (summary.startsWith('{')) {
     try {
       const change = JSON.parse(summary);
-      if (typeof change.label === 'string') return { ...change, area: entity as ChangeArea };
+      const area = entity as ChangeArea;
+      if (Array.isArray(change.text)) return renderChange({ ...change, area });
+      // Rows written before keys were stored carry their English text.
+      if (typeof change.label === 'string') return { ...change, area };
     } catch {
       // Shown as plain text below.
     }

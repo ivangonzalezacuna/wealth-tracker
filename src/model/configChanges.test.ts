@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import type { Account, Holding } from '../types';
-import { diffAccounts, diffHoldings, diffSettings } from './configChanges';
+import * as changes from './configChanges';
+
+const { renderChange } = changes;
+const diffAccounts = (...args: Parameters<typeof changes.diffAccounts>) =>
+  changes.diffAccounts(...args).map(renderChange);
+const diffHoldings = (...args: Parameters<typeof changes.diffHoldings>) =>
+  changes.diffHoldings(...args).map(renderChange);
+const diffSettings = (...args: Parameters<typeof changes.diffSettings>) =>
+  changes.diffSettings(...args).map(renderChange);
 
 const account: Account = { id: 'a1', label: 'Broker', moneyType: 'investment', contribAmount: 100 };
 const holding: Holding = {
@@ -75,6 +83,19 @@ describe('diffSettings', () => {
     expect(diffSettings({}, { ui_collapse_state: '{}' })).toEqual([]);
     expect(diffSettings({}, { last_backup_at: '2026-01-01' })).toEqual([
       { area: 'Backup', label: 'Backup downloaded' },
+    ]);
+  });
+});
+
+describe('stored rows', () => {
+  it('keeps language-dependent values raw', () => {
+    expect(changes.diffSettings({}, { costBasisMethod: 'fifo' })).toEqual([
+      {
+        area: 'Planning',
+        text: ['setting', 'costBasisMethod'],
+        before: ['method', 'avgco'],
+        after: ['method', 'fifo'],
+      },
     ]);
   });
 });

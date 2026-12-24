@@ -130,7 +130,12 @@ describe('setSetting UI-only keys', () => {
     onConfigChange(listener);
     await setSetting('costBasisMethod', 'fifo');
     expect(logConfigChanges).toHaveBeenCalledWith([
-      { area: 'Planning', label: 'Cost-basis method', before: 'Average cost', after: 'FIFO' },
+      {
+        area: 'Planning',
+        text: ['setting', 'costBasisMethod'],
+        before: ['method', 'avgco'],
+        after: ['method', 'fifo'],
+      },
     ]);
     expect(listener).toHaveBeenCalledWith('settings');
     expect(scheduleUpload).toHaveBeenCalled();

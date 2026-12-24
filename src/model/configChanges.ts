@@ -1,10 +1,12 @@
 /**
  * What a save changed, as label plus old and new value, for the change history.
- * Values are stored already formatted, so a row reads the same later on.
+ * Rows store message keys and raw values, so they read in whatever language shows them.
+ * Numbers and names are stored as text: they look the same in every language.
  */
 
 import { formatMonth } from '../dateFormat';
-import type { Account, GoalMilestone, Holding, NamedGoal, Settings } from '../types';
+import { t } from '../i18n';
+import type { Account, GoalMilestone, Holding, HoldingKind, NamedGoal, Settings } from '../types';
 import { fmt, fmtPctVal } from '../utils';
 import { shortAccountType } from './accountTypes';
 import { INTERVAL_LABELS } from './contributions';
@@ -16,6 +18,7 @@ import { parseProperties, PROPERTIES_KEY } from './properties';
 
 export type ChangeArea = 'Accounts' | 'Holdings' | 'Planning' | 'Backup' | 'Other';
 
+/** A row as shown. */
 export interface ConfigChange {
   area: ChangeArea;
   label: string;
@@ -23,50 +26,147 @@ export interface ConfigChange {
   after?: string;
 }
 
-type Format = (value: string) => string;
+/** Text that depends on the language is stored as its kind and raw parts. */
+export type ChangeValue =
+  | string
+  | [
+      'yesNo' | 'month' | 'interval' | 'method' | 'strategy' | 'accountType' | 'kind' | 'status',
+      string,
+      string?,
+    ]
+  | ['holding', HoldingKind, string, string];
 
-const yesNo = (v: unknown): string => (v ? 'Yes' : 'No');
+type NamedKey =
+  | 'accountAdded'
+  | 'accountRemoved'
+  | 'holdingAdded'
+  | 'holdingRemoved'
+  | 'goalAdded'
+  | 'goalRemoved'
+  | 'propertyAdded'
+  | 'propertyRemoved'
+  | 'milestonesChanged'
+  | 'detailsChanged';
+
+export type ChangeLabel =
+  | [NamedKey, string]
+  | ['field', string, keyof typeof t.changes.fields]
+  | ['holdingDetail', string, HoldingKind, string]
+  | ['setting' | 'settingChanged', string]
+  | ['backupDownloaded' | 'restored'];
+
+/** A row as stored in the summary column, next to its area. */
+export interface StoredChange {
+  area: ChangeArea;
+  text: ChangeLabel;
+  before?: ChangeValue;
+  after?: ChangeValue;
+}
+
+const yesNo = (v: unknown): ChangeValue => ['yesNo', v ? '1' : ''];
 
 const money = (n: number): string => fmt(n, Number.isInteger(n) ? 0 : 2);
+
+export function settingName(key: string): string {
+  return t.changes.settings[key] ?? key;
+}
+
+function holdingValueText(kind: HoldingKind, key: string, value: string): string {
+  const field = kindFields(kind).find((f) => f.key === key);
+  if (field?.type === 'check') return field.toggle[value ? 0 : 1];
+  if (!value) return '';
+  if (field?.type === 'number') return `${value.replace('.', ',')} ${field.unit}`;
+  return valueLabel(kind, key, value);
+}
+
+function valueText(value: ChangeValue): string {
+  if (typeof value === 'string') return value;
+  if (value[0] === 'holding') return holdingValueText(value[1], value[2], value[3]);
+  const [type, raw, month] = value;
+  switch (type) {
+    case 'yesNo':
+      return raw ? t.changes.yes : t.changes.no;
+    case 'month':
+      return raw ? formatMonth(raw) : '';
+    case 'interval':
+      return INTERVAL_LABELS[raw as keyof typeof INTERVAL_LABELS] ?? raw;
+    case 'method':
+      return raw === 'avgco' ? t.changes.averageCost : raw.toUpperCase();
+    case 'strategy':
+      return (DD_STRATEGY_LABELS as Record<string, string>)[raw] ?? raw;
+    case 'accountType':
+      return shortAccountType(raw);
+    case 'kind':
+      return KINDS[raw as HoldingKind]?.label ?? raw;
+    case 'status':
+      if (raw === 'open') return t.changes.open;
+      return raw === 'reopened'
+        ? t.changes.reopenedFrom(formatMonth(month!))
+        : t.changes.closedFrom(formatMonth(month!));
+  }
+}
+
+function labelText(text: ChangeLabel): string {
+  switch (text[0]) {
+    case 'field':
+      return t.changes.field(text[1], t.changes.fields[text[2]]);
+    case 'holdingDetail': {
+      const [, name, kind, key] = text;
+      const label = kindFields(kind).find((f) => f.key === key)?.label ?? key;
+      return t.changes.field(name, label);
+    }
+    case 'setting':
+      return settingName(text[1]);
+    case 'settingChanged':
+      return t.changes.settingChanged(settingName(text[1]));
+    case 'backupDownloaded':
+    case 'restored':
+      return t.changes[text[0]];
+    default:
+      return t.changes[text[0]](text[1]);
+  }
+}
+
+export function renderChange({ area, text, before, after }: StoredChange): ConfigChange {
+  return {
+    area,
+    label: labelText(text),
+    ...(before === undefined ? {} : { before: valueText(before) }),
+    ...(after === undefined ? {} : { after: valueText(after) }),
+  };
+}
+
+type Format = (value: string) => ChangeValue;
+
 const asMoney: Format = (v) => (v ? money(Number(v)) : '');
 const asPct: Format = (v) => (v ? fmtPctVal(Number(v), 'auto') : '');
-const asMonth: Format = (v) => (v ? formatMonth(v) : '');
-const asInterval: Format = (v) => INTERVAL_LABELS[v as keyof typeof INTERVAL_LABELS] ?? v;
-const asYesNo: Format = (v) => yesNo(v === '1');
-const oneOf =
-  (labels: Record<string, string>): Format =>
-  (v) =>
-    labels[v] ?? v;
+const asMonth: Format = (v) => ['month', v];
+const asInterval: Format = (v) => ['interval', v];
 
 interface SettingDef {
-  label: string;
   format: Format;
   /** What the app uses while the key is unset. */
   fallback?: string;
 }
 
 const SETTINGS: Record<string, SettingDef> = {
-  monthly_contrib_budget: { label: 'Contribution amount', format: asMoney },
-  contribution_interval: { label: 'How often you invest', format: asInterval, fallback: 'monthly' },
-  calibration_interval: { label: 'Show plan per', format: asInterval, fallback: 'monthly' },
-  costBasisMethod: {
-    label: 'Cost-basis method',
-    format: oneOf({ avgco: 'Average cost', fifo: 'FIFO', lifo: 'LIFO', hifo: 'HIFO' }),
-    fallback: 'avgco',
-  },
-  riskFreeRate: { label: 'Risk-free rate', format: asPct, fallback: '2' },
-  nw_inflation_rate: { label: 'Inflation', format: asPct },
-  dd_retirement_date: { label: 'Retirement date', format: asMonth },
-  dd_strategy: { label: 'Withdrawal strategy', format: oneOf(DD_STRATEGY_LABELS) },
-  dd_withdrawal_fixed: { label: 'Planned withdrawal', format: asMoney },
-  dd_withdrawal_four_pct: { label: 'Planned withdrawal', format: asMoney },
-  dd_withdrawal_pct: { label: 'Planned withdrawal', format: asPct },
-  dd_retired_withdrawal_fixed: { label: 'Withdrawal once retired', format: asMoney },
-  dd_retired_withdrawal_four_pct: { label: 'Withdrawal once retired', format: asMoney },
-  dd_retired_withdrawal_pct: { label: 'Withdrawal once retired', format: asPct },
-  dd_return_pct: { label: 'Return in retirement', format: asPct },
-  dd_retired: { label: 'Already retired', format: asYesNo, fallback: '0' },
-  dd_retired_since: { label: 'Retired since', format: asMonth },
+  monthly_contrib_budget: { format: asMoney },
+  contribution_interval: { format: asInterval, fallback: 'monthly' },
+  calibration_interval: { format: asInterval, fallback: 'monthly' },
+  costBasisMethod: { format: (v) => ['method', v], fallback: 'avgco' },
+  riskFreeRate: { format: asPct, fallback: '2' },
+  nw_inflation_rate: { format: asPct },
+  dd_retirement_date: { format: asMonth },
+  dd_strategy: { format: (v) => ['strategy', v] },
+  dd_withdrawal_fixed: { format: asMoney },
+  dd_withdrawal_four_pct: { format: asMoney },
+  dd_withdrawal_pct: { format: asPct },
+  dd_retired_withdrawal_fixed: { format: asMoney },
+  dd_retired_withdrawal_four_pct: { format: asMoney },
+  dd_retired_withdrawal_pct: { format: asPct },
+  dd_return_pct: { format: asPct },
+  dd_retired: { format: (v) => yesNo(v === '1'), fallback: '0' },
+  dd_retired_since: { format: asMonth },
 };
 
 /** Internal bookkeeping and the integration toggle stay out of the history. */
@@ -77,28 +177,23 @@ export const UNLOGGED_SETTINGS: ReadonlySet<string> = new Set([
   'dd_withdrawal_param',
 ]);
 
-export function settingName(key: string): string {
-  const names: Record<string, string> = {
-    goals: 'Goals',
-    alerts: 'Drift alert',
-    [PROPERTIES_KEY]: 'Properties',
-    snapshot_import_mappings: 'Statement import mapping',
-  };
-  return SETTINGS[key]?.label ?? names[key] ?? key;
-}
-
 export function settingArea(key: string): ChangeArea {
   if (key === 'last_backup_at') return 'Backup';
   return key in SETTINGS || key === 'goals' ? 'Planning' : 'Other';
 }
 
 export function formatSetting(key: string, value: string): string {
-  return SETTINGS[key]?.format(value) ?? value;
+  return valueText(SETTINGS[key]?.format(value) ?? value);
 }
 
 /** A changed value, or nothing when both read the same. */
-function changed(area: ChangeArea, label: string, before: string, after: string): ConfigChange[] {
-  return before === after ? [] : [{ area, label, before, after }];
+function changed(
+  area: ChangeArea,
+  text: ChangeLabel,
+  before: ChangeValue,
+  after: ChangeValue,
+): StoredChange[] {
+  return valueText(before) === valueText(after) ? [] : [{ area, text, before, after }];
 }
 
 /** Pairs two lists by key into added, removed and per-item changes. */
@@ -106,10 +201,10 @@ function diffLists<T>(
   previous: T[],
   next: T[],
   key: (item: T) => string,
-  added: (item: T) => ConfigChange,
-  removed: (item: T) => ConfigChange,
-  edited: (before: T, after: T) => ConfigChange[],
-): ConfigChange[] {
+  added: (item: T) => StoredChange,
+  removed: (item: T) => StoredChange,
+  edited: (before: T, after: T) => StoredChange[],
+): StoredChange[] {
   const old = new Map(previous.map((item) => [key(item), item]));
   const kept = new Set(next.map(key));
   return [
@@ -121,83 +216,86 @@ function diffLists<T>(
   ];
 }
 
-function closedText(account: Account): string {
+function accountStatus(account: Account): ChangeValue {
   const last = account.closedPeriods?.at(-1);
-  if (!last) return 'Open';
+  if (!last) return ['status', 'open'];
   return last.reopenedFromMonth
-    ? `Reopened ${formatMonth(last.reopenedFromMonth)}`
-    : `Closed ${formatMonth(last.closedFromMonth)}`;
+    ? ['status', 'reopened', last.reopenedFromMonth]
+    : ['status', 'closed', last.closedFromMonth];
 }
 
-const ACCOUNT_FIELDS: [string, (a: Account) => string][] = [
+const ACCOUNT_FIELDS: [keyof typeof t.changes.fields, (a: Account) => ChangeValue][] = [
   ['name', (a) => a.label],
-  ['type', (a) => shortAccountType(a.moneyType || '')],
+  ['type', (a) => ['accountType', a.moneyType || '']],
   ['institution', (a) => a.institution || ''],
   ['country', (a) => a.country || ''],
   ['group', (a) => a.group || ''],
   ['colour', (a) => a.color || ''],
-  ['primary account', (a) => yesNo(a.isPrimaryInvestment)],
-  ['yearly return', (a) => fmtPctVal(a.annualReturnPct || 0, 'auto')],
+  ['primary', (a) => yesNo(a.isPrimaryInvestment)],
+  ['yearlyReturn', (a) => fmtPctVal(a.annualReturnPct || 0, 'auto')],
   ['contribution', (a) => money(a.contribAmount || 0)],
-  ['contribution interval', (a) => asInterval(a.contribInterval || 'monthly')],
-  ['extra contribution', (a) => money(a.extraContrib || 0)],
+  ['contributionInterval', (a) => asInterval(a.contribInterval || 'monthly')],
+  ['extraContribution', (a) => money(a.extraContrib || 0)],
   ['locked', (a) => yesNo(a.locked)],
-  ['locked until', (a) => a.lockedUntil || ''],
+  ['lockedUntil', (a) => a.lockedUntil || ''],
   ['currency', (a) => a.currency || 'EUR'],
-  ['status', closedText],
+  ['status', accountStatus],
 ];
 
-export function diffAccounts(previous: Account[], next: Account[]): ConfigChange[] {
+export function diffAccounts(previous: Account[], next: Account[]): StoredChange[] {
   const area = 'Accounts';
   return diffLists(
     previous,
     next,
     (a) => a.id || a.key || a.label,
-    (a) => ({ area, label: `Account added: ${a.label}` }),
-    (a) => ({ area, label: `Account removed: ${a.label}` }),
+    (a) => ({ area, text: ['accountAdded', a.label] }),
+    (a) => ({ area, text: ['accountRemoved', a.label] }),
     (before, after) =>
-      ACCOUNT_FIELDS.flatMap(([name, read]) =>
-        changed(area, `${after.label} ${name}`, read(before), read(after)),
+      ACCOUNT_FIELDS.flatMap(([field, read]) =>
+        changed(area, ['field', after.label, field], read(before), read(after)),
       ),
   );
 }
 
 const holdingTitle = (h: Holding): string => h.shortName || h.name || h.isin;
 
-function holdingValue(holding: Holding, key: string): string {
-  const field = kindFields(holding.kind).find((f) => f.key === key);
+function holdingValue(holding: Holding, key: string): ChangeValue {
   const value = (holding as unknown as Record<string, unknown>)[key];
-  if (field?.type === 'check') return field.toggle[value ? 0 : 1];
-  if (value === undefined || value === '') return '';
-  if (field?.type === 'number') return `${String(value).replace('.', ',')} ${field.unit}`;
-  return valueLabel(holding.kind, key, String(value));
+  const check = kindFields(holding.kind).find((f) => f.key === key)?.type === 'check';
+  const raw = check ? (value ? '1' : '') : String(value ?? '');
+  return ['holding', holding.kind, key, raw];
 }
 
-export function diffHoldings(previous: Holding[], next: Holding[]): ConfigChange[] {
+export function diffHoldings(previous: Holding[], next: Holding[]): StoredChange[] {
   const area = 'Holdings';
   return diffLists(
     previous,
     next,
     (h) => h.isin,
-    (h) => ({ area, label: `Holding added: ${holdingTitle(h)}` }),
-    (h) => ({ area, label: `Holding removed: ${holdingTitle(h)}` }),
+    (h) => ({ area, text: ['holdingAdded', holdingTitle(h)] }),
+    (h) => ({ area, text: ['holdingRemoved', holdingTitle(h)] }),
     (before, after) => {
-      const row = (name: string, a: string, b: string) =>
-        changed(area, `${holdingTitle(after)} ${name}`, a, b);
+      const row = (field: keyof typeof t.changes.fields, a: ChangeValue, b: ChangeValue) =>
+        changed(area, ['field', holdingTitle(after), field], a, b);
       const target = (h: Holding) => (h.targetPct ? fmtPctVal(h.targetPct, 'auto') : '');
       const details =
         before.kind === after.kind
           ? kindFields(after.kind).flatMap((f) =>
-              row(f.label, holdingValue(before, f.key), holdingValue(after, f.key)),
+              changed(
+                area,
+                ['holdingDetail', holdingTitle(after), after.kind, f.key],
+                holdingValue(before, f.key),
+                holdingValue(after, f.key),
+              ),
             )
-          : row('type', KINDS[before.kind].label, KINDS[after.kind].label);
+          : row('type', ['kind', before.kind], ['kind', after.kind]);
       return [
         ...row('name', before.name, after.name),
-        ...row('short name', before.shortName, after.shortName),
+        ...row('shortName', before.shortName, after.shortName),
         ...row('target', target(before), target(after)),
         ...row('active', yesNo(before.active), yesNo(after.active)),
         ...row('colour', before.color, after.color),
-        ...row('folds into', before.foldInto, after.foldInto),
+        ...row('foldsInto', before.foldInto, after.foldInto),
         ...row('notes', before.notes || '', after.notes || ''),
         ...details,
       ];
@@ -212,7 +310,7 @@ function goalAmount(goal: NamedGoal | GoalMilestone): string {
 }
 
 /** Goals have no id: one that changed its name in place is paired with its old self. */
-function diffGoals(previous: string, next: string): ConfigChange[] {
+function diffGoals(previous: string, next: string): StoredChange[] {
   const area = 'Planning';
   const old = parseGoals(previous);
   const goals = parseGoals(next);
@@ -231,25 +329,25 @@ function diffGoals(previous: string, next: string): ConfigChange[] {
     old,
     goals,
     (g) => renamed.get(g) ?? g.label,
-    (g) => ({ area, label: `Goal added: ${g.label}`, after: goalAmount(g) }),
-    (g) => ({ area, label: `Goal removed: ${g.label}`, before: goalAmount(g) }),
+    (g) => ({ area, text: ['goalAdded', g.label], after: goalAmount(g) }),
+    (g) => ({ area, text: ['goalRemoved', g.label], before: goalAmount(g) }),
     (before, after) => [
-      ...changed(area, `${before.label} name`, before.label, after.label),
-      ...changed(area, `${after.label} target`, goalAmount(before), goalAmount(after)),
+      ...changed(area, ['field', before.label, 'name'], before.label, after.label),
+      ...changed(area, ['field', after.label, 'target'], goalAmount(before), goalAmount(after)),
       ...changed(
         area,
-        `${after.label} date`,
+        ['field', after.label, 'date'],
         asMonth(before.targetDate),
         asMonth(after.targetDate),
       ),
       ...(milestones(before) === milestones(after)
         ? []
-        : [{ area, label: `${after.label} milestones changed` } as ConfigChange]),
+        : [{ area, text: ['milestonesChanged', after.label] } as StoredChange]),
     ],
   );
 }
 
-function diffProperties(previous: string, next: string): ConfigChange[] {
+function diffProperties(previous: string, next: string): StoredChange[] {
   const area = 'Other';
   const read = (raw: string) => {
     try {
@@ -262,22 +360,22 @@ function diffProperties(previous: string, next: string): ConfigChange[] {
     read(previous),
     read(next),
     (p) => p.id,
-    (p) => ({ area, label: `Property added: ${p.label}`, after: money(p.value) }),
-    (p) => ({ area, label: `Property removed: ${p.label}`, before: money(p.value) }),
+    (p) => ({ area, text: ['propertyAdded', p.label], after: money(p.value) }),
+    (p) => ({ area, text: ['propertyRemoved', p.label], before: money(p.value) }),
     (before, after) => {
       const debt = (v: number | null) => (v === null ? '' : money(v));
       const rows = [
-        ...changed(area, `${after.label} value`, money(before.value), money(after.value)),
+        ...changed(area, ['field', after.label, 'value'], money(before.value), money(after.value)),
         ...changed(
           area,
-          `${after.label} share`,
+          ['field', after.label, 'share'],
           fmtPctVal(before.share, 'auto'),
           fmtPctVal(after.share, 'auto'),
         ),
-        ...changed(area, `${after.label} debt`, debt(before.debt), debt(after.debt)),
+        ...changed(area, ['field', after.label, 'debt'], debt(before.debt), debt(after.debt)),
       ];
       if (rows.length || JSON.stringify(before) === JSON.stringify(after)) return rows;
-      return [{ area, label: `${after.label} details changed` } as ConfigChange];
+      return [{ area, text: ['detailsChanged', after.label] } as StoredChange];
     },
   );
 }
@@ -286,25 +384,25 @@ function diffProperties(previous: string, next: string): ConfigChange[] {
 export function diffSettings(
   previous: Settings,
   next: Record<string, string | null | undefined>,
-): ConfigChange[] {
+): StoredChange[] {
   return Object.entries(next).flatMap(([key, value]) => {
     if (UNLOGGED_SETTINGS.has(key)) return [];
     const before = previous[key] ?? '';
     const after = value ?? '';
     if (before === after) return [];
-    if (key === 'last_backup_at') return [{ area: 'Backup', label: 'Backup downloaded' }];
+    if (key === 'last_backup_at') return [{ area: 'Backup', text: ['backupDownloaded'] }];
     if (key === 'goals') return diffGoals(before, after);
     if (key === PROPERTIES_KEY) return diffProperties(before, after);
     if (key === 'alerts') {
       const drift = (raw: string) => fmtPctVal(parseAlertSettings(raw).driftThresholdPct, 'auto');
-      return changed('Other', 'Drift alert', drift(before), drift(after));
+      return changed('Other', ['setting', 'alerts'], drift(before), drift(after));
     }
     const def = SETTINGS[key];
-    if (!def) return [{ area: 'Other', label: `${settingName(key)} changed` }];
+    if (!def) return [{ area: 'Other', text: ['settingChanged', key] }];
     const fallback = def.fallback ?? '';
     return changed(
       settingArea(key),
-      def.label,
+      ['setting', key],
       def.format(before || fallback),
       def.format(after || fallback),
     );

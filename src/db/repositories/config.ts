@@ -5,7 +5,7 @@ import { t } from '../../i18n';
  */
 
 import type { Database } from 'sql.js';
-import type { ConfigChange } from '../../model/configChanges';
+import type { StoredChange } from '../../model/configChanges';
 import { getDb, persistDb, atomicFinancialWrite } from '../connection';
 import {
   ACCOUNT_COLUMNS,
@@ -244,7 +244,7 @@ export async function restoreAllData(data: {
   });
 }
 
-export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
+export function insertHistoryRows(db: Database, changes: StoredChange[]): void {
   const timestamp = new Date().toISOString();
   // Newest first on screen, so the first change of a save is inserted last.
   for (const { area, ...change } of [...changes].reverse())
@@ -256,7 +256,7 @@ export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
     ]);
 }
 
-export async function logConfigChanges(changes: ConfigChange[]): Promise<void> {
+export async function logConfigChanges(changes: StoredChange[]): Promise<void> {
   if (!changes.length) return;
   insertHistoryRows(await getDb(), changes);
   await persistDb();

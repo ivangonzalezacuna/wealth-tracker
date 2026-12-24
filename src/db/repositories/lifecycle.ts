@@ -6,13 +6,13 @@ import {
   readFinancialData,
   validateSettingsChange,
 } from '../accountData';
-import type { ConfigChange } from '../../model/configChanges';
+import type { StoredChange } from '../../model/configChanges';
 import { insertHistoryRows } from './config';
 
 export async function saveAccountConfiguration(
   accounts: Account[],
   settingsPatch: Record<string, string>,
-  history: ConfigChange[],
+  history: StoredChange[],
 ): Promise<void> {
   await atomicFinancialWrite((db) => {
     const previous = readFinancialData(db);
