@@ -47,6 +47,9 @@ export const tradeRepublicProfile: ImportProfile = {
     STOCK_SPLIT: TxType.SPLIT,
   },
 
+  /** `amount` is before the withheld `tax`; the app stores what was received. */
+  taxNotInAmount: true,
+
   requiredColumns: [
     'date',
     'type',

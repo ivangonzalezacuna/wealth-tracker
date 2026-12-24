@@ -219,4 +219,10 @@ export const MIGRATIONS: string[][] = [
     `DROP TABLE holdings`,
     `ALTER TABLE holdings_v18 RENAME TO holdings`,
   ],
+  // [19] version 18 -> 19: imported Trade Republic dividends and interest held the amount
+  //      before tax; store what was received, as every other source does.
+  [
+    `UPDATE transactions SET amount = ROUND(amount + tax, 8)
+     WHERE source = 'trade_republic' AND type IN ('DIVIDEND', 'INTEREST') AND tax != 0`,
+  ],
 ];

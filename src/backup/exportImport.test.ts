@@ -423,13 +423,27 @@ describe('backup schema 7 holdings', () => {
     order: 1,
   };
 
+  it('stores Trade Republic income after tax when restoring a schema 7 backup', () => {
+    const b = { ...validBackupObj(), schemaVersion: 7 };
+    const base = b.data.transactions[0];
+    b.data.transactions = [
+      { ...base, id: 'd', type: 'DIVIDEND', amount: 0.32, tax: -0.08 },
+      { ...base, id: 'i', type: 'INTEREST', amount: 10, tax: -2.5 },
+      { ...base, id: 'n', source: 'n26', type: 'INTEREST', amount: 0.55, tax: -0.2 },
+      { ...base, id: 's', type: 'SELL', amount: 100, tax: -5 },
+    ];
+    const migrated = migrateBackup(validateBackup(b)!);
+    expect(migrated.data.transactions.map((t) => t.amount)).toEqual([0.24, 7.5, 0.55, 100]);
+    expect(migrateBackup(migrated).data.transactions[0].amount).toBe(0.24);
+  });
+
   it('restores a schema 6 backup, turning commodity funds into ETCs', () => {
     const b = { ...validBackupObj(), schemaVersion: 6 };
     b.data.holdings = [legacy as never];
     const parsed = validateBackup(b);
     expect(parsed).not.toBeNull();
     const migrated = migrateBackup(parsed!);
-    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
     expect(migrated.data.holdings[0]).toMatchObject({
       kind: 'etc',
       underlying: 'other_commodity',
