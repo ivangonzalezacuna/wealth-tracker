@@ -1,11 +1,13 @@
 /** Pure functions that build and render the year-end report. */
+import { shiftMonth } from './monthCalendar';
 import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 import { computeCostBasis } from './costbasis';
 import { toBase } from '../fx';
 import { ACCOUNT_TYPES } from './accountTypes';
 import { aggregatePositionValues } from './snapshotPositions';
-import { buildInvestmentPerformanceData, xirr } from './insights';
+import { allInvestmentAccountsValue } from './accounts';
+import { buildInvestmentPerformanceData, monthsBetween, xirr } from './insights';
 import { formatEnglishDay, formatEnglishMonth } from '../dateFormat';
 import { esc, plural } from '../utils';
 
@@ -33,19 +35,25 @@ interface Sale {
   gain: number;
 }
 
-/** Figures for one calendar year. The running year stops at the month of its latest snapshot. */
+/**
+ * Figures for one calendar year. The running year stops at the month of its latest snapshot.
+ * Entries up to the month `after` are left out of the sums, but not out of the cost basis.
+ */
 function yearFigures(
   year: number,
   transactions: Transaction[],
   snapshots: Snapshot[],
   method: Method,
+  after = '',
 ) {
   const inYear = snapshots.filter((s) => s.date.startsWith(`${year}-`));
   const closing = inYear.at(-1) ?? null;
   const asOf = closing?.date.slice(0, 7) ?? `${year}-12`;
   const running = new Date().toISOString().slice(0, 4) === String(year);
   const cut = running ? asOf : `${year}-12`;
-  const txs = transactions.filter((t) => t.date >= `${year}-01` && t.date.slice(0, 7) <= cut);
+  const txs = transactions.filter(
+    (t) => t.date >= `${year}-01` && t.date.slice(0, 7) > after && t.date.slice(0, 7) <= cut,
+  );
   const base = (t: Transaction, v: number) => toBase(v || 0, t.currency, t.fxRate);
   const missingRate = txs.filter((t) => (t.currency || 'EUR') !== 'EUR' && !t.fxRate);
   const usable = txs.filter((t) => !missingRate.includes(t));
@@ -135,6 +143,8 @@ function yearFigures(
   };
 }
 
+const endOf = (month: string) => `end of ${formatEnglishMonth(month)}`;
+
 const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
@@ -154,17 +164,28 @@ export function buildAnnualReport(
   const now = yearFigures(year, txs, snaps, method);
   const prior = yearFigures(year - 1, txs, snaps, method);
   const closing = now.closing;
-  const opening = snaps.filter((s) => s.date < `${year}-01`).at(-1) ?? null;
+  // The value at the end of the previous December, else the first one inside the year, so the
+  // change never includes anything from the year before.
+  const december = `${year - 1}-12`;
+  const first = snaps.find((s) => s.date.startsWith(`${year}-`));
+  const opening =
+    snaps.find((s) => s.date.startsWith(december)) ??
+    (first && first.date.slice(0, 7) < now.asOf ? first : null);
+  const openingMonth = opening?.date.slice(0, 7) ?? null;
+  const startMonth = openingMonth ?? december;
+  // Entries up to the start are already part of the opening value.
+  const bridge = yearFigures(year, txs, snaps, method, startMonth);
   const value = (s: Snapshot | null, a: Account) => (s ? (s[a.id || ''] as number) || 0 : 0);
   const sum = (s: Snapshot | null) => accounts.reduce((t, a) => t + value(s, a), 0);
 
   const today = new Date().toISOString().slice(0, 7);
-  const openingOk = !!opening && opening.date.startsWith(`${year - 1}-12`);
   const issues: string[] = [];
   if (!closing) issues.push(`no monthly snapshot in ${year}`);
   if (!opening) issues.push('no opening balance');
-  else if (!openingOk)
-    issues.push(`opening balance is from ${formatEnglishMonth(opening.date.slice(0, 7))}`);
+  else if (startMonth !== december)
+    issues.push(
+      `no December ${year - 1} value, so the change and returns count from the ${endOf(startMonth)}`,
+    );
   const yearOver = today > `${year}-12`;
   if (closing && yearOver && now.asOf !== `${year}-12`) issues.push('no December snapshot');
   if (now.missingRate)
@@ -212,27 +233,37 @@ export function buildAnnualReport(
   const closingTotal = closing ? sum(closing) : null;
   const change =
     openingTotal !== null && closingTotal !== null ? closingTotal - openingTotal : null;
-  const income = now.div.net + now.int.net;
-  const otherTax = now.otherTaxPaid - now.otherTaxRefund;
+  const income = bridge.div.net + bridge.int.net;
+  const otherTax = bridge.otherTaxPaid - bridge.otherTaxRefund;
 
   const perf = buildInvestmentPerformanceData(snaps, txs, accounts, { combinedAccount });
-  const months = perf.monthlyReturns.filter(
-    (m) => m.months === 1 && m.date >= `${year}-01` && m.date <= now.asOf,
+  // Returns cover the same months as the change, or start later when investing did.
+  const invested = snaps.find(
+    (s) =>
+      s.date.slice(0, 7) >= startMonth &&
+      s.date.slice(0, 7) <= now.asOf &&
+      (allInvestmentAccountsValue(s, accounts) ?? 0) > 0,
   );
-  const complete = months.length === Number(now.asOf.slice(5)) && perf.externalCashFlows.length > 0;
+  const countFrom = invested?.date.slice(0, 7) ?? startMonth;
+  const months = perf.monthlyReturns.filter(
+    (m) => m.months === 1 && m.date > countFrom && m.date <= now.asOf,
+  );
+  const complete =
+    months.length > 0 &&
+    months.length === monthsBetween(countFrom, now.asOf) &&
+    perf.externalCashFlows.length > 0;
   const twr = complete ? months.reduce((g, m) => g * (1 + m.return), 1) - 1 : null;
   let mwr: number | null = null;
   if (complete) {
-    const flows = perf.externalCashFlows.filter(
-      (f) => f.month >= `${year}-01` && f.month <= now.asOf,
-    );
+    const flows = perf.externalCashFlows.filter((f) => f.month > countFrom && f.month <= now.asOf);
     const rate = xirr([
-      { date: `${year - 1}-12-31`, amount: -months[0].startValue },
+      { date: monthEnd(countFrom), amount: -months[0].startValue },
       ...flows.map((f) => ({ date: f.date, amount: f.amount })),
       { date: monthEnd(now.asOf), amount: months.at(-1)!.endValue },
     ]);
     // Shown for the period, like the time-weighted figure, not annualised.
-    mwr = rate === null ? null : Math.pow(1 + rate, months.length / 12) - 1;
+    const days = (Date.parse(monthEnd(now.asOf)) - Date.parse(monthEnd(countFrom))) / 86_400_000;
+    mwr = rate === null ? null : Math.pow(1 + rate, days / 365) - 1;
   }
 
   // Only trades show what was put in, so only then is the remaining gain a price change.
@@ -243,18 +274,28 @@ export function buildAnnualReport(
     const lastMeasured = months.at(-1)!.date;
     for (const t of txs) {
       const month = t.date.slice(0, 7);
-      if (t.type !== TxType.DIVIDEND || !month.startsWith(`${year}-`) || month > lastMeasured)
-        continue;
+      if (t.type !== TxType.DIVIDEND || month <= countFrom || month > lastMeasured) continue;
       priceChange -= toBase(t.amount, t.currency, t.fxRate) || 0;
     }
     for (const m of months) priceChange += m.endValue - m.startValue - m.externalFlow;
   }
   const rest =
-    change === null ? null : change - (priceChange ?? 0) - income + otherTax + now.otherFees;
+    change === null ? null : change - (priceChange ?? 0) - income + otherTax + bridge.otherFees;
 
-  const monthly = snaps
-    .filter((s) => s.date.startsWith(`${year}-`))
-    .map((s) => ({ month: s.date.slice(0, 7), total: sum(s) }));
+  // Each month's change counts from the value recorded before it, named when months are missing.
+  const monthly = snaps.flatMap((s, i) => {
+    if (!s.date.startsWith(`${year}-`)) return [];
+    const month = s.date.slice(0, 7);
+    // The first month of the year only has a change against the previous December.
+    const before = s === first && !opening?.date.startsWith(december) ? undefined : snaps[i - 1];
+    const since = before?.date.slice(0, 7);
+    return {
+      month,
+      total: sum(s),
+      change: before ? sum(s) - sum(before) : null,
+      since: since === shiftMonth(month, -1) ? undefined : since,
+    };
+  });
 
   return {
     year,
@@ -264,6 +305,9 @@ export function buildAnnualReport(
     issues,
     asOf: now.asOf,
     hasClosing: !!closing,
+    openingMonth,
+    returnsFrom: countFrom,
+    bridge,
     openingTotal,
     closingTotal,
     change,
@@ -329,6 +373,15 @@ export const REPORT_PALETTE = {
 /** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year, now, prior } = report;
+  const december = `${year - 1}-12`;
+  const { openingMonth } = report;
+  // Set only when the change starts inside the year.
+  const lateStart = openingMonth && openingMonth !== december ? endOf(openingMonth) : '';
+  const returnsSince =
+    report.twr !== null && report.returnsFrom !== december
+      ? `, since ${endOf(report.returnsFrom)}`
+      : '';
+  const priceLabel = `Investment price changes${returnsSince}`;
   const asOf = formatEnglishMonth(report.asOf);
   const generated = formatEnglishDay(report.generatedAt.slice(0, 10));
   const period = report.hasClosing ? `January to ${asOf}` : `${year}`;
@@ -337,23 +390,21 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
 
   const glance = `<div class="stats">
 ${stat(`Net worth, ${report.hasClosing ? asOf : year}`, money(report.closingTotal), true)}
-${stat('Change', signed(report.change))}
-${report.priceChange === null ? '' : stat('Investment price changes', signed(report.priceChange))}
-${stat('Return, time-weighted', pct(report.twr))}
-${stat('Return, money-weighted', pct(report.mwr))}
+${stat(lateStart ? `Change since ${lateStart}` : 'Change', signed(report.change))}
+${report.priceChange === null ? '' : stat(priceLabel, signed(report.priceChange))}
+${stat(`Return, time-weighted${returnsSince}`, pct(report.twr))}
+${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
 </div>`;
 
   const bridge = table(
     ['Step', currency],
     [
-      ['Opening net worth', money(report.openingTotal)],
-      ...(report.priceChange === null
-        ? []
-        : [['Investment price changes', signed(report.priceChange)]]),
-      ['Dividends, net', signed(now.div.net)],
-      ['Interest, net', signed(now.int.net)],
+      [`Opening net worth${lateStart && `, ${lateStart}`}`, money(report.openingTotal)],
+      ...(report.priceChange === null ? [] : [[priceLabel, signed(report.priceChange)]]),
+      ['Dividends, net', signed(report.bridge.div.net)],
+      ['Interest, net', signed(report.bridge.int.net)],
       ['Separate tax entries', signed(-report.otherTax)],
-      ['Separate fees', signed(-now.otherFees)],
+      ['Separate fees', signed(-report.bridge.otherFees)],
       [
         report.priceChange === null
           ? 'Saving, spending, price changes and other'
@@ -388,7 +439,7 @@ ${stat('Return, money-weighted', pct(report.mwr))}
     money(g.closing),
     signed(diff(g.opening, g.closing)),
   ];
-  const accountHead = ['Account', 'Opening', 'Closing', 'Change'];
+  const accountHead = ['Account', `Opening${lateStart && `, ${lateStart}`}`, 'Closing', 'Change'];
   const allAccounts = table(
     accountHead,
     report.types.flatMap((g) => [
@@ -479,7 +530,28 @@ ${stat('Return, money-weighted', pct(report.mwr))}
       .map(([label, paid, back]) => [label, money(paid), money(back)]),
     ['Total', money(now.taxPaid + now.tradeFees + now.otherFees), money(now.taxRefund)],
   );
-  const months = `<div class="months">${report.monthly.map((m) => `<div><span>${formatEnglishMonth(m.month)}</span><b>${money(m.total)}</b></div>`).join('')}</div>`;
+  const tone = (v: number) => (v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : '');
+  const summary =
+    openingMonth && report.hasClosing
+      ? `<div class="stats three">${stat(`Start, ${endOf(openingMonth)}`, money(report.openingTotal))}${stat(
+          lateStart ? `Change since ${lateStart}` : `Change in ${year}`,
+          `<i class="${tone(report.change!)}">${signed(report.change)}</i>`,
+        )}${stat(`End, ${endOf(report.asOf)}`, money(report.closingTotal))}</div>`
+      : '';
+  // All twelve months, so a month without a recorded value shows as a gap.
+  const tiles = Array.from({ length: 12 }, (_, i) => {
+    const key = shiftMonth(`${year}-01`, i);
+    const name = `<span>${formatEnglishMonth(key).split(' ')[0]}</span>`;
+    const m = report.monthly.find((x) => x.month === key);
+    if (!m) return `<div>${name}</div>`;
+    const since = m.since ? `<span>since ${formatEnglishMonth(m.since)}</span>` : '';
+    const change =
+      m.change === null
+        ? ''
+        : `<span><i class="${tone(m.change)}">${signed(m.change)}</i>${since}</span>`;
+    return `<div>${name}<b>${money(m.total)}</b>${change}</div>`;
+  });
+  const months = `${summary}<div class="months">${tiles.join('')}</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -503,7 +575,11 @@ h1 { font-size: 18pt; letter-spacing: -.3px; }
 section { margin-top: 1.4rem; }
 h2 { font-size: 9.5pt; text-transform: uppercase; letter-spacing: .5px; color: var(--brand); border-bottom: 1px solid var(--line-2); padding-bottom: .3rem; margin-bottom: .6rem; break-after: avoid; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 1rem; }
-.stat { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+.stats.three { grid-template-columns: repeat(3, 1fr); margin: 0 0 .8rem; }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+i { font-style: normal; }
+.stat { display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
 .stat.main { grid-column: 1 / -1; }
 .stat span { display: block; font-size: 8pt; color: var(--ink-3); }
 .stat b { font-size: 12pt; font-variant-numeric: tabular-nums; }
@@ -526,8 +602,9 @@ footer { margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: .6r
 .item.total { border-top: 1px solid var(--ink-3); }
 .item.total b { font-weight: 700; }
 .months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 12px; font-size: 8.5pt; font-variant-numeric: tabular-nums; }
-.months div { border-bottom: 1px solid var(--line); }
-.months b { display: block; font-weight: 500; }
+.months div { border-bottom: 1px solid var(--line); min-height: 4.6em; }
+.months b, .months span { display: block; }
+.months b { font-weight: 500; }
 summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 8.5pt; padding: 8px 0; }
 @media print { details::details-content { content-visibility: visible; } }
 @media screen {
@@ -555,7 +632,7 @@ ${section(`Holdings${report.hasClosing ? `, ${asOf}` : ''}`, holdings)}
 ${section('Sales', sales)}
 ${section('Dividends and interest', income)}
 ${section('Taxes and fees', costs)}
-${report.monthly.length ? section('Net worth by month', months) : ''}
+${report.monthly.length ? section('Net worth at month end', months) : ''}
 <footer>Cost is calculated by ${METHOD_LABEL[report.method]}. Returns cover investment accounts and are not annualised. Money in and out counts from its date: purchases, sales and dividends where all investment accounts hold only securities, otherwise deposits and withdrawals. Month values are read as month-end values.${report.priceChange === null ? ' Price changes are not shown separately unless every month was measured from purchases.' : ''} Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.</footer>
 <script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));</script>
 </body>
