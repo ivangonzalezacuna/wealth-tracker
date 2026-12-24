@@ -2,7 +2,7 @@ import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
 import { holdingPastDueNote, KINDS, valueLabel } from '../../model/holdingKinds';
-import { formatEnglishMonth } from '../../dateFormat';
+import { formatMonth } from '../../dateFormat';
 import { fmtPctNeg, holdingColor, plural } from '../../utils';
 import type { Holding, HoldingKind } from '../../types';
 import { bindChipGroup, chipButtonsHtml } from '../../ui/filterBar';
@@ -162,7 +162,7 @@ function renderHoldingRow(h: Holding, i: number): string {
   const longName = h.name && h.name !== h.shortName ? h.name : '';
   const pastDue = holdingPastDueNote(h);
   const quiet = h.active ? _quiet.get(h.isin) : undefined;
-  const maturity = h.kind === 'bond' && h.active ? `Matures ${formatEnglishMonth(h.maturity)}` : '';
+  const maturity = h.kind === 'bond' && h.active ? `Matures ${formatMonth(h.maturity)}` : '';
   // The row keeps the first sentence of the note; the dialog shows the rest.
   const note = !h.active ? 'Closed' : (pastDue?.split('. ')[0] ?? (maturity || quiet));
   return listRowHtml(

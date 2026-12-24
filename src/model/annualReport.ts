@@ -8,7 +8,7 @@ import { ACCOUNT_TYPES } from './accountTypes';
 import { aggregatePositionValues } from './snapshotPositions';
 import { allInvestmentAccountsValue } from './accounts';
 import { buildInvestmentPerformanceData, monthsBetween, xirr } from './insights';
-import { formatEnglishDay, formatEnglishMonth } from '../dateFormat';
+import { formatDay, formatMonth } from '../dateFormat';
 import { esc, plural } from '../utils';
 
 type Method = 'avgco' | 'fifo' | 'lifo' | 'hifo';
@@ -143,7 +143,7 @@ function yearFigures(
   };
 }
 
-const endOf = (month: string) => `end of ${formatEnglishMonth(month)}`;
+const endOf = (month: string) => `end of ${formatMonth(month)}`;
 
 const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number);
@@ -382,8 +382,8 @@ export function renderAnnualReportHtml(report: AnnualReport, currency: string): 
       ? `, since ${endOf(report.returnsFrom)}`
       : '';
   const priceLabel = `Investment price changes${returnsSince}`;
-  const asOf = formatEnglishMonth(report.asOf);
-  const generated = formatEnglishDay(report.generatedAt.slice(0, 10));
+  const asOf = formatMonth(report.asOf);
+  const generated = formatDay(report.generatedAt.slice(0, 10));
   const period = report.hasClosing ? `January to ${asOf}` : `${year}`;
   const stat = (label: string, value: string, main = false) =>
     `<div class="stat${main ? ' main' : ''}"><span>${label}</span><b>${value}</b></div>`;
@@ -541,10 +541,10 @@ ${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
   // All twelve months, so a month without a recorded value shows as a gap.
   const tiles = Array.from({ length: 12 }, (_, i) => {
     const key = shiftMonth(`${year}-01`, i);
-    const name = `<span>${formatEnglishMonth(key).split(' ')[0]}</span>`;
+    const name = `<span>${formatMonth(key).split(' ')[0]}</span>`;
     const m = report.monthly.find((x) => x.month === key);
     if (!m) return `<div>${name}</div>`;
-    const since = m.since ? `<span>since ${formatEnglishMonth(m.since)}</span>` : '';
+    const since = m.since ? `<span>since ${formatMonth(m.since)}</span>` : '';
     const change =
       m.change === null
         ? ''

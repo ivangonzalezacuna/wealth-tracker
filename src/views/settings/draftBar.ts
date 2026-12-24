@@ -40,6 +40,14 @@ export const draftChipIds = (): string[] => [
   ),
 ];
 
+export const hasDrafts = (): boolean => dirtySaves().length > 0;
+
+export function discardDrafts(): void {
+  for (const save of dirtySaves()) {
+    document.querySelector<HTMLButtonElement>(`[data-discard-for="${save.id}"]`)?.click();
+  }
+}
+
 let _marked = '';
 
 /** One summary of every card's unsaved draft, with Save and Discard for all of them. */
@@ -100,11 +108,7 @@ async function saveAll(): Promise<void> {
 
 export function initDraftBar(): void {
   document.getElementById('btn-draft-save-all')?.addEventListener('click', () => void saveAll());
-  document.getElementById('btn-draft-discard-all')?.addEventListener('click', () => {
-    for (const save of dirtySaves()) {
-      document.querySelector<HTMLButtonElement>(`[data-discard-for="${save.id}"]`)?.click();
-    }
-  });
+  document.getElementById('btn-draft-discard-all')?.addEventListener('click', discardDrafts);
   window.addEventListener('beforeunload', (e) => {
     if (dirtySaves().length) e.preventDefault();
   });

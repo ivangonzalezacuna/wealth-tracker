@@ -1,4 +1,4 @@
-import { formatEnglishDate } from '../dateFormat';
+import { formatDate } from '../dateFormat';
 import { fmtShares } from '../utils';
 import { computeCostBasis } from './costbasis';
 import { ZERO_THRESHOLD } from './holdings';
@@ -27,7 +27,7 @@ export function detectKind(name: string, isin: string): HoldingKind {
 }
 
 const month = (date: string) =>
-  formatEnglishDate(new Date(`${date}T12:00:00`), { month: 'short', year: 'numeric' });
+  formatDate(new Date(`${date}T12:00:00`), { month: 'short', year: 'numeric' });
 
 const monthsBetween = (from: string, to: string) =>
   (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 +

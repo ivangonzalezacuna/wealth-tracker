@@ -657,7 +657,8 @@ body.signed-out {
     gap: var(--space-3);
     width: calc(var(--sidebar-w) - 2 * var(--space-4));
   }
-  .side-theme {
+  .side-theme,
+  .side-lang {
     align-self: flex-start;
   }
   .side-signed {
@@ -677,7 +678,7 @@ body.signed-out {
   /* One foot block: sync line, data line, theme, account; separated by one hairline */
   header #app-sub {
     position: fixed;
-    bottom: calc(var(--space-4) + var(--foot-h, 68px) + var(--space-3));
+    bottom: calc(var(--space-4) + var(--foot-h, 102px) + var(--space-3));
     left: var(--space-4);
     width: calc(var(--sidebar-w) - 2 * var(--space-4));
     margin: 0;
@@ -687,7 +688,7 @@ body.signed-out {
   }
   header #auth-bar {
     bottom: calc(
-      var(--space-4) + var(--foot-h, 68px) + var(--space-3) + var(--sub-h, 16px) + var(--space-1)
+      var(--space-4) + var(--foot-h, 102px) + var(--space-3) + var(--sub-h, 16px) + var(--space-1)
     );
     padding-top: var(--space-3);
     border-top: 1px solid var(--line-2);
@@ -707,7 +708,7 @@ body.signed-out {
     margin: 0;
   }
   body.signed-out header {
-    --foot-h: 28px;
+    --foot-h: 62px;
   }
 }
 
@@ -1946,4 +1947,19 @@ body.signed-out {
   align-items: center;
   gap: var(--space-3);
   margin-left: auto;
+}
+
+/* ── Language picker ── */
+#signin-screen .signin-lang {
+  margin-top: var(--space-6);
+}
+.settings-lang-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.settings-lang-card .card-title,
+.settings-lang-card .segmented {
+  margin: 0;
 }

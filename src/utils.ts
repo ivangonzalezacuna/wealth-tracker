@@ -3,7 +3,7 @@ import { DEFAULT_ITEM_COLOR } from './colors';
 import { readSeriesPalette } from './theme';
 import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
-export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
+export { formatMonth as fmtMon, formatDay as fmtDay } from './dateFormat';
 
 export function snapTotal(
   s: Snapshot,

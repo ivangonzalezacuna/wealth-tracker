@@ -1,4 +1,4 @@
-import { formatEnglishDateTime, formatEnglishMonth } from '../dateFormat';
+import { formatDateTime, formatMonth } from '../dateFormat';
 import type { DbSummary } from '../db';
 import { fmtEur2, plural } from '../utils';
 import { bindExportButton } from './exportButton';
@@ -25,12 +25,12 @@ const _dialog = createDialogController<ConflictChoice | 'cancel'>('cancel', {
   overlaySelector: '.conflict-overlay',
 });
 
-const when = (iso: string | null): string => (iso ? formatEnglishDateTime(new Date(iso)) : '');
+const when = (iso: string | null): string => (iso ? formatDateTime(new Date(iso)) : '');
 
 function summaryHtml({ month, netWorth, snapshots, transactions }: DbSummary): string {
   const counts = `${plural(snapshots, 'snapshot')} · ${plural(transactions, 'transaction')}`;
   const total = month
-    ? `<b>${fmtEur2(netWorth)}</b><span>Net worth ${formatEnglishMonth(month)}</span>`
+    ? `<b>${fmtEur2(netWorth)}</b><span>Net worth ${formatMonth(month)}</span>`
     : '';
   return `${total}<span>${counts}</span>`;
 }

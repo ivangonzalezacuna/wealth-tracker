@@ -135,6 +135,15 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-lg);
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+}
+.header-menu-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-right: var(--space-1);
 }
 .header-menu-label,
 .header-menu-note {

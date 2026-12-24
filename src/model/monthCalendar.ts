@@ -1,5 +1,5 @@
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
-import { formatEnglishMonth } from '../dateFormat';
+import { formatMonth } from '../dateFormat';
 
 type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
@@ -79,12 +79,10 @@ export function missingMonths(snapDates: string[]): string[] {
 
 /** "Aug to Oct 2025" for a run of months, "Apr 2026" for a single one. */
 export function monthRunLabel(first: string, last: string): string {
-  if (first === last) return formatEnglishMonth(first);
+  if (first === last) return formatMonth(first);
   const from =
-    first.slice(0, 4) === last.slice(0, 4)
-      ? formatEnglishMonth(first).slice(0, 3)
-      : formatEnglishMonth(first);
-  return `${from} to ${formatEnglishMonth(last)}`;
+    first.slice(0, 4) === last.slice(0, 4) ? formatMonth(first).slice(0, 3) : formatMonth(first);
+  return `${from} to ${formatMonth(last)}`;
 }
 
 /** Every month from `from` to `to`, both included. */

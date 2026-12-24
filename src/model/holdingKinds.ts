@@ -3,7 +3,7 @@
  * database and backup validation, so a kind cannot hold a field it does not declare.
  */
 
-import { formatEnglishMonth } from '../dateFormat';
+import { formatMonth } from '../dateFormat';
 import type { Holding, HoldingKind } from '../types';
 
 interface Option {
@@ -328,7 +328,7 @@ export function pastDueNote(key: string, month: string, now = new Date()): strin
   if (!verb || !MONTH.test(month)) return undefined;
   const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   if (month >= current) return undefined;
-  return `${verb} ${formatEnglishMonth(month)}. Close the position or fix the date.`;
+  return `${verb} ${formatMonth(month)}. Close the position or fix the date.`;
 }
 
 /** The past-due note for an active holding, shown on its row. */

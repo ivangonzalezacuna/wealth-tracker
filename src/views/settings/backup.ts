@@ -3,7 +3,7 @@ import { confirmDialog } from '../../ui/confirmDialog';
 import { getSettings } from '../../store/config';
 import type { Settings } from '../../types';
 import { backupFilename, isBackupStale } from '../../backup/exportImport';
-import { formatEnglishDate } from '../../dateFormat';
+import { formatDate } from '../../dateFormat';
 import { isDevelopment } from '../../env';
 import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
 import { refreshBackupData } from '../settings';
@@ -18,7 +18,7 @@ export function backupStatusHtml(settings: Settings): string {
         : 'No backup yet. Takes just a few seconds, worth doing now.',
     );
   }
-  const last = formatEnglishDate(new Date(lastBackupAt ?? ''));
+  const last = formatDate(new Date(lastBackupAt ?? ''));
   if (last) lines.push(`Last backup: ${last}`);
   if (isDevelopment()) lines.push(`Saves as ${backupFilename(new Date(), true)}`);
   return lines.map((line) => `<p class="u-ink-2 note">${line}</p>`).join('');

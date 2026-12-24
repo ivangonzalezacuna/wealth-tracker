@@ -1,5 +1,5 @@
 import type { BackupSummary } from '../backup/exportImport';
-import { formatEnglishDateTime } from '../dateFormat';
+import { formatDateTime } from '../dateFormat';
 import { esc } from '../utils';
 import { bindExportButton } from './exportButton';
 import { createDialogController, openDialogShell } from './modalShell';
@@ -47,7 +47,7 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
         <div class="dialog-title" id="restore-title">Restore from backup?</div>
         <div class="restore-columns">
           <div class="restore-source">
-            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>Exported ${esc(formatEnglishDateTime(opts.exportedAt))}</div>
+            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>Exported ${esc(formatDateTime(opts.exportedAt))}</div>
             <p class="dialog-warning">Replaces everything on this device <strong>and the copy in Google Drive</strong>.</p>
             ${developmentNote}
           </div>

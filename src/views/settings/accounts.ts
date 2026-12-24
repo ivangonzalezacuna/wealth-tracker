@@ -26,7 +26,7 @@ import { bindSearch, matchesQuery, searchHtml, setSearch } from '../../ui/search
 import { notify } from '../../ui/toast';
 import { accountDialog } from '../../ui/accountDialog';
 import { ACCOUNT_TYPES, shortAccountType } from '../../model/accountTypes';
-import { formatEnglishMonth } from '../../dateFormat';
+import { formatMonth } from '../../dateFormat';
 import { closedLast, listHeaderHtml, listRowHtml } from './listRow';
 import { ss } from './state';
 import {
@@ -242,7 +242,7 @@ function renderAccountRow(a: Account, i: number): string {
   const currency = a.currency && a.currency.toUpperCase() !== 'EUR' ? a.currency.toUpperCase() : '';
   const details = [currency, a.group ?? ''].filter(Boolean);
   const status = [
-    open ? '' : `Closed${lastClosed ? ' ' + formatEnglishMonth(lastClosed) : ''}`,
+    open ? '' : `Closed${lastClosed ? ' ' + formatMonth(lastClosed) : ''}`,
     a.locked ? `Locked${a.lockedUntil ? ' to ' + a.lockedUntil : ''}` : '',
   ].filter(Boolean);
   return listRowHtml(

@@ -2,7 +2,7 @@ import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
 import { fmtEur, plural } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
-import { formatEnglishMonth } from '../../dateFormat';
+import { formatMonth } from '../../dateFormat';
 import { goalDialog } from '../../ui/goalDialog';
 import { ss } from './state';
 import {
@@ -33,7 +33,7 @@ function _fmtGoalNW(raw: string): string {
 function renderGoalRow(goal: NamedGoal, idx: number): string {
   const target = goal.targetNetWorth ? _fmtGoalNW(goal.targetNetWorth) : '';
   const title = goal.label || target || `Goal ${idx + 1}`;
-  const date = goal.targetDate ? formatEnglishMonth(goal.targetDate) : '';
+  const date = goal.targetDate ? formatMonth(goal.targetDate) : '';
   const count = goal.milestones?.length ?? 0;
   const milestones = count ? `${count} milestone${count === 1 ? '' : 's'}` : '';
   return listRowHtml(

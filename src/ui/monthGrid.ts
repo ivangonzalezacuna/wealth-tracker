@@ -1,3 +1,4 @@
+import { shortMonths } from '../dateFormat';
 import { esc, fmtMon } from '../utils';
 
 export interface MonthGridField {
@@ -7,8 +8,6 @@ export interface MonthGridField {
   /** Picking the selected month again clears it. */
   optional?: boolean;
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One year of month cells writing into hidden inputs; several fields share the grid. */
 export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [number, number]) {
@@ -25,11 +24,13 @@ export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [n
           `<button type="button" class="btn btn-sm ${field === active ? 'btn-primary' : 'btn-outline'}" data-field="${i}" aria-pressed="${field === active}"><span>${esc(field.label)}</span><strong>${field.input.value ? fmtMon(field.input.value) : 'None'}</strong></button>`,
       )
       .join('');
-    const cells = MONTHS.map((name, i) => {
-      const month = `${year}-${String(i + 1).padStart(2, '0')}`;
-      const enabled = active.allowed(month);
-      return `<button type="button" class="month-cell ${enabled ? 'is-logged' : 'is-inactive'}" data-month="${month}" aria-label="${fmtMon(month)}" aria-pressed="${month === active.input.value}" ${enabled ? '' : 'disabled'}>${name}</button>`;
-    }).join('');
+    const cells = shortMonths()
+      .map((name, i) => {
+        const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const enabled = active.allowed(month);
+        return `<button type="button" class="month-cell ${enabled ? 'is-logged' : 'is-inactive'}" data-month="${month}" aria-label="${fmtMon(month)}" aria-pressed="${month === active.input.value}" ${enabled ? '' : 'disabled'}>${name}</button>`;
+      })
+      .join('');
     host.innerHTML = `${
       fields.length > 1
         ? `<div class="month-grid-fields">${tabs}</div>`

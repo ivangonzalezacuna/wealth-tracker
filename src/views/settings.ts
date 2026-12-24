@@ -21,6 +21,8 @@ import { applyAttention, refreshAttention } from '../ui/attention';
 import { isBusy } from '../sync/lock';
 import { isSyncing } from '../sync/engine';
 
+import { t } from '../i18n';
+import { languageToggle } from '../ui/languageToggle';
 import { navHash, SETTINGS_VIEWS, type SettingsView } from '../nav';
 import { propertyDialog } from '../ui/propertyDialog';
 import {
@@ -189,6 +191,10 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
       </section>
       <section class="settings-adv-group" aria-labelledby="adv-behaviour">
         <h3 class="settings-adv-label" id="adv-behaviour">Behaviour and connections</h3>
+        <div class="card settings-lang-card">
+          <h3 class="card-title">${t.common.language}</h3>
+          ${languageToggle()}
+        </div>
         ${cardHtml('portfolio-behavior', () => renderPortfolioBehaviorCard())}
         ${cardHtml('integrations', () => renderFxIntegrationsCard(settings))}
       </section>

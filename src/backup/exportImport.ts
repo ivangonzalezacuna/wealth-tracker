@@ -1,6 +1,6 @@
 import type { Account, FxRateRecord, Holding, Settings, Snapshot, Transaction } from '../types';
 import { isRecord } from '../model/guards';
-import { formatEnglishDate } from '../dateFormat';
+import { formatDate } from '../dateFormat';
 import { validateClosedPeriods, validateAccountLifecycle } from '../model/accounts';
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
@@ -222,7 +222,7 @@ export function summarizeData(
     transactions: data.transactions.length,
     properties: parseProperties(data.settings[PROPERTIES_KEY]).length,
     latestSnapshot: latest
-      ? formatEnglishDate(new Date(latest.length <= 7 ? `${latest}-01` : latest), {
+      ? formatDate(new Date(latest.length <= 7 ? `${latest}-01` : latest), {
           month: 'short',
           year: 'numeric',
         })

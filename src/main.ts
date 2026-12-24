@@ -1,7 +1,8 @@
 import { registerBridge } from './app/bridge';
-import { formatEnglishDay } from './dateFormat';
+import { formatDay } from './dateFormat';
 import './styles.css';
 import './ui/numberInput';
+import { initLanguageToggles } from './ui/languageToggle';
 import { logEnvironment, injectEnvBanner } from './env';
 import { checkStorageQuota } from './storage';
 import { APP_SUBTITLE } from './appInfo';
@@ -482,6 +483,7 @@ initNav();
 initSnapForm();
 initCSVDrop();
 initDraftBar();
+initLanguageToggles();
 initAuth();
 initOnlineListeners();
 initThemeListener();
@@ -1428,7 +1430,7 @@ for (const type of ['click', 'keyup'])
 function updateSub() {
   const parts = [];
   if (state.importMeta?.last_import && state.txs.length) {
-    parts.push(`Transactions imported ${formatEnglishDay(state.importMeta.last_import)}`);
+    parts.push(`Transactions imported ${formatDay(state.importMeta.last_import)}`);
   }
   if (state.snaps.length > 0) {
     parts.push(

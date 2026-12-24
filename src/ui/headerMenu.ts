@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { languageToggle } from './languageToggle';
 import { trackOverlay, whenOverlayHistorySettled } from './overlayHistory';
 import type { UserThemePref } from '../theme';
 import { SIGN_OUT_ICON, THEME_ICON_BODIES, USER_ICON } from '../views/icons';
@@ -25,6 +27,8 @@ export function headerMenuMarkup(): string {
       <div class="header-menu-sync" id="header-menu-sync" hidden></div>
       <div class="header-menu-label" id="header-menu-theme-label">Theme</div>
       <div role="group" aria-labelledby="header-menu-theme-label">${themes}</div>
+      <div class="header-menu-sep" role="separator"></div>
+      <div class="header-menu-lang"><span class="header-menu-label">${t.common.language}</span>${languageToggle('', true)}</div>
       <div class="header-menu-account" hidden>
         <div class="header-menu-sep" role="separator"></div>
         <div class="header-menu-note">Signed in with Google</div>
@@ -41,6 +45,7 @@ export function headerMenuMarkup(): string {
           `<button type="button" class="btn btn-sm btn-ghost" data-side-theme="${t}" aria-pressed="false">${THEME_LABELS[t]}</button>`,
       )
       .join('')}</div>
+    ${languageToggle('side-lang')}
     <div class="side-signed" hidden><span class="side-signed-note">Signed in with Google</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">Sign out</button></div>
   </div>`;
 }

@@ -1,5 +1,5 @@
 import type { ConfigHistoryEntry } from '../../db';
-import { formatEnglishDate } from '../../dateFormat';
+import { formatDate } from '../../dateFormat';
 import {
   formatSetting,
   settingArea,
@@ -68,13 +68,12 @@ export function historyItems(entries: ConfigHistoryEntry[]): HistoryItem[] {
   });
 }
 
-const timeOf = (date: Date): string =>
-  formatEnglishDate(date, { hour: '2-digit', minute: '2-digit' });
+const timeOf = (date: Date): string => formatDate(date, { hour: '2-digit', minute: '2-digit' });
 
 function whenText(date: Date | null): string {
   if (!date) return '';
   const thisYear = date.getFullYear() === new Date().getFullYear();
-  const day = formatEnglishDate(date, {
+  const day = formatDate(date, {
     day: 'numeric',
     month: 'short',
     ...(thisYear ? {} : { year: 'numeric' }),
@@ -98,7 +97,7 @@ export function historyTableHtml(items: HistoryItem[], byMonth: boolean): string
   let month = '';
   const rows = items.map((item) => {
     const current =
-      byMonth && item.date ? formatEnglishDate(item.date, { month: 'long', year: 'numeric' }) : '';
+      byMonth && item.date ? formatDate(item.date, { month: 'long', year: 'numeric' }) : '';
     const heading =
       current && current !== month ? `<li class="history-month">${esc(current)}</li>` : '';
     month = current || month;

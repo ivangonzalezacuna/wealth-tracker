@@ -19,7 +19,7 @@ import { listHeaderHtml, listRowHtml } from './listRow';
 import { getFxTelemetry, getFxTelemetryMonthly, loadAllFxRates, restoreAllFxRates } from '../../db';
 import { showMsg } from '../../utils';
 import type { FxTelemetry, FxTelemetryMonthly, Settings } from '../../types';
-import { formatEnglishDateTime } from '../../dateFormat';
+import { formatDateTime } from '../../dateFormat';
 import { infoTip } from '../../ui/infoTip';
 import { confirmDialog } from '../../ui/confirmDialog';
 import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
@@ -227,17 +227,17 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
     .sort();
   const lastCacheAt = cachedTimes.length > 0 ? cachedTimes[cachedTimes.length - 1] : '';
   if (cacheEntries) {
-    cacheEntries.textContent = `${rates.length} entr${rates.length === 1 ? 'y' : 'ies'}${lastCacheAt ? ` (last updated ${formatEnglishDateTime(new Date(lastCacheAt))})` : ''}`;
+    cacheEntries.textContent = `${rates.length} entr${rates.length === 1 ? 'y' : 'ies'}${lastCacheAt ? ` (last updated ${formatDateTime(new Date(lastCacheAt))})` : ''}`;
   }
   if (lastFetch) {
     lastFetch.textContent = telemetry.lastFetchAt
-      ? formatEnglishDateTime(new Date(telemetry.lastFetchAt))
+      ? formatDateTime(new Date(telemetry.lastFetchAt))
       : '-';
   }
   if (lastError) {
     const hasError = !!(telemetry.lastErrorAt && telemetry.lastError);
     lastError.textContent = hasError
-      ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
+      ? `${formatDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
       : '-';
     lastError.classList.toggle('settings-item-value-error--active', hasError);
     // An error stays in view; without one the row is only diagnostics.

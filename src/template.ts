@@ -1,3 +1,4 @@
+import { languageToggle } from './ui/languageToggle';
 import { APP_TITLE, APP_SUBTITLE } from './appInfo';
 import { brandMarkSvg } from './ui/brandMark';
 import { headerMenuMarkup } from './ui/headerMenu';
@@ -36,6 +37,7 @@ export function appTemplate(): string {
   <button type="button" id="btn-signin-screen" class="btn btn-primary">Sign in with Google</button>
   <p class="note" id="signin-screen-msg" role="status" aria-live="polite"></p>
   <a href="./privacy.html">Privacy</a>
+  ${languageToggle('signin-lang')}
 </main>
 
 <div id="setup-banner" style="display:none"></div>

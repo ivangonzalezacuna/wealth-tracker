@@ -3,7 +3,7 @@
  * Values are stored already formatted, so a row reads the same later on.
  */
 
-import { formatEnglishMonth } from '../dateFormat';
+import { formatMonth } from '../dateFormat';
 import type { Account, GoalMilestone, Holding, NamedGoal, Settings } from '../types';
 import { fmt, fmtPctVal } from '../utils';
 import { shortAccountType } from './accountTypes';
@@ -30,7 +30,7 @@ const yesNo = (v: unknown): string => (v ? 'Yes' : 'No');
 const money = (n: number): string => fmt(n, Number.isInteger(n) ? 0 : 2);
 const asMoney: Format = (v) => (v ? money(Number(v)) : '');
 const asPct: Format = (v) => (v ? fmtPctVal(Number(v), 'auto') : '');
-const asMonth: Format = (v) => (v ? formatEnglishMonth(v) : '');
+const asMonth: Format = (v) => (v ? formatMonth(v) : '');
 const asInterval: Format = (v) => INTERVAL_LABELS[v as keyof typeof INTERVAL_LABELS] ?? v;
 const asYesNo: Format = (v) => yesNo(v === '1');
 const oneOf =
@@ -125,8 +125,8 @@ function closedText(account: Account): string {
   const last = account.closedPeriods?.at(-1);
   if (!last) return 'Open';
   return last.reopenedFromMonth
-    ? `Reopened ${formatEnglishMonth(last.reopenedFromMonth)}`
-    : `Closed ${formatEnglishMonth(last.closedFromMonth)}`;
+    ? `Reopened ${formatMonth(last.reopenedFromMonth)}`
+    : `Closed ${formatMonth(last.closedFromMonth)}`;
 }
 
 const ACCOUNT_FIELDS: [string, (a: Account) => string][] = [

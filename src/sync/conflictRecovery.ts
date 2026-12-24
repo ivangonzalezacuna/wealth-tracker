@@ -11,7 +11,7 @@ import { isBusy } from './lock';
 import { conflictDialog, type ConflictChoice } from '../ui/conflictDialog';
 import { confirmDialog } from '../ui/confirmDialog';
 import type { SyncStatus } from '../ui/headerStatus';
-import { formatEnglishDateTime } from '../dateFormat';
+import { formatDateTime } from '../dateFormat';
 
 interface RecoveryOptions {
   localIsEmpty: () => Promise<boolean>;
@@ -26,7 +26,7 @@ interface RecoveryOptions {
 type Conflict = NonNullable<ReturnType<typeof getPendingSyncConflict>>;
 
 function confirmation(choice: ConflictChoice, conflict: Conflict, exported: boolean) {
-  const when = (iso: string) => formatEnglishDateTime(new Date(iso));
+  const when = (iso: string) => formatDateTime(new Date(iso));
   const drive = `Google Drive copy from ${when(conflict.cloudModifiedTime)}`;
   const lost = conflict.lastSyncedAt
     ? `Changes made here since ${when(conflict.lastSyncedAt)}`
