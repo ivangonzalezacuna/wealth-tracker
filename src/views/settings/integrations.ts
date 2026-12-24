@@ -14,6 +14,7 @@ import {
 } from '../../import/snapshotMapping';
 import { getSnapshotParser, snapshotParsers } from '../../import/snapshotParsers';
 import { importerDialog } from '../../ui/importerDialog';
+import { builtInProfiles } from '../../import/profiles';
 import { listHeaderHtml, listRowHtml } from './listRow';
 import { getFxTelemetry, getFxTelemetryMonthly, loadAllFxRates, restoreAllFxRates } from '../../db';
 import { showMsg } from '../../utils';
@@ -100,9 +101,36 @@ function importerRows(settings: Settings): string {
   );
 }
 
+function csvFormatRows(): string {
+  return (
+    listHeaderHtml(['Format', 'Imports', '', '', '']) +
+    builtInProfiles
+      .map((profile, idx) =>
+        listRowHtml(
+          {
+            name: profile.label,
+            sub: profile.description,
+            cols: [profile.description ?? '', '', ''],
+            readOnly: true,
+          },
+          profile,
+          idx,
+          'csv-format',
+          'format',
+          'settings-csv-row',
+        ),
+      )
+      .join('')
+  );
+}
+
 function renderStatementImports(settings: Settings): string {
-  return `<section id="statement-mapping">
-    <div class="card-section-head">STATEMENT IMPORTS${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</div>
+  return `<section>
+    <div class="card-section-head">TRANSACTIONS (CSV)${infoTip('Recognised from the file when you import it under Log data.')}</div>
+    <div id="settings-csv-tbl" class="settings-items settings-list settings-grid">${csvFormatRows()}</div>
+  </section>
+  <section id="statement-mapping" class="u-mt-7">
+    <div class="card-section-head">SNAPSHOTS (PDF)${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</div>
     <div id="settings-importers-tbl" class="settings-items settings-list settings-grid">${importerRows(settings)}</div>
   </section>`;
 }

@@ -687,6 +687,7 @@ label.settings-row {
   --row-cols: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.1fr)
     74px;
 }
+#settings-csv-tbl.settings-grid,
 #settings-importers-tbl.settings-grid {
   --row-cols: minmax(0, 2fr) minmax(0, 1.5fr) 0 0 0 74px;
 }

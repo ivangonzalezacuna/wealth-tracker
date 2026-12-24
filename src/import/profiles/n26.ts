@@ -5,6 +5,7 @@ import type { ImportProfile } from '../../types';
 export const n26Profile: ImportProfile = {
   id: 'n26',
   label: 'N26',
+  description: 'Savings interest and tax',
   delimiter: 'auto',
   decimal: 'dot',
   dateFormat: 'YYYY-MM-DD',

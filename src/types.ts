@@ -218,6 +218,7 @@ type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
 export interface ImportProfile {
   id: string;
   label: string;
+  description?: string; // what the file brings in, shown in Settings
   delimiter?: string;
   decimal: DecimalMode;
   dateFormat: DateFormat;
