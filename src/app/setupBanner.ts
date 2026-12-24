@@ -71,7 +71,7 @@ export function renderSetupBanner(): void {
         (s, i) => `
       <span class="setup-step ${i === 0 ? 'step-current' : ''}">
         <span class="step-check">${i === 0 ? ARROW_CIRCLE_ICON : CIRCLE_ICON}</span>
-        ${s.label} <span class="u-ink-3 u-fs-9">(${s.note})</span>
+        <span>${s.label} <span class="u-ink-3 u-fs-9">(${s.note})</span></span>
       </span>
     `,
       )

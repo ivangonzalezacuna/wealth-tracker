@@ -115,6 +115,15 @@
   line-height: 1.4;
   white-space: pre-line;
 }
+/* A long label moves its whole button to the next row instead of breaking inside it. */
+.dialog-actions,
+.confirm-actions {
+  flex-wrap: wrap;
+}
+.dialog-actions > .btn,
+.confirm-actions > .btn {
+  white-space: nowrap;
+}
 .confirm-actions {
   display: flex;
   justify-content: flex-end;
