@@ -114,7 +114,6 @@ export function renderHoldingsCard(holdings: Holding[]): string {
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
       ${settingsCardHeader('holdings', 'Holdings', `${plural(holdings.length, 'holding')} · ${activeCount} active for allocation`)}
       <div class="card-body">
-        <p class="note u-mb-3">Set a target % on active holdings for drift and rebalancing. Closed positions can fold into a successor fund.</p>
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-hold-search',
@@ -125,7 +124,7 @@ export function renderHoldingsCard(holdings: Holding[]): string {
           <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
           <div class="range-toggle segmented filter-chips" id="hold-type-toggle" role="group" aria-label="Show holding types"${typeFilterHidden(holdings) ? ' hidden' : ''}>${settingsHoldingTypeChips(holdings)}</div>
         </div>
-        ${holdings.length ? '' : '<p class="note js-no-holdings">No holdings yet. Add one, or import your transactions.</p>'}
+        ${holdings.length ? '' : '<p class="note js-no-holdings">Targets drive drift and rebalancing. No holdings yet. Add one, or import your transactions.</p>'}
         <div id="settings-holdings-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>

@@ -7,15 +7,17 @@ import {
   getContributionInterval,
   getCalibrationInterval,
   getAccounts,
+  getSettings,
 } from '../../store/config';
 import { isAccountOpenNow } from '../../model/accounts';
 import { INTERVAL_LABELS } from '../../model/contributions';
-import { showMsg, esc } from '../../utils';
+import { showMsg, esc, fmtEur } from '../../utils';
 import type { Settings } from '../../types';
 import { infoTip } from '../../ui/infoTip';
 import { suffixed } from '../../ui/dialogParts';
 import {
   settingsCardHeader,
+  setCardSummary,
   _formDirty,
   trackFormDirty,
   toastResult,
@@ -23,6 +25,12 @@ import {
   withCardGuard,
 } from './shared';
 
+const COST_BASIS_LABEL: Record<string, string> = {
+  avgco: 'Average cost',
+  fifo: 'FIFO (first in, first out)',
+  lifo: 'LIFO (last in, first out)',
+  hifo: 'HIFO (highest cost first)',
+};
 const COST_BASIS_HELP: Record<string, string> = {
   avgco: 'Every share counts at the same average price. The simplest option.',
   fifo: 'The oldest shares are sold first. This is the usual rule for German tax.',
@@ -39,15 +47,28 @@ document.addEventListener('change', (e) => {
 export function costBasisFieldsHtml(current: string): string {
   return `
       <div class="form-group field-row">
-        <label class="form-label" for="set-cost-basis-method">Method</label>
+        <label class="form-label" for="set-cost-basis-method">Method${infoTip('Choose how realized gains are calculated when you sell shares.')}</label>
         <select class="form-input" id="set-cost-basis-method">
-          <option value="avgco" ${current === 'avgco' ? 'selected' : ''}>Average cost</option>
-          <option value="fifo" ${current === 'fifo' ? 'selected' : ''}>FIFO (first in, first out)</option>
-          <option value="lifo" ${current === 'lifo' ? 'selected' : ''}>LIFO (last in, first out)</option>
-          <option value="hifo" ${current === 'hifo' ? 'selected' : ''}>HIFO (highest cost first)</option>
+          ${Object.entries(COST_BASIS_LABEL)
+            .map(
+              ([value, label]) =>
+                `<option value="${value}" ${current === value ? 'selected' : ''}>${label}</option>`,
+            )
+            .join('')}
         </select>
         <p class="note settings-method-help" id="set-cost-basis-help">${COST_BASIS_HELP[current] ?? COST_BASIS_HELP.avgco}</p>
       </div>`;
+}
+
+function contributionsSummary(): string {
+  const amount = getContributionBudgetAmount();
+  return amount ? `${fmtEur(amount)} · ${INTERVAL_LABELS[getContributionInterval()]}` : 'Not set';
+}
+
+export function calcAssumptionsSummary(): string {
+  const method = COST_BASIS_LABEL[getCostBasisMethod()] ?? COST_BASIS_LABEL.avgco;
+  const rate = parseFloat(getSettings().riskFreeRate || '2');
+  return `${method.split(' (')[0]} · ${formatNumberInput(rate, 'decimal')} %/yr`;
 }
 
 export function renderContributionsCard(_settings: Settings): string {
@@ -74,7 +95,7 @@ export function renderContributionsCard(_settings: Settings): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
-      ${settingsCardHeader('contributions', 'Portfolio contributions', '')}
+      ${settingsCardHeader('contributions', 'Portfolio contributions', contributionsSummary())}
       <div class="card-body">
         <div class="form-group field-row">
           <label class="form-label" for="set-contrib-budget">
@@ -101,6 +122,7 @@ export function renderContributionsCard(_settings: Settings): string {
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-contributions">Save contributions</button>
+          <span class="settings-draft-status" role="status"></span>
           <span id="contributions-msg" class="form-msg"></span>
         </div>
       </div>
@@ -143,6 +165,7 @@ export function attachContributionsListeners(root: HTMLElement): void {
         { busyText: 'Saving...' },
       );
       contributionsDirty.commit();
+      setCardSummary('contributions', contributionsSummary());
       toastResult('contributions-msg', 'Contributions saved', 'success');
     } catch (err) {
       toastResult('contributions-msg', 'Could not save contributions: ' + errorText(err), 'error');
@@ -156,13 +179,13 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-calc-assumptions" data-card-key="calc-assumptions">
-      ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', '')}
+      ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', calcAssumptionsSummary())}
       <div class="card-body">
         <div class="card-section-head">COST-BASIS METHOD</div>
-        <p class="note u-mb-4">Choose how realized gains are calculated when you sell shares.</p>
         <div id="settings-costbasis-fields">${costBasisFieldsHtml(current)}</div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">Save cost-basis method</button>
+          <span class="settings-draft-status" role="status"></span>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
         <div class="u-mt-7 card-section-head">ANALYTICS</div>
@@ -186,6 +209,7 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-analytics">Save analytics</button>
+          <span class="settings-draft-status" role="status"></span>
           <span id="analytics-msg" class="form-msg"></span>
         </div>
       </div>
@@ -205,6 +229,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
         busyText: 'Saving...',
       });
       costBasisDirty.commit();
+      setCardSummary('calc-assumptions', calcAssumptionsSummary());
       toastResult('costbasis-msg', 'Cost-basis method saved', 'success');
     } catch (err) {
       toastResult('costbasis-msg', 'Could not save cost-basis method: ' + errorText(err), 'error');
@@ -229,6 +254,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
         { busyText: 'Saving...' },
       );
       analyticsDirty.commit();
+      setCardSummary('calc-assumptions', calcAssumptionsSummary());
       toastResult('analytics-msg', 'Analytics saved', 'success');
     } catch (err) {
       toastResult('analytics-msg', 'Could not save analytics: ' + errorText(err), 'error');

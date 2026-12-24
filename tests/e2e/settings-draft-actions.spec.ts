@@ -121,12 +121,6 @@ for (const theme of ['light', 'dark']) {
       await expect(page.locator('.settings-goal-row')).toHaveCount(0);
       await expect(page.locator('#btn-save-goal')).toBeHidden();
 
-      await ensureCardExpanded(page, 'settings-card-integrations');
-      const mode = await page.locator('#settings-statement-mode').inputValue();
-      await page.selectOption('#settings-statement-mode', 'positions');
-      await capture(page, info, 'integrations', 'mapping-draft');
-      await page.click('#btn-discard-statement-mapping');
-      await expect(page.locator('#settings-statement-mode')).toHaveValue(mode);
       await page.reload();
       await gotoApp(page);
       await openTab(page, 'tab-settings');
@@ -172,4 +166,31 @@ test('a missing backup shows as a chip on its card, not as a dot on Settings', a
   await expect(page.locator('#settings-heading-backup .attn-badge')).toHaveText('No backup');
   await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
   await expect(page.locator('#settings-tab-advanced .attn-dot')).toHaveCount(0);
+});
+
+test('the draft bar waits with the card buttons while Drive uploads', async ({ page }) => {
+  await preparePage(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let hold = false;
+  await page.route('https://www.googleapis.com/**', async (route) => {
+    if (hold && route.request().method() !== 'GET') await held;
+    await route.fallback();
+  });
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-calc-assumptions');
+  hold = true;
+  await page.fill('#analytics-risk-free-rate', '3');
+  await page.click('#btn-save-analytics');
+  await page.fill('#analytics-risk-free-rate', '4');
+  await expect(page.locator('#draft-bar .note')).toHaveText('Syncing, one moment', {
+    timeout: 15_000,
+  });
+  await expect(page.locator('#btn-draft-save-all')).toBeDisabled();
+  await expect(page.locator('#btn-save-analytics')).toBeDisabled();
+  release();
+  await expect(page.locator('#btn-draft-save-all')).toBeEnabled();
+  await expect(page.locator('#btn-save-analytics')).toBeEnabled();
 });

@@ -26,6 +26,7 @@ export interface ListRow {
   negative?: boolean;
   /** A closed item: dimmed so it reads apart from the open ones. */
   closed?: boolean;
+  editOnly?: boolean;
 }
 
 /** Open items first, closed ones after, each group in its original order. */
@@ -65,7 +66,7 @@ export function listRowHtml(
           ${row.primary ? `<span class="settings-item-fact${row.negative ? ' neg' : ''}">${esc(row.primary)}</span>` : ''}
           ${noteHtml('row-m', mobileLine)}
         </span>
-        ${rowActionsHtml(item, i, kind, noun, name)}
+        ${rowActionsHtml(item, i, kind, noun, name, row.editOnly)}
       </div>
     </div>`;
 }

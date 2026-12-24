@@ -21,7 +21,7 @@ export function backupStatusHtml(settings: Settings): string {
   const last = formatEnglishDate(new Date(lastBackupAt ?? ''));
   if (last) lines.push(`Last backup: ${last}`);
   if (isDevelopment()) lines.push(`Saves as ${backupFilename(new Date(), true)}`);
-  return lines.map((line) => `<p class="u-mb-4 u-ink-2 note">${line}</p>`).join('');
+  return lines.map((line) => `<p class="u-ink-2 note">${line}</p>`).join('');
 }
 
 export function renderBackupCard(): string {
@@ -29,9 +29,8 @@ export function renderBackupCard(): string {
     <div class="card card-collapsible" id="settings-card-backup" data-card-key="backup">
       ${settingsCardHeader('backup', 'Backup &amp; restore', 'Export a copy or restore your data')}
       <div class="card-body">
-        <p class="u-mb-4 note">Export your data as one file you can keep somewhere safe and restore later.</p>
         <div id="settings-backup-status">${backupStatusHtml(getSettings())}</div>
-        <div class="inline-actions">
+        <div class="form-actions">
           <button class="btn btn-outline btn-sm" id="btn-export-backup">Export backup</button>
           <button class="btn btn-ghost btn-sm" id="btn-restore-backup">Restore from file\u2026</button>
           <input type="file" id="backup-file-input" accept="application/json" style="display:none">

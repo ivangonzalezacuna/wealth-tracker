@@ -6,18 +6,24 @@ import { suffixed } from '../../ui/dialogParts';
 import { refreshAttention } from '../../ui/attention';
 import {
   settingsCardHeader,
+  setCardSummary,
   trackFormDirty,
   toastResult,
   errorText,
   withCardGuard,
 } from './shared';
 
+function summary(): string {
+  const threshold = getAlertSettings().driftThresholdPct || 5;
+  return `Drift alert · ${formatNumberInput(threshold, 'decimal')} pp`;
+}
+
 export function renderPortfolioBehaviorCard(): string {
   const alertSettings = getAlertSettings();
   const threshold = alertSettings.driftThresholdPct || 5;
   return `
     <div class="card card-collapsible" id="settings-card-portfolio-behavior" data-card-key="portfolio-behavior">
-      ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', 'Drift alerts')}
+      ${settingsCardHeader('portfolio-behavior', 'Portfolio behavior', summary())}
       <div class="card-body">
                 <div class="form-group field-row" id="settings-alert-fields">
           <label class="form-label" for="alert-drift-threshold">
@@ -39,6 +45,7 @@ export function renderPortfolioBehaviorCard(): string {
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-alerts">Save alerts</button>
+          <span class="settings-draft-status" role="status"></span>
           <span id="alerts-msg" class="form-msg"></span>
         </div>
       </div>
@@ -71,6 +78,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
         },
       );
       alertsDirty.commit();
+      setCardSummary('portfolio-behavior', summary());
       toastResult('alerts-msg', 'Alerts saved', 'success');
       refreshAttention();
     } catch (err) {

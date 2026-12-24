@@ -78,6 +78,7 @@ test('goal edit and delete flows work correctly', async ({ page }) => {
   await page.click('.js-goald-submit');
   await page.click('#btn-save-goal');
   await expectToast(page, 'goal-msg', 'Goals saved');
+  await expect(page.locator('#settings-goals-tbl .settings-list-head')).toHaveCount(1);
 
   // Edit the goal
   await ensureCardExpanded(page, 'settings-card-goal');

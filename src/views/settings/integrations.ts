@@ -10,26 +10,18 @@ import {
   getSnapshotMapping,
   updateSnapshotMapping,
   SNAPSHOT_MAPPINGS_KEY,
+  type SnapshotMapping,
 } from '../../import/snapshotMapping';
 import { getSnapshotParser, snapshotParsers } from '../../import/snapshotParsers';
-import {
-  snapshotMappingFields,
-  wireSnapshotMappingFields,
-  readSnapshotMappingFields,
-} from '../../ui/snapshotMappingFields';
+import { importerDialog } from '../../ui/importerDialog';
+import { listHeaderHtml, listRowHtml } from './listRow';
 import { getFxTelemetry, getFxTelemetryMonthly, loadAllFxRates, restoreAllFxRates } from '../../db';
-import { showMsg, esc } from '../../utils';
+import { showMsg } from '../../utils';
 import type { FxTelemetry, FxTelemetryMonthly, Settings } from '../../types';
 import { formatEnglishDateTime } from '../../dateFormat';
-import { infoTip, attachInfoTips } from '../../ui/infoTip';
+import { infoTip } from '../../ui/infoTip';
 import { confirmDialog } from '../../ui/confirmDialog';
-import {
-  settingsCardHeader,
-  trackFormDirty,
-  toastResult,
-  errorText,
-  withCardGuard,
-} from './shared';
+import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
 
 export function renderFxIntegrationsCard(settings: Settings): string {
   const enabled = settings.fx_integration_enabled !== '0';
@@ -37,7 +29,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
     <div class="card card-collapsible" id="settings-card-integrations" data-card-key="integrations">
       ${settingsCardHeader('integrations', 'Integrations', 'Statement imports and exchange rates')}
       <div class="card-body">
-        ${renderStatementMapping(settings)}
+        ${renderStatementImports(settings)}
         <div class="u-mt-7 card-section-head">FRANKFURTER</div>
         <label class="settings-row form-label">
           <span>Fetch exchange rates${infoTip('On-demand FX rates for mixed-currency accounts. When off, no lookups are made and entered values stay unchanged.')}</span>
@@ -64,45 +56,125 @@ export function renderFxIntegrationsCard(settings: Settings): string {
     </div>`;
 }
 
-function renderStatementMappingDetails(settings: Settings, type: string): string {
-  let mapping;
-  let issue = '';
+function importerState(settings: Settings, type: string) {
   try {
-    mapping = getSnapshotMapping(settings[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
+    const mapping = getSnapshotMapping(settings[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
+    return { mapping, issue: '', status: mapping ? 'Remembered' : 'Not set up' };
   } catch (error) {
-    issue = (error as Error).message;
+    return { mapping: undefined, issue: (error as Error).message, status: 'Unreadable' };
   }
-  return `
-    <div class="settings-row form-label u-mb-4">
-      <span>${esc(getSnapshotParser(type).label)}${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</span>
-      <span data-statement-state>${issue ? 'Unreadable' : mapping ? 'Remembered' : 'Not set up'}</span>
-    </div>
-    ${issue ? `<p class="dialog-error u-mb-4" role="alert">${esc(issue)}</p>` : ''}
-    ${snapshotMappingFields(getAccounts(), 'settings-statement', mapping, type, undefined, 'form-group field-row')}
-    <div class="form-actions">
-      <button class="btn btn-primary btn-sm" id="btn-save-statement-mapping">Save mapping</button>
-      <button class="btn btn-outline btn-sm" id="btn-reset-statement-mapping">Reset mapping</button>
-      <span id="statement-mapping-msg" class="form-msg" role="status"></span>
-    </div>
-  `;
 }
 
-function renderStatementMapping(settings: Settings): string {
-  const type = snapshotParsers[0].id;
-  return `<section id="statement-mapping" data-document-type="${esc(type)}">
-    <div class="card-section-head">STATEMENT IMPORTS</div>
-    ${
-      snapshotParsers.length > 1
-        ? `<div class="form-group field-row">
-      <label class="form-label" for="statement-report-type">Report type</label>
-      <select id="statement-report-type" class="form-input">
-        ${snapshotParsers.map((parser) => `<option value="${esc(parser.id)}">${esc(parser.label)}</option>`).join('')}
-      </select>
-    </div>`
-        : ''
-    }
-    <div data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
+function mappingSummary(mapping: SnapshotMapping): string {
+  const label = (id = '') => getAccounts().find((a) => (a.id || a.key) === id)?.label ?? id;
+  if (mapping.mode === 'balances')
+    return Object.values(mapping.balanceAccounts).map(label).join(' · ');
+  const securities = label(mapping.securitiesAccount);
+  if (mapping.mode === 'split')
+    return `${securities}: securities · ${label(mapping.cashAccount)}: cash`;
+  return `${securities} · ${mapping.mode === 'combined' ? 'Combined' : 'Positions only'}`;
+}
+
+function importerRows(settings: Settings): string {
+  return (
+    listHeaderHtml(['Importer', 'Status', '', '', '']) +
+    snapshotParsers
+      .map((parser, idx) => {
+        const { mapping, status, issue } = importerState(settings, parser.id);
+        return listRowHtml(
+          {
+            name: parser.label,
+            sub: mapping ? mappingSummary(mapping) : status,
+            cols: [status, '', ''],
+            warn: !!issue,
+            editOnly: true,
+          },
+          parser,
+          idx,
+          'importer',
+          'importer',
+          'settings-importer-row',
+        );
+      })
+      .join('')
+  );
+}
+
+function renderStatementImports(settings: Settings): string {
+  return `<section id="statement-mapping">
+    <div class="card-section-head">STATEMENT IMPORTS${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</div>
+    <div id="settings-importers-tbl" class="settings-items settings-list settings-grid">${importerRows(settings)}</div>
   </section>`;
+}
+
+export function refreshImporterRows(root: ParentNode): void {
+  const table = root.querySelector('#settings-importers-tbl');
+  if (table) table.innerHTML = importerRows(getSettings());
+}
+
+async function guardedImporterWrite(
+  button: HTMLButtonElement,
+  write: () => Promise<void>,
+): Promise<void> {
+  const done = await withCardGuard('integrations', button, async () => {
+    await write();
+    return true;
+  });
+  if (!done) throw new Error('A sync or save is in progress. Try again in a moment.');
+}
+
+async function resetImporter(type: string, button: HTMLButtonElement): Promise<boolean> {
+  const without = () =>
+    updateSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, null, getAccounts());
+  const label = getSnapshotParser(type).label;
+  let resetAll = false;
+  try {
+    without();
+  } catch {
+    resetAll = true;
+  }
+  const ok = await confirmDialog({
+    title: resetAll ? 'Reset unreadable import preferences?' : `Reset ${label} mapping?`,
+    body: resetAll
+      ? 'The preferences cannot be read. This explicitly removes ALL statement mappings, including other providers. Your snapshots and accounts are unchanged.'
+      : `The next ${label} import will ask for a mapping again. Other providers and snapshots are unchanged.`,
+    confirmLabel: 'Reset mapping',
+    danger: true,
+  });
+  if (!ok) return false;
+  await guardedImporterWrite(button, () =>
+    setSettings({ [SNAPSHOT_MAPPINGS_KEY]: resetAll ? '' : without() }),
+  );
+  return true;
+}
+
+function editImporter(root: HTMLElement, idx: number): void {
+  const parser = snapshotParsers[idx];
+  if (!parser) return;
+  const done = (message: string) => {
+    refreshImporterRows(root);
+    toastResult('statement-mapping-msg', message, 'success');
+  };
+  const { mapping, issue, status } = importerState(getSettings(), parser.id);
+  void importerDialog({
+    type: parser.id,
+    label: parser.label,
+    status,
+    accounts: getAccounts,
+    mapping,
+    issue,
+    onSave: async (next, button) => {
+      await guardedImporterWrite(button, () => saveSnapshotMapping(parser.id, next));
+      done('Mapping saved. Future imports fill the draft automatically.');
+    },
+    onReset: async (button) => {
+      const reset = await resetImporter(parser.id, button);
+      if (reset) done('Mapping reset. Set up your next import again.');
+      return reset;
+    },
+  }).then(() => {
+    root.querySelector<HTMLElement>(`.js-edit-importer[data-idx="${idx}"]`)?.focus();
+  });
 }
 
 export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<void> {
@@ -188,121 +260,10 @@ async function loadFxTelemetryMonthlySafe(month: string): Promise<FxTelemetryMon
   }
 }
 
-/** A suggested, never-saved mapping is worth saving as-is, once it is complete. */
-function suggestsMapping(root: HTMLElement): boolean {
-  const type = root.dataset.documentType!;
-  try {
-    if (getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts())) return false;
-  } catch {
-    // Unreadable preferences: a complete suggestion may replace them.
-  }
-  try {
-    readSnapshotMappingFields(root, getAccounts(), type);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function showMappingState(root: HTMLElement, text: string): void {
-  root.querySelector('[data-statement-state]')!.textContent = text;
-  root.querySelector('.dialog-error')?.remove();
-}
-
 export function attachFxIntegrationListeners(root: HTMLElement): void {
-  const mappingRoot = root.querySelector<HTMLElement>('#statement-mapping');
-  if (mappingRoot) wireSnapshotMappingFields(mappingRoot);
-  const mappingDirty = mappingRoot
-    ? trackFormDirty(mappingRoot, 'statement-mapping', '[data-statement-details]', () =>
-        suggestsMapping(mappingRoot),
-      )
-    : null;
-  mappingRoot
-    ?.querySelector<HTMLSelectElement>('#statement-report-type')
-    ?.addEventListener('change', (event) => {
-      const type = (event.currentTarget as HTMLSelectElement).value;
-      mappingRoot.dataset.documentType = type;
-      mappingRoot.querySelector<HTMLElement>('[data-statement-details]')!.innerHTML =
-        renderStatementMappingDetails(getSettings(), type);
-      wireSnapshotMappingFields(mappingRoot);
-      attachInfoTips(mappingRoot);
-      mappingDirty?.commit();
-    });
-  mappingRoot?.addEventListener('click', async (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-      '#btn-save-statement-mapping',
-    );
-    if (!button) return;
-    const type = mappingRoot.dataset.documentType!;
-    try {
-      const mapping = readSnapshotMappingFields(mappingRoot, getAccounts(), type);
-      const saved = await withCardGuard('integrations', button, async () => {
-        await saveSnapshotMapping(type, mapping);
-        return true;
-      });
-      if (!saved) throw new Error('A sync or save is in progress. Try again in a moment.');
-      if (mappingRoot.dataset.documentType !== type) return;
-      showMappingState(mappingRoot, 'Remembered');
-      mappingDirty?.commit();
-      toastResult(
-        'statement-mapping-msg',
-        'Mapping saved. Future imports fill the draft automatically.',
-        'success',
-      );
-    } catch (error) {
-      if (mappingRoot.dataset.documentType === type)
-        showMsg('statement-mapping-msg', (error as Error).message, false);
-    }
-  });
-  mappingRoot?.addEventListener('click', async (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-      '#btn-reset-statement-mapping',
-    );
-    if (!button) return;
-    const type = mappingRoot.dataset.documentType!;
-    const label = getSnapshotParser(type).label;
-    let resetAll = false;
-    try {
-      updateSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, null, getAccounts());
-    } catch {
-      resetAll = true;
-    }
-    const ok = await confirmDialog({
-      title: resetAll ? 'Reset unreadable import preferences?' : `Reset ${label} mapping?`,
-      body: resetAll
-        ? 'The preferences cannot be read. This explicitly removes ALL statement mappings, including other providers. Your snapshots and accounts are unchanged.'
-        : `The next ${label} import will ask for a mapping again. Other providers and snapshots are unchanged.`,
-      confirmLabel: 'Reset mapping',
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      const reset = await withCardGuard('integrations', button, async () => {
-        await setSettings({
-          [SNAPSHOT_MAPPINGS_KEY]: resetAll
-            ? ''
-            : updateSnapshotMapping(
-                getSettings()[SNAPSHOT_MAPPINGS_KEY],
-                type,
-                null,
-                getAccounts(),
-              ),
-        });
-        return true;
-      });
-      if (!reset) throw new Error('A sync or save is in progress. Try again in a moment.');
-      if (mappingRoot.dataset.documentType !== type) return;
-      showMappingState(mappingRoot, 'Not set up');
-      mappingDirty?.commit();
-      toastResult(
-        'statement-mapping-msg',
-        'Mapping reset. Set up your next import again.',
-        'success',
-      );
-    } catch (error) {
-      if (mappingRoot.dataset.documentType === type)
-        showMsg('statement-mapping-msg', (error as Error).message, false);
-    }
+  root.querySelector('#settings-importers-tbl')?.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('.js-edit-importer');
+    if (button && !button.disabled) editImporter(root, Number(button.dataset.idx));
   });
   const showStatus = () =>
     void refreshFxIntegrationStatus(root).catch((err) => {
@@ -358,14 +319,13 @@ export function renderCacheCard(): string {
     <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
       ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
       <div class="card-body">
-        <p class="note u-mb-4">Data is stored locally in SQLite and synced to Google Drive. If sync pauses because both copies changed, resolve the conflict here and export a backup first if you want the safest path.</p>
-        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>Sync is paused because Drive changed elsewhere and this device also has local changes. Closing the dialog leaves sync paused; resolve it before saving more changes.</p>
-        <div class="inline-actions u-mt-3">
+        <p class="note u-mb-4">Re-checks Google Drive and rebuilds cached views.</p>
+        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>Sync is paused: this device and Drive both changed. Resolve before saving.</p>
+        <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
           <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
-        <p class="note u-mt-4">Force full resync clears cached views and re-checks Drive. It is not the primary tool for resolving a sync conflict.</p>
       </div>
     </div>`;
 }

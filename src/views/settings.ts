@@ -43,6 +43,7 @@ import {
   renderFxIntegrationsCard,
   refreshFxIntegrationStatus,
   attachFxIntegrationListeners,
+  refreshImporterRows,
   renderCacheCard,
   refreshSyncRecoveryControls,
   attachCacheListeners,
@@ -60,6 +61,7 @@ import {
   attachContributionsListeners,
   renderCalcAssumptionsCard,
   attachCalcAssumptionsListeners,
+  calcAssumptionsSummary,
 } from './settings/planning';
 import {
   renderHoldingsCard,
@@ -85,6 +87,7 @@ import {
   SYNC_BUSY_TITLE,
   SETTINGS_TABS,
   applySettingsDefaultCollapseState,
+  setCardSummary,
 } from './settings/shared';
 import { attachColorPickerSync, attachCardCollapseListeners } from './settings/helpers';
 import type { CardKey } from './settings/shared';
@@ -129,6 +132,7 @@ export function applySyncBusyState(): void {
       applySaveDirtyState(btn);
     }
   });
+  renderDraftBar();
 }
 
 /**
@@ -271,7 +275,6 @@ const DATA_EDIT_CONTROLS = [
   '[id^="btn-add-"]',
   '[id^="btn-save-"]',
   '#btn-autofill-holds',
-  '#btn-reset-statement-mapping',
   '#btn-fx-clear-cache',
   '#fx-integration-enabled',
 ].join(', ');
@@ -408,8 +411,12 @@ function refreshHoldingsData(): void {
 function refreshCostBasisData(): void {
   const el = document.getElementById('settings-costbasis-fields');
   if (el?.closest('.settings-dirty')) return;
-  if (el) el.innerHTML = costBasisFieldsHtml(getCostBasisMethod());
+  if (el) {
+    el.innerHTML = costBasisFieldsHtml(getCostBasisMethod());
+    attachInfoTips(el);
+  }
   _formDirty.get('cost-basis')?.commit();
+  setCardSummary('calc-assumptions', calcAssumptionsSummary());
 }
 
 function refreshGoalData(): void {
@@ -437,6 +444,8 @@ export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
   if (!document.getElementById('settings-content')) return;
   applySyncBusyState();
   loadHistoryCard();
+  const content = document.getElementById('settings-content')!;
+  if (changed !== 'holdings') refreshImporterRows(content);
   if (changed === 'accounts') {
     refreshAccountsData();
     return;
@@ -504,7 +513,7 @@ function propertiesSettingsBody(): string {
     const properties = parseProperties(baseline);
     ss._properties = properties;
     ss._propertiesBaseline = baseline;
-    return `<p class="note">Optional estimates in EUR, separate from financial totals.</p>
+    return `<p class="note">Estimates in EUR, not counted in totals.</p>
       <div id="settings-properties-tbl" class="settings-items settings-list settings-grid">${propertyRows(properties)}</div>
       <p id="properties-empty" class="note" ${properties.length ? 'hidden' : ''}>No properties yet.</p>
       <div class="form-actions">

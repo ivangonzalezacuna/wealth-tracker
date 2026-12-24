@@ -9,7 +9,7 @@
   transition: all var(--dur-fast);
   line-height: 1;
   display: inline-block;
-  border: none;
+  border: 1px solid transparent;
 }
 .btn-primary {
   background: var(--brand);
@@ -230,7 +230,8 @@ summary.section-label {
 }
 .form-msg {
   font-size: var(--fs-7);
-  line-height: 28px;
+  line-height: 1.4;
+  align-self: center;
 }
 .ok {
   color: var(--pos);
@@ -779,17 +780,6 @@ summary.section-label {
   font-size: var(--fs-4);
   line-height: 1;
   cursor: pointer;
-}
-.inline-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-.report-year-select {
-  width: auto;
-  min-width: 90px;
-  max-width: 100%;
 }
 .js-sync-conflict-note {
   margin-bottom: var(--space-4);

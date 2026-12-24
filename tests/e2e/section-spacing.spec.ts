@@ -63,3 +63,19 @@ test('every section keeps the same space around its chip row', async ({ page }) 
   expect(margin).toBeGreaterThan(0);
   expect(b.y - a.y - a.height).toBeCloseTo(margin, 0);
 });
+
+test('the backup status starts as close to its header as the report text', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await page.click('#settings-tab-advanced');
+  const gap = async (card: string, text: string) => {
+    await ensureCardExpanded(page, card);
+    const header = await page.locator(`#${card} .card-header`).boundingBox();
+    const first = await page.locator(`#${card} ${text}`).first().boundingBox();
+    return Math.round(first!.y - (header!.y + header!.height));
+  };
+  expect(await gap('settings-card-backup', '#settings-backup-status .note')).toBe(
+    await gap('settings-card-reports', '.card-body > .note'),
+  );
+});

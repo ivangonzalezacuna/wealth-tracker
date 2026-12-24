@@ -21,6 +21,11 @@ export function settingsCardHeader(key: CardKey, title: string, summary = ''): s
   </h3>`;
 }
 
+export function setCardSummary(key: CardKey, text: string): void {
+  const el = document.querySelector(`#settings-heading-${key} .settings-card-summary`);
+  if (el) el.textContent = text;
+}
+
 export function setListDraftState(msgId: string, dirty: boolean): void {
   const card = document.getElementById(msgId)?.closest<HTMLElement>('.card');
   if (!card) return;
@@ -139,7 +144,10 @@ export function trackFormDirty(
   const refresh = () => {
     const btn = root.querySelector<HTMLButtonElement>(`#btn-save-${button}`);
     const changed = snapshot() !== baseline;
-    if (btn) setSaveDirty(btn, forceDirty() || changed, changed);
+    if (!btn) return;
+    setSaveDirty(btn, forceDirty() || changed, changed);
+    const status = btn.closest('.form-actions')?.querySelector('.settings-draft-status');
+    if (status) status.textContent = changed ? 'Unsaved changes' : '';
   };
   scope?.addEventListener('input', refresh);
   scope?.addEventListener('change', refresh);

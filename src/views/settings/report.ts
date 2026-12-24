@@ -28,14 +28,16 @@ export function renderReportCard(): string {
     <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
       ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
       <div class="card-body">
-        <p class="u-mb-4 note">Download a self-contained HTML summary of your portfolio for any calendar year: net worth, holdings, dividends, interest, and realized gains. Open it in any browser to print to PDF.</p>
-        <div class="inline-actions">
-          <label class="u-fs-6 u-ink-2" for="report-year-select">Year</label>
-          <select id="report-year-select" class="form-input form-input-sm report-year-select" disabled><option value="">Loading…</option></select>
-          <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>Download HTML report</button>
+        <p class="u-mb-4 note">Net worth, holdings, income and gains for one year, as HTML.</p>
+        <div class="form-group field-row">
+          <label class="form-label" for="report-year-select">Year</label>
+          <select id="report-year-select" class="form-input" disabled><option value="">Loading…</option></select>
         </div>
-        <div id="report-msg" class="settings-inline-msg" role="status"></div>
-        <button class="btn btn-outline btn-sm settings-inline-retry" id="btn-retry-report" hidden>Retry loading years</button>
+        <div class="form-actions">
+          <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>Download HTML report</button>
+          <button class="btn btn-outline btn-sm" id="btn-retry-report" hidden>Retry loading years</button>
+          <span id="report-msg" class="form-msg" role="status"></span>
+        </div>
       </div>
     </div>`;
 }

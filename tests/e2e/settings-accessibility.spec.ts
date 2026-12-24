@@ -130,13 +130,13 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
             );
             const row = actions.closest('.settings-item')!.getBoundingClientRect();
             const box = actions.getBoundingClientRect();
+            const fixed = !!actions.closest('.settings-importer-row');
             return (
               edit &&
-              remove &&
-              remove.left - edit.right >= 4 &&
+              (fixed ? !remove : remove && remove.left - edit.right >= 4) &&
               box.top >= row.top - 1 &&
               box.bottom <= row.bottom + 1 &&
-              [edit, remove].every((r) => r.width >= 24 && r.height >= 24)
+              [edit, remove].every((r) => !r || (r.width >= 24 && r.height >= 24))
             );
           }),
           navPosition: getComputedStyle(root.querySelector('.settings-tabs')!).position,

@@ -114,11 +114,12 @@ describe('provider/document mapping preferences', () => {
   it('accepts only distinct cash/savings targets for split mapping', () => {
     for (const cashAccount of ['cash', 'savings'])
       expect(
-        validateSnapshotMapping({ ...combined, mode: 'split', cashAccount }, accounts).cashAccount,
+        validateSnapshotMapping({ ...combined, mode: 'split', cashAccount }, accounts, type)
+          .cashAccount,
       ).toBe(cashAccount);
     for (const cashAccount of ['broker', 'pension', 'deleted', undefined])
       expect(() =>
-        validateSnapshotMapping({ ...combined, mode: 'split', cashAccount }, accounts),
+        validateSnapshotMapping({ ...combined, mode: 'split', cashAccount }, accounts, type),
       ).toThrow('cash or savings');
   });
   it.each(['{', 'null', '[]', '{"version":2,"mappings":{}}', '{"version":1,"mappings":[]}'])(

@@ -75,7 +75,7 @@ test('FX integrations card exposes status and save/clear actions', async ({ page
   const statementBounds = await statementMapping.boundingBox();
   const frankfurterBounds = await frankfurter.boundingBox();
   expect(
-    frankfurterBounds!.y - (statementBounds!.y + statementBounds!.height),
+    Math.round(frankfurterBounds!.y - (statementBounds!.y + statementBounds!.height)),
   ).toBeGreaterThanOrEqual(20);
 
   await expect(page.locator('#fx-status-cache-entries')).not.toHaveText('-');
@@ -248,4 +248,18 @@ test('transaction dialog shows FX rate hint for non-EUR currency when integratio
   await expect(rateInput).toHaveValue('0.95');
 
   await page.click('.js-txd-cancel');
+});
+
+test('an account added after the page opened can be mapped to an importer', async ({ page }) => {
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-integrations');
+  await addAccount(page, { label: 'Later Broker', primary: true });
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-integrations');
+  await page.click('.js-edit-importer');
+  await expect(page.locator('#settings-statement-securities')).toContainText('Later Broker');
+  await page.click('.js-importer-save');
+  await expectToast(page, 'statement-mapping-msg', 'Mapping saved.');
+  await expect(page.locator('.settings-importer-row .row-col').first()).toHaveText('Remembered');
 });

@@ -83,6 +83,7 @@ export function rowActionsHtml(
   kind: string,
   noun: string,
   name: string,
+  editOnly = false,
 ): string {
   if (_removedDrafts.has(item)) {
     return `<div class="settings-row-actions">
@@ -91,7 +92,7 @@ export function rowActionsHtml(
   }
   return `<div class="settings-row-actions">
       <button class="btn btn-sm btn-outline btn-icon js-edit-${kind}" data-idx="${i}" aria-label="Edit ${noun} ${name}" title="Edit ${noun}">${EDIT_ICON}</button>
-      <button class="btn btn-sm btn-danger btn-icon js-del-${kind}" data-idx="${i}" aria-label="Delete ${noun} ${name}" title="Delete ${noun}">${DELETE_ICON}</button>
+      ${editOnly ? '' : `<button class="btn btn-sm btn-danger btn-icon js-del-${kind}" data-idx="${i}" aria-label="Delete ${noun} ${name}" title="Delete ${noun}">${DELETE_ICON}</button>`}
     </div>`;
 }
 
