@@ -44,7 +44,7 @@ export function importerDialog(opts: ImporterDialogOptions): Promise<void> {
           <span id="importer-dialog-msg" class="form-msg" role="status"></span>
         </div>
         <div class="dialog-actions">
-          ${canReset ? '<button type="button" class="btn btn-sm btn-danger dialog-remove js-importer-reset">${t.dialogs.importer.reset}</button>' : ''}
+          ${canReset ? `<button type="button" class="btn btn-sm btn-danger dialog-remove js-importer-reset">${t.dialogs.importer.reset}</button>` : ''}
           <button type="button" class="btn btn-sm btn-ghost js-importer-cancel">${t.common.cancel}</button>
           <button type="button" class="btn btn-sm btn-primary js-importer-save">${t.common.save}</button>
         </div>

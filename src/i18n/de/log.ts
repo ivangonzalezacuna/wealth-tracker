@@ -102,7 +102,7 @@ export const log: typeof enLog = {
     category: 'Kategorie',
     label: (day) => `Transaktionsdetails, ${day}`,
   },
-  shares: (shares) => `${shares} Anteile`,
+  shares: (shares) => `${shares} ${shares === '1' ? 'Anteil' : 'Anteile'}`,
   taxAmount: (amount) => `Steuer ${amount}`,
   selectTransaction: (day) => `Transaktion vom ${day} auswählen`,
   editTransaction: 'Transaktion bearbeiten',
@@ -151,7 +151,7 @@ export const txForm: typeof enTxForm = {
 
 export const csv: typeof enCsv = {
   profiles: {
-    trade_republic: 'Käufe, Verkäufe, Dividenden, Zinsen und Überweisungen',
+    trade_republic: 'Trades, Dividenden, Zinsen und Überweisungen',
     n26: 'Sparzinsen und Steuern',
   },
   nothingNew: (file, rows, changed) => {

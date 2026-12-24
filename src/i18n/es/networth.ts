@@ -185,7 +185,7 @@ export const retirement: typeof En.retirement = {
     'Importe fijo: lo mismo cada mes. Ajustado a la inflación: un importe inicial que sube cada año con la inflación (la clásica “regla del 4%”). % del saldo: una parte fija de lo que quede, así que los ingresos bajan con el saldo pero nunca se agota.',
   resetPlan: 'Volver a la tasa de tu plan',
   resetSuggested: 'Volver a lo sugerido (4% del saldo)',
-  returnLabel: 'Rentabilidad jubilado/a',
+  returnLabel: 'Rentabilidad en la jubilación',
   returnAria: 'Rentabilidad anual esperada durante la jubilación (% anual)',
   resetReturn: 'Volver a la rentabilidad media ponderada de tus cuentas',
   fromAccounts: 'Según tus cuentas',

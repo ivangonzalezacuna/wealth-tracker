@@ -398,7 +398,7 @@ export function openCsvImportPreview(
     }
     issuesEl.innerHTML = `<div class="status-bar ${oversells.size ? 'status-err' : 'status-warn'} import-issues" role="note">
       <ul>${items.join('')}</ul>
-      ${errorRows ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-dl-error-rows">${t.csv.downloadProblems}</button>' : ''}
+      ${errorRows ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-dl-error-rows">${t.csv.downloadProblems}</button>` : ''}
     </div>`;
   }
 

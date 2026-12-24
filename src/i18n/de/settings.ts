@@ -302,7 +302,7 @@ export const settings: typeof En.settings = {
     fetchRatesTip:
       'Wechselkurse bei Bedarf für Konten in Fremdwährung. Wenn aus, wird nichts abgefragt und eingegebene Werte bleiben unverändert.',
     cachedRates: 'Gespeicherte Kurse',
-    lastFetch: 'Letzter erfolgreicher Abruf',
+    lastFetch: 'Zuletzt abgerufen',
     diagnostics: 'Cache und Diagnose',
     lastError: 'Letzter Fehler',
     thisMonth: 'Dieser Monat',

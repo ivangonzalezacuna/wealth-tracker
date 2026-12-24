@@ -434,7 +434,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
             ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="${t.retirement.returnAria}">`, t.planning.perYear)}
             ${dd.returnPctManual ? resetBtn('dd-return-reset', t.retirement.resetReturn) : ''}
           </div>
-          ${dd.returnPctManual ? '' : '<span class="proj-hint">${t.retirement.fromAccounts}</span>'}
+          ${dd.returnPctManual ? '' : `<span class="proj-hint">${t.retirement.fromAccounts}</span>`}
         </div>
       </div>
       ${nearBreakEven ? `<p class="proj-warn" role="note">${t.retirement.nearBreakEven}</p>` : ''}

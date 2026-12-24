@@ -101,7 +101,7 @@ export const log: typeof enLog = {
     category: 'Categoría',
     label: (day) => `Detalles de la transacción, ${day}`,
   },
-  shares: (shares) => `${shares} participaciones`,
+  shares: (shares) => `${shares} ${shares === '1' ? 'participación' : 'participaciones'}`,
   taxAmount: (amount) => `Impuesto ${amount}`,
   selectTransaction: (day) => `Seleccionar la transacción del ${day}`,
   editTransaction: 'Editar transacción',

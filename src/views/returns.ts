@@ -124,7 +124,7 @@ function detailHtml(y: YearReturns): string {
   const months = y.months
     .map(
       (r, i) =>
-        `<div class="ret-tile ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}"><span>${MONTHS[i]}${y.spans[i] > 1 ? ` · ${t.returns.monthsShort(y.spans[i])}` : ''}</span><strong>${r === null ? '<span class="sr-only">${t.returns.noData}</span>&nbsp;' : fit(pct(r))}</strong></div>`,
+        `<div class="ret-tile ${level(r)}${y.spans[i] > 1 ? ' ret-multi' : ''}"><span>${MONTHS[i]}${y.spans[i] > 1 ? ` · ${t.returns.monthsShort(y.spans[i])}` : ''}</span><strong>${r === null ? `<span class="sr-only">${t.returns.noData}</span>&nbsp;` : fit(pct(r))}</strong></div>`,
     )
     .join('');
   const stat = (label: string, value: string, color = '', tip = '') =>

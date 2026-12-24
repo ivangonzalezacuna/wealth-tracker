@@ -243,7 +243,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 ${suffixed(
                   `<input type="text" id="acctd-return" data-number="decimal" class="form-input"
                     value="${esc(formatNumberInput(existing?.annualReturnPct ?? 0, 'decimal'))}" placeholder="0">`,
-                  '%/yr',
+                  t.misc.propertyDialog.rateUnit,
                 )}
                 <span class="dialog-error" id="acctd-return-err"></span>
               </div>

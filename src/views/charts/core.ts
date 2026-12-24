@@ -53,13 +53,17 @@ echarts.use([
 ]);
 
 // ECharts' own texts, such as the generated aria description; English is built in.
-if (lang !== 'en')
+if (lang !== 'en') {
+  const locale = structuredClone(lang === 'de' ? localeDe : localeEs) as unknown as {
+    aria: { series: { multiple: { prefix: string } } };
+  };
+  // ECharts' German series count reads as a literal mistranslation.
+  if (lang === 'de') locale.aria.series.multiple.prefix = '. Es enthält {seriesCount} Datenreihen.';
   echarts.registerLocale(
     lang.toUpperCase(),
-    (lang === 'de' ? localeDe : localeEs) as unknown as Parameters<
-      typeof echarts.registerLocale
-    >[1],
+    locale as unknown as Parameters<typeof echarts.registerLocale>[1],
   );
+}
 
 export type ChartOption = echarts.ComposeOption<
   | LineSeriesOption

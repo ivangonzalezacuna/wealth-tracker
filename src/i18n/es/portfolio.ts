@@ -174,8 +174,8 @@ export const drift: typeof En.drift = {
   tip: (source, threshold) =>
     `${source} Desviación = peso real menos peso objetivo, en puntos porcentuales. Tu umbral de aviso es ±${threshold}, fijado en Ajustes. Pasa el cursor o toca una barra para ver objetivo, real y la diferencia en euros; haz clic para abrir la posición.`,
   max: (pct) => `máx. ${pct}`,
-  legendMarket: 'Barra = peso en el valor de mercado, marca = objetivo',
-  legendCost: 'Barra = peso en el coste de adquisición, marca = objetivo',
+  legendMarket: 'Barra = peso de mercado, marca = objetivo',
+  legendCost: 'Barra = peso por coste, marca = objetivo',
   chartLabel: (status, pct) => `Desviación de cada posición: ${status}, máximo ${pct}`,
   target: 'Objetivo',
   legacyTarget: 'Antigua (0%)',

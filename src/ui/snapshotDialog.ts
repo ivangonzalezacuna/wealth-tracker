@@ -140,7 +140,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           <span class="dialog-error dialog-error-compact" id="snapd-date-err"></span>
         </div>
         <div class="dialog-fields dialog-fields-relaxed">
-          ${opts.accounts.length ? '<aside class="snapd-live" aria-label="${t.editor.summaryLabel}"></aside>' : ''}
+          ${opts.accounts.length ? `<aside class="snapd-live" aria-label="${t.editor.summaryLabel}"></aside>` : ''}
           <div class="note snapd-field-note${opts.accounts.length ? ' sr-only' : ''}" id="snapd-month-note"></div>
           <div class="snap-pdf-import"></div>
           ${_fxRowHtml(
@@ -477,7 +477,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       live.classList.toggle('is-invalid', unreadable > 0);
       live.innerHTML = `<span class="note snapd-live-label">${unreadable ? t.editor.fixToSeeTotal(unreadable) : t.editor.netWorth} ${infoTip(monthNote)}</span>
         <strong class="snapd-live-total">${noTotal ? '-' : fmtEur2(total)}</strong>
-        ${unconverted ? '<span class="note">${t.editor.convertedInReview}</span>' : ''}
+        ${unconverted ? `<span class="note">${t.editor.convertedInReview}</span>` : ''}
         ${delta === null || noTotal ? '' : `<span class="${tone}">${t.editor.versus(`${delta > 0 ? '+' : ''}${fmtEur2(delta)}`, esc(fmtMon(from!)))}</span>`}
         <div class="goal-progress-bar" aria-hidden="true"><div class="goal-progress-fill" style="width:${(filled / (counted || 1)) * 100}%"></div></div>
         <span class="note">${t.editor.reviewed(filled, counted)}</span>

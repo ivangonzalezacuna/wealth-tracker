@@ -1,18 +1,16 @@
 import { t } from '../i18n';
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
-import { formatMonth } from '../dateFormat';
+import { formatMonth, shortMonths } from '../dateFormat';
 
 type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
 export interface MonthCell {
   /** 'YYYY-MM' */
   month: string;
-  /** Three-letter English month name. */
+  /** Short month name. */
   label: string;
   state: MonthCellState;
 }
-
-const LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Last month that may be logged: the calendar month before `now` (the dialog's own maximum). */
 export function lastLoggableMonth(now: Date = new Date()): string {
@@ -54,7 +52,7 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
   const first = sorted[0] ?? '';
   const last = lastLoggableMonth(now);
   const due = new Set(dueMonths(snapDates, now));
-  return LABELS.map((label, i) => {
+  return shortMonths().map((label, i) => {
     const month = `${year}-${String(i + 1).padStart(2, '0')}`;
     let state: MonthCellState = 'inactive';
     if (logged.has(month)) state = 'logged';

@@ -49,7 +49,7 @@ export const analytics: typeof En.analytics = {
   income: 'Erträge',
   incomeGroupBy: 'Erträge gruppieren nach',
   incomeChartLabel: 'Diagramm zum Ertragsverlauf',
-  netWorthChange: 'Vermögensveränderung',
+  netWorthChange: 'Veränderung Vermögen',
   netWorthChangeTip:
     'Vermögen im neuesten minus Vermögen im ersten Monatsstand. Enthält alle erfassten Konten sowie Ein- und Auszahlungen.',
   since: (month) => `seit ${month}`,
