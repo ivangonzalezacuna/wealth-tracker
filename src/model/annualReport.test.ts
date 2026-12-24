@@ -239,6 +239,76 @@ describe('annual report html', () => {
   });
 });
 
+describe('net worth at month end', () => {
+  it('counts each change from the value before it and names skipped months', () => {
+    const report = build(2024);
+    expect(report.monthly.map((m) => [m.month, m.change, m.since])).toEqual([
+      ['2024-06', 11_000, '2023-12'],
+      ['2024-12', 11_000, '2024-06'],
+    ]);
+    const html = renderAnnualReportHtml(report, 'EUR');
+    expect(html).toContain('Start, end of Dec 2023');
+    expect(html).toContain('Change in 2024');
+    expect(html).toContain('since Jun 2024');
+    expect(html).toContain('<div><span>Jan</span></div>');
+
+    const older: Snapshot = { date: '2022-11', 'acct-1': 500 };
+    const alone = build(2023, baseTxs, [older, snapshots[0]]);
+    expect(alone.monthly[0].change).toBeNull();
+    expect(renderAnnualReportHtml(alone, 'EUR')).not.toContain('Start, end of');
+  });
+
+  it('starts inside the year without a previous December value', () => {
+    const snaps: Snapshot[] = [
+      { date: '2023-11', 'acct-1': 900 },
+      { date: '2024-01', 'acct-1': 1000 },
+      { date: '2024-02', 'acct-1': 1200 },
+    ];
+    const txs = [
+      tx({ type: 'DEPOSIT', date: '2024-02-29', amount: 100 }),
+      tx({ type: 'INTEREST', date: '2024-01-15', amount: 7 }),
+      tx({ type: 'INTEREST', date: '2024-02-15', amount: 5 }),
+      // Sells shares bought before the start.
+      baseTxs[0],
+      tx({ type: 'SELL', date: '2024-02-10', isin: baseTxs[0].isin, shares: 1, amount: 70 }),
+    ];
+    const report = buildAnnualReport(2024, txs, snaps, holdings, accounts);
+    expect([report.openingTotal, report.change, report.income, report.rest]).toEqual([
+      1000, 200, 5, 195,
+    ]);
+    expect(report.monthly.map((m) => m.change)).toEqual([null, 200]);
+    // Returns cover February alone: 200 more, of which 100 was deposited.
+    expect(report.twr).toBeCloseTo(0.1, 6);
+    expect(report.mwr).toBeCloseTo(0.1, 6);
+    // The income section still covers the whole year.
+    expect(report.now.int.net).toBe(12);
+    const html = renderAnnualReportHtml(report, 'EUR');
+    expect(html).toContain('Change since end of Jan 2024');
+    expect(html).toContain('Return, time-weighted, since end of Jan 2024');
+    expect(html).toContain('Opening net worth, end of Jan 2024');
+    expect(html).toContain('Opening, end of Jan 2024</th>');
+  });
+
+  it('measures returns from the month investing began', () => {
+    const isin = baseTxs[0].isin;
+    // Positions need an id without a hyphen.
+    const list: Account[] = [{ ...accounts[0], id: 'acct1' }];
+    const position = `position:acct1:${isin}`;
+    const snaps: Snapshot[] = [
+      { date: '2023-12', acct1: 0 },
+      { date: '2024-10', acct1: 0 },
+      { date: '2024-11', acct1: 1000, [position]: 1000 },
+      { date: '2024-12', acct1: 1100, [position]: 1100 },
+    ];
+    const txs = [tx({ type: 'BUY', date: '2024-11-10', isin, shares: 10, amount: -1000 })];
+    const report = buildAnnualReport(2024, txs, snaps, holdings, list);
+    expect(report.twr).toBeCloseTo(0.1, 6);
+    const html = renderAnnualReportHtml(report, 'EUR');
+    expect(html).toContain('Return, time-weighted, since end of Nov 2024');
+    expect(html).toContain('Investment price changes, since end of Nov 2024');
+  });
+});
+
 describe('report palette', () => {
   it('matches the light values of the app tokens', () => {
     for (const [name, value] of Object.entries(REPORT_PALETTE)) {
