@@ -1,5 +1,12 @@
 # Using the app
 
+## Language
+
+The app is in English, German and Spanish. It starts in your browser's language and you can switch it
+on the sign-in screen, in the account menu (side bar on wide screens) or under Settings, Advanced.
+Switching reloads the page. Numbers are written the German way (1.234,56) in every language, and
+names you typed, CSV files, the privacy page and the installed app name are not translated.
+
 ## Typing numbers
 
 Use a comma for cents and decimals: `1234,56`. In money fields a dot groups
