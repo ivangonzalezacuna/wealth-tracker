@@ -1,5 +1,6 @@
 import type { en } from '../en';
 import { analytics, charts } from './analytics';
+import { annualReport } from './annualReport';
 import { common } from './common';
 import { dialogs } from './dialogs';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
@@ -24,6 +25,7 @@ import { sync } from './sync';
 export const es: typeof en = {
   analytics,
   charts,
+  annualReport,
   common,
   dialogs,
   intervals,
