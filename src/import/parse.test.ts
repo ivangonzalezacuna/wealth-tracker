@@ -728,6 +728,20 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
     expect(transactions.every((t) => t.type === 'INTEREST')).toBe(true);
   });
 
+  it('keeps the unreadable-number warning on a merged row', () => {
+    const header = 'Booking Date,Account Name,Type,Payment Reference,Amount (EUR)';
+    for (const bad of [
+      '2024-01-20,Savings,Interest,x,abc',
+      '2024-01-20,Savings,Tax,x,abc',
+      '2024-02-02,Savings,Tax,x,abc',
+    ]) {
+      const csv = [header, '2024-01-01,Savings,Interest,x,5.00', bad].join('\n');
+      const { transactions, numberErrorRows } = parseWithProfile(csv, n26Profile);
+      expect(transactions).toHaveLength(1);
+      expect(numberErrorRows?.has(transactions[0])).toBe(true);
+    }
+  });
+
   it('mergeTaxIntoInterest folds tax into interest with correct amounts', () => {
     const { transactions } = parseWithProfile(N26_CSV, n26Profile);
     const jan = transactions.find((t) => t.date === '2024-01-01')!;

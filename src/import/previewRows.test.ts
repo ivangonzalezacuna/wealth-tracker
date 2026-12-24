@@ -60,6 +60,12 @@ describe('classifyPreviewRows', () => {
     expect([...defaultExcluded(rows)]).toEqual([1]);
   });
 
+  it('starts rows with an unreadable number excluded', () => {
+    const bad = tx({ id: 'bad' });
+    const rows = classifyPreviewRows([], [tx({ id: 'ok' }), bad], new Set([bad]));
+    expect([...defaultExcluded(rows)]).toEqual([1]);
+  });
+
   it('recognises canonical types', () => {
     expect(isCanonicalType('DIVIDEND')).toBe(true);
     expect(isCanonicalType('CRYPTO_REWARD')).toBe(false);

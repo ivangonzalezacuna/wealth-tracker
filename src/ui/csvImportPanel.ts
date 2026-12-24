@@ -381,7 +381,7 @@ export function openCsvImportPreview(
       items.push(
         `<li>${plural(numberErrors, 'cell')} could not be read as numbers and were set to 0 ${codeList(
           summary.numberErrors.map((e) => ({ label: `${e.field}: ${e.raw}`, count: e.count })),
-        )}.</li>`,
+        )}. New rows with them are left out unless you tick them.</li>`,
       );
     const changed = rows.filter((r) => r.status === 'changed').length;
     if (changed)

@@ -43,9 +43,14 @@ export function classifyPreviewRows(
   });
 }
 
-/** Rows that start excluded: unknown types would otherwise be stored under their raw name. */
+/**
+ * Rows that start excluded: unknown types would otherwise be stored under their raw name, and
+ * unreadable numbers as 0.
+ */
 export function defaultExcluded(rows: PreviewRow[]): Set<number> {
-  return new Set(rows.filter((r) => r.status === 'new' && r.unmapped).map((r) => r.idx));
+  return new Set(
+    rows.filter((r) => r.status === 'new' && (r.unmapped || r.numberError)).map((r) => r.idx),
+  );
 }
 
 /**
