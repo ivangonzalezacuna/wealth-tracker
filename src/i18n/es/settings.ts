@@ -26,7 +26,7 @@ export const settings: typeof En.settings = {
   busyRetry: 'Hay una sincronización o un guardado en curso. Inténtalo de nuevo en un momento.',
   syncBusyTitle: 'Sincronizando, inténtalo de nuevo en un momento',
   draftBar: {
-    count: (n) => `${num(n)} ${plural(n, 'cambio', 'cambios')} sin guardar`,
+    count: (n) => `${num(n)} ${plural(n, 'cambio', 'cambios')}`,
     syncing: 'Sincronizando, un momento',
     accounts: (n) => `${num(n)} ${plural(n, 'cuenta', 'cuentas')}`,
     holdings: (n) => `${num(n)} ${plural(n, 'posición', 'posiciones')}`,
@@ -222,7 +222,7 @@ export const settings: typeof En.settings = {
   },
   backup: {
     title: 'Copia de seguridad',
-    summary: 'Exporta una copia o restaura tus datos',
+    summary: 'Exporta o restaura tus datos',
     stale:
       'Han pasado más de 30 días desde tu última copia. Una exportación rápida protege tus datos.',
     none: 'Aún no hay ninguna copia. Son solo unos segundos, merece la pena hacerla ya.',

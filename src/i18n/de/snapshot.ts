@@ -218,7 +218,7 @@ export const statement: typeof En.statement = {
   whereBalances: 'Wohin sollen diese Salden?',
   remembered:
     'Wird unter Einstellungen → Integrationen gemerkt, auch in Backups und Synchronisierung. Gespeichert wird nur die Kontozuordnung, nicht dieser Monatsstand oder das Dokument.',
-  saveAndFill: 'Zuordnung speichern und Entwurf füllen',
+  saveAndFill: 'Speichern und ausfüllen',
   filled: (investment, count) =>
     investment
       ? `${count} Positionswerte automatisch ausgefüllt.`

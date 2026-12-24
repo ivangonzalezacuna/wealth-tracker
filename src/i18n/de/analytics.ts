@@ -54,12 +54,12 @@ export const analytics: typeof En.analytics = {
     'Vermögen im neuesten minus Vermögen im ersten Monatsstand. Enthält alle erfassten Konten sowie Ein- und Auszahlungen.',
   since: (month) => `seit ${month}`,
   needsTwo: 'braucht 2 Monatsstände',
-  twr: 'Anlagerendite (TWR)',
+  twr: 'Rendite (TWR)',
   twrTip:
     'Wie sich deine Anlagen entwickelt haben, unabhängig davon, wann du Geld ein- oder ausgezahlt hast. Für den gesamten Zeitraum, nicht pro Jahr. Jeder Monatswert gilt als Wert am Monatsende.',
   twrSub: (n, early) => `${months(n)}, nicht annualisiert${early ? ' (wenig Daten)' : ''}`,
   noHistory: 'zu wenig Anlagehistorie',
-  irr: 'Deine Jahresrendite (IRR)',
+  irr: 'Jahresrendite (IRR)',
   irrTip:
     'Deine persönliche Rendite pro Jahr. Anders als der Wert oben berücksichtigt sie, wann du Geld ein- oder ausgezahlt hast.',
   irrSub: (early) => `XIRR, annualisiert${early ? ' (wenig Daten)' : ''}`,
@@ -67,7 +67,7 @@ export const analytics: typeof En.analytics = {
   unrealized: 'Buchgewinn',
   unrealizedTip:
     'Aktueller Wert deiner Positionen minus Einstandswert. Bargeld auf den Konten zählt nicht.',
-  aboveCost: 'Kontowert über Einstandswert',
+  aboveCost: 'Wert über Einstand',
   aboveCostTip:
     'Wie viel deine Depotkonten über dem Einstandswert deiner Positionen liegen. Kann Bargeld enthalten, ist also kein reiner Gewinn.',
   purchaseCost: (amount) => `Einstandswert ${amount}`,
@@ -76,7 +76,7 @@ export const analytics: typeof En.analytics = {
   balanceChange: 'Saldenveränderung',
   balanceChangeTip:
     'Prozentuale Saldenveränderung vom ersten zum neuesten Monatsstand. Enthält Ein- und Auszahlungen; keine bereinigte Anlagerendite.',
-  changeThisYear: 'Veränderung seit Jahresbeginn',
+  changeThisYear: 'Seit Jahresbeginn',
   changeThisYearTip: 'Vermögenszuwachs seit Ende des Vorjahres, inklusive Ein- und Auszahlungen.',
   needsPriorYear: 'braucht einen Monatsstand aus dem Vorjahr',
   cagr: 'Wachstum pro Jahr (CAGR)',

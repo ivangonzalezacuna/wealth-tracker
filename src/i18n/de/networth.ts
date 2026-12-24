@@ -138,7 +138,7 @@ export const planning: typeof En.planning = {
 export const retirement: typeof En.retirement = {
   strategies: {
     fixed: 'Fester Betrag',
-    'four-pct': 'Mit Inflationsausgleich',
+    'four-pct': 'Mit Inflation',
     pct: '% vom Bestand',
   },
   balanceReal: (rate) => `Portfoliowert (real, ${rate}% Inflation)`,
@@ -187,7 +187,7 @@ export const retirement: typeof En.retirement = {
   startDate: 'Beginn des Ruhestands',
   strategy: 'Strategie',
   strategyTip:
-    'Fester Betrag: jeden Monat gleich viel. Mit Inflationsausgleich: ein Startbetrag, der jedes Jahr um die Inflationsrate steigt (die klassische „4-Prozent-Regel“). % vom Bestand: ein fester Anteil vom Rest, das Einkommen sinkt also mit dem Bestand, geht aber nie aus.',
+    'Fester Betrag: jeden Monat gleich viel. Mit Inflation: ein Startbetrag, der jedes Jahr um die Inflationsrate steigt (die klassische „4-Prozent-Regel“). % vom Bestand: ein fester Anteil vom Rest, das Einkommen sinkt also mit dem Bestand, geht aber nie aus.',
   resetPlan: 'Auf die Rate deines Plans zurücksetzen',
   resetSuggested: 'Auf den Vorschlag zurücksetzen (4% vom Bestand)',
   returnLabel: 'Rendite im Ruhestand',

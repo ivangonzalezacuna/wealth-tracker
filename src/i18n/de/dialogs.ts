@@ -213,7 +213,7 @@ export const dialogs: typeof En.dialogs = {
     andDrive: 'und die Kopie in Google Drive',
     thisDevice: 'Dieses Gerät',
     backupFile: 'Sicherungsdatei',
-    exportFirst: 'Zuerst aktuelle Daten exportieren',
+    exportFirst: 'Vorher Daten exportieren',
     confirm: 'Meine Daten ersetzen',
     rows: {
       accounts: 'Konten',

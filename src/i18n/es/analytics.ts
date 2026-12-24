@@ -37,7 +37,7 @@ export const analytics: typeof En.analytics = {
   noBalances: 'No hay saldos en el último registro mensual.',
   accountChartLabel: 'Gráfico de distribución por cuenta',
   holdings: 'Posiciones',
-  purchaseCosts: 'Costes de adquisición',
+  purchaseCosts: 'Según coste',
   noPurchases: 'Aún no hay compras que desglosar.',
   holdingChartLabel: 'Gráfico de distribución por posición',
   riskTitle: '¿Cuánto riesgo tuvo?',
@@ -55,12 +55,12 @@ export const analytics: typeof En.analytics = {
     'Patrimonio neto del último registro mensual menos el del primero. Incluye todas las cuentas y el dinero aportado o retirado.',
   since: (month) => `desde ${month}`,
   needsTwo: 'faltan 2 registros mensuales',
-  twr: 'Rentabilidad de la inversión (TWR)',
+  twr: 'Rentabilidad (TWR)',
   twrTip:
     'Cómo han rendido tus inversiones, sin contar cuándo aportaste o retiraste dinero. Total de todo el periodo, no anual. Cada valor mensual se toma como el de fin de mes.',
   twrSub: (n, early) => `${months(n)}, sin anualizar${early ? ' (pocos datos)' : ''}`,
   noHistory: 'historial de inversión insuficiente',
-  irr: 'Tu rentabilidad anual (IRR)',
+  irr: 'Rentabilidad anual (IRR)',
   irrTip:
     'Tu rentabilidad anual personal. A diferencia de la cifra anterior, tiene en cuenta cuándo aportaste o retiraste dinero.',
   irrSub: (early) => `XIRR, anualizada${early ? ' (pocos datos)' : ''}`,
@@ -68,7 +68,7 @@ export const analytics: typeof En.analytics = {
   unrealized: 'Plusvalía latente',
   unrealizedTip:
     'Valor actual de tus posiciones menos su coste de adquisición. No incluye el efectivo de las cuentas.',
-  aboveCost: 'Valor de la cuenta sobre el coste',
+  aboveCost: 'Valor sobre el coste',
   aboveCostTip:
     'Cuánto valen tus cuentas de inversión por encima del coste de adquisición de tus posiciones. Puede incluir efectivo, así que no es beneficio puro.',
   purchaseCost: (amount) => `coste de adquisición ${amount}`,

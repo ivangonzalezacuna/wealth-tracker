@@ -27,7 +27,7 @@ export const settings: typeof En.settings = {
   busyRetry: 'Es läuft gerade ein Sync oder Speichervorgang. Versuche es gleich noch einmal.',
   syncBusyTitle: 'Sync läuft, versuche es gleich noch einmal',
   draftBar: {
-    count: (n) => `${num(n)} ungespeicherte ${plural(n, 'Änderung', 'Änderungen')}`,
+    count: (n) => `${num(n)} ${plural(n, 'Änderung', 'Änderungen')}`,
     syncing: 'Sync läuft, einen Moment',
     accounts: (n) => `${num(n)} ${plural(n, 'Konto', 'Konten')}`,
     holdings: (n) => `${num(n)} ${plural(n, 'Position', 'Positionen')}`,
@@ -224,7 +224,7 @@ export const settings: typeof En.settings = {
   },
   backup: {
     title: 'Sichern & Wiederherstellen',
-    summary: 'Kopie exportieren oder Daten wiederherstellen',
+    summary: 'Exportieren oder wiederherstellen',
     stale: 'Deine letzte Sicherung ist über 30 Tage her. Ein kurzer Export schützt deine Daten.',
     none: 'Noch keine Sicherung. Dauert nur ein paar Sekunden und lohnt sich jetzt.',
     last: (date) => `Letzte Sicherung: ${date}`,
