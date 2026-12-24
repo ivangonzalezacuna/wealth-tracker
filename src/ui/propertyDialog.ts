@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput, type NumberKind } from '../number';
 import { esc, fmtEur2, fmtMon, localToday } from '../utils';
 import {
@@ -53,7 +54,7 @@ export function propertyDialog(options: {
             <input id="property-name" class="form-input" maxlength="60" required value="${esc(existing?.label ?? '')}" placeholder="e.g. Our apartment" aria-describedby="property-name-err">
             <span class="dialog-error" id="property-name-err"></span></div>
           <div class="dialog-field"><label class="form-label" for="property-use">Property type</label>
-            <select id="property-use" class="form-input">${PROPERTY_USES.map((use) => `<option ${existing?.use === use ? 'selected' : ''}>${esc(use)}</option>`).join('')}</select></div>
+            <select id="property-use" class="form-input">${PROPERTY_USES.map((use) => `<option value="${esc(use)}" ${existing?.use === use ? 'selected' : ''}>${esc(t.property.uses[use])}</option>`).join('')}</select></div>
           </div>
                       <div class="dialog-field"><label class="form-label" for="property-value">Whole-property estimate${infoTip('Enter the value of the whole property, even if you only own part. If building, count only the land and work already completed, not the finished-house value.')}</label>
               ${suffixed(`<input id="property-value" data-number="money" class="form-input" type="text" inputmode="decimal" required value="${formatNumberInput(existing?.value, 'money')}" placeholder="e.g. 420000" aria-describedby="property-value-err">`, '€')}

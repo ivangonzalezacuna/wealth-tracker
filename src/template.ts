@@ -46,21 +46,21 @@ export function appTemplate(): string {
 <!-- ════ NET WORTH ════ -->
 <div id="networth" class="section active" role="tabpanel" aria-labelledby="tab-networth">
   <div id="nw-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-title">Log your first month</div>
-    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">One snapshot of your balances starts the net worth history. About 2 minutes a month.</p>
-    <div class="empty-actions"><button class="btn btn-primary" data-first-snapshot>Add first snapshot</button><button class="btn btn-outline" data-restore>Restore a backup</button></div>
+    <div class="empty-title">${t.networth.emptyTitle}</div>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">${t.networth.emptyBody}</p>
+    <div class="empty-actions"><button class="btn btn-primary" data-first-snapshot>${t.networth.addFirst}</button><button class="btn btn-outline" data-restore>${t.networth.restore}</button></div>
   </div></div></div>
   <div id="nw-content" style="display:none">
-    <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>+ Add snapshot</button>
+    <button type="button" class="btn btn-primary btn-sm nw-add" data-add-snapshot>${t.networth.addSnapshot}</button>
     <div class="kpi-row" id="nw-kpis"></div>
     <div class="nw-grid">
     <div class="card">
-      <div class="card-title" id="nw-chart-title">Net worth by account</div>
+      <div class="card-title" id="nw-chart-title">${t.networth.byAccount}</div>
       <p class="status-bar status-warn" id="nw-gap-warn" role="note" hidden></p>
-      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="Net worth over time chart"></div></div>
+      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-hist" class="chart-host" role="img" aria-label="${t.networth.overTimeChart}"></div></div>
     </div>
     <div class="card">
-      <div class="card-title" id="nw-detail-title">Accounts</div>
+      <div class="card-title" id="nw-detail-title">${t.networth.accounts}</div>
       <div id="nw-detail"></div>
     </div>
     </div>

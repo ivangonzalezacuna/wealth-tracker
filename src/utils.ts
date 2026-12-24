@@ -253,11 +253,5 @@ export function showNote(id: string, text: string): void {
 
 export const OVERDRAWN_BADGE = `<span class="badge b-overdrawn">${t.common.overdrawn}</span>`;
 
-/** "2 months have no snapshot (Aug to Oct 2025), so the line skips them. Add them in Log data, under Snapshots." */
-export function missingMonthsNote(count: number, names: string, effect: string): string {
-  const [verb, them] = count === 1 ? ['has', 'it'] : ['have', 'them'];
-  return `${plural(count, 'month')} ${verb} no snapshot${names}, so ${effect.replace('{them}', them)}. Add ${them} in Log data, under Snapshots.`;
-}
-
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;

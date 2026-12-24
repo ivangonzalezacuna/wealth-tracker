@@ -2,6 +2,7 @@ import { analytics, charts } from './analytics';
 import { common } from './common';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
+import { networth, planning, retirement, property, goalError } from './networth';
 import { portfolio, drift, contributions, dividends, returns } from './portfolio';
 import { shell } from './shell';
 import {
@@ -27,6 +28,11 @@ export const en = {
   log,
   txForm,
   csv,
+  networth,
+  planning,
+  retirement,
+  property,
+  goalError,
   portfolio,
   drift,
   contributions,

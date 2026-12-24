@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isRecord } from './guards';
 
 export const PROPERTIES_KEY = 'property_register';
@@ -92,9 +93,7 @@ export function parseProperties(raw: string | null | undefined): Property[] {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error(
-      'The property register cannot be read. Restore a valid backup before editing properties.',
-    );
+    throw new Error(t.property.unreadable);
   }
   if (
     !isRecord(parsed) ||
@@ -104,9 +103,7 @@ export function parseProperties(raw: string | null | undefined): Property[] {
     new Set(parsed.properties.map((property: Property) => property.id)).size !==
       parsed.properties.length
   ) {
-    throw new Error(
-      'The property register is invalid or uses an unsupported version. Update the app or restore a valid backup.',
-    );
+    throw new Error(t.property.invalid);
   }
   return parsed.properties;
 }

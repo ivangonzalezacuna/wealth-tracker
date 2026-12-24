@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
 import { formatMonth } from '../dateFormat';
 
@@ -82,7 +83,7 @@ export function monthRunLabel(first: string, last: string): string {
   if (first === last) return formatMonth(first);
   const from =
     first.slice(0, 4) === last.slice(0, 4) ? formatMonth(first).slice(0, 3) : formatMonth(first);
-  return `${from} to ${formatMonth(last)}`;
+  return t.networth.monthSpan(from, formatMonth(last));
 }
 
 /** Every month from `from` to `to`, both included. */

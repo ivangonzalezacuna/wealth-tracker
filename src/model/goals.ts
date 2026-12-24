@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import type { GoalMilestone, NamedGoal } from '../types';
 
@@ -29,7 +30,7 @@ export function validateGoalLabels(goals: NamedGoal[]): string | null {
     const normalized = normalizeGoalLabel(goal.label || '');
     if (!normalized) continue;
     if (seen.has(normalized)) {
-      return `Duplicate goal name "${goal.label}". Goal names must be unique.`;
+      return t.goalError.duplicate(goal.label || '');
     }
     seen.add(normalized);
   }
@@ -56,25 +57,25 @@ export function validateMilestones(
     const raw = milestones[i].targetAmount || '';
     const amount = parseGoalAmount(raw);
     if (numberError(raw) === UNCLEAR_NUMBER && Number.isNaN(amount)) {
-      return `Milestone ${i + 1}: ${UNCLEAR_NUMBER}`;
+      return t.goalError.milestone(i + 1, UNCLEAR_NUMBER);
     }
     if (!isFinite(amount) || amount <= 0) {
-      return `Milestone ${i + 1}: amount must be a positive number.`;
+      return t.goalError.positive(i + 1);
     }
     if (isFinite(target) && target > 0 && amount >= target) {
-      return `Milestone ${i + 1}: amount must be less than the goal target (${goalTargetNetWorth}).`;
+      return t.goalError.belowTarget(i + 1, goalTargetNetWorth);
     }
     if (seen.has(amount)) {
-      return `Milestone ${i + 1}: duplicate amount. Each milestone must have a unique amount.`;
+      return t.goalError.duplicateAmount(i + 1);
     }
     seen.add(amount);
     const msDate = milestones[i].targetDate?.trim();
     if (msDate && goalTargetDate !== undefined) {
       if (!hasGoalDate) {
-        return `Milestone ${i + 1}: cannot have a date when the goal has no target date.`;
+        return t.goalError.dateWithoutGoalDate(i + 1);
       }
       if (msDate > goalTargetDate!) {
-        return `Milestone ${i + 1}: date must not be later than the goal target date (${goalTargetDate}).`;
+        return t.goalError.dateTooLate(i + 1, goalTargetDate!);
       }
     }
   }

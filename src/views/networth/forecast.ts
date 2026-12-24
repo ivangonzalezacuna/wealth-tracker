@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { parseGoalAmount } from '../../model/goals';
 import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc, fmtFixed } from '../../utils';
@@ -46,10 +47,10 @@ const FORECAST_MAX_MONTHS = 600;
 function _forecastGroupSummaryHtml(groupSummaryRows: string): string {
   const onlyUnspecified =
     groupSummaryRows.split('</tr>').filter((r) => r.trim()).length === 1 &&
-    groupSummaryRows.includes('>Unspecified<');
+    groupSummaryRows.includes(`>${t.analytics.unspecified}<`);
   return groupSummaryRows && !onlyUnspecified
-    ? `<div class="proj-sub">Grouped forecast summary (current → ${esc(horizonLabel(nw._fcMonths))})</div>
-       <table class="proj-table"><thead><tr><th scope="col">Group</th><th scope="col" class="num">Now</th><th scope="col" class="num">Projected</th></tr></thead><tbody>${groupSummaryRows}</tbody></table>`
+    ? `<div class="proj-sub">${t.planning.groupSummary(esc(horizonLabel(nw._fcMonths)))}</div>
+       <table class="proj-table"><thead><tr><th scope="col">${t.planning.group}</th><th scope="col" class="num">${t.planning.now}</th><th scope="col" class="num">${t.planning.projected}</th></tr></thead><tbody>${groupSummaryRows}</tbody></table>`
     : '';
 }
 
@@ -136,7 +137,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const time = monthToTime(dl);
     if (time < histStart || time > horizonEnd) return;
     goalDeadlines.push({
-      title: g.label || `Goal ${gi + 1}`,
+      title: g.label || t.networth.numberedGoal(gi + 1),
       time,
       color: DEADLINE_COLORS[gi % DEADLINE_COLORS.length],
       targetNW: isNaN(targetNW) || targetNW <= 0 ? null : targetNW,
@@ -147,16 +148,16 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const acctSummaryLines = accounts
     .map((a, idx) => {
       const inp = accountInputs[idx];
-      const retStr = `${a.annualReturnPct ?? 0}%/yr`;
+      const retStr = t.planning.yearlyReturn(String(a.annualReturnPct ?? 0));
       let contribStr: string;
       if (!isAccountOpenNow(a)) {
-        contribStr = 'closed, contributions paused';
+        contribStr = t.planning.closedPaused;
       } else if (_isPrimaryInvestmentAccount(a)) {
         contribStr =
           inp.annualContrib > 0
-            ? `${fmtEur(globalContribAmount)} ${esc(globalContribIntervalLabel)} (from Holdings)`
-            : 'no contributions configured';
-        if (a.extraContrib) contribStr += ` + ${fmtEur(a.extraContrib)} extra`;
+            ? t.planning.fromHoldings(fmtEur(globalContribAmount), esc(globalContribIntervalLabel))
+            : t.planning.noneConfigured;
+        if (a.extraContrib) contribStr += ` + ${t.planning.extra(fmtEur(a.extraContrib))}`;
       } else {
         const amt = a.contribAmount ?? 0;
         const extra = a.extraContrib ?? 0;
@@ -164,10 +165,11 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
         const personalStr =
           amt > 0
             ? `${fmtEur(amt)} ${esc((INTERVAL_LABELS[interval] || interval).toLowerCase())}`
-            : 'no contributions';
-        contribStr = extra > 0 ? `${personalStr} + ${fmtEur(extra)} extra` : personalStr;
+            : t.planning.none;
+        contribStr =
+          extra > 0 ? `${personalStr} + ${t.planning.extra(fmtEur(extra))}` : personalStr;
       }
-      return `<tr><th scope="row">${esc(a.label || 'Account')}</th><td class="num">${esc(retStr)}</td><td>${contribStr}</td></tr>`;
+      return `<tr><th scope="row">${esc(a.label || t.planning.account)}</th><td class="num">${esc(retStr)}</td><td>${contribStr}</td></tr>`;
     })
     .join('');
   const groupSummaryLines = _buildForecastGroupSummary(
@@ -182,7 +184,10 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
   const showRetirement = retirementTime > today && retirementTime <= horizonEnd;
   const scenarioByLabel = new Map(scenarioPoints.map((x) => [x.scenario.label, x.scenario]));
   const fmtDelta = (scenario: ForecastScenario) =>
-    `${scenario.returnDeltaPct >= 0 ? '+' : ''}${fmtFixed(scenario.returnDeltaPct, 1)} pp/yr, ${fmtEurSigned(scenario.contribDeltaAmt, 0)}/mo`;
+    t.planning.scenarioDelta(
+      `${scenario.returnDeltaPct >= 0 ? '+' : ''}${fmtFixed(scenario.returnDeltaPct, 1)}`,
+      fmtEurSigned(scenario.contribDeltaAmt, 0),
+    );
 
   const answerHtml = (months: number): string => {
     const idx = Math.max(0, Math.min(months, baselinePoints.length - 1));
@@ -190,8 +195,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const delta = value - anchor[1];
     const real = realPoints?.[idx]?.[1];
     return `<div class="proj-answer-row"><span class="proj-answer-value">${fmtEur(value)}</span>
-        <span class="proj-answer-delta ${delta >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(delta, 0)} by ${esc(fmtMon(timeToMonth(time)))}</span></div>
-      ${real != null ? `<div class="proj-answer-sub">${fmtEur(real)} in today's euros</div>` : ''}`;
+        <span class="proj-answer-delta ${delta >= 0 ? 'pos' : 'neg'}">${t.planning.by(fmtEurSigned(delta, 0), esc(fmtMon(timeToMonth(time))))}</span></div>
+      ${real != null ? `<div class="proj-answer-sub">${t.planning.todaysEuros(fmtEur(real))}</div>` : ''}`;
   };
 
   _setPanelHtml(
@@ -206,37 +211,35 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
           aria-pressed="${nw._showScenarioComparison}"
           aria-expanded="${nw._showScenarioComparison}"
         >
-          ${nw._showScenarioComparison ? SCENARIOS_OFF_ICON : SCENARIOS_ICON}<span>Compare scenarios</span>
+          ${nw._showScenarioComparison ? SCENARIOS_OFF_ICON : SCENARIOS_ICON}<span>${t.planning.compare}</span>
         </button>
       </div>
       <div class="forecast-scenario-card"${nw._showScenarioComparison ? '' : ' hidden'}>
         <div class="forecast-scenario-grid">
-          <span class="forecast-scenario-head">What-if${infoTip("Editable what-if assumptions, not probabilities or guaranteed best/worst cases. The return change is added to every account's yearly return (percentage points). The monthly contribution change is applied to your main investment account.")}</span>
-          <span class="forecast-scenario-head">Return change</span>
-          <span class="forecast-scenario-head">Monthly change</span>
+          <span class="forecast-scenario-head">${t.planning.whatIf}${infoTip(t.planning.whatIfTip)}</span>
+          <span class="forecast-scenario-head">${t.planning.returnChange}</span>
+          <span class="forecast-scenario-head">${t.planning.monthlyChange}</span>
           ${nw._scenarios
             .map(
               (scenario) => `
                 <span class="forecast-scenario-label"><i class="proj-swatch is-${scenario.id}"></i>${esc(scenario.label)}</span>
-                ${suffixed(`<input id="nw-scn-${scenario.id}-ret" data-number="decimal" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${esc(scenario.label)} return change, percentage points per year">`, 'pp/yr')}
-                ${suffixed(`<input id="nw-scn-${scenario.id}-contrib" data-number="money" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${esc(scenario.label)} monthly contribution change, euros">`, '€')}`,
+                ${suffixed(`<input id="nw-scn-${scenario.id}-ret" data-number="decimal" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.returnDeltaPct, 'decimal')}" aria-label="${t.planning.returnChangeLabel(esc(scenario.label))}">`, t.planning.pointsPerYear)}
+                ${suffixed(`<input id="nw-scn-${scenario.id}-contrib" data-number="money" class="form-input form-input-sm" type="text" value="${formatNumberInput(scenario.contribDeltaAmt, 'money')}" aria-label="${t.planning.contribChangeLabel(esc(scenario.label))}">`, '€')}`,
             )
             .join('')}
         </div>
       </div>
-      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-forecast" class="chart-host" role="img" aria-label="Net worth forecast chart"></div></div>
-      <p class="note planning-caveat">Illustration only: fixed yearly returns, before taxes, fees and FX.</p>
+      <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-forecast" class="chart-host" role="img" aria-label="${t.planning.forecastChartLabel}"></div></div>
+      <p class="note planning-caveat">${t.planning.caveat}</p>
       <details class="inline-details">
-        <summary>How this forecast works</summary>
+        <summary>${t.planning.howItWorks}</summary>
         <div class="proj-details">
-          <div class="proj-sub">Per account (Settings \u2192 Accounts)</div>
-          <table class="proj-table"><thead><tr><th scope="col">Account</th><th scope="col" class="num">Return</th><th scope="col">Contributions</th></tr></thead><tbody>${acctSummaryLines}</tbody></table>
+          <div class="proj-sub">${t.planning.perAccount}</div>
+          <table class="proj-table"><thead><tr><th scope="col">${t.planning.account}</th><th scope="col" class="num">${t.planning.return}</th><th scope="col">${t.planning.contributions}</th></tr></thead><tbody>${acctSummaryLines}</tbody></table>
           <div id="nw-fc-group-summary">${_forecastGroupSummaryHtml(groupSummaryLines)}</div>
         </div>
       <ul class="proj-limits">
-          <li>Each account grows at one fixed yearly return. Real markets can end far below this line, so try a lower return too.</li>
-          <li>Contributions are added as often as you set them, counted by month.</li>
-          <li>Trading costs and taxes are not included.</li>
+          ${t.planning.limits.map((limit) => `<li>${limit}</li>`).join('')}
         </ul>
       </details>
     `,
@@ -249,15 +252,18 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const month = timeToMonth(axisValue);
     const notes = goalDeadlines
       .filter((d) => timeToMonth(d.time) === month)
-      .map((d) => (d.targetNW !== null ? `${d.title}: target ${fmtEur(d.targetNW)}` : d.title));
-    if (showRetirement && timeToMonth(retirementTime) === month) notes.push('Retirement starts');
+      .map((d) =>
+        d.targetNW !== null ? t.planning.goalTarget(d.title, fmtEur(d.targetNW)) : d.title,
+      );
+    if (showRetirement && timeToMonth(retirementTime) === month)
+      notes.push(t.planning.retirementStarts);
     return notes.length ? notes.join(' · ') : null;
   };
 
   renderChart(
     'c-nw-forecast',
     (ctx) => {
-      const t = ctx.tokens;
+      const c = ctx.tokens;
       const markerLabel = (text: string, color: string) => ({
         show: !ctx.compact || ctx.expanded,
         formatter: text,
@@ -286,23 +292,23 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
         },
         series: [
           {
-            name: 'Actual',
+            name: t.planning.actual,
             type: 'line',
             z: 4,
             showSymbol: false,
             ...history,
             smooth: 0.3,
-            lineStyle: { width: 2.5, color: t.brand },
-            itemStyle: { color: t.brand },
+            lineStyle: { width: 2.5, color: c.brand },
+            itemStyle: { color: c.brand },
             markLine: {
               silent: true,
               symbol: 'none',
-              lineStyle: { type: 'solid', color: t.line2, width: 1 },
+              lineStyle: { type: 'solid', color: c.line2, width: 1 },
               label: {
                 // With a single snapshot "Today" sits on the y-axis; the Forecast label marks it.
                 show: histPoints.length > 1,
-                formatter: 'Today',
-                color: t.ink3,
+                formatter: t.planning.today,
+                color: c.ink3,
                 fontSize: 10,
                 position: 'insideEndTop',
               },
@@ -310,23 +316,23 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             },
           },
           {
-            name: 'Baseline (nominal)',
+            name: t.planning.baseline,
             type: 'line',
             z: 3,
             data: baselinePoints,
             showSymbol: false,
             smooth: 0.3,
-            lineStyle: { width: 2, type: [5, 3], color: t.brand },
-            itemStyle: { color: t.brand },
+            lineStyle: { width: 2, type: [5, 3], color: c.brand },
+            itemStyle: { color: c.brand },
             areaStyle:
               optimistic && pessimistic
                 ? undefined
-                : { origin: 'start', color: toRgba(t.brand, 0.07) },
+                : { origin: 'start', color: toRgba(c.brand, 0.07) },
             markArea: {
               silent: true,
-              itemStyle: { color: toRgba(t.brand, 0.03) },
-              label: { show: true, position: 'insideTopLeft', color: t.ink3, fontSize: 10 },
-              data: [[{ name: 'Forecast', xAxis: today }, { xAxis: horizonEnd }]],
+              itemStyle: { color: toRgba(c.brand, 0.03) },
+              label: { show: true, position: 'insideTopLeft', color: c.ink3, fontSize: 10 },
+              data: [[{ name: t.planning.forecast, xAxis: today }, { xAxis: horizonEnd }]],
             },
             markLine:
               goalDeadlines.length || showRetirement
@@ -343,10 +349,10 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                       ...(showRetirement
                         ? [
                             {
-                              name: 'Retirement',
+                              name: t.planning.retirement,
                               xAxis: retirementTime,
-                              lineStyle: { color: t.ink3, type: [2, 3], width: 1 },
-                              label: markerLabel('Retirement', t.ink3),
+                              lineStyle: { color: c.ink3, type: [2, 3], width: 1 },
+                              label: markerLabel(t.planning.retirement, c.ink3),
                             },
                           ]
                         : []),
@@ -362,9 +368,13 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                   data: goalDeadlines
                     .filter((d) => d.targetNW !== null)
                     .map((d) => ({
-                      name: `${d.title}: ${fmtEur(d.targetNW!)} by ${fmtMon(timeToMonth(d.time))}`,
+                      name: t.planning.goalBy(
+                        d.title,
+                        fmtEur(d.targetNW!),
+                        fmtMon(timeToMonth(d.time)),
+                      ),
                       coord: [d.time, d.targetNW!],
-                      itemStyle: { color: d.color, borderColor: t.surface, borderWidth: 1.5 },
+                      itemStyle: { color: d.color, borderColor: c.surface, borderWidth: 1.5 },
                     })),
                 }
               : undefined,
@@ -393,7 +403,7 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                   showSymbol: false,
                   smooth: 0.3,
                   lineStyle: { opacity: 0 },
-                  areaStyle: { color: toRgba(t.brand, 0.1) },
+                  areaStyle: { color: toRgba(c.brand, 0.1) },
                 },
               ]
             : []),
@@ -403,19 +413,19 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
             data: points,
             showSymbol: false,
             smooth: 0.3,
-            lineStyle: { width: 1.25, color: scenario.id === 'optimistic' ? t.pos : t.neg },
-            itemStyle: { color: scenario.id === 'optimistic' ? t.pos : t.neg },
+            lineStyle: { width: 1.25, color: scenario.id === 'optimistic' ? c.pos : c.neg },
+            itemStyle: { color: scenario.id === 'optimistic' ? c.pos : c.neg },
           })),
           ...(realPoints
             ? [
                 {
-                  name: `Real (${nw._inflationRate}% inflation)`,
+                  name: t.planning.real(nw._inflationRate),
                   type: 'line' as const,
                   data: realPoints,
                   showSymbol: false,
                   smooth: 0.3,
-                  lineStyle: { width: 1.5, type: [3, 3], color: t.ink3 },
-                  itemStyle: { color: t.ink3 },
+                  lineStyle: { width: 1.5, type: [3, 3], color: c.ink3 },
+                  itemStyle: { color: c.ink3 },
                 },
               ]
             : []),
