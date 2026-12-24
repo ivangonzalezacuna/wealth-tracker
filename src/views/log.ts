@@ -992,7 +992,7 @@ function txColumns(): ColumnDef<Transaction>[] {
     {
       key: 'type',
       label: t.log.columns.type,
-      sortValue: (t) => t.type,
+      sortValue: (tx) => txTypeCode(tx.type || '-'),
       cellAttrs: () => ledgerCell('type'),
       cell: (tx) => `<span class="tx-ledger-chip">${esc(txTypeCode(tx.type || '-'))}</span>`,
     },
