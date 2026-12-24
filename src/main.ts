@@ -68,6 +68,7 @@ import {
   getSettingsView,
   refreshSyncRecoveryControls,
 } from './views/settings';
+import { SETTINGS_TABS } from './views/settings/shared';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
 import {
   currentMonth,
@@ -661,7 +662,9 @@ export function showSection(id: string, btn: Element | null) {
 export function showLogView(view: LogView): void {
   app._logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
   applyLogView(app._logView);
-  if (app._activeSection === 'log') replaceRoute(navHash('log', app._logView));
+  if (app._activeSection !== 'log') return;
+  updatePageSub();
+  replaceRoute(navHash('log', app._logView));
 }
 
 // Updates are prompted, not applied silently: swapping the bundle mid-edit would bypass the status
@@ -852,6 +855,8 @@ function renderHeaderStatus(): void {
 }
 /** Trigger syncInBackground only when shouldAutoResync passes. */
 function autoResyncIfNeeded(): void {
+  // Startup runs its own sync: one started before it would make it skip and finish without data.
+  if (!document.documentElement.dataset.appReady) return;
   if (getPendingSyncConflict() || _conflictRecovery.needsRefresh() || _conflictRecovery.isOpen())
     return;
   if (
@@ -918,6 +923,8 @@ function initAuth() {
  */
 function markAppReady(): void {
   document.documentElement.dataset.appReady = 'true';
+  // Without a cache, what was held back while pending is drawn now.
+  if (!state.cacheLoaded) renderAll();
 }
 
 /** Load the local database without contacting Drive (not connected right now). */
@@ -1379,6 +1386,11 @@ function updatePageSub(): void {
 function pageSubText(section: string): string {
   const first = state.snaps[0];
   const latest = state.snaps[state.snaps.length - 1];
+  if (section === 'settings') return SETTINGS_TABS.find((t) => t.view === getSettingsView())!.desc;
+  if (section === 'networth' || section === 'analytics' || section === 'log') {
+    // Stay silent until the data is in: "none yet" would be a guess.
+    if (isDataPending()) return '';
+  }
   if (section === 'networth') {
     if (!latest) return 'No snapshots yet';
     // Month ends that have passed since the latest snapshot and are not saved yet.
@@ -1390,11 +1402,6 @@ function pageSubText(section: string): string {
   }
   if (section === 'analytics')
     return latest ? `${fmtMon(first.date)} to ${fmtMon(latest.date)}` : 'No snapshots yet';
-  if (section === 'settings')
-    return (
-      document.querySelector<HTMLElement>('[data-settings-view][aria-selected="true"]')?.dataset
-        .desc ?? 'Accounts, planning and your data'
-    );
   if (section === 'log') {
     if (document.getElementById('balance-card')?.hidden === false)
       return document.getElementById('snap-latest-meta')?.textContent || 'No snapshots yet';
@@ -1415,8 +1422,7 @@ function pageSubText(section: string): string {
 // Sub-tabs change what a page shows; refresh the line after they have switched.
 for (const type of ['click', 'keyup'])
   document.addEventListener(type, (event) => {
-    if ((event.target as Element).closest?.('[data-logview], [data-settings-view]'))
-      setTimeout(updatePageSub);
+    if ((event.target as Element).closest?.('[data-settings-view]')) setTimeout(updatePageSub);
   });
 
 function updateSub() {
@@ -1474,7 +1480,13 @@ function drawAnalytics(): void {
   renderAnalytics(pd, state.snaps, state.txs, note);
 }
 
+/** Before the cache or startup is done, an empty list only means "not read yet". */
+function isDataPending(): boolean {
+  return !state.cacheLoaded && !document.documentElement.dataset.appReady;
+}
+
 function renderPortfolioSubview(sub: string): void {
+  if (isDataPending()) return;
   if (sub === 'holdings') {
     const { pd, note } = valuation();
     renderPortfolio(pd, state.snaps, note);

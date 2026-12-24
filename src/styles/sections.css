@@ -629,8 +629,8 @@ body.signed-out {
   color: var(--ink-3);
   font-size: var(--fs-7);
 }
-.page-sub:empty {
-  display: none;
+.page-sub:empty::before {
+  content: '\00a0';
 }
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
   header .page-sub {

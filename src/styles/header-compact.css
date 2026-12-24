@@ -339,6 +339,10 @@ html {
 }
 
 /* Sliding active-tab highlight (src/ui/tabIndicator.ts). */
+:is(.nav[role='tablist'], .range-toggle:is(.subnav, .segmented)):not(.tab-indicator-animate)
+  > button {
+  transition: none;
+}
 .tab-indicator {
   position: relative;
   isolation: isolate;

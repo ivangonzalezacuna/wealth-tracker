@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import path from 'node:path';
+import type { BackupFile } from '../../src/backup/exportImport';
 
 /**
  * Test-only handles the e2e build exposes (src/e2e/hooks.ts). Inside page.evaluate, use
@@ -468,4 +469,18 @@ export async function pickMonth(page: Page, month: string): Promise<void> {
   while ((await year.textContent())! > month.slice(0, 4))
     await page.locator('.lifecycle-months [data-year="-1"]').click();
   await cell.click();
+}
+
+/** Restores a backup through Settings and waits for the sync that follows. */
+export async function restoreBackup(page: Page, backup: BackupFile): Promise<void> {
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-backup');
+  await page.setInputFiles('#backup-file-input', {
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await page.click('.js-restore-ok');
+  await expectToast(page, 'backup-msg', 'Restore complete.');
+  await waitForSyncIdle(page);
 }
