@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { TxType } from '../types';
 import { PROPERTIES_KEY, serializeProperties } from '../model/properties';
+import { SCHEMA_VERSION } from './schema';
 
 const wasmAssetPath = vi.hoisted(() => {
   const cwd = (globalThis as typeof globalThis & { process: { cwd(): string } }).process.cwd();
@@ -351,7 +352,7 @@ describe('db importDb local-preservation merge', () => {
     const migratedDb = await getDb();
     expect(
       migratedDb.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0].values[0][0],
-    ).toBe('18');
+    ).toBe(String(SCHEMA_VERSION));
     expect(
       migratedDb
         .exec('PRAGMA table_info(accounts)')[0]
@@ -406,6 +407,26 @@ describe('db importDb local-preservation merge', () => {
     await expect(saveSnapshots([])).rejects.toThrow('explicit zero');
     await expect(upsertSnapshot({ date: '2026-03', spain: 1 })).rejects.toThrow('nonzero');
     expect((await loadSnapshots()).length).toBe(1);
+  });
+
+  it('turns Trade Republic income stored before tax into the amount received', async () => {
+    const db = await getDb();
+    for (const [id, source, type, amount, tax] of [
+      ['d', 'trade_republic', 'DIVIDEND', 0.32, -0.08],
+      ['n', 'n26', 'INTEREST', 0.55, -0.2],
+      ['s', 'trade_republic', 'SELL', 100, -5],
+    ] as const) {
+      db.run(
+        'INSERT INTO transactions (id, date, source, type, amount, tax) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, '2025-06-24', source, type, amount, tax],
+      );
+    }
+    db.run("UPDATE meta SET value = '18' WHERE key = 'schema_version'");
+    const old = exportDb()!;
+    await destroyDb();
+    await importDb(old);
+    const amounts = Object.fromEntries((await loadTransactions()).map((t) => [t.id, t.amount]));
+    expect(amounts).toEqual({ d: 0.24, n: 0.55, s: 100 });
   });
 
   it('rejects future-schema database imports without swapping the live database', async () => {

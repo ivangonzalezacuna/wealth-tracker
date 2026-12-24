@@ -1,7 +1,7 @@
 /** Current SQLite schema; existing databases upgrade through migrations.ts. */
 
 /** Schema version - bump when DDL changes require a migration. */
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 /**
  * SQL statements executed on first creation at SCHEMA_VERSION.

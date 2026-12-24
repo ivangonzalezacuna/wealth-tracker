@@ -543,6 +543,25 @@ describe('TR real deposit/tax/withdrawal type mappings', () => {
     expect(unmapped).toHaveLength(0);
   });
 
+  it('stores dividends and interest after the withheld tax', () => {
+    const header =
+      'transaction_id;date;type;category;name;symbol;shares;price;amount;fee;tax;currency;fx_rate';
+    const { transactions } = parseWithProfile(
+      [
+        header,
+        'd;2025-06-24;DIVIDEND;;Fund;IE00BGJWWW40;1;0;0,32;0;-0,08;EUR;',
+        'i;2025-07-01;INTEREST_PAYMENT;;;;0;0;10,00;0;-2,50;EUR;',
+        's;2025-07-02;SELL;TRADING;Fund;IE00BGJWWW40;1;100;100,00;-1;-5,00;EUR;',
+      ].join('\n'),
+      tradeRepublicProfile,
+    );
+    expect(transactions.map((t) => [t.amount, t.tax])).toEqual([
+      [0.24, -0.08],
+      [7.5, -2.5],
+      [100, -5],
+    ]);
+  });
+
   it('TRANSFER_INBOUND maps to TRANSFER (mapped, not unmapped)', () => {
     const { transactions, unmapped } = parseWithProfile(
       mkCsv('TRANSFER_INBOUND'),

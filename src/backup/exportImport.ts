@@ -6,7 +6,7 @@ import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapsh
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
 import { holdingFieldsValid, legacyHolding } from '../model/holdingKinds';
 
-export const BACKUP_SCHEMA_VERSION = 7;
+export const BACKUP_SCHEMA_VERSION = 8;
 
 export interface BackupFile {
   schemaVersion: number;
@@ -98,6 +98,15 @@ export const MIGRATIONS: Record<number, Migration> = {
   6: (data) => {
     // v6->v7: holdings got a kind; commodity and crypto funds became ETCs or ETPs.
     return { ...data, holdings: data.holdings.map(legacyHolding) };
+  },
+  7: (data) => {
+    // v7->v8: Trade Republic dividends and interest are stored after tax.
+    const transactions = data.transactions.map((t) =>
+      t.source === 'trade_republic' && (t.type === 'DIVIDEND' || t.type === 'INTEREST') && t.tax
+        ? { ...t, amount: Math.round((t.amount + t.tax) * 1e8) / 1e8 }
+        : t,
+    );
+    return { ...data, transactions };
   },
 };
 

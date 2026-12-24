@@ -400,7 +400,10 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
     }
 
     const canonicalTax = txType === 'TAX' ? (tax !== 0 ? tax : amount) : tax;
-    const canonicalAmount = txType === 'TAX' ? canonicalTax : amount;
+    let canonicalAmount = txType === 'TAX' ? canonicalTax : amount;
+    if (profile.taxNotInAmount && (txType === 'DIVIDEND' || txType === 'INTEREST')) {
+      canonicalAmount = Math.round((amount + tax) * 1e8) / 1e8;
+    }
 
     const tx: Transaction = {
       id,

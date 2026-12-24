@@ -228,6 +228,7 @@ export interface ImportProfile {
   requiredColumns?: string[]; // headers without which nothing is imported
   skipUnmapped?: boolean; // when true, rows whose type is not in typeMap are excluded
   idColumns?: string[]; // CSV column names used to build a deterministic ID when no id column exists
+  taxNotInAmount?: boolean; // when true, DIVIDEND and INTEREST amounts are before tax
   mergeTaxIntoInterest?: boolean; // when true, same-month TAX rows are merged into INTEREST rows
 }
 
