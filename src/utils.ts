@@ -157,7 +157,7 @@ export function reinjectPendingMsg(): void {
  * even on throw. `keepDisabledOnSuccess` is for deletes, whose success removes the button.
  */
 export async function withButtonGuard<T>(
-  btn: HTMLButtonElement,
+  btn: HTMLButtonElement | HTMLInputElement,
   action: () => Promise<T>,
   opts: { busyText?: string; keepDisabledOnSuccess?: boolean } = {},
 ): Promise<T> {

@@ -35,7 +35,6 @@ test('mixed-currency snapshot flow stays stable when FX integration is disabled'
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.uncheck('#fx-integration-enabled');
-  await page.click('#btn-save-fx-integration');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
 
   await addSnapshot(page, {
@@ -79,19 +78,26 @@ test('FX integrations card exposes status and save/clear actions', async ({ page
     frankfurterBounds!.y - (statementBounds!.y + statementBounds!.height),
   ).toBeGreaterThanOrEqual(20);
 
-  await expect(page.locator('#fx-status-enabled')).not.toHaveText('-');
   await expect(page.locator('#fx-status-cache-entries')).not.toHaveText('-');
 
   await page.uncheck('#fx-integration-enabled');
-  await page.click('#btn-save-fx-integration');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
-  await expect(page.locator('#fx-status-enabled')).toHaveText('Disabled');
+  // Saved on the tap: it survives a reload.
+  await page.reload();
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-integrations');
+  await expect(page.locator('#fx-integration-enabled')).not.toBeChecked();
 
-  await page.check('#fx-integration-enabled');
-  await page.click('#btn-save-fx-integration');
+  // From the keyboard, focus stays on the box.
+  await page.press('#fx-integration-enabled', 'Space');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
-  await expect(page.locator('#fx-status-enabled')).toHaveText('Enabled');
+  await expect(page.locator('#fx-integration-enabled')).toBeFocused();
 
+  // The help tip must not flip the setting.
+  await page.locator('#settings-card-integrations label .info-tip').click();
+  await expect(page.locator('#fx-integration-enabled')).toBeChecked();
+  await page.locator('#settings-card-integrations summary').click();
   await page.click('#btn-fx-clear-cache');
   await page.click('.js-confirm-ok');
   await expectToast(page, 'fx-int-msg', 'FX cache cleared');
@@ -106,7 +112,6 @@ test('unavailable native FX blocks review, keeps draft and permits explicit EUR 
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.uncheck('#fx-integration-enabled');
-  await page.click('#btn-save-fx-integration');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
@@ -145,7 +150,6 @@ test('net worth KPI shows "in USD" indicator for a non-EUR account', async ({ pa
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.uncheck('#fx-integration-enabled');
-  await page.click('#btn-save-fx-integration');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
 
   await addSnapshot(page, { month, accountValues: { 'USD Broker': 5000 } });
@@ -223,12 +227,6 @@ test('transaction dialog shows FX rate hint for non-EUR currency when integratio
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.check('#fx-integration-enabled');
-  await expect(page.locator('#btn-save-fx-integration')).toBeDisabled();
-  await expect(page.locator('#btn-save-fx-integration')).toHaveAttribute('data-dirty', 'false');
-  await expect(page.locator('#btn-save-fx-integration')).toHaveAttribute(
-    'title',
-    'No changes to save',
-  );
 
   await openTab(page, 'tab-log');
   await openTransactionDialog(page);

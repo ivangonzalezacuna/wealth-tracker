@@ -123,16 +123,10 @@ for (const theme of ['light', 'dark']) {
 
       await ensureCardExpanded(page, 'settings-card-integrations');
       const mode = await page.locator('#settings-statement-mode').inputValue();
-      const enabled = await page.locator('#fx-integration-enabled').isChecked();
       await page.selectOption('#settings-statement-mode', 'positions');
-      await page.locator('#fx-integration-enabled').setChecked(!enabled);
-      await capture(page, info, 'integrations', 'mapping-and-fx-drafts');
+      await capture(page, info, 'integrations', 'mapping-draft');
       await page.click('#btn-discard-statement-mapping');
       await expect(page.locator('#settings-statement-mode')).toHaveValue(mode);
-      await expect(page.locator('#btn-discard-fx-integration')).toBeVisible();
-      await page.click('#btn-discard-fx-integration');
-      await expect(page.locator('#fx-integration-enabled')).toBeChecked({ checked: enabled });
-      await expect(page.locator('#btn-save-fx-integration')).toBeHidden();
       await page.reload();
       await gotoApp(page);
       await openTab(page, 'tab-settings');

@@ -155,7 +155,7 @@ export async function expectToast(page: Page, source: string, text: string): Pro
 }
 
 export async function saveSettings(page: Page, section: string, message: string): Promise<void> {
-  const sources: Record<string, string> = { 'fx-integration': 'fx-int', 'cost-basis': 'costbasis' };
+  const sources: Record<string, string> = { 'cost-basis': 'costbasis' };
   const button = page.locator(`#btn-save-${section}`);
   await expect(button).toHaveAttribute('data-dirty', 'true');
   await button.click();

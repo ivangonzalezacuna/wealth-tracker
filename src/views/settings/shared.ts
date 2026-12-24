@@ -222,7 +222,7 @@ export function isCardBusy(key: CardKey): boolean {
  *  and 57c; no handler should call withButtonGuard directly. */
 export async function withCardGuard<T>(
   cardKey: CardKey,
-  btn: HTMLButtonElement,
+  btn: HTMLButtonElement | HTMLInputElement,
   action: () => Promise<T>,
   opts: { busyText?: string; keepDisabledOnSuccess?: boolean; allowDuringConflict?: boolean } = {},
 ): Promise<T | undefined> {

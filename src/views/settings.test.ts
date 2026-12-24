@@ -295,6 +295,12 @@ describe('statement mapping settings', () => {
     renderSettings({ preserveDrafts: true });
     expect(document.getElementById('settings-card-integrations')).not.toBe(card);
   });
+  it('offers no save for a suggestion that names no account', () => {
+    MOCK_ACCOUNTS[0]!.isPrimaryInvestment = false;
+    renderSettings();
+    MOCK_ACCOUNTS[0]!.isPrimaryInvestment = true;
+    expect(document.getElementById('btn-save-statement-mapping')!.hidden).toBe(true);
+  });
   it('preserves actual mapping edits across refresh and clears the draft on reverting', () => {
     const card = document.getElementById('settings-card-integrations')!;
     const mode = document.getElementById('settings-statement-mode') as HTMLSelectElement;
@@ -311,12 +317,9 @@ describe('statement mapping settings', () => {
       (document.getElementById('btn-save-statement-mapping') as HTMLButtonElement).disabled,
     ).toBe(false);
   });
-  it('discards mapping fields without resetting a neighboring FX draft', () => {
+  it('discards mapping fields without saving', () => {
     const mode = document.getElementById('settings-statement-mode') as HTMLSelectElement;
     const original = mode.value;
-    const fx = document.getElementById('fx-integration-enabled') as HTMLInputElement;
-    fx.checked = !fx.checked;
-    fx.dispatchEvent(new Event('change', { bubbles: true }));
     mode.value = 'positions';
     mode.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('btn-discard-statement-mapping')!.click();
@@ -327,12 +330,11 @@ describe('statement mapping settings', () => {
     expect(
       (document.getElementById('btn-save-statement-mapping') as HTMLButtonElement).hidden,
     ).toBe(false);
-    expect(
-      (document.getElementById('btn-discard-fx-integration') as HTMLButtonElement).hidden,
-    ).toBe(false);
     expect(saveSnapshotMapping).not.toHaveBeenCalled();
   });
   it('saves through the guarded ordinary settings path', async () => {
+    const state = document.querySelector('[data-statement-state]')!;
+    expect(state.textContent).toBe('Not set up');
     document.querySelector<HTMLButtonElement>('#btn-save-statement-mapping')!.click();
     await vi.waitFor(() =>
       expect(saveSnapshotMapping).toHaveBeenCalledWith(TRADE_REPUBLIC_VALUATION, {
@@ -346,6 +348,7 @@ describe('statement mapping settings', () => {
         source: 'statement-mapping-msg',
       }),
     );
+    expect(state.textContent).toBe('Remembered');
   });
   it('uses one editor for dozens of registered reports and preserves section spacing', async () => {
     for (let i = 0; i < 30; i++)
@@ -379,6 +382,7 @@ describe('statement mapping settings', () => {
       document.querySelectorAll('[data-discard-for="btn-save-statement-mapping"]'),
     ).toHaveLength(1);
     account.value = 'acct1';
+    account.dispatchEvent(new Event('change', { bubbles: true }));
     document.querySelector<HTMLButtonElement>('#btn-save-statement-mapping')!.click();
     await vi.waitFor(() =>
       expect(saveSnapshotMapping).toHaveBeenCalledWith('fictional:29', {
@@ -1056,7 +1060,6 @@ describe('FX integrations card', () => {
   it('renders integrations controls and status rows', () => {
     expect(document.getElementById('settings-card-integrations')).not.toBeNull();
     expect(document.getElementById('fx-integration-enabled')).not.toBeNull();
-    expect(document.getElementById('btn-save-fx-integration')).not.toBeNull();
     expect(document.getElementById('fx-status-cache-entries')).not.toBeNull();
     expect(document.getElementById('fx-status-last-request-url')).toBeNull();
   });
@@ -1067,13 +1070,49 @@ describe('FX integrations card', () => {
     const checkbox = document.getElementById('fx-integration-enabled') as HTMLInputElement;
     checkbox.checked = false;
     checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-    (document.getElementById('btn-save-fx-integration') as HTMLButtonElement).click();
     await new Promise((r) => setTimeout(r, 0));
 
     expect((setSetting as ReturnType<typeof vi.fn>).mock.calls[0]).toEqual([
       'fx_integration_enabled',
       '0',
     ]);
+  });
+
+  it('puts the box back when saving fails', async () => {
+    const { setSetting } = await import('../store/config');
+    vi.mocked(setSetting).mockRejectedValueOnce(new Error('Storage unavailable'));
+    const checkbox = document.getElementById('fx-integration-enabled') as HTMLInputElement;
+    checkbox.click();
+    await vi.waitFor(() => expect(checkbox.checked).toBe(true));
+  });
+
+  it.each([
+    ['saves the tap once signed in', undefined, 1],
+    ['keeps newer data that already matches the tap', '0', 0],
+  ])('when signed out, %s', async (_name, newer, saves) => {
+    const { registerBridge } = await import('../app/bridge');
+    const { setSetting } = await import('../store/config');
+    vi.mocked(setSetting).mockClear();
+    let signedOut = true;
+    registerBridge({
+      needsConnect: () => signedOut,
+      connectForEdit: async () => {
+        signedOut = false;
+        if (newer !== undefined) MOCK_SETTINGS.fx_integration_enabled = newer;
+        renderSettings();
+        return true;
+      },
+    });
+    try {
+      document.getElementById('fx-integration-enabled')!.click();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(vi.mocked(setSetting).mock.calls).toEqual(
+        saves ? [['fx_integration_enabled', '0']] : [],
+      );
+    } finally {
+      registerBridge({ needsConnect: () => false });
+      delete MOCK_SETTINGS.fx_integration_enabled;
+    }
   });
 
   it('clears FX cache from integrations card', async () => {
@@ -2261,7 +2300,6 @@ describe('Settings accessible controls and report states', () => {
     ['cost-basis', 'set-cost-basis-method', 'fifo'],
     ['analytics', 'analytics-risk-free-rate', '4'],
     ['alerts', 'alert-drift-threshold', '8'],
-    ['fx-integration', 'fx-integration-enabled', ''],
   ])('discards only the %s form without writing saved configuration', (section, fieldId, value) => {
     renderSettings();
     const field = document.getElementById(fieldId) as HTMLInputElement;

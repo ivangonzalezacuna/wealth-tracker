@@ -280,6 +280,8 @@ const DATA_EDIT_CONTROLS = [
 function connectBeforeEdit(event: Event): void {
   const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
   if (!control || !needsConnect()) return;
+  // A checkbox has already flipped when its click arrives, so this is what was asked for.
+  const wanted = control instanceof HTMLInputElement ? control.checked : null;
   event.preventDefault();
   event.stopImmediatePropagation();
   const marker = [...control.classList].find((c) => /^js-(edit|del)-/.test(c));
@@ -287,12 +289,16 @@ function connectBeforeEdit(event: Event): void {
   const rowText = () =>
     document.querySelector(selector)?.closest('.settings-item')?.textContent ?? '';
   const before = rowText();
-  const next = control.id.startsWith('btn-save-')
-    ? 'Saving your changes next.'
-    : 'Opening your settings next.';
+  const next =
+    control.id.startsWith('btn-save-') || wanted !== null
+      ? 'Saving your changes next.'
+      : 'Opening your settings next.';
   void connectForEdit('settings-connect-msg', next).then((connected) => {
     // The row may have changed with the newer data; leave the tap to the user then.
-    if (connected && rowText() === before) document.querySelector<HTMLElement>(selector)?.click();
+    const target = document.querySelector<HTMLElement>(selector);
+    // The newer data may already hold the asked state; a click would undo it.
+    if (target instanceof HTMLInputElement && target.checked === wanted) return;
+    if (connected && rowText() === before) target?.click();
   });
 }
 

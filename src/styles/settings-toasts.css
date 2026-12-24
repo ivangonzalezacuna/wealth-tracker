@@ -246,9 +246,6 @@ input[type='color'] {
 #settings-content .form-group {
   max-width: 30rem;
 }
-#statement-mapping .dialog-field {
-  max-width: 24rem;
-}
 #settings-content .settings-method-help {
   margin-top: 0.4rem;
 }
@@ -478,6 +475,17 @@ input[type='color'] {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+/* Padding up into the heading margin widens the tap target. */
+label.settings-row {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  margin-top: calc(-1 * var(--space-3));
 }
 .settings-field {
   display: flex;

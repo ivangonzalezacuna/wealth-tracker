@@ -21,7 +21,7 @@ import { getFxTelemetry, getFxTelemetryMonthly, loadAllFxRates, restoreAllFxRate
 import { showMsg, esc } from '../../utils';
 import type { FxTelemetry, FxTelemetryMonthly, Settings } from '../../types';
 import { formatEnglishDateTime } from '../../dateFormat';
-import { infoTip } from '../../ui/infoTip';
+import { infoTip, attachInfoTips } from '../../ui/infoTip';
 import { confirmDialog } from '../../ui/confirmDialog';
 import {
   settingsCardHeader,
@@ -39,35 +39,27 @@ export function renderFxIntegrationsCard(settings: Settings): string {
       <div class="card-body">
         ${renderStatementMapping(settings)}
         <div class="u-mt-7 card-section-head">FRANKFURTER</div>
-        <p class="note u-mb-4">On-demand FX rates for mixed-currency accounts.</p>
-        <div class="settings-field">
-          <label class="form-label" for="fx-integration-enabled">
-            Enable Frankfurter FX integration${infoTip('When disabled, FX lookups are skipped and the app keeps entered values unchanged. You can re-enable at any time.')}
-          </label>
-          <div class="inline-actions">
-            <input type="checkbox" id="fx-integration-enabled" ${enabled ? 'checked' : ''}>
-            <button class="btn btn-primary btn-sm" id="btn-save-fx-integration">Save FX preference</button>
-            <span id="fx-int-msg" class="form-msg"></span>
-          </div>
-        </div>
-        <div class="u-mt-5 card-section-head">STATUS</div>
+        <label class="settings-row form-label">
+          <span>Fetch exchange rates${infoTip('On-demand FX rates for mixed-currency accounts. When off, no lookups are made and entered values stay unchanged.')}</span>
+          <input type="checkbox" id="fx-integration-enabled" aria-label="Fetch exchange rates" ${enabled ? 'checked' : ''}>
+        </label>
+        <span id="fx-int-msg" class="form-msg" role="status"></span>
         <div class="settings-items settings-items-compact" id="fx-status-items">
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Status</span><span id="fx-status-enabled" class="settings-item-value">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Cached rates</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last successful fetch</span><span id="fx-status-last-fetch" class="settings-item-value">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last error</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
         </div>
         <details class="settings-details">
-          <summary>FX diagnostics</summary>
-          <div class="settings-items settings-items-compact">
+          <summary>Cache and diagnostics</summary>
+          <div class="settings-items settings-items-compact" id="fx-diagnostics-items">
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last error</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">This month</span><span id="fx-status-month-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Prefetch</span><span id="fx-status-prefetch-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Normalize</span><span id="fx-status-normalize-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-        </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-danger btn-sm" id="btn-fx-clear-cache">Clear FX cache</button>
+          </div>
         </details>
-        <div class="form-actions">
-          <button class="btn btn-danger btn-sm" id="btn-fx-clear-cache">Clear FX cache</button>
-        </div>
       </div>
     </div>`;
 }
@@ -81,9 +73,12 @@ function renderStatementMappingDetails(settings: Settings, type: string): string
     issue = (error as Error).message;
   }
   return `
-    <p class="note">${esc(getSnapshotParser(type).label)} · ${mapping ? 'Mapping remembered' : 'Set up on first import or here'}. Preferences follow backups and sync; PDF contents and draft values do not.</p>
-    ${issue ? `<p class="dialog-error" role="alert">${esc(issue)}</p>` : ''}
-    ${snapshotMappingFields(getAccounts(), 'settings-statement', mapping, type)}
+    <div class="settings-row form-label u-mb-4">
+      <span>${esc(getSnapshotParser(type).label)}${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</span>
+      <span data-statement-state>${issue ? 'Unreadable' : mapping ? 'Remembered' : 'Not set up'}</span>
+    </div>
+    ${issue ? `<p class="dialog-error u-mb-4" role="alert">${esc(issue)}</p>` : ''}
+    ${snapshotMappingFields(getAccounts(), 'settings-statement', mapping, type, undefined, 'form-group field-row')}
     <div class="form-actions">
       <button class="btn btn-primary btn-sm" id="btn-save-statement-mapping">Save mapping</button>
       <button class="btn btn-outline btn-sm" id="btn-reset-statement-mapping">Reset mapping</button>
@@ -98,7 +93,7 @@ function renderStatementMapping(settings: Settings): string {
     <div class="card-section-head">STATEMENT IMPORTS</div>
     ${
       snapshotParsers.length > 1
-        ? `<div class="dialog-field">
+        ? `<div class="form-group field-row">
       <label class="form-label" for="statement-report-type">Report type</label>
       <select id="statement-report-type" class="form-input">
         ${snapshotParsers.map((parser) => `<option value="${esc(parser.id)}">${esc(parser.label)}</option>`).join('')}
@@ -106,7 +101,7 @@ function renderStatementMapping(settings: Settings): string {
     </div>`
         : ''
     }
-    <div class="dialog-panel" data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
+    <div data-statement-details>${renderStatementMappingDetails(settings, type)}</div>
   </section>`;
 }
 
@@ -119,8 +114,6 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
   })();
   const monthly = await loadFxTelemetryMonthlySafe(currentMonth);
   const rates = await loadAllFxRates();
-  const enabled = (getSettings().fx_integration_enabled ?? '1') !== '0';
-  const statusEnabled = root.querySelector('#fx-status-enabled') as HTMLElement | null;
   const cacheEntries = root.querySelector('#fx-status-cache-entries') as HTMLElement | null;
   const lastFetch = root.querySelector('#fx-status-last-fetch') as HTMLElement | null;
   const lastError = root.querySelector('#fx-status-last-error') as HTMLElement | null;
@@ -133,7 +126,6 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
     .filter(Boolean)
     .sort();
   const lastCacheAt = cachedTimes.length > 0 ? cachedTimes[cachedTimes.length - 1] : '';
-  if (statusEnabled) statusEnabled.textContent = enabled ? 'Enabled' : 'Disabled';
   if (cacheEntries) {
     cacheEntries.textContent = `${rates.length} entr${rates.length === 1 ? 'y' : 'ies'}${lastCacheAt ? ` (last updated ${formatEnglishDateTime(new Date(lastCacheAt))})` : ''}`;
   }
@@ -148,6 +140,10 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
       ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
       : '-';
     lastError.classList.toggle('settings-item-value-error--active', hasError);
+    // An error stays in view; without one the row is only diagnostics.
+    const row = lastError.closest('.settings-item')!;
+    if (hasError) root.querySelector('#fx-status-items')?.append(row);
+    else root.querySelector('#fx-diagnostics-items')?.prepend(row);
   }
   if (monthSummary) {
     monthSummary.textContent = `${monthly.fetchCount} req / ${monthly.cacheHitCount} hits / ${monthly.errorCount} err`;
@@ -192,31 +188,35 @@ async function loadFxTelemetryMonthlySafe(month: string): Promise<FxTelemetryMon
   }
 }
 
-function mappingRemembered(type: string): boolean {
+/** A suggested, never-saved mapping is worth saving as-is, once it is complete. */
+function suggestsMapping(root: HTMLElement): boolean {
+  const type = root.dataset.documentType!;
   try {
-    return !!getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
+    if (getSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, getAccounts())) return false;
+  } catch {
+    // Unreadable preferences: a complete suggestion may replace them.
+  }
+  try {
+    readSnapshotMappingFields(root, getAccounts(), type);
+    return true;
   } catch {
     return false;
   }
+}
+
+function showMappingState(root: HTMLElement, text: string): void {
+  root.querySelector('[data-statement-state]')!.textContent = text;
+  root.querySelector('.dialog-error')?.remove();
 }
 
 export function attachFxIntegrationListeners(root: HTMLElement): void {
   const mappingRoot = root.querySelector<HTMLElement>('#statement-mapping');
   if (mappingRoot) wireSnapshotMappingFields(mappingRoot);
   const mappingDirty = mappingRoot
-    ? trackFormDirty(
-        mappingRoot,
-        'statement-mapping',
-        '[data-statement-details]',
-        // A suggested, never-saved mapping is worth saving as-is.
-        () => !mappingRemembered(mappingRoot.dataset.documentType!),
+    ? trackFormDirty(mappingRoot, 'statement-mapping', '[data-statement-details]', () =>
+        suggestsMapping(mappingRoot),
       )
     : null;
-  const fxDirty = trackFormDirty(
-    root,
-    'fx-integration',
-    root.querySelector('#fx-integration-enabled')?.parentElement ?? null,
-  );
   mappingRoot
     ?.querySelector<HTMLSelectElement>('#statement-report-type')
     ?.addEventListener('change', (event) => {
@@ -225,6 +225,7 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
       mappingRoot.querySelector<HTMLElement>('[data-statement-details]')!.innerHTML =
         renderStatementMappingDetails(getSettings(), type);
       wireSnapshotMappingFields(mappingRoot);
+      attachInfoTips(mappingRoot);
       mappingDirty?.commit();
     });
   mappingRoot?.addEventListener('click', async (event) => {
@@ -241,6 +242,7 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
       });
       if (!saved) throw new Error('A sync or save is in progress. Try again in a moment.');
       if (mappingRoot.dataset.documentType !== type) return;
+      showMappingState(mappingRoot, 'Remembered');
       mappingDirty?.commit();
       toastResult(
         'statement-mapping-msg',
@@ -290,6 +292,7 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
       });
       if (!reset) throw new Error('A sync or save is in progress. Try again in a moment.');
       if (mappingRoot.dataset.documentType !== type) return;
+      showMappingState(mappingRoot, 'Not set up');
       mappingDirty?.commit();
       toastResult(
         'statement-mapping-msg',
@@ -301,29 +304,31 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
         showMsg('statement-mapping-msg', (error as Error).message, false);
     }
   });
-  void refreshFxIntegrationStatus(root).catch((err) => {
-    showMsg('fx-int-msg', 'Status load failed: ' + (err as Error).message, false);
-  });
+  const showStatus = () =>
+    void refreshFxIntegrationStatus(root).catch((err) => {
+      showMsg('fx-int-msg', 'Status load failed: ' + (err as Error).message, false);
+    });
+  showStatus();
 
-  root.querySelector('#btn-save-fx-integration')?.addEventListener('click', async () => {
-    const btn = root.querySelector('#btn-save-fx-integration') as HTMLButtonElement;
-    const enabled = !!(root.querySelector('#fx-integration-enabled') as HTMLInputElement | null)
-      ?.checked;
+  const fxToggle = root.querySelector<HTMLInputElement>('#fx-integration-enabled');
+  fxToggle?.addEventListener('change', async () => {
+    const enabled = fxToggle.checked;
     try {
-      await withCardGuard(
-        'integrations',
-        btn,
-        () => setSetting('fx_integration_enabled', enabled ? '1' : '0'),
-        {
-          busyText: 'Saving...',
-        },
-      );
-      await refreshFxIntegrationStatus(root);
-      fxDirty.commit();
-      toastResult('fx-int-msg', 'FX preference saved', 'success');
+      const saved = await withCardGuard('integrations', fxToggle, async () => {
+        await setSetting('fx_integration_enabled', enabled ? '1' : '0');
+        return true;
+      });
+      if (!saved) throw new Error('A sync or save is in progress. Try again in a moment.');
     } catch (err) {
+      fxToggle.checked = !enabled;
       toastResult('fx-int-msg', 'Could not save FX preference: ' + errorText(err), 'error');
+      return;
+    } finally {
+      // Disabling the box while saving drops keyboard focus.
+      if (document.activeElement === document.body) fxToggle.focus({ preventScroll: true });
     }
+    toastResult('fx-int-msg', 'FX preference saved', 'success');
+    showStatus();
   });
 
   root.querySelector('#btn-fx-clear-cache')?.addEventListener('click', async () => {
