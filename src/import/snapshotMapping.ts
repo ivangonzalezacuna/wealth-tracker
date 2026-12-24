@@ -109,6 +109,16 @@ export function validateSnapshotMapping(
   return { mode, securitiesAccount: value.securitiesAccount, cashAccount: cashId };
 }
 
+/** The investment account the saved mapping also puts the statement's cash into, if any. */
+export function combinedCashAccount(raw: string | null | undefined): string | undefined {
+  try {
+    const mapping = decode(raw).mappings['trade-republic:valuation'] as Partial<SnapshotMapping>;
+    return mapping?.mode === 'combined' ? (mapping.securitiesAccount as string) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function getSnapshotMapping(
   raw: string | null | undefined,
   type: string,

@@ -1,7 +1,8 @@
 import type { Snapshot, Account, Transaction } from '../types';
 import { TxType } from '../types';
-import { fmtMon, snapTotal } from '../utils';
-import { allInvestmentAccountsValue } from './accounts';
+import { fmtMon, plural, snapTotal } from '../utils';
+import { allInvestmentAccountsValue, sumSnapshotValues } from './accounts';
+import { accountPositionValues } from './snapshotPositions';
 import { toBase } from '../fx';
 import { shiftMonth } from './monthCalendar';
 
@@ -79,6 +80,7 @@ export interface InvestmentReturnPoint extends MonthlyReturnPoint {
   externalFlow: number;
   /** Calendar months this return covers: more than one when months in between are missing. */
   months: number;
+  basis: FlowBasis;
 }
 
 export interface MonthlyStep extends MonthlyReturnPoint {
@@ -114,7 +116,33 @@ export function monthEndDate(date: string): string | null {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
-export function normalizeExternalCashFlows(txs: Transaction[]): {
+/** What a period counted as money into or out of the investments. */
+type FlowBasis = 'trades' | 'deposits' | 'deposits-and-transfers';
+
+interface FlowOptions {
+  /** Investment account whose recorded value also holds the broker's cash. */
+  combinedAccount?: string;
+}
+
+/** Money a transaction moved into (positive) or out of the investments. */
+function investmentFlow(tx: Transaction, basis: FlowBasis): number {
+  const inBase = (value: number) => toBase(value || 0, tx.currency, tx.fxRate);
+  if (basis === 'trades') {
+    if (tx.type === TxType.BUY) return Math.abs(inBase(tx.amount)) + Math.abs(inBase(tx.fee));
+    if (tx.type === TxType.SELL)
+      return -(Math.abs(inBase(tx.amount)) - Math.abs(inBase(tx.fee)) + inBase(tx.tax));
+    return tx.type === TxType.DIVIDEND ? -inBase(tx.amount) : 0;
+  }
+  if (tx.type === TxType.DEPOSIT) return Math.abs(inBase(tx.amount));
+  if (tx.type === TxType.WITHDRAWAL) return -Math.abs(inBase(tx.amount));
+  const ownMoney = tx.type === TxType.TRANSFER && tx.source === 'trade_republic';
+  return basis === 'deposits-and-transfers' && ownMoney ? inBase(tx.amount) : 0;
+}
+
+export function normalizeExternalCashFlows(
+  txs: Transaction[],
+  basisFor: (month: string) => FlowBasis = () => 'deposits',
+): {
   monthlyExternalFlows: Record<string, number>;
   externalCashFlows: NormalizedExternalCashFlow[];
 } {
@@ -122,26 +150,46 @@ export function normalizeExternalCashFlows(txs: Transaction[]): {
   const externalCashFlows: NormalizedExternalCashFlow[] = [];
 
   for (const tx of txs) {
-    if (tx.type !== TxType.DEPOSIT && tx.type !== TxType.WITHDRAWAL) continue;
-    const date = monthEndDate(tx.date);
     const month = monthKey(tx.date);
-    if (!date || !month) continue;
-    const baseAmount = Math.abs(toBase(tx.amount || 0, tx.currency, tx.fxRate));
-    if (!isFinite(baseAmount) || baseAmount === 0) continue;
-    const isDeposit = tx.type === TxType.DEPOSIT;
-    const portfolioFlow = isDeposit ? baseAmount : -baseAmount;
+    if (!month) continue;
+    const portfolioFlow = investmentFlow(tx, basisFor(month));
+    if (!isFinite(portfolioFlow) || portfolioFlow === 0) continue;
     monthlyExternalFlows[month] = (monthlyExternalFlows[month] || 0) + portfolioFlow;
     externalCashFlows.push({
-      date,
+      date: tx.date.length >= 10 ? tx.date.slice(0, 10) : monthEndDate(month)!,
       month,
-      amount: isDeposit ? -baseAmount : baseAmount,
+      amount: -portfolioFlow,
       portfolioFlow,
-      type: isDeposit ? 'DEPOSIT' : 'WITHDRAWAL',
+      type: portfolioFlow > 0 ? 'DEPOSIT' : 'WITHDRAWAL',
     });
   }
 
   externalCashFlows.sort((a, b) => a.date.localeCompare(b.date));
   return { monthlyExternalFlows, externalCashFlows };
+}
+
+/**
+ * True when every investment account's value in the snapshot is made of holdings that have
+ * recorded purchases, so trades show what went in and out. Cash in the account breaks the match.
+ */
+function holdsOnlyTradedSecurities(
+  snap: Snapshot,
+  accounts: Account[],
+  bought: Set<string>,
+): boolean {
+  return accounts
+    .filter((account) => (account.moneyType || '').toLowerCase() === 'investment')
+    .every((account) => {
+      const value = sumSnapshotValues(snap, [account]);
+      if (!value) return true;
+      const positions = Object.entries(accountPositionValues(snap, account.id || account.key!));
+      const held = positions.reduce((total, [, v]) => total + v, 0);
+      return (
+        positions.length > 0 &&
+        Math.abs(held - value) <= 1 &&
+        positions.every(([isin, v]) => v === 0 || bought.has(isin))
+      );
+    });
 }
 
 /**
@@ -160,32 +208,76 @@ export function buildInvestmentPerformanceData(
   snaps: Snapshot[],
   txs: Transaction[],
   accounts: Account[],
+  { combinedAccount }: FlowOptions = {},
 ): InvestmentPerformanceData {
-  const { monthlyExternalFlows, externalCashFlows } = normalizeExternalCashFlows(txs);
-  const monthlyReturns: InvestmentReturnPoint[] = [];
-  let prev: { month: string; value: number } | null = null;
+  const bought = new Set(txs.filter((tx) => tx.type === TxType.BUY).map((tx) => tx.isin));
+  const cashBasis: FlowBasis = accounts.some((a) => (a.id || a.key) === combinedAccount)
+    ? 'deposits-and-transfers'
+    : 'deposits';
+  type Point = { month: string; value: number; traded: boolean };
+  const periods: Array<{ start: Point; end: Point }> = [];
+  let prev: Point | null = null;
 
   for (const snap of snaps) {
     const month = monthKey(snap.date);
     const value = allInvestmentAccountsValue(snap, accounts);
     if (!month || value === null) continue;
-    const months = prev ? monthsBetween(prev.month, month) : 0;
-    if (prev && prev.value > 0 && months > 0) {
-      let externalFlow = 0;
-      for (let back = months - 1; back >= 0; back--) {
-        externalFlow += monthlyExternalFlows[shiftMonth(month, -back)] || 0;
-      }
-      monthlyReturns.push({
-        date: month,
-        startValue: prev.value,
-        endValue: value,
-        externalFlow,
-        return: (value - externalFlow) / prev.value - 1,
-        months,
-      });
-    }
-    prev = { month, value };
+    const point = { month, value, traded: holdsOnlyTradedSecurities(snap, accounts, bought) };
+    if (prev && monthsBetween(prev.month, month) > 0) periods.push({ start: prev, end: point });
+    prev = point;
   }
+
+  // Periods that start empty have no return, but their money still needs a basis.
+  const basisByMonth = new Map<string, FlowBasis>();
+  for (const { start, end } of periods) {
+    const basis: FlowBasis = start.traded && end.traded ? 'trades' : cashBasis;
+    for (let back = monthsBetween(start.month, end.month) - 1; back >= 0; back--)
+      basisByMonth.set(shiftMonth(end.month, -back), basis);
+  }
+  const { monthlyExternalFlows, externalCashFlows } = normalizeExternalCashFlows(
+    txs,
+    (month) => basisByMonth.get(month) ?? cashBasis,
+  );
+
+  const measured = periods.filter(({ start }) => start.value > 0);
+  const monthlyReturns = measured.map(({ start, end }): InvestmentReturnPoint => {
+    const from = Date.parse(monthEndDate(start.month)!);
+    const to = Date.parse(monthEndDate(end.month)!);
+    // Netted per day, so a dividend reinvested at once adds nothing.
+    const byDate = new Map<string, number>();
+    for (const flow of externalCashFlows) {
+      if (flow.month <= start.month || flow.month > end.month) continue;
+      byDate.set(flow.date, (byDate.get(flow.date) || 0) + flow.portfolioFlow);
+    }
+    // A later purchase first reuses what was taken out, so switching funds adds no money.
+    let added = 0;
+    let takenOut = 0;
+    let addedForTime = 0;
+    for (const [date, amount] of byDate) {
+      const reused = amount > 0 ? Math.min(takenOut, amount) : 0;
+      if (amount < 0) takenOut -= amount;
+      else {
+        takenOut -= reused;
+        added += amount - reused;
+        addedForTime += ((amount - reused) * (to - Date.parse(date))) / (to - from);
+      }
+    }
+    // Modified Dietz, with money taken out counted at the end so a large sale cannot shrink the
+    // base to nothing. Money added beyond the opening value also counts in full, or a late
+    // purchase would have its gain measured against the small opening value.
+    const invested = start.value + Math.max(addedForTime, added - start.value);
+    const externalFlow = added - takenOut;
+    const gain = end.value - start.value - externalFlow;
+    return {
+      date: end.month,
+      startValue: start.value,
+      endValue: end.value,
+      externalFlow,
+      return: gain / invested,
+      months: monthsBetween(start.month, end.month),
+      basis: basisByMonth.get(end.month)!,
+    };
+  });
 
   const latestInvestmentValue =
     snaps.length > 0 ? allInvestmentAccountsValue(snaps[snaps.length - 1], accounts) : null;
@@ -222,13 +314,24 @@ export function irrCashFlows(
   ];
 }
 
-/** A warning when one month grew more than markets usually do beyond the recorded deposits. */
+/** A warning when returns of accounts with purchases had to use deposits for some months. */
+export function mixedBasisNote(returns: InvestmentReturnPoint[], txs: Transaction[]): string {
+  const other = returns.filter((r) => r.basis !== 'trades');
+  const last = other.at(-1);
+  if (!last || !txs.some((tx) => tx.type === TxType.BUY)) return '';
+  const more = other.length > 1 ? ` and ${plural(other.length - 1, 'more month')}` : '';
+  const which =
+    other.length === returns.length ? 'Returns' : `Returns for ${fmtMon(last.date)}${more}`;
+  return `${which} use deposits instead of purchases, because month-end values lack position values or include cash. They may be less accurate.`;
+}
+
+/** A warning when one month grew more than markets usually do beyond the money recorded as added. */
 export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
   const jumps = returns.filter((r) => r.months === 1 && r.return > 0.2);
   const last = jumps.at(-1);
   if (!last) return '';
   const more = jumps.length > 1 ? ` (and ${jumps.length - 1} more)` : '';
-  return `Your investments grew more than 20% beyond recorded deposits in ${fmtMon(last.date)}${more}. If you added money then, record the deposit under Log data, or it counts as return.`;
+  return `Your investments grew more than 20% beyond recorded purchases or deposits in ${fmtMon(last.date)}${more}. If you added money then, record it under Log data, or it counts as return.`;
 }
 
 /** One entry per calendar month: a return across missing months is spread evenly over them. */

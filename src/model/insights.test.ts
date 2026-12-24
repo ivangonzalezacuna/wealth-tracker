@@ -7,6 +7,8 @@ import {
   buildInvestmentPerformanceData,
   toMonthlySteps,
   lacksExternalFlows,
+  mixedBasisNote,
+  irrCashFlows,
   xirr,
   annualizedVolatility,
   annualizedVolatilityFromMonthlyReturns,
@@ -18,7 +20,6 @@ import {
   annualReturnsFromMonthlyReturns,
   rollingAnnualizedReturnFromMonthlyReturns,
   ytdBaseline,
-  irrCashFlows,
   unexplainedJumpNote,
 } from './insights';
 import type { Snapshot, Account, Transaction } from '../types';
@@ -150,7 +151,7 @@ describe('investment performance', () => {
       const txs: Transaction[] = [
         {
           id: 'dep',
-          date: '2024-02-05',
+          date: '2024-02-29',
           source: 'broker',
           type: 'DEPOSIT',
           name: 'Deposit',
@@ -165,7 +166,7 @@ describe('investment performance', () => {
         },
         {
           id: 'wd',
-          date: '2024-03-02',
+          date: '2024-03-31',
           source: 'broker',
           type: 'WITHDRAWAL',
           name: 'Withdrawal',
@@ -208,7 +209,7 @@ describe('investment performance', () => {
       const txs: Transaction[] = [
         {
           id: 'dep',
-          date: '2024-02-05',
+          date: '2024-02-29',
           source: 'broker',
           type: 'DEPOSIT',
           name: 'Deposit',
@@ -255,7 +256,7 @@ describe('investment performance', () => {
       const txs: Transaction[] = [
         {
           id: 'dep',
-          date: '2024-02-05',
+          date: '2024-02-29',
           source: 'broker',
           type: 'DEPOSIT',
           name: 'Deposit',
@@ -270,7 +271,7 @@ describe('investment performance', () => {
         },
         {
           id: 'wd',
-          date: '2024-03-05',
+          date: '2024-03-31',
           source: 'broker',
           type: 'WITHDRAWAL',
           name: 'Withdrawal',
@@ -306,20 +307,21 @@ describe('investment performance', () => {
         { date: '2024-02', cash: 100 },
         { date: '2024-03', broker: 1310 },
       ];
-      const txs = [{ date: '2024-02-10', type: 'DEPOSIT', amount: 100 }] as Transaction[];
+      const txs = [{ date: '2024-02-29', type: 'DEPOSIT', amount: 100 }] as Transaction[];
 
       const { monthlyReturns } = buildInvestmentPerformanceData(snaps, txs, accounts);
 
       expect(monthlyReturns).toHaveLength(1);
       expect(monthlyReturns[0]).toMatchObject({ date: '2024-03', months: 2, externalFlow: 100 });
-      expect(monthlyReturns[0].return).toBeCloseTo(0.21, 6);
+      // The deposit was invested for 31 of the 60 days.
+      expect(monthlyReturns[0].return).toBeCloseTo(210 / (1000 + (100 * 31) / 60), 6);
 
       const steps = toMonthlySteps(monthlyReturns);
       expect(steps.map((p) => [p.date, p.filled ?? false])).toEqual([
         ['2024-02', true],
         ['2024-03', false],
       ]);
-      expect(steps[0].return).toBeCloseTo(0.1, 6);
+      expect(steps[0].return).toBeCloseTo(Math.sqrt(1 + monthlyReturns[0].return) - 1, 6);
     });
   });
 
@@ -668,5 +670,144 @@ describe('unexplainedJumpNote', () => {
     expect(unexplainedJumpNote([step('2026-01', 0.3), step('2026-02', 0.4)])).toContain(
       'Feb 2026 (and 1 more)',
     );
+  });
+});
+
+describe('money flows from trades', () => {
+  const accounts: Account[] = [
+    { id: 'etfs', label: 'ETFs', moneyType: 'investment' },
+    { id: 'bank', label: 'Bank', moneyType: 'savings' },
+  ];
+  const tx = (type: string, date: string, amount: number, extra: Partial<Transaction> = {}) =>
+    ({
+      type,
+      date,
+      amount,
+      isin: 'IE00B4L5Y983',
+      fee: 0,
+      tax: 0,
+      currency: 'EUR',
+      source: 'trade_republic',
+      ...extra,
+    }) as Transaction;
+  /** A month-end snapshot whose investment account holds only the security X, plus any cash. */
+  const snap = (date: string, held: number, cash = 0): Snapshot => ({
+    date,
+    etfs: held + cash,
+    ...(held ? { 'position:etfs:IE00B4L5Y983': held } : {}),
+  });
+  const opening = tx('BUY', '2024-01-02', -1000);
+  const returns = (snaps: Snapshot[], txs: Transaction[], combinedAccount?: string) =>
+    buildInvestmentPerformanceData(snaps, [opening, ...txs], accounts, { combinedAccount })
+      .monthlyReturns;
+
+  it('counts money when it buys, not when it was paid in', () => {
+    const [feb, mar] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 1000), snap('2024-03', 1500)],
+      [tx('DEPOSIT', '2024-02-29', 500), tx('BUY', '2024-03-01', -500)],
+    );
+    expect(feb.return).toBeCloseTo(0, 6);
+    expect(mar.return).toBeCloseTo(0, 6);
+  });
+
+  it('ignores cash that is not part of the investment value', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 1000)],
+      [tx('DEPOSIT', '2024-02-15', 10000, { source: 'n26' })],
+    );
+    expect(feb.return).toBeCloseTo(0, 6);
+  });
+
+  it('counts a dividend paid out and a sale as money that stayed earned', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 540)],
+      [
+        tx('DIVIDEND', '2024-02-29', 40, { tax: -10 }),
+        tx('SELL', '2024-02-29', 500, { tax: -20, fee: -1 }),
+      ],
+    );
+    expect(feb.externalFlow).toBe(-519);
+    expect(feb.return).toBeCloseTo(0.059, 6);
+  });
+
+  it('cancels a reinvested dividend out of the money added', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 1010)],
+      [tx('DIVIDEND', '2024-02-18', 10), tx('BUY', '2024-02-18', -10)],
+    );
+    expect(feb.externalFlow).toBe(0);
+    expect(feb.return).toBeCloseTo(0.01, 6);
+  });
+
+  it('weighs a purchase by the part of the month it was invested', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 2100)],
+      [tx('BUY', '2024-02-14', -1000)],
+    );
+    expect(feb.return).toBeCloseTo(100 / (1000 + (1000 * 15) / 29), 6);
+  });
+
+  it('uses deposits when the account also holds cash', () => {
+    const snaps = [snap('2024-01', 1000, 200), snap('2024-02', 1000, 700)];
+    const [plain] = returns(snaps, [tx('DEPOSIT', '2024-02-29', 500)]);
+    expect(plain).toMatchObject({ basis: 'deposits', externalFlow: 500 });
+    expect(plain.return).toBeCloseTo(0, 6);
+
+    const transfer = tx('TRANSFER', '2024-02-29', 500, { isin: '' });
+    const [combined] = returns(snaps, [transfer], 'etfs');
+    expect(combined).toMatchObject({ basis: 'deposits-and-transfers', externalFlow: 500 });
+  });
+
+  it('uses deposits for a holding without recorded purchases', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), { date: '2024-02', etfs: 1500, 'position:etfs:IE00BK5BQT80': 1500 }],
+      [tx('DEPOSIT', '2024-02-29', 500)],
+    );
+    expect(feb).toMatchObject({ basis: 'deposits', externalFlow: 500 });
+  });
+
+  it('counts the repurchase after everything was sold', () => {
+    const snaps = [snap('2024-01', 1000), snap('2024-02', 0), snap('2024-03', 1000)];
+    const txs = [tx('SELL', '2024-02-10', 1000), tx('BUY', '2024-03-10', -1000)];
+    const perf = buildInvestmentPerformanceData(snaps, [opening, ...txs], accounts);
+    expect(perf.monthlyExternalFlows['2024-03']).toBe(1000);
+    expect(xirr(irrCashFlows(snaps, accounts, perf))).toBeCloseTo(0, 6);
+  });
+
+  it('keeps a large early sale from inflating the month', () => {
+    const [feb] = returns(
+      [snap('2024-01', 10000), snap('2024-02', 300)],
+      [tx('SELL', '2024-02-01', 10000)],
+    );
+    expect(feb.return).toBeCloseTo(0.03, 6);
+  });
+
+  it('measures a large late purchase against the money added', () => {
+    const [feb] = returns(
+      [snap('2024-01', 100), snap('2024-02', 10200)],
+      [tx('BUY', '2024-02-29', -10000)],
+    );
+    expect(feb.return).toBeCloseTo(0.01, 6);
+  });
+
+  it('names the months that fell back to deposits', () => {
+    const all = returns(
+      [snap('2024-01', 1000), snap('2024-02', 1000), { date: '2024-03', etfs: 1000 }],
+      [],
+    );
+    expect(mixedBasisNote(all, [opening])).toMatch(/^Returns for Mar 2024 use deposits/);
+    expect(mixedBasisNote([...all, all[1], all[1]], [opening])).toContain('and 2 more months use');
+    expect(mixedBasisNote(all.slice(1), [opening])).toMatch(/^Returns use deposits/);
+    expect(mixedBasisNote(all.slice(0, 1), [opening])).toBe('');
+    expect(mixedBasisNote(all, [])).toBe('');
+  });
+
+  it('adds no money when a sale is reinvested days later', () => {
+    const [feb] = returns(
+      [snap('2024-01', 1000), snap('2024-02', 1100)],
+      [tx('SELL', '2024-02-02', 1000), tx('BUY', '2024-02-03', -1000)],
+    );
+    expect(feb.externalFlow).toBe(0);
+    expect(feb.return).toBeCloseTo(0.1, 6);
   });
 });
