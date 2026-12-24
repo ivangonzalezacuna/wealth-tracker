@@ -172,7 +172,7 @@ export function validateAccountRanges(accounts: Account[]): string | null {
 }
 
 /** Returns the sum of snapshot values for accounts matching the given list (case-insensitive key lookup). */
-function sumSnapshotValues(snap: Snapshot, accounts: Account[]): number | null {
+export function sumSnapshotValues(snap: Snapshot, accounts: Account[]): number | null {
   const byLowerKey: Record<string, number> = {};
   for (const [k, v] of Object.entries(snap)) {
     if (typeof v === 'number') byLowerKey[k.toLowerCase()] = v;

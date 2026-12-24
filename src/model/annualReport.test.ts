@@ -167,10 +167,28 @@ describe('annual report money flows', () => {
     });
   });
 
+  it('ignores a dividend after the last measured month in the price changes', () => {
+    const isin = 'IE00B4L5Y983';
+    const months = [
+      '2023-12',
+      ...Array.from({ length: 11 }, (_, m) => `2024-${String(m + 1).padStart(2, '0')}`),
+    ];
+    const snaps: Snapshot[] = months.map((date) => ({
+      date,
+      'acct-1': 700,
+      [`position:acct-1:${isin}`]: 700,
+    }));
+    const txs = [
+      tx({ type: 'BUY', date: '2023-12-01', isin, amount: -700 }),
+      tx({ type: 'DIVIDEND', date: '2024-12-10', isin, amount: 50 }),
+    ];
+    expect(buildAnnualReport(2024, txs, snaps, holdings, accounts).priceChange).toBeCloseTo(0, 6);
+  });
+
   it('bridges the opening balance to the closing balance', () => {
     const sum =
       report.openingTotal! +
-      report.netFlows +
+      (report.priceChange ?? 0) +
       report.income -
       report.otherTax -
       report.now.otherFees +

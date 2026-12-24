@@ -47,9 +47,11 @@ import {
   monthsBetween,
   lacksExternalFlows,
   unexplainedJumpNote,
+  mixedBasisNote,
   annualizedReturnFromMonthlyReturns,
 } from '../model/insights';
-import { getAccounts, getHoldings, getNumberSetting } from '../store/config';
+import { getAccounts, getHoldings, getNumberSetting, getSettings } from '../store/config';
+import { combinedCashAccount, SNAPSHOT_MAPPINGS_KEY } from '../import/snapshotMapping';
 import { allInvestmentAccountsValue } from '../model/accounts';
 import { infoTip, attachInfoTips } from '../ui/infoTip';
 import {
@@ -159,7 +161,9 @@ export function renderAnalytics(
   const latestDate = s.date || '';
   const monthsSpan = monthsBetween(firstDate, latestDate);
 
-  const perfData = buildInvestmentPerformanceData(snaps, txs, accounts);
+  const perfData = buildInvestmentPerformanceData(snaps, txs, accounts, {
+    combinedAccount: combinedCashAccount(getSettings()[SNAPSHOT_MAPPINGS_KEY]),
+  });
   const monthlySteps = toMonthlySteps(perfData.monthlyReturns);
   const investmentReturnCount = monthlySteps.length;
   const sufficientInvestmentHistory = investmentReturnCount >= 24;
@@ -196,6 +200,7 @@ export function renderAnalytics(
 
   const noDeposits = lacksExternalFlows(perfData, txs);
   document.getElementById('an-deposits-note')!.hidden = !noDeposits;
+  showNote('an-basis-note', noDeposits ? '' : mixedBasisNote(perfData.monthlyReturns, txs));
   showNote('an-jumps-note', noDeposits ? '' : unexplainedJumpNote(perfData.monthlyReturns));
 
   document.getElementById('an-kpis-l1')!.innerHTML = `
@@ -206,7 +211,7 @@ export function renderAnalytics(
       sub: netWorthGainVal !== null ? `since ${fmtMon(firstDate)}` : 'needs 2 snapshots',
     })}
     ${kpiTile({
-      label: `Investment return (TWR)${infoTip('How your investments performed, ignoring when you added or took out money. Total for the whole period, not per year.')}`,
+      label: `Investment return (TWR)${infoTip('How your investments performed, ignoring when you added or took out money. Total for the whole period, not per year. Reads each month value as the month-end value.')}`,
       value: twrVal !== null ? fmtPctNeg(twrVal * 100) : '-',
       valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
       sub:
@@ -296,7 +301,7 @@ export function renderAnalytics(
     if (insightEl) {
       const added = growthPoints.reduce((sum, p) => sum + p.contributed, 0);
       const market = growthPoints.reduce((sum, p) => sum + p.market, 0);
-      insightEl.textContent = `In your investment accounts, deposits minus withdrawals were ${fmtEurNeg(added, 0)} and market movement was ${fmtEurNeg(market, 0)}.`;
+      insightEl.textContent = `In your investment accounts, money put in minus money taken out was ${fmtEurNeg(added, 0)} and market movement was ${fmtEurNeg(market, 0)}.`;
     }
 
     renderReturns(perfData.monthlyReturns);

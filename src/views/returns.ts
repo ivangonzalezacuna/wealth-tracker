@@ -129,8 +129,8 @@ function detailHtml(y: YearReturns): string {
     `<div><div class="ret-stat-label">${label}${tip ? infoTip(tip) : ''}</div><div class="ret-stat-value" data-tone="${color}">${fit(value)}</div></div>`;
   return `<div class="ret-stats">
       ${stat('Return', pct(y.total), returnTone(y.total))}
-      ${stat('Market gain', fmtEurSigned(y.market, 2), tone(y.market), 'Change in investment value that is not explained by deposits or withdrawals: price moves, dividends and interest kept in the accounts.')}
-      ${stat('Net added', fmtEurSigned(y.flows, 2), '', 'Recorded deposits minus withdrawals into investment accounts during the year.')}
+      ${stat('Market gain', fmtEurSigned(y.market, 2), tone(y.market), 'Change in investment value that is not explained by money put in or taken out: price moves, dividends and interest.')}
+      ${stat('Net added', fmtEurSigned(y.flows, 2), '', 'Money put in minus money taken out during the year: purchases, sales and dividends, or deposits and withdrawals.')}
     </div>
     <div class="ret-tiles">${months}</div>`;
 }

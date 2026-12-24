@@ -171,7 +171,8 @@ export function appTemplate(): string {
     </div>
     <p class="note u-mb-4" id="an-asof-note" hidden></p>
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
-    <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, so purchases may be counted as returns. Add your deposits under Log data to get reliable figures.</p>
+    <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, and purchases only count where each holding has a month-end value, so some may show as returns. Add position values or deposits under Log data.</p>
+    <p class="note u-mb-4" id="an-basis-note" data-an-panel="returns" hidden></p>
     <p class="note u-mb-4" id="an-jumps-note" data-an-panel="returns" hidden></p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
       <div class="card-title">How my total balance changed</div>

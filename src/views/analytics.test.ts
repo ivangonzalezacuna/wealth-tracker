@@ -529,7 +529,7 @@ describe('renderAnalytics', () => {
     const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi'));
     const twrTile = perfTiles.find((el) => el.textContent?.includes('Investment return (TWR)'));
 
-    expect(twrTile?.querySelector('.kpi-val')?.textContent).toBe('21%');
+    expect(twrTile?.querySelector('.kpi-val')?.textContent).toBe('20,2%');
   });
 
   it('uses normalized external cash flows for IRR', () => {
