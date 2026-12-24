@@ -1,0 +1,221 @@
+import type * as En from '../en/analytics';
+import { num, plural } from '../plural';
+
+const months = (n: number) => `${num(n)} ${plural(n, 'Monat', 'Monate')}`;
+
+export const analytics: typeof En.analytics = {
+  unspecified: 'Ohne Angabe',
+  gapAccuracy: (count) =>
+    `Für ${months(count)} ${plural(count, 'fehlt der Monatsstand', 'fehlen Monatsstände')}, daher sind Rendite und Risiko eventuell nicht ganz genau. Erfasse ${plural(count, 'ihn', 'sie')} unter „Erfassen“ bei den Monatsständen.`,
+  noSnapshots: 'Noch keine Monatsstände',
+  emptyBody:
+    'Erfasse mindestens einen Monatsstand, um Analysen zu sehen. Zuerst erscheinen die Karten zum Saldenverlauf; Risikokennzahlen brauchen 24 erfasste Monate und die Ein- und Auszahlungen.',
+  addFirst: 'Ersten Monatsstand erfassen',
+  viewLabel: 'Analyse-Ansicht',
+  tabs: { returns: 'Rendite', allocation: 'Aufteilung', risk: 'Risiko', income: 'Erträge' },
+  depositsNote:
+    'Es sind keine Ein- oder Auszahlungen erfasst, und Käufe zählen nur, wenn jede Position einen Monatsendwert hat. Manche können daher als Rendite erscheinen. Trage unter „Erfassen“ Positionswerte oder Einzahlungen ein.',
+  balanceTitle: 'So hat sich mein Gesamtsaldo verändert',
+  balanceScope: 'Ein- und Auszahlungen sind enthalten, das ist also keine Anlagerendite.',
+  contribTitle: 'Einzahlungen vs. Markt',
+  contribGroupBy: 'Einzahlungen und Marktentwicklung gruppieren nach',
+  contribTip:
+    'Marktentwicklung ist die Wertveränderung der Anlagen, die nicht durch erfasste Zahlungsströme erklärt wird.',
+  contribChartLabel: 'Diagramm zur Zusammensetzung der Anlagewerte',
+  returnsTitle: 'Anlagerendite',
+  legendLabel:
+    'Farbskala: rote Monate mit Verlust, grüne mit Gewinn, kräftigere Farbe bedeutet höherer Prozentsatz',
+  loss: 'Verlust',
+  gain: 'Gewinn',
+  returnsTip:
+    'Monatsrenditen, um Zahlungsströme bereinigt. Der Jahreswert verkettet die vorhandenen Monate. Tippe auf ein Jahr für Details.',
+  accounts: 'Konten',
+  latestBalances: 'Salden des neuesten Monatsstands',
+  accountsTip:
+    'Konten zeigen die Salden des neuesten Monatsstands, inklusive Sparkonten und Altersvorsorge. Positionen zeigen Einstandswerte, keine Marktwerte, daher weichen die Summen ab.',
+  noBalances: 'Keine Kontostände im neuesten Monatsstand.',
+  accountChartLabel: 'Diagramm: Aufteilung nach Konto',
+  holdings: 'Positionen',
+  purchaseCosts: 'Einstandswerte',
+  noPurchases: 'Noch keine Käufe zum Aufschlüsseln.',
+  holdingChartLabel: 'Diagramm: Aufteilung nach Position',
+  riskTitle: 'Wie riskant war es?',
+  drawdownTitle: 'Verlauf der Rückgänge (Drawdown)',
+  drawdownChartLabel: 'Diagramm zum Portfolio-Drawdown',
+  rollingTitle: 'Rollierende 3-Jahres-Rendite (CAGR)',
+  rollingChartLabel: 'Diagramm zur rollierenden CAGR',
+  incomeTitle: 'Welche Erträge hatte ich?',
+  incomeScope: 'Dividenden und Zinsen, netto nach Steuerabzug, bis zu deiner neuesten Transaktion.',
+  income: 'Erträge',
+  incomeGroupBy: 'Erträge gruppieren nach',
+  incomeChartLabel: 'Diagramm zum Ertragsverlauf',
+  netWorthChange: 'Vermögensveränderung',
+  netWorthChangeTip:
+    'Vermögen im neuesten minus Vermögen im ersten Monatsstand. Enthält alle erfassten Konten sowie Ein- und Auszahlungen.',
+  since: (month) => `seit ${month}`,
+  needsTwo: 'braucht 2 Monatsstände',
+  twr: 'Anlagerendite (TWR)',
+  twrTip:
+    'Wie sich deine Anlagen entwickelt haben, unabhängig davon, wann du Geld ein- oder ausgezahlt hast. Für den gesamten Zeitraum, nicht pro Jahr. Jeder Monatswert gilt als Wert am Monatsende.',
+  twrSub: (n, early) => `${months(n)}, nicht annualisiert${early ? ' (wenig Daten)' : ''}`,
+  noHistory: 'zu wenig Anlagehistorie',
+  irr: 'Deine Jahresrendite (IRR)',
+  irrTip:
+    'Deine persönliche Rendite pro Jahr. Anders als der Wert oben berücksichtigt sie, wann du Geld ein- oder ausgezahlt hast.',
+  irrSub: (early) => `XIRR, annualisiert${early ? ' (wenig Daten)' : ''}`,
+  irrNeeds: 'braucht Zahlungsströme und Endwert',
+  unrealized: 'Buchgewinn',
+  unrealizedTip:
+    'Aktueller Wert deiner Positionen minus Einstandswert. Bargeld auf den Konten zählt nicht.',
+  aboveCost: 'Kontowert über Einstandswert',
+  aboveCostTip:
+    'Wie viel deine Depotkonten über dem Einstandswert deiner Positionen liegen. Kann Bargeld enthalten, ist also kein reiner Gewinn.',
+  purchaseCost: (amount) => `Einstandswert ${amount}`,
+  importToCalculate: 'Transaktionen importieren, um das zu berechnen',
+  totalBalance: 'Gesamtsaldo',
+  balanceChange: 'Saldenveränderung',
+  balanceChangeTip:
+    'Prozentuale Saldenveränderung vom ersten zum neuesten Monatsstand. Enthält Ein- und Auszahlungen; keine bereinigte Anlagerendite.',
+  changeThisYear: 'Veränderung seit Jahresbeginn',
+  changeThisYearTip: 'Vermögenszuwachs seit Ende des Vorjahres, inklusive Ein- und Auszahlungen.',
+  needsPriorYear: 'braucht einen Monatsstand aus dem Vorjahr',
+  cagr: 'Wachstum pro Jahr (CAGR)',
+  cagrTip:
+    'Durchschnittliches jährliches Wachstum des Gesamtvermögens, inklusive Ein- und Auszahlungen. Bei kurzer Historie können die Werte ungewöhnlich hoch sein.',
+  cagrSub: (n, early) => `${months(n)}${early ? ' (wenig Daten)' : ''}`,
+  monthsRecorded: (n) => `${n}/12 Monate erfasst`,
+  yoy: 'Veränderung zum Vorjahr',
+  yoyTip:
+    'Veränderung des Gesamtvermögens gegenüber dem entsprechenden Monatsstand des Vorjahres, inklusive externer Zahlungsströme.',
+  versus: (value, month) => `${value} ggü. ${month}`,
+  gainInsight: (added, market) =>
+    `Auf deinen Depotkonten betrugen Einzahlungen minus Auszahlungen ${added} und die Marktentwicklung ${market}.`,
+  riskNeeds: (n) => `Risikokennzahlen brauchen 24 erfasste Monate. Du hast ${n}.`,
+  investmentRisk: 'Anlagerisiko',
+  volatility: 'Schwankung (Volatilität)',
+  volatilityTip:
+    'Wie stark deine Monatsrenditen schwanken, aufs Jahr gerechnet. Höher heißt unruhiger.',
+  perYearAll: 'pro Jahr, gesamte Historie',
+  needsData: 'braucht mehr Daten',
+  biggestFall: 'Größter Rückgang',
+  biggestFallTip:
+    'Der größte Rückgang von einem Höchststand deiner Anlagerendite. Ein- und Auszahlungen zählen nicht.',
+  maxDrawdownAll: 'Maximum Drawdown, gesamte Historie',
+  ratios: 'Kennzahlen und Rückgänge',
+  calmar: 'Calmar Ratio',
+  calmarTip: 'Jahresrendite im Verhältnis zum größten Rückgang. Höher ist besser.',
+  calmarSub: 'Rendite je größtem Rückgang',
+  sharpe: 'Sharpe Ratio',
+  sharpeTip:
+    'Rendite je eingegangenem Risiko, verglichen mit einer sehr sicheren Anlage. Unter 0 heißt, die sichere war besser.',
+  safeRate: (rate) => `sicherer Zins ${rate}%`,
+  sortino: 'Sortino Ratio',
+  sortinoTip: 'Wie die Sharpe Ratio, zählt aber nur Schwankungen nach unten.',
+  sortinoSub: 'nur Schwankungen nach unten',
+  typicalDip: 'Typischer Rückgang',
+  typicalDipTip:
+    'Wie weit du in den Monaten unter dem letzten Höchststand typischerweise darunter lagst.',
+  belowHigh: 'in Zeiten unter dem Höchststand',
+  longestWait: 'Längste Erholungsphase',
+  longestWaitTip: 'Die längste Folge von Monaten unter einem früheren Höchststand.',
+  monthsShort: (n) => `${n} Mon.`,
+  monthsBelow: 'Monate unter dem Höchststand',
+  noDrawdown: 'kein Rückgang in der Historie',
+  fallStill: (fall, below) =>
+    `Dein größter Rückgang war ${fall}. Du liegst noch ${below} unter deinem früheren Höchststand.`,
+  fallRecovered: (fall) =>
+    `Dein größter Rückgang war ${fall}. Seitdem hast du jeden Rückgang aufgeholt.`,
+  covers: (label, n) => `${label} (umfasst ${n} Monate)`,
+  contributed: 'Eingezahlt',
+  marketMovement: 'Marktentwicklung',
+  total: 'Gesamt',
+  groupDims: { acct: 'Konto', country: 'Land', group: 'Gruppe', type: 'Art' },
+  holdDims: { class: 'Anlageklasse', region: 'Region', type: 'Art', holding: 'Position' },
+  accountsBy: {
+    acct: 'Aufteilung nach Konto',
+    country: 'Aufteilung nach Land',
+    group: 'Aufteilung nach Gruppe',
+    type: 'Aufteilung nach Kontoart',
+  },
+  holdingsBy: {
+    class: 'Positionen nach Anlageklasse',
+    region: 'Positionen nach Region',
+    type: 'Positionen nach Art',
+    holding: 'Aufteilung nach Position',
+  },
+  accountTypeNames: {
+    investment: 'Depot',
+    savings: 'Sparkonto',
+    pension: 'Altersvorsorge',
+    avd: 'AVD',
+    cash: 'Bargeld',
+  },
+  inactiveIncluded: 'Inaktive Positionen sind in diesem Diagramm enthalten',
+  activeOnly: 'Nur aktive Positionen werden gezeigt',
+  groupAccounts: 'Konten gruppieren nach',
+  groupHoldings: 'Positionen gruppieren nach',
+  addHoldings:
+    'Füge in den Einstellungen Positionen hinzu oder aktiviere sie, um diese Aufschlüsselung zu sehen.',
+  hideInactive: 'Inaktive ausblenden',
+  showInactive: 'Inaktive einblenden',
+  share: 'Anteil',
+  drawdown: 'Drawdown',
+  deepestDrawdown: 'Tiefster Drawdown',
+  rollingNeeds: (window, have) => `Braucht ${window} Monate Historie. Du hast ${have}.`,
+  rollingSeries: 'Rollierende 3J-CAGR',
+  through: (month) => `bis ${month}`,
+  latestWindow: 'letzter Importzeitraum',
+  windows: (a, b) => `${a} ggü. ${b} (je 12 Monate)`,
+  vsPrior: (label) => `${label} ggü. den 12 Monaten davor`,
+  recordedIncome: 'Erfasste Erträge',
+  trailing: 'Erträge der letzten 12 Monate',
+  trailingTip:
+    'Summe aller Dividenden- und Zinsbuchungen der 12 Monate bis zum Monat deiner neuesten importierten Transaktion.',
+  ofAccountValue: (pct) => `${pct} des Kontowerts`,
+  ofPurchaseCost: (pct) => `${pct} des Einstandswerts`,
+  incomeYoy: 'Ertragswachstum zum Vorjahr',
+  incomeYoyTip:
+    'Erträge der letzten 12 Monate verglichen mit den 12 Monaten davor, bis zum Monat deiner neuesten importierten Transaktion.',
+  incomeCagr: 'Ertragswachstum pro Jahr',
+  incomeCagrTip: 'Vergleicht nur volle Kalenderjahre. Keine Prognose.',
+  fullYears: (from, to) => `volle Jahre ${from} bis ${to}`,
+  transactionsHint: {
+    month: 'Transaktionen dieses Monats ansehen',
+    quarter: 'Transaktionen dieses Quartals ansehen',
+    year: 'Transaktionen dieses Jahres ansehen',
+  },
+  mixedBasisAll:
+    'Die Rendite nutzt Einzahlungen statt Käufe, weil den Monatsendwerten Positionswerte fehlen oder sie Bargeld enthalten. Sie kann ungenauer sein.',
+  mixedBasis: (month, others) =>
+    `Die Rendite für ${month}${others ? ` und ${num(others)} ${plural(others, 'weiteren Monat', 'weitere Monate')}` : ''} nutzt Einzahlungen statt Käufe, weil den Monatsendwerten Positionswerte fehlen oder sie Bargeld enthalten. Sie kann ungenauer sein.`,
+  jump: (month, others) =>
+    `Im ${month}${others ? ` (und ${others} weiteren Monaten)` : ''} sind deine Anlagen um mehr als 20% über die erfassten Käufe oder Einzahlungen hinaus gewachsen. Hast du damals Geld eingezahlt, trage es unter „Erfassen“ ein, sonst zählt es als Rendite.`,
+};
+
+export const charts: typeof En.charts = {
+  periods: { month: 'Monat', quarter: 'Quartal', year: 'Jahr' },
+  partial: (label, n) => `${label} (${n} ${plural(n, 'Monat', 'Monate')})`,
+  monthlyAverage: (amount) => `Monatsdurchschnitt: ${amount}`,
+  years: (n) => `${n} ${plural(n, 'Jahr', 'Jahre')}`,
+  series: 'Datenreihen',
+  seriesName: 'Reihe',
+  clickTo: (action) => `Klicken: ${action}`,
+  boxZoom: 'Bereich zoomen',
+  undoZoom: 'Zoom zurück',
+  resetView: 'Ansicht zurücksetzen',
+  dataTable: 'Datentabelle',
+  saveImage: 'Als Bild speichern',
+  expand: 'Vergrößern',
+  fullScreen: 'Vollbild',
+  chart: 'Diagramm',
+  actionFor: (action, chart) => `${action}: ${chart}`,
+  closeFullScreen: 'Vollbild schließen',
+  exitFullScreen: 'Vollbild verlassen',
+  dataFor: (chart) => `Daten: ${chart}`,
+  closeTable: 'Datentabelle schließen',
+  name: 'Name',
+  value: 'Wert',
+  month: 'Monat',
+  points: (series, n, from, a, to, b) =>
+    `${series}: ${n} Punkte von ${from} (${a}) bis ${to} (${b}).`,
+};

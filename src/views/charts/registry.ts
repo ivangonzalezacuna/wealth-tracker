@@ -1,3 +1,4 @@
+import { lang, t } from '../../i18n';
 import type { ECElementEvent } from 'echarts/core';
 import type { DataZoomComponentOption } from 'echarts/components';
 import type { ChartInstance, ChartOption } from './core';
@@ -236,7 +237,14 @@ function timeAriaDescription(
       if (!pts.length) return '';
       const first = pts[0]!;
       const last = pts[pts.length - 1]!;
-      return `${s.name ?? 'Series'}: ${pts.length} points from ${fmtMon(timeToMonth(first[0]))} (${fmt(first[1])}) to ${fmtMon(timeToMonth(last[0]))} (${fmt(last[1])}).`;
+      return t.charts.points(
+        s.name ?? t.charts.seriesName,
+        pts.length,
+        fmtMon(timeToMonth(first[0])),
+        fmt(first[1]),
+        fmtMon(timeToMonth(last[0])),
+        fmt(last[1]),
+      );
     })
     .filter(Boolean);
   return [label ? `${label}.` : '', ...parts].filter(Boolean).join(' ');
@@ -793,7 +801,10 @@ export function renderChart(
   }
   if (!entry) {
     const ctx = makeCtx(host);
-    const chart = ec.init(host, buildChartTheme(ctx.tokens), { renderer: 'canvas' });
+    const chart = ec.init(host, buildChartTheme(ctx.tokens), {
+      renderer: 'canvas',
+      locale: lang.toUpperCase(),
+    });
     entry = {
       id,
       host,

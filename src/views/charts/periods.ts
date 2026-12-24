@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 /** Month / Quarter / Year grouping for bar charts over months. */
 
 import { fmtEur2, fmtMon } from '../../utils';
@@ -19,7 +20,7 @@ export interface Bucket {
 }
 
 const SIZE: Record<Period, number> = { month: 1, quarter: 3, year: 12 };
-const LABELS: Record<Period, string> = { month: 'Month', quarter: 'Quarter', year: 'Year' };
+const LABELS: Record<Period, string> = t.charts.periods;
 /** The grouping toggle appears once there is more history than this. */
 const MIN_MONTHS = 12;
 /** Bars a monthly chart opens with; quarters and years show the whole history. */
@@ -148,7 +149,7 @@ export function periodView(id: string, months: string[], rerender: () => void, t
     /** Tooltip title; says when the data only partly covers the bucket. */
     title: (label: string) => {
       const span = buckets[byLabel(label)]?.span ?? SIZE[period];
-      return span < SIZE[period] ? `${label} (${span} ${span === 1 ? 'month' : 'months'})` : label;
+      return span < SIZE[period] ? t.charts.partial(label, span) : label;
     },
     /** Tooltip note for buckets of more than one month, over all series. */
     average:
@@ -157,7 +158,7 @@ export function periodView(id: string, months: string[], rerender: () => void, t
         const i = byLabel(label);
         const span = buckets[i]?.span ?? 1;
         const total = series.reduce((all, row) => all + row[i]!, 0);
-        return span > 1 ? `Monthly average: ${fmtEur2(total / span)}` : undefined;
+        return span > 1 ? t.charts.monthlyAverage(fmtEur2(total / span)) : undefined;
       },
   };
 }

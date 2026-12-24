@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { esc, fmtMon } from '../../utils';
 import { timeToMonth } from './format';
 
@@ -119,5 +120,5 @@ export function tooltipHint(hint: TooltipHint | undefined): string {
 export function drillHint(ctx: { touch: boolean }, action: string): TooltipHint {
   return ctx.touch
     ? { button: action.charAt(0).toUpperCase() + action.slice(1) }
-    : `Click to ${action}`;
+    : t.charts.clickTo(action);
 }

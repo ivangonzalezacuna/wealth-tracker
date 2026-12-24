@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Which slice of the Analytics holdings card a holding belongs to, derived from its kind. */
 
 import type { Holding } from '../types';
@@ -12,22 +13,24 @@ import {
 
 export type AllocationDim = 'class' | 'region' | 'type';
 
-export const NOT_SET = 'Not set';
+export const NOT_SET = t.holdingKinds.notSet;
 
 function assetClass(h: Holding): string {
   switch (h.kind) {
     case 'fund':
       return optionLabel(ASSET_CLASSES, h.assetClass);
     case 'etc':
-      return h.underlying === 'crypto' ? 'Crypto' : 'Commodity';
+      return h.underlying === 'crypto'
+        ? t.holdingKinds.kinds.crypto
+        : t.holdingKinds.assetClass.commodity;
     case 'stock':
-      return 'Equity';
+      return t.holdingKinds.assetClass.equity;
     case 'crypto':
-      return 'Crypto';
+      return t.holdingKinds.kinds.crypto;
     case 'bond':
-      return 'Bond';
+      return t.holdingKinds.kinds.bond;
     case 'derivative':
-      return 'Derivative';
+      return t.holdingKinds.kinds.derivative;
     case 'other':
       return optionLabel(OTHER_ASSET_CLASSES, h.assetClass);
   }

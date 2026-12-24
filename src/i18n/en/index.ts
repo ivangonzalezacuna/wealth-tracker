@@ -1,3 +1,4 @@
+import { analytics, charts } from './analytics';
 import { common } from './common';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
@@ -17,6 +18,8 @@ import {
 import { sync } from './sync';
 
 export const en = {
+  analytics,
+  charts,
   common,
   intervals,
   holdingKinds,

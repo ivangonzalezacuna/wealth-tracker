@@ -159,40 +159,40 @@ export function appTemplate(): string {
 <!-- ════ ANALYTICS ════ -->
 <div id="analytics" class="section" role="tabpanel" aria-labelledby="tab-analytics">
   <div id="an-empty" style="display:none"><div class="card"><div class="empty-state">
-    <div class="empty-title">No snapshots yet</div>
-    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">Add at least one monthly snapshot to see analytics. Balance-growth cards unlock first; investment risk metrics need 24 recorded months plus deposit/withdrawal history.</p>
-    <button class="btn btn-primary" data-first-snapshot>Add first snapshot</button>
+    <div class="empty-title">${t.analytics.noSnapshots}</div>
+    <p class="u-fs-6 u-mb-7 u-measure u-mx-auto">${t.analytics.emptyBody}</p>
+    <button class="btn btn-primary" data-first-snapshot>${t.analytics.addFirst}</button>
   </div></div></div>
   <div id="an-content" style="display:none" data-tab="returns">
 
     <p class="status-bar status-warn" id="an-gap-warn" role="note" hidden></p>
-    <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="Analytics view">
-      <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">Returns</button>
-      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="allocation" aria-pressed="false">Allocation</button>
-      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="risk" aria-pressed="false">Risk</button>
-      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">Income</button>
+    <div class="range-toggle segmented an-tabs" id="an-tabs" role="group" aria-label="${t.analytics.viewLabel}">
+      <button type="button" class="btn btn-sm btn-ghost active" data-an-tab="returns" aria-pressed="true">${t.analytics.tabs.returns}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="allocation" aria-pressed="false">${t.analytics.tabs.allocation}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="risk" aria-pressed="false">${t.analytics.tabs.risk}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-an-tab="income" aria-pressed="false">${t.analytics.tabs.income}</button>
     </div>
     <p class="note u-mb-4" id="an-asof-note" hidden></p>
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
-    <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>No deposits or withdrawals are recorded, and purchases only count where each holding has a month-end value, so some may show as returns. Add position values or deposits under Log data.</p>
+    <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>${t.analytics.depositsNote}</p>
     <p class="note u-mb-4" id="an-basis-note" data-an-panel="returns" hidden></p>
     <p class="note u-mb-4" id="an-jumps-note" data-an-panel="returns" hidden></p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
-      <div class="card-title">How my total balance changed</div>
-      <p class="note">These include money you added or took out, so they are not investment returns.</p>
+      <div class="card-title">${t.analytics.balanceTitle}</div>
+      <p class="note">${t.analytics.balanceScope}</p>
       <div id="an-kpis-l2"></div>
     </div>
 
     <!-- Investment returns and allocation -->
     <div id="an-level2">
       <div class="card an-contrib-card" data-an-panel="returns">
-        <div class="card-title-row"><div class="card-title">Contributions vs market</div><div id="c-an-contrib-period" class="range-toggle segmented" role="group" aria-label="Group contributions and market movement by" style="display:none"></div><span class="info-tip" data-tip="Market movement is the change in investment value not explained by recorded flows." data-tip-variant="" aria-label="Market movement is the change in investment value not explained by recorded flows." tabindex="0">?</span></div>
-        <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="Investment balance breakdown chart"></div></div>
+        <div class="card-title-row"><div class="card-title">${t.analytics.contribTitle}</div><div id="c-an-contrib-period" class="range-toggle segmented" role="group" aria-label="${t.analytics.contribGroupBy}" style="display:none"></div><span class="info-tip" data-tip="${t.analytics.contribTip}" data-tip-variant="" aria-label="${t.analytics.contribTip}" tabindex="0">?</span></div>
+        <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-contrib" class="chart-host" role="img" aria-label="${t.analytics.contribChartLabel}"></div></div>
         <p class="note an-insight" id="an-insight-gain"></p>
       </div>
 
       <div class="card an-returns-card" data-an-panel="returns">
-        <div class="card-title ret-title">Investment returns<span class="ret-legend" id="an-returns-legend" role="img" aria-label="Colour key: red months lost, green months gained, a stronger colour means a bigger percentage">Loss<span class="ret-gradient"></span>Gain</span><span class="info-tip" data-tip="Cash-flow-adjusted monthly returns. The year total compounds the available months. Tap a year for details." data-tip-variant="" aria-label="Cash-flow-adjusted monthly returns. The year total compounds the available months. Tap a year for details." tabindex="0">?</span></div>
+        <div class="card-title ret-title">${t.analytics.returnsTitle}<span class="ret-legend" id="an-returns-legend" role="img" aria-label="${t.analytics.legendLabel}">${t.analytics.loss}<span class="ret-gradient"></span>${t.analytics.gain}</span><span class="info-tip" data-tip="${t.analytics.returnsTip}" data-tip-variant="" aria-label="${t.analytics.returnsTip}" tabindex="0">?</span></div>
         <div id="an-returns"></div>
         <div id="an-returns-pagination" class="pagination"></div>
       </div>
@@ -200,29 +200,29 @@ export function appTemplate(): string {
       <div class="analytics-allocation-grid" id="an-allocation-card">
           <section class="card alloc-panel" data-an-panel="allocation" aria-labelledby="an-alloc-acct-title">
             <div class="alloc-panel-head">
-              <span class="alloc-panel-title" id="an-alloc-acct-title">Accounts</span>              <span class="alloc-panel-sub">Latest snapshot balances</span>
-              <span class="info-tip" data-tip="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." data-tip-variant="" aria-label="Accounts use the latest snapshot balances, including savings and pensions. Holdings use purchase costs, not market values, so the two totals differ." tabindex="0">?</span>
+              <span class="alloc-panel-title" id="an-alloc-acct-title">${t.analytics.accounts}</span>              <span class="alloc-panel-sub">${t.analytics.latestBalances}</span>
+              <span class="info-tip" data-tip="${t.analytics.accountsTip}" data-tip-variant="" aria-label="${t.analytics.accountsTip}" tabindex="0">?</span>
             </div>
             <div id="an-alloc-acct-toggle-wrap" class="chart-controls alloc-controls"></div>
-            <p class="note alloc-empty" id="an-alloc-acct-empty" hidden>No account balances in the latest snapshot.</p>
-            <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-acct" class="chart-host" role="img" aria-label="Allocation by account chart"></div></div>
+            <p class="note alloc-empty" id="an-alloc-acct-empty" hidden>${t.analytics.noBalances}</p>
+            <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-acct" class="chart-host" role="img" aria-label="${t.analytics.accountChartLabel}"></div></div>
           </section>
           <section class="card alloc-panel" data-an-panel="allocation" aria-labelledby="an-alloc-hold-title">
             <div class="alloc-panel-head">
-              <span class="alloc-panel-title" id="an-alloc-hold-title">Holdings</span>
-              <span class="alloc-panel-sub">Purchase costs</span>
+              <span class="alloc-panel-title" id="an-alloc-hold-title">${t.analytics.holdings}</span>
+              <span class="alloc-panel-sub">${t.analytics.purchaseCosts}</span>
               <button type="button" class="btn btn-sm btn-ghost alloc-head-action" id="an-alloc-hold-inactive" aria-pressed="false" hidden></button>
             </div>
             <div id="an-alloc-hold-toggle-wrap" class="chart-controls alloc-controls"></div>
-            <p class="note alloc-empty" id="an-alloc-hold-empty" hidden>No holding purchases to break down yet.</p>
-            <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-hold" class="chart-host" role="img" aria-label="Allocation by holding chart"></div></div>
+            <p class="note alloc-empty" id="an-alloc-hold-empty" hidden>${t.analytics.noPurchases}</p>
+            <div class="chart-wrap chart-h-fit chart-tools"><div id="c-an-alloc-hold" class="chart-host" role="img" aria-label="${t.analytics.holdingChartLabel}"></div></div>
           </section>
       </div>
     </div>
 
     <div class="an-pair">
       <div class="card" id="an-advanced" data-an-panel="risk">
-        <h2 class="card-title">How risky was it?</h2>
+        <h2 class="card-title">${t.analytics.riskTitle}</h2>
       <div id="an-advanced-content">
         <div id="an-risk-metrics-note-card" style="display:none">
           <div id="an-risk-metrics-note" class="note"></div>
@@ -231,24 +231,24 @@ export function appTemplate(): string {
         <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
 
         <div class="analytics-subsection" id="an-drawdown-card">
-          <div class="card-title">Investment drawdown history</div>
-          <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-drawdown" class="chart-host" role="img" aria-label="Portfolio drawdown chart"></div></div>
+          <div class="card-title">${t.analytics.drawdownTitle}</div>
+          <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-drawdown" class="chart-host" role="img" aria-label="${t.analytics.drawdownChartLabel}"></div></div>
         </div>
 
         <div class="analytics-subsection" id="an-rolling-cagr-card">
-          <div class="card-title">Rolling 3-year investment CAGR</div>
+          <div class="card-title">${t.analytics.rollingTitle}</div>
           <div id="an-rolling-cagr-note" class="note" style="display:none"></div>
-          <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="Rolling CAGR chart"></div></div>
+          <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-rolling-cagr" class="chart-host" role="img" aria-label="${t.analytics.rollingChartLabel}"></div></div>
         </div>
       </div>
       </div>
 
       <div class="card" id="an-income" data-an-panel="income" style="display:none">
-        <h2 class="card-title">What income did I get?</h2>
-        <p class="note analytics-scope-note">Dividends and interest, net, after tax withheld, up to your latest transaction.</p>
+        <h2 class="card-title">${t.analytics.incomeTitle}</h2>
+        <p class="note analytics-scope-note">${t.analytics.incomeScope}</p>
         <div id="an-kpis-income"></div>
-        <div class="card-title-row"><div class="card-title">Income</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="Group income by" style="display:none"></div></div>
-        <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="Income history chart"></div></div>
+        <div class="card-title-row"><div class="card-title">${t.analytics.income}</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="${t.analytics.incomeGroupBy}" style="display:none"></div></div>
+        <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="${t.analytics.incomeChartLabel}"></div></div>
       </div>
     </div>
 
