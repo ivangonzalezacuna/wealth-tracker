@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { forceFullResync, hasSyncConflict, openSyncConflictResolver } from '../../app/bridge';
 import {
   getAccounts,
@@ -109,8 +110,8 @@ function csvFormatRows(): string {
         listRowHtml(
           {
             name: profile.label,
-            sub: profile.description,
-            cols: [profile.description ?? '', '', ''],
+            sub: t.csv.profiles[profile.id] ?? profile.description,
+            cols: [t.csv.profiles[profile.id] ?? profile.description ?? '', '', ''],
             readOnly: true,
           },
           profile,

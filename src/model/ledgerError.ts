@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { computePD } from '../portfolio';
 import { getCostBasisMethod } from '../store/config';
 import type { Transaction } from '../types';
@@ -12,7 +13,12 @@ export function ledgerErrorText(error: unknown): string {
   const { tx, sold, available } = error;
   // Every stored decimal: rounded, both numbers can look the same.
   const exact = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 8 });
-  return `Not enough shares: selling ${exact(sold)} of ${tx.name || tx.isin} on ${fmtDay(tx.date)}, but only ${exact(available)} held then.`;
+  return t.txForm.notEnoughShares(
+    exact(sold),
+    tx.name || tx.isin,
+    fmtDay(tx.date),
+    exact(available),
+  );
 }
 
 /** What stops the app from computing this ledger, or null when it can. */

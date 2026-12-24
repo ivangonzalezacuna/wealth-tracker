@@ -277,42 +277,42 @@ export function appTemplate(): string {
 
   <div id="log-content">
     <div class="log-toolbar" id="log-toolbar">
-      <div class="subnav range-toggle" id="log-subnav" role="tablist" aria-label="Log data views">
-        <button id="log-tab-transactions" class="btn btn-sm btn-ghost active" data-logview="transactions" role="tab" aria-selected="true" aria-controls="csv-import-card">Transactions <span class="log-tab-count" id="log-count-transactions"></span></button>
-        <button id="log-tab-snapshots" class="btn btn-sm btn-ghost" data-logview="snapshots" role="tab" aria-selected="false" aria-controls="balance-card">Snapshots <span class="log-tab-count" id="log-count-snapshots"></span></button>
+      <div class="subnav range-toggle" id="log-subnav" role="tablist" aria-label="${t.log.subnavLabel}">
+        <button id="log-tab-transactions" class="btn btn-sm btn-ghost active" data-logview="transactions" role="tab" aria-selected="true" aria-controls="csv-import-card">${t.log.transactions} <span class="log-tab-count" id="log-count-transactions"></span></button>
+        <button id="log-tab-snapshots" class="btn btn-sm btn-ghost" data-logview="snapshots" role="tab" aria-selected="false" aria-controls="balance-card">${t.log.snapshots} <span class="log-tab-count" id="log-count-snapshots"></span></button>
       </div>
       <div class="log-toolbar-actions" id="snap-add-row">
-        <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="Add monthly snapshot" title="Log month-end balances. Saving the same month overwrites the previous entry."><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">Add monthly snapshot</span></button>
+        <button class="btn btn-primary btn-sm btn-add-snap" id="btn-add-snap" aria-label="${t.log.addSnapshot}" title="${t.log.addSnapshotTitle}"><svg class="btn-add-snap-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-add-snap-long">${t.log.addSnapshot}</span></button>
       </div>
     </div>
 
     <div class="card log-panel" id="csv-import-card" role="tabpanel" aria-labelledby="log-tab-transactions">
       <div class="log-card-actions">
-        <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">Import CSV</button>
-        <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">Add transaction</button>
+        <button type="button" class="btn btn-outline btn-sm log-tx-action log-import-toggle" id="btn-toggle-import" aria-expanded="false" aria-haspopup="dialog" aria-controls="csv-import-modal">${t.log.importCsv}</button>
+        <button class="btn btn-outline btn-sm log-tx-action" id="btn-add-tx">${t.log.addTransaction}</button>
       </div>
       <div id="import-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
       <div id="tx-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
 
       <div id="tx-ledger-card" class="log-panel-body">
         <div class="filter-bar log-filter-bar" id="tx-filter-bar">
-          ${searchHtml({ id: 'tx-search', placeholder: 'Name, ISIN, date, amount…', ariaLabel: 'Search transactions' })}
+          ${searchHtml({ id: 'tx-search', placeholder: t.log.searchPlaceholder, ariaLabel: t.log.searchTransactions })}
           <div class="filter-bar-actions">
-            <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">Select</button>
+            <button class="btn btn-outline btn-sm" id="btn-start-del-txs" aria-pressed="false">${t.log.select}</button>
           </div>
           <div class="filter-groups" id="tx-filter-groups">
-            <div class="filter-group" hidden><div id="tx-source-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by source"></div></div>
-            <div class="filter-group"><div id="tx-type-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter transactions by type"></div></div>
+            <div class="filter-group" hidden><div id="tx-source-filter" class="range-toggle segmented filter-chips" role="group" aria-label="${t.log.filterBySource}"></div></div>
+            <div class="filter-group"><div id="tx-type-filter" class="range-toggle segmented filter-chips" role="group" aria-label="${t.log.filterByType}"></div></div>
           </div>
           <div class="bulk-actions" id="tx-bulk-actions" hidden>
-            <button class="btn btn-ghost btn-sm" id="btn-tx-select-all">Select all</button>
-            <button class="btn btn-ghost btn-sm" id="btn-tx-clear-all">Deselect all</button>
-            <button class="btn btn-danger btn-sm" id="btn-del-txs" disabled>Delete</button>
+            <button class="btn btn-ghost btn-sm" id="btn-tx-select-all">${t.log.selectAll}</button>
+            <button class="btn btn-ghost btn-sm" id="btn-tx-clear-all">${t.log.deselectAll}</button>
+            <button class="btn btn-danger btn-sm" id="btn-del-txs" disabled>${t.common.delete}</button>
           </div>
         </div>
         <div class="filter-status" id="tx-filter-status" role="status" hidden></div>
         <div class="tbl">
-          <div id="tx-ledger-wrap"><div id="tx-ledger-list" class="tx-ledger-grid" role="table" aria-label="Transaction ledger"></div></div>
+          <div id="tx-ledger-wrap"><div id="tx-ledger-list" class="tx-ledger-grid" role="table" aria-label="${t.log.ledgerLabel}"></div></div>
         </div>
         <div id="tx-pagination" class="pagination"></div>
       </div>
@@ -321,15 +321,15 @@ export function appTemplate(): string {
     <div class="dialog-overlay csv-import-overlay" id="csv-import-modal" hidden>
       <div class="dialog-card csv-import-dialog" role="dialog" aria-labelledby="csv-import-title" tabindex="-1">
         <div class="dialog-header csv-import-head">
-          <div class="dialog-title" id="csv-import-title">Import CSV</div>
+          <div class="dialog-title" id="csv-import-title">${t.log.importCsv}</div>
         </div>
         <div id="csv-import-panel" class="log-import-panel" hidden>
           <div class="drop-zone" id="drop-zone">
-            <input type="file" id="csv-file-input" accept=".csv" aria-label="Choose CSV file to import">
-            <div id="csv-import-label" class="drop-zone-label">Drop CSV file here</div>
-            <div id="csv-import-hint" class="drop-zone-hint">or click to browse</div>
+            <input type="file" id="csv-file-input" accept=".csv" aria-label="${t.log.chooseFile}">
+            <div id="csv-import-label" class="drop-zone-label">${t.log.dropFile}</div>
+            <div id="csv-import-hint" class="drop-zone-hint">${t.log.orBrowse}</div>
           </div>
-          <p class="note log-import-note">Parsed locally and synced to your Google Drive. You review every row before anything is saved; rows already in the ledger are skipped.</p>
+          <p class="note log-import-note">${t.log.importNote}</p>
         </div>
         <div id="import-preview" class="log-panel-body import-preview" hidden></div>
       </div>
@@ -337,7 +337,7 @@ export function appTemplate(): string {
 
     <div class="card log-panel" id="balance-card" role="tabpanel" aria-labelledby="log-tab-snapshots" hidden>
       <div class="log-panel-head">
-        <div class="card-title">Snapshot history</div>
+        <div class="card-title">${t.log.snapshotHistory}</div>
         <span class="log-panel-meta" id="snap-latest-meta"></span>
       </div>
       <div id="snap-msg" class="log-inline-msg" role="status" aria-live="polite"></div>
@@ -345,18 +345,18 @@ export function appTemplate(): string {
         <div class="month-strip" id="snap-strip" hidden></div>
         <div class="filter-bar log-filter-bar" id="snap-filter-bar">
 
-          ${searchHtml({ id: 'snap-search', placeholder: 'Month, year or notes…', ariaLabel: 'Search snapshots by month, year or notes' })}
+          ${searchHtml({ id: 'snap-search', placeholder: t.log.snapshotSearchPlaceholder, ariaLabel: t.log.snapshotSearchLabel })}
           <div class="filter-bar-actions">
-            <button class="btn btn-outline btn-sm" id="btn-start-del-snaps" aria-pressed="false">Select</button>
+            <button class="btn btn-outline btn-sm" id="btn-start-del-snaps" aria-pressed="false">${t.log.select}</button>
           </div>
           <div class="bulk-actions" id="snap-bulk-actions" hidden>
-            <button class="btn btn-ghost btn-sm" id="btn-snap-select-all">Select all</button>
-            <button class="btn btn-ghost btn-sm" id="btn-snap-clear-all">Deselect all</button>
-            <button class="btn btn-danger btn-sm" id="btn-del-snaps" disabled>Delete</button>
+            <button class="btn btn-ghost btn-sm" id="btn-snap-select-all">${t.log.selectAll}</button>
+            <button class="btn btn-ghost btn-sm" id="btn-snap-clear-all">${t.log.deselectAll}</button>
+            <button class="btn btn-danger btn-sm" id="btn-del-snaps" disabled>${t.common.delete}</button>
           </div>
         </div>
         <div class="filter-status" id="snap-filter-status" role="status" hidden></div>
-        <div id="snaps-list" role="table" aria-label="Snapshot history"></div>
+        <div id="snaps-list" role="table" aria-label="${t.log.snapshotHistory}"></div>
         <div id="snap-pagination" class="pagination"></div>
       </div>
     </div>

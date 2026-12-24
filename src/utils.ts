@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { getACCTS } from './store/config';
 import { DEFAULT_ITEM_COLOR } from './colors';
 import { readSeriesPalette } from './theme';
@@ -250,7 +251,7 @@ export function showNote(id: string, text: string): void {
   el.hidden = !text;
 }
 
-export const OVERDRAWN_BADGE = '<span class="badge b-overdrawn">Overdrawn</span>';
+export const OVERDRAWN_BADGE = `<span class="badge b-overdrawn">${t.common.overdrawn}</span>`;
 
 /** "2 months have no snapshot (Aug to Oct 2025), so the line skips them. Add them in Log data, under Snapshots." */
 export function missingMonthsNote(count: number, names: string, effect: string): string {

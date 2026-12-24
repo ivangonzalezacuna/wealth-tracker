@@ -1,20 +1,7 @@
 /** Snapshot month strip: 12 cells per year above the snapshot history. */
+import { formatDate } from '../dateFormat';
+import { t } from '../i18n';
 import { dueMonths, monthStrip, stripYearRange, type MonthCell } from '../model/monthCalendar';
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 interface MonthStripOptions {
   /** Open the snapshot dialog on this 'YYYY-MM'. */
@@ -35,10 +22,11 @@ export function showStripYear(month: string): void {
 }
 
 function cellLabel(c: MonthCell, readOnly: boolean): string {
-  const name = `${MONTH_NAMES[Number(c.month.slice(5)) - 1]} ${c.month.slice(0, 4)}`;
-  if (c.state === 'logged') return `${name}, logged, show snapshot`;
-  if (c.state === 'inactive') return `${name}, outside your history`;
-  return readOnly ? `${name}, not logged` : `${name}, not logged, add snapshot`;
+  const [year, month] = c.month.split('-').map(Number);
+  const name = formatDate(new Date(year, month - 1, 15), { month: 'long', year: 'numeric' });
+  if (c.state === 'logged') return t.log.cellLogged(name);
+  if (c.state === 'inactive') return t.log.cellOutside(name);
+  return readOnly ? t.log.cellMissing(name) : t.log.cellAdd(name);
 }
 
 export function renderMonthStrip(
@@ -76,7 +64,7 @@ export function renderMonthStrip(
     b.className = 'btn btn-ghost btn-sm month-strip-nav';
     b.textContent = glyph;
     b.disabled = disabled;
-    b.setAttribute('aria-label', dir < 0 ? 'Previous year' : 'Next year');
+    b.setAttribute('aria-label', dir < 0 ? t.log.previousYear : t.log.nextYear);
     b.addEventListener('click', () => {
       _year = year + dir;
       renderMonthStrip(host, snapDates, opts);
@@ -91,7 +79,7 @@ export function renderMonthStrip(
   const grid = document.createElement('div');
   grid.className = 'month-strip-grid';
   grid.setAttribute('role', 'group');
-  grid.setAttribute('aria-label', `Snapshots logged in ${year}`);
+  grid.setAttribute('aria-label', t.log.loggedInYear(year));
   const cells = monthStrip(snapDates, year, now);
   const tabbable = cells.findIndex((c) => c.state !== 'inactive');
   const buttons: HTMLButtonElement[] = [];

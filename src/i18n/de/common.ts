@@ -24,5 +24,28 @@ export const common: typeof en = {
     confirm: 'Verwerfen',
     keep: 'Weiter bearbeiten',
   },
+  clearFilters: 'Filter zurücksetzen',
+  filterStatus: (shown: string, total: string, list: string) => `${shown} von ${total} ${list}`,
+  pagination: {
+    rows: 'Zeilen',
+    rowsPerPage: (list: string) => (list ? `Zeilen pro Seite (${list})` : 'Zeilen pro Seite'),
+    range: (start: number, end: number, total: number) => `${start}–${end} von ${total}`,
+    showing: (shown: number, total: number) => `${shown} von ${total}`,
+    end: (shown: number, total: number) => `Ende der Liste · ${shown} von ${total}`,
+    loadingMore: (next: string, shown: number, total: number) =>
+      `${next} weitere werden geladen · ${shown} von ${total}`,
+    previous: 'Vorherige Seite',
+    next: 'Nächste Seite',
+    page: (n: number) => `Seite ${n}`,
+  },
+  lists: {
+    transactions: 'Transaktionen',
+    snapshots: 'Monatsstände',
+    rows: 'Zeilen',
+    years: 'Jahre',
+    payments: 'Zahlungen',
+    holdings: 'Positionen',
+  },
+  overdrawn: 'Überzogen',
   errorWith: (message: string) => `Fehler: ${message}`,
 };

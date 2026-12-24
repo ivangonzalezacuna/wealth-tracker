@@ -19,6 +19,8 @@ import {
   openDialogShell,
 } from './modalShell';
 import { confirmDiscard } from './discardDialog';
+import { t } from '../i18n';
+import { txTypeCode } from '../views/log';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 import { attachCombobox, toComboOptions } from './combobox';
 import { resolveRate } from '../fx';
@@ -94,7 +96,7 @@ export function transactionDialog(
     _activeSuggestionPairs = opts.suggestions?.pairs ?? [];
     const existing = opts.existing;
     const today = localToday();
-    const title = existing ? 'Edit transaction' : 'Add transaction';
+    const title = existing ? t.txForm.editTitle : t.txForm.addTitle;
 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay tx-dialog-overlay';
@@ -109,17 +111,17 @@ export function transactionDialog(
         <div class="dialog-fields">
           <div class="dialog-row">
             <div class="dialog-field">
-              <label class="form-label" for="txd-date">Date</label>
+              <label class="form-label" for="txd-date">${t.txForm.date}</label>
               <input type="date" id="txd-date" class="form-input"
                 value="${esc(existing?.date || today)}" max="${today}">
               <span class="dialog-error dialog-error-compact" id="txd-date-err"></span>
             </div>
             <div class="dialog-field">
-              <label class="form-label" for="txd-type">Type</label>
+              <label class="form-label" for="txd-type">${t.txForm.type}</label>
               <select id="txd-type" class="form-input">
                 ${TX_TYPES.map(
-                  (t) =>
-                    `<option value="${esc(t)}" ${t === (existing?.type || TxType.BUY) ? 'selected' : ''}>${esc(t)}</option>`,
+                  (type) =>
+                    `<option value="${esc(type)}" ${type === (existing?.type || TxType.BUY) ? 'selected' : ''}>${esc(txTypeCode(type))}</option>`,
                 ).join('')}
               </select>
               <span class="dialog-error dialog-error-compact" id="txd-type-err"></span>
@@ -127,23 +129,23 @@ export function transactionDialog(
           </div>
           <div class="dialog-row" id="txd-row-security-fields">
             <div class="dialog-field dialog-field-wide">
-              <label class="form-label" for="txd-name">Name</label>
+              <label class="form-label" for="txd-name">${t.txForm.name}</label>
               <input type="text" id="txd-name" class="form-input"
-                value="${esc(existing?.name || '')}" placeholder="e.g. iShares Core MSCI World"
+                value="${esc(existing?.name || '')}" placeholder="${t.txForm.nameExample}"
                 autocomplete="off">
               <span class="dialog-error dialog-error-compact" id="txd-name-err"></span>
             </div>
             <div class="dialog-field">
               <label class="form-label" for="txd-isin">ISIN</label>
               <input type="text" id="txd-isin" class="form-input dialog-input-uppercase"
-                value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
+                value="${esc(existing?.isin || '')}" placeholder="${t.txForm.isinExample}"
                 autocomplete="off">
               <span class="dialog-error dialog-error-compact" id="txd-isin-err"></span>
             </div>
           </div>
           <div class="dialog-row">
             <div class="dialog-field" id="txd-field-amount">
-              <label class="form-label" for="txd-amount" id="txd-amount-label">Amount</label>
+              <label class="form-label" for="txd-amount" id="txd-amount-label">${t.txForm.amount}</label>
               ${suffixed(
                 `<input type="text" inputmode="decimal" id="txd-amount" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
@@ -154,14 +156,14 @@ export function transactionDialog(
               <span class="dialog-error dialog-error-compact" id="txd-amount-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-shares">
-              <label class="form-label" for="txd-shares">Shares</label>
+              <label class="form-label" for="txd-shares">${t.txForm.shares}</label>
               <input type="text" inputmode="decimal" id="txd-shares" data-number="decimal" class="form-input"
                 value="${esc(formatNumberInput(existing?.shares, 'decimal'))}"
                 placeholder="0">
               <span class="dialog-error dialog-error-compact" id="txd-shares-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-fee">
-              <label class="form-label" for="txd-fee" id="txd-fee-label">Fee</label>
+              <label class="form-label" for="txd-fee" id="txd-fee-label">${t.txForm.fee}</label>
               ${suffixed(
                 `<input type="text" inputmode="decimal" id="txd-fee" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing?.fee, 'money'))}"
@@ -172,7 +174,7 @@ export function transactionDialog(
               <span class="dialog-error dialog-error-compact" id="txd-fee-err"></span>
             </div>
             <div class="dialog-field" id="txd-field-tax">
-              <label class="form-label" for="txd-tax" id="txd-tax-label">Tax</label>
+              <label class="form-label" for="txd-tax" id="txd-tax-label">${t.txForm.tax}</label>
               ${suffixed(
                 `<input type="text" inputmode="decimal" id="txd-tax" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing?.tax, 'money'))}"
@@ -180,20 +182,20 @@ export function transactionDialog(
                 '€',
                 'txd-tax-unit',
               )}
-              <span class="note" id="txd-tax-hint">Negative = paid, positive = refund.</span>
+              <span class="note" id="txd-tax-hint">${t.txForm.taxSign}</span>
               <span class="dialog-error dialog-error-compact" id="txd-tax-err"></span>
             </div>
           </div>
           <div class="dialog-row" id="txd-row-fx">
             <div class="dialog-field">
-              <label class="form-label" for="txd-currency">Currency</label>
+              <label class="form-label" for="txd-currency">${t.txForm.currency}</label>
               <input type="text" id="txd-currency" class="form-input dialog-input-uppercase"
                 value="${esc(existing?.currency || 'EUR')}" placeholder="EUR"
                 maxlength="3" autocomplete="off"${existing ? '' : ' data-autofill="1"'}>
               <span class="dialog-error dialog-error-compact" id="txd-currency-err"></span>
             </div>
             <div class="dialog-field">
-              <label class="form-label" for="txd-fxrate" id="txd-fxrate-label">FX rate (1 EUR → EUR)</label>
+              <label class="form-label" for="txd-fxrate" id="txd-fxrate-label">${t.txForm.fxRate('EUR')}</label>
               <input type="text" inputmode="decimal" id="txd-fxrate" data-number="decimal" class="form-input"
                 value="${esc(formatNumberInput(existing?.fxRate, 'decimal'))}"
                 placeholder="1">
@@ -203,15 +205,15 @@ export function transactionDialog(
           </div>
           <div class="dialog-row">
             <div class="dialog-field dialog-field-wide">
-              <label class="form-label" for="txd-note">Note (optional)</label>
+              <label class="form-label" for="txd-note">${t.txForm.noteOptional}</label>
               <input type="text" id="txd-note" class="form-input"
-                value="${esc(existing?.note || '')}" placeholder="Any comment…">
+                value="${esc(existing?.note || '')}" placeholder="${t.txForm.anyComment}">
             </div>
           </div>
         </div>
         <div class="dialog-actions">
-          <button class="btn btn-sm btn-ghost js-txd-cancel">Cancel</button>
-          <button class="btn btn-sm btn-primary js-txd-submit">${existing ? 'Save changes' : 'Add transaction'}</button>
+          <button class="btn btn-sm btn-ghost js-txd-cancel">${t.common.cancel}</button>
+          <button class="btn btn-sm btn-primary js-txd-submit">${existing ? t.txForm.saveChanges : t.txForm.add}</button>
         </div>
       </div>`;
 
@@ -301,24 +303,24 @@ function _submit(): void {
   const fxVisible = _isVisible('txd-row-fx');
 
   if (!dateVal || !/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
-    setErr('txd-date', 'Required – use YYYY-MM-DD format.');
+    setErr('txd-date', t.txForm.dateRequired);
     valid = false;
   }
   if (dateVal && dateVal !== _activeExisting?.date && !isRecordableDate(dateVal)) {
-    setErr('txd-date', 'Use a date from 1970 to today.');
+    setErr('txd-date', t.txForm.dateRange);
     valid = false;
   }
   if (!(TX_TYPES as string[]).includes(typeVal)) {
-    setErr('txd-type', 'Select a valid type.');
+    setErr('txd-type', t.txForm.invalidType);
     valid = false;
   }
   if (!nameVal && NAME_TYPES.has(typeVal as Transaction['type'])) {
-    setErr('txd-name', 'Name is required.');
+    setErr('txd-name', t.txForm.nameRequired);
     valid = false;
   }
   if (!isinVal && SHARES_TYPES.has(typeVal as Transaction['type'])) {
     // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
-    setErr('txd-isin', 'ISIN is required for this type.');
+    setErr('txd-isin', t.txForm.isinRequired);
     valid = false;
   } else if (securityVisible && isinVal && !isValidIdentifier(isinVal)) {
     setErr('txd-isin', IDENTIFIER_HINT);
@@ -337,7 +339,7 @@ function _submit(): void {
     }
   }
   if (fxVisible && !/^[A-Z]{3}$/.test(currencyVal)) {
-    setErr('txd-currency', '3-letter code (e.g. EUR).');
+    setErr('txd-currency', t.txForm.currencyCode);
     valid = false;
   }
   for (const [field, required, raw, kind] of [
@@ -348,7 +350,7 @@ function _submit(): void {
     // Imported rows may store negative values, so an untouched one stays editable.
     const untouched = field === 'shares' && value !== 0 && value === _activeExisting?.shares;
     if (required && !Number.isNaN(value) && !(value > 0) && !untouched) {
-      setErr(`txd-${field}`, 'Must be above 0.');
+      setErr(`txd-${field}`, t.txForm.aboveZero);
       valid = false;
     }
   }
@@ -356,7 +358,7 @@ function _submit(): void {
   // Imported rows may store a negative fee, so an untouched one stays editable.
   const feeValue = _parseNum(feeRaw, 'money');
   if (feeVisible && feeValue < 0 && feeValue !== _activeExisting?.fee) {
-    setErr('txd-fee', 'Fee cannot be negative.');
+    setErr('txd-fee', t.txForm.negativeFee);
     valid = false;
   }
 
@@ -458,12 +460,7 @@ function _validateTransactionIsin(overlay: HTMLElement, mode: 'input' | 'blur'):
   if (!isin) {
     const type = overlay.querySelector<HTMLSelectElement>('#txd-type')?.value;
     const required = SHARES_TYPES.has(type as Transaction['type']);
-    setErr(
-      'txd-isin',
-      mode === 'blur' && required
-        ? 'Use the 12-character ISIN. Required for buys, sells and splits.'
-        : '',
-    );
+    setErr('txd-isin', mode === 'blur' && required ? t.txForm.isinLength : '');
     return;
   }
   if (!isValidIdentifier(isin)) {
@@ -484,7 +481,7 @@ function _bindCurrencyLabels(overlay: HTMLElement): void {
     const unit = currencyUnit(currency);
     for (const id of ['amount', 'fee', 'tax'])
       overlay.querySelector('#txd-' + id + '-unit')!.textContent = unit;
-    fxRateLabel.textContent = `FX rate (1 ${currency} → EUR)`;
+    fxRateLabel.textContent = t.txForm.fxRate(currency);
     (fxRateLabel.parentElement as HTMLElement).hidden = currency === 'EUR';
   };
   const change = (): void => {
@@ -549,6 +546,11 @@ function _updateFxHint(overlay: HTMLElement, record: FxRateRecord | null): void 
   if (rateInput && !rateInput.value.trim()) {
     rateInput.value = formatNumberInput(record.rate, 'decimal');
   }
-  hintEl.textContent = `ECB rate for ${record.effectiveDate}: 1 ${record.base} = ${fmtFixed(record.rate, 4)} ${record.target}`;
+  hintEl.textContent = t.txForm.ecbRate(
+    record.effectiveDate,
+    record.base,
+    fmtFixed(record.rate, 4),
+    record.target,
+  );
   hintEl.style.display = '';
 }

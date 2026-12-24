@@ -2,6 +2,7 @@
  * Shared filter controls: chip groups with counts and an
  * "x of y · Clear filters" status line. Views keep their own filter state and semantics.
  */
+import { t } from '../i18n';
 import { esc } from '../utils';
 import { attachScrollHint } from './scrollHint';
 
@@ -129,7 +130,9 @@ export function renderFilterStatus(el: HTMLElement | null, s: FilterStatus): voi
     return;
   }
   const note = s.note ? `<span class="filter-status-note">${esc(s.note)}</span>` : '';
-  el.innerHTML = `${note}<span>${esc(fmtCount(s.shown))} of ${esc(fmtCount(s.total))} ${esc(s.noun)}</span><button type="button" class="btn-link filter-clear-all" data-clear-filters>Clear filters</button>`;
+  const list = t.common.lists[s.noun] ?? s.noun;
+  const status = t.common.filterStatus(fmtCount(s.shown), fmtCount(s.total), list);
+  el.innerHTML = `${note}<span>${esc(status)}</span><button type="button" class="btn-link filter-clear-all" data-clear-filters>${t.common.clearFilters}</button>`;
 }
 
 const _boundStatus = new WeakSet<HTMLElement>();

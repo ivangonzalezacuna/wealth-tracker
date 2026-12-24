@@ -22,5 +22,29 @@ export const common = {
     confirm: 'Discard',
     keep: 'Keep editing',
   },
+  clearFilters: 'Clear filters',
+  /** Keyed by the English list name that views pass around. */
+  filterStatus: (shown: string, total: string, list: string) => `${shown} of ${total} ${list}`,
+  pagination: {
+    rows: 'Rows',
+    rowsPerPage: (list: string) => (list ? `Rows per page (${list})` : 'Rows per page'),
+    range: (start: number, end: number, total: number) => `${start}–${end} of ${total}`,
+    showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
+    end: (shown: number, total: number) => `End of list · ${shown} of ${total}`,
+    loadingMore: (next: string, shown: number, total: number) =>
+      `Loading ${next} more · ${shown} of ${total}`,
+    previous: 'Previous page',
+    next: 'Next page',
+    page: (n: number) => `Page ${n}`,
+  },
+  lists: {
+    transactions: 'transactions',
+    snapshots: 'snapshots',
+    rows: 'rows',
+    years: 'years',
+    payments: 'payments',
+    holdings: 'holdings',
+  } as Record<string, string>,
+  overdrawn: 'Overdrawn',
   errorWith: (message: string) => `Error: ${message}`,
 };
