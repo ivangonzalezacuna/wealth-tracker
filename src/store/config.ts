@@ -8,6 +8,7 @@ import {
   replaceAllSettings as dbReplaceAllSettings,
   logConfigChanges,
   saveAccountConfiguration,
+  addDeviceOnlyKeys,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
 import { isSignedIn } from '../auth/google';
@@ -240,6 +241,11 @@ function staysOnDevice(keys: string[]): boolean {
   return !isSignedIn() && keys.every((k) => k.startsWith('dd_') || k === 'nw_inflation_rate');
 }
 
+async function queueUpload(keys: string[]): Promise<void> {
+  if (staysOnDevice(keys)) await addDeviceOnlyKeys(keys);
+  else scheduleUpload();
+}
+
 export async function setSetting(
   key: string,
   value: string,
@@ -253,7 +259,7 @@ export async function setSetting(
     if (log) await logConfigChanges(diffSettings(previous, { [key]: value }));
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
     if (!uiOnly) {
-      if (!staysOnDevice([key])) scheduleUpload();
+      await queueUpload([key]);
       _onChange?.('settings');
     }
   } catch (err) {
@@ -277,7 +283,7 @@ export async function setSettings(
     await persistSettings();
     await logConfigChanges(diffSettings(previous, settings));
     if ('fx_integration_enabled' in settings) applyFxServiceConfig();
-    if (!staysOnDevice(Object.keys(settings))) scheduleUpload();
+    await queueUpload(Object.keys(settings));
     if (_onChange) _onChange('settings');
   } catch (err) {
     _settings = previous;

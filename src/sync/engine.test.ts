@@ -13,6 +13,8 @@ vi.mock('../db/repositories/meta', () => ({
   getLastLocalChangeTimestamp: vi.fn(async () => null),
   setLastLocalChangeTimestamp: vi.fn(async () => {}),
   clearSyncMetadata: vi.fn(async () => {}),
+  getDeviceOnlyKeys: vi.fn(async () => ['nw_inflation_rate']),
+  clearDeviceOnlyKeys: vi.fn(async () => {}),
   hasUnsyncedFlag: vi.fn(async () => false),
   setUnsyncedFlag: vi.fn(async () => {}),
 }));
@@ -278,7 +280,7 @@ describe('sync engine conflict handling', () => {
     await expect(pullFromCloud()).resolves.toBe(true);
     expect(connection.importDb as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       new Uint8Array([7, 7, 7]),
-      { preserveLocalTransactions: false },
+      { preserveLocalTransactions: false, keepSettings: ['nw_inflation_rate'] },
     );
     expect(meta.setLastSyncTimestamp as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
@@ -290,6 +292,31 @@ describe('sync engine conflict handling', () => {
       '2026-01-03T00:00:00.000Z',
     );
     expect(getPendingSyncConflict()).toBeNull();
+  });
+
+  it('uploads the device-only settings it kept from a pull', async () => {
+    vi.useFakeTimers();
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(
+      '2026-01-01T00:00:00.000Z',
+    );
+    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      '2026-01-03T00:00:00.000Z',
+    );
+    (drive.downloadDbFile as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: new Uint8Array([7]),
+      modifiedTime: '2026-01-03T00:00:00.000Z',
+    });
+    (connection.importDb as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1);
+    const { pullFromCloud, hasPendingChanges, cancelPendingUpload } = await import('./engine');
+
+    await pullFromCloud();
+
+    expect(hasPendingChanges()).toBe(true);
+    cancelPendingUpload();
+    vi.useRealTimers();
   });
 
   it('a device that never synced downloads Drive instead of raising a conflict', async () => {

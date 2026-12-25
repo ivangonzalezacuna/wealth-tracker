@@ -11,6 +11,8 @@ import {
   setLastLocalChangeTimestamp,
   hasUnsyncedFlag,
   setUnsyncedFlag,
+  getDeviceOnlyKeys,
+  clearDeviceOnlyKeys,
 } from '../db/repositories/meta';
 import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
@@ -158,7 +160,10 @@ async function finalizeSuccessfulSync(
     await setLastLocalChangeTimestamp(modifiedTime);
   }
   const settled = unchanged && generation === _changeGeneration;
-  if (settled) await setUnsyncedFlag(false);
+  if (settled) {
+    await setUnsyncedFlag(false);
+    await clearDeviceOnlyKeys();
+  }
   setPending(!settled);
   clearPendingConflict();
   setStatus(settled ? 'done' : 'pending');
@@ -222,14 +227,17 @@ export async function pullFromCloud(): Promise<boolean> {
     if (!neverSynced && generation !== _changeGeneration) raiseConflict(conflict);
 
     // Merging into a synced device would bring back rows deleted elsewhere.
-    await importDb(
+    const kept = await importDb(
       result.data,
-      neverSynced ? { preserveLocalConfig: false } : { preserveLocalTransactions: false },
+      neverSynced
+        ? { preserveLocalConfig: false }
+        : { preserveLocalTransactions: false, keepSettings: await getDeviceOnlyKeys() },
     );
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
     });
-    if (neverSynced && hadLocalChanges) scheduleUpload();
+    // Kept settings are not on Drive yet, and their device-only marker is now gone.
+    if (kept || (neverSynced && hadLocalChanges)) scheduleUpload();
     return true;
   } catch (err) {
     if (err instanceof SyncConflictError) throw err;

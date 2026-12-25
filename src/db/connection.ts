@@ -227,8 +227,13 @@ export async function summarizeDb(data: Uint8Array): Promise<DbSummary> {
 /** The old database stays open until every step succeeds. */
 export async function importDb(
   data: Uint8Array,
-  opts: { preserveLocalTransactions?: boolean; preserveLocalConfig?: boolean } = {},
-): Promise<void> {
+  opts: {
+    preserveLocalTransactions?: boolean;
+    preserveLocalConfig?: boolean;
+    /** Local settings to keep where the new copy has none. */
+    keepSettings?: string[];
+  } = {},
+): Promise<number> {
   // So local rows are merged back.
   if (_openPromise) await _openPromise.catch(() => undefined);
   const SQL = await getSqlJs();
@@ -251,7 +256,13 @@ export async function importDb(
     localSettingRows = getLocalSettingRows(previousDb);
   }
 
+  const keptRows =
+    opts.keepSettings?.length && previousDb
+      ? getLocalSettingRows(previousDb).filter(([key]) => opts.keepSettings!.includes(String(key)))
+      : [];
+
   let newDb: Database | null = null;
+  let kept = 0;
   try {
     newDb = new SQL.Database(data);
 
@@ -262,6 +273,10 @@ export async function importDb(
     if (localHoldingRows.length > 0) mergeLocalHoldings(newDb, localHoldingRows);
     if (localSnapshotRows.length > 0) mergeLocalSnapshots(newDb, localSnapshotRows);
     if (localSettingRows.length > 0) mergeLocalSettings(newDb, localSettingRows);
+    for (const row of keptRows) {
+      newDb.run('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', row as string[]);
+      kept += newDb.getRowsModified();
+    }
 
     validateFinancialData(readFinancialData(newDb));
     await persistDb(newDb);
@@ -269,6 +284,7 @@ export async function importDb(
     _db = newDb;
     previousDb?.close();
     newDb = null;
+    return kept;
   } catch (err) {
     try {
       newDb?.close();
