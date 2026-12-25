@@ -278,7 +278,7 @@ describe('sync engine conflict handling', () => {
     await expect(pullFromCloud()).resolves.toBe(true);
     expect(connection.importDb as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       new Uint8Array([7, 7, 7]),
-      { preserveLocalConfig: true },
+      { preserveLocalTransactions: false },
     );
     expect(meta.setLastSyncTimestamp as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
@@ -589,6 +589,22 @@ describe('sync engine unsynced flag', () => {
     const { pullFromCloud, SyncConflictError } = await import('./engine');
 
     await expect(pullFromCloud()).rejects.toBeInstanceOf(SyncConflictError);
+  });
+
+  it('raises a conflict when a change lands during the download', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    const engine = await import('./engine');
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValueOnce('2026-01-01T00:00:00.000Z');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValueOnce('2026-01-03T00:00:00.000Z');
+    vi.mocked(drive.downloadDbFile).mockImplementationOnce(async () => {
+      engine.markLocalChange();
+      return { data: new Uint8Array([1]), modifiedTime: '2026-01-03T00:00:00.000Z' };
+    });
+
+    await expect(engine.pullFromCloud()).rejects.toBeInstanceOf(engine.SyncConflictError);
+    expect(connection.importDb).not.toHaveBeenCalled();
   });
 });
 

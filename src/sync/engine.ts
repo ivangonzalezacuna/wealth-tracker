@@ -201,15 +201,15 @@ export async function pullFromCloud(): Promise<boolean> {
     const neverSynced = !localTime && !storedVersion;
     const hadLocalChanges =
       _uploadRequested || (await hasStoredChanges(localChangeTime, localTime));
+    const conflict: SyncConflict = {
+      source: 'pull',
+      cloudModifiedTime: cloudTime,
+      lastSyncedAt: localTime,
+      lastLocalChangeAt: localChangeTime,
+    };
+
     // Never silently overwrite unsynced local changes.
-    if (!neverSynced && hadLocalChanges) {
-      raiseConflict({
-        source: 'pull',
-        cloudModifiedTime: cloudTime,
-        lastSyncedAt: localTime,
-        lastLocalChangeAt: localChangeTime,
-      });
-    }
+    if (!neverSynced && hadLocalChanges) raiseConflict(conflict);
 
     setStatus('downloading');
     const generation = _changeGeneration;
@@ -218,7 +218,14 @@ export async function pullFromCloud(): Promise<boolean> {
       throw new Error(t.misc.driveGone);
     }
 
-    await importDb(result.data, { preserveLocalConfig: !neverSynced });
+    // A change made during the download would be lost.
+    if (!neverSynced && generation !== _changeGeneration) raiseConflict(conflict);
+
+    // Merging into a synced device would bring back rows deleted elsewhere.
+    await importDb(
+      result.data,
+      neverSynced ? { preserveLocalConfig: false } : { preserveLocalTransactions: false },
+    );
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
     });
