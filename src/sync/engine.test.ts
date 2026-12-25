@@ -13,6 +13,8 @@ vi.mock('../db/repositories/meta', () => ({
   getLastLocalChangeTimestamp: vi.fn(async () => null),
   setLastLocalChangeTimestamp: vi.fn(async () => {}),
   clearSyncMetadata: vi.fn(async () => {}),
+  hasUnsyncedFlag: vi.fn(async () => false),
+  setUnsyncedFlag: vi.fn(async () => {}),
 }));
 
 vi.mock('./drive', () => ({
@@ -567,6 +569,26 @@ describe('sync engine pending changes', () => {
     await expect(pullFromCloud()).rejects.toBeInstanceOf(NeedsAuthError);
     expect(errSpy).not.toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+});
+
+describe('sync engine unsynced flag', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  it('keeps changes whose timestamp looks older than the last sync', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    vi.mocked(meta.hasUnsyncedFlag).mockResolvedValueOnce(true);
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValueOnce('2026-01-02T00:00:00.000Z');
+    vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValueOnce('2026-01-01T00:00:00.000Z');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValueOnce('2026-01-03T00:00:00.000Z');
+
+    const { pullFromCloud, SyncConflictError } = await import('./engine');
+
+    await expect(pullFromCloud()).rejects.toBeInstanceOf(SyncConflictError);
   });
 });
 
