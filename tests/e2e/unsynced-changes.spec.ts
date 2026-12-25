@@ -9,10 +9,6 @@ import {
   signOut,
 } from './helpers';
 
-// Changes that never reach Google Drive must stay on the device and be visible
-// in the header chip, whatever the reason the push did not happen.
-
-/** A browser that signed in before but has no token: Google can't be reached. */
 async function prepareNotConnected(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('ggranted', '1'));
   await page.route('https://accounts.google.com/**', (route) =>
@@ -73,12 +69,10 @@ test.describe('unsynced changes', () => {
     await gotoApp(page);
     await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Upload fails' });
 
-    // Debounced push (5 s) plus Drive retries.
     await expect(chip(page)).toContainText('Sync failed', { timeout: 20_000 });
     await expect(chip(page)).toHaveAttribute('title', /not in Google Drive yet/);
     await expect(chip(page)).toHaveAttribute('data-action', 'sync');
 
-    // Next boot: the pending push fails again and must not report "Synced".
     await page.reload();
     await expect(chip(page)).toContainText('Sync failed', { timeout: 20_000 });
   });

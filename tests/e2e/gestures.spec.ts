@@ -87,7 +87,7 @@ test('Back closes a dialog without changing the selected route, then closes the 
   await page.goBack();
   await expect(page.locator('.tx-dialog-overlay')).toHaveCount(0);
   await expect(page).toHaveURL(url);
-  await page.setViewportSize({ width: 900, height: 800 }); // wide screens use the sidebar
+  await page.setViewportSize({ width: 900, height: 800 });
   await page.locator('#btn-header-menu').click();
   await expect(page.locator('#header-menu')).toBeVisible();
   await page.goBack();
@@ -243,7 +243,7 @@ test('repeated overlay closes leave no extra Back stops', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.tx-dialog-overlay')).toHaveCount(0);
   }
-  await page.waitForTimeout(100); // the last close is still stepping back
+  await page.waitForTimeout(100);
   await page.goBack();
   await expect(page.locator('#networth')).toHaveClass(/active/);
   await page.goBack();
@@ -303,7 +303,7 @@ test('settings rows run Edit and Delete from swipe and long press', async ({ pag
   await pointer(row, 'pointerdown', 250, box.y + 15);
   await pointer(row, 'pointermove', 100, box.y + 15);
   await pointer(row, 'pointerup', 100, box.y + 15);
-  // No screenshot before the tap: WebKit scrolls for it, which closes the row.
+  // No screenshot before the tap: WebKit scrolls for it, closing the row.
   await row.locator('.gesture-row-actions').getByRole('button', { name: 'Edit' }).click();
   await expect(page.locator('.acct-dialog-overlay')).toBeVisible();
   await page.keyboard.press('Escape');

@@ -1,4 +1,3 @@
-/** Calls `close` when anything scrolls (page or inner scroller) or the viewport resizes. */
 export function closeOnScroll(close: () => void): () => void {
   const opts = { passive: true, capture: true };
   window.addEventListener('scroll', close, opts);
@@ -9,7 +8,6 @@ export function closeOnScroll(close: () => void): () => void {
   };
 }
 
-/** Popovers sit below the navigation, except above a fixed layer (dialog, dock) holding the trigger. */
 export function stackAboveLayer(trigger: HTMLElement, pop: HTMLElement): void {
   for (
     let node = trigger.parentElement;

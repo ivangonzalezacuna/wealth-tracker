@@ -28,9 +28,6 @@ import {
 } from '../model/properties';
 import { applySyncBusyState } from './settings';
 
-// ── Mocks ───────────────────────────────────────────────────────
-
-// Minimal account / holding / settings shapes sufficient for renderSettings
 const MOCK_ACCOUNTS: Account[] = [
   {
     id: 'acct1',
@@ -120,7 +117,6 @@ vi.mock('../fx', () => ({
   resolveMonthEndRate: vi.fn(async () => null),
 }));
 
-// Collapse state: use real in-memory implementation for testability
 let _collapseState: Record<string, boolean> = {};
 vi.mock('../ui/collapseState', () => ({
   isCollapsed: (key: string) => !!_collapseState[key],
@@ -255,8 +251,6 @@ import {
 } from './settings';
 import { isCollapsed } from '../ui/collapseState';
 import { isBackupStale } from '../backup/exportImport';
-
-// ── Test setup ──────────────────────────────────────────────────
 
 function stageChanges(btn: HTMLButtonElement): void {
   btn.dataset.dirty = 'true';
@@ -482,34 +476,27 @@ describe('Settings scoped re-render (repaintCard)', () => {
     expect(document.getElementById('settings-group-advanced')?.hidden).toBe(false);
   });
   it('repaintCard("accounts") replaces only the accounts card, siblings are untouched', () => {
-    // Capture reference to the holdings card before repaint
     const holdingsBefore = document.getElementById('settings-card-holdings');
     const accountsBefore = document.getElementById('settings-card-accounts');
     expect(holdingsBefore).not.toBeNull();
     expect(accountsBefore).not.toBeNull();
 
-    // Simulate what repaintCard does: replace outerHTML of the accounts card
     const el = document.getElementById('settings-card-accounts')!;
     const html = el.outerHTML;
-    el.outerHTML = html; // replace with same HTML
+    el.outerHTML = html;
 
-    // After outerHTML replacement, the old reference is detached
     expect(document.getElementById('settings-card-accounts')).not.toBe(accountsBefore);
-    // Holdings card is still the same DOM node (not replaced)
     expect(document.getElementById('settings-card-holdings')).toBe(holdingsBefore);
   });
 
   it('collapse state survives a card outerHTML replacement', () => {
-    // Mark accounts card as collapsed in state
     _collapseState['card:accounts'] = true;
     const card = document.getElementById('settings-card-accounts')!;
     card.classList.add('collapsed');
 
-    // Simulate repaintCard: replace outerHTML then reapply collapse state
     const html = card.outerHTML;
     card.outerHTML = html;
     const fresh = document.getElementById('settings-card-accounts')!;
-    // repaintCard reapplies: if (isCollapsed('card:' + key)) fresh.classList.add('collapsed');
     if (isCollapsed('card:accounts')) fresh.classList.add('collapsed');
 
     expect(fresh.classList.contains('collapsed')).toBe(true);
@@ -517,10 +504,8 @@ describe('Settings scoped re-render (repaintCard)', () => {
 
   it('holdings card has read-only rows with Edit buttons after renderSettings()', () => {
     const holdingsCard = document.getElementById('settings-card-holdings')!;
-    // Rows are now read-only summaries; color pickers live inside the dialog
     const colorPickers = holdingsCard.querySelectorAll('.color-picker-swatch');
     expect(colorPickers.length).toBe(0);
-    // Each holding row has an Edit button
     const editBtns = holdingsCard.querySelectorAll('.js-edit-hold');
     expect(editBtns.length).toBeGreaterThan(0);
   });
@@ -651,7 +636,6 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
 
     refreshSettingsAfterChange('accounts');
 
-    // Buttons and message span are the exact same node reference (not replaced)
     expect(document.getElementById('btn-save-accts')).toBe(btnBefore);
     expect(document.getElementById('accts-msg')).toBe(msgBefore);
   });
@@ -664,7 +648,6 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
 
     refreshSettingsAfterChange('holdings');
 
-    // Accounts and cost-basis data regions are untouched
     expect(document.getElementById('settings-accounts-tbl')!.innerHTML).toBe(acctsBefore);
     expect(document.getElementById('settings-costbasis-fields')!.innerHTML).toBe(cbBefore);
   });
@@ -677,12 +660,10 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
 
     refreshSettingsAfterChange('settings');
 
-    // Buttons and messages are the same DOM node references (not replaced)
     expect(document.getElementById('btn-save-cost-basis')).toBe(costBasisBtn);
     expect(document.getElementById('btn-save-goal')).toBe(goalBtn);
     expect(document.getElementById('costbasis-msg')).toBe(costBasisMsg);
     expect(document.getElementById('goal-msg')).toBe(goalMsg);
-    // Data regions still exist (were refreshed)
     expect(document.getElementById('settings-costbasis-fields')).not.toBeNull();
     expect(document.getElementById('settings-goals-tbl')).not.toBeNull();
     expect(document.getElementById('settings-backup-status')).not.toBeNull();
@@ -690,7 +671,6 @@ describe('refreshSettingsAfterChange - scoped data-only refresh', () => {
 
   it('refreshSettingsAfterChange does nothing when settings tab is not rendered', () => {
     document.body.innerHTML = '<div id="other-content"></div>';
-    // Should not throw
     refreshSettingsAfterChange('accounts');
     refreshSettingsAfterChange('settings');
   });
@@ -704,12 +684,10 @@ describe('Info-tip rebinding after rerenderAccountsTable', () => {
   });
 
   it('accounts card rows are read-only summaries with Edit buttons after rerender', () => {
-    // Rows are now read-only; editing is via accountDialog
     const accountsCard = document.getElementById('settings-card-accounts')!;
     const editBtns = accountsCard.querySelectorAll('.js-edit-acct');
     expect(editBtns.length).toBeGreaterThan(0);
 
-    // After refreshSettingsAfterChange, edit buttons should still be present
     refreshSettingsAfterChange('accounts');
     const editBtnsAfter = document
       .getElementById('settings-card-accounts')!
@@ -734,7 +712,6 @@ describe('Data region IDs exist after renderSettings', () => {
   it('has #settings-goals-tbl wrapping the goal form', () => {
     const el = document.getElementById('settings-goals-tbl');
     expect(el).not.toBeNull();
-    // Add button is present
     expect(document.getElementById('btn-add-goal')).not.toBeNull();
   });
 
@@ -1108,7 +1085,6 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
     method.dispatchEvent(new Event('change', { bubbles: true }));
     btn.click();
 
-    // Wait for microtask to allow click handler to execute
     await new Promise((r) => setTimeout(r, 0));
     expect(btn.textContent).toBe('Saving...');
     expect(btn.disabled).toBe(true);
@@ -1205,11 +1181,9 @@ describe('Busy state - cost-basis, goal, cache, backup', () => {
     btn.click();
     await new Promise((r) => setTimeout(r, 0));
 
-    // Second click while busy
     btn.click();
     await new Promise((r) => setTimeout(r, 0));
 
-    // Only one call to setSetting (the card-level lock prevents the second)
     expect((setSetting as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
 
     resolveWrite!();
@@ -1224,7 +1198,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
     renderSettings();
   });
 
-  // Helper: await one microtask so the async click handler starts executing
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
   describe('#btn-save-accts (accounts card)', () => {
@@ -1248,7 +1221,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
       expect(btn.disabled).toBe(true);
       expect(btn.textContent).toBe('Saving...');
 
-      // Second click while busy - card guard prevents action
       btn.click();
       await tick();
       expect((setAccounts as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
@@ -1389,8 +1361,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
       const { setAccounts, retireAccountIdsSafely } = await import('../store/config');
       (setAccounts as ReturnType<typeof vi.fn>).mockClear();
       (setAccounts as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => {});
-      // Simulates: account removal itself succeeded, but the follow-up
-      // retirement write failed and was queued instead of thrown.
       (retireAccountIdsSafely as ReturnType<typeof vi.fn>).mockImplementationOnce(
         async () => false,
       );
@@ -1404,8 +1374,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
       await tick();
 
       expect(setAccounts as ReturnType<typeof vi.fn>).toHaveBeenCalled();
-      // The account was actually removed - this must never surface as an
-      // "Error: ..." message, only a softer heads-up about the id.
       expect(notify).toHaveBeenCalledWith(
         'Accounts saved (will finish reserving removed ids once back online)',
         { variant: 'success', source: 'accts-msg' },
@@ -1635,7 +1603,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
       expect(btn.disabled).toBe(true);
       expect(btn.textContent).toBe('Saving...');
 
-      // Second click while busy
       btn.click();
       await tick();
       expect((setSettings as ReturnType<typeof vi.fn>).mock.calls.length).toBe(1);
@@ -1668,7 +1635,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
         source: 'goal-msg',
       });
 
-      // Restore default mock
       (setSettings as ReturnType<typeof vi.fn>).mockImplementation(async () => {});
     });
   });
@@ -1885,8 +1851,6 @@ describe('Button-disable verification: synchronous disable and double-click prev
     });
   });
 });
-
-// ── _getEligibleYears ──────────────────────────────────────────────────────────
 
 describe('_getEligibleYears', () => {
   const snap = (date: string) => ({ date });

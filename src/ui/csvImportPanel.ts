@@ -1,7 +1,3 @@
-/**
- * CSV import preview that replaces the ledger list while open. Stored rows show but never import,
- * unknown types start excluded, and SELLs beyond holdings block Confirm.
- */
 import type { ImportProfile, ParseResult, Transaction } from '../types';
 import { missingColumns, parseWithProfile, previewSummary } from '../import/parse';
 import {
@@ -33,12 +29,10 @@ import { bindSearch, searchHtml, setSearch } from './search';
 interface CsvImportSource {
   csvText: string;
   fileName: string;
-  /** Auto-detected profile, or null to ask the user. */
   profile: ImportProfile | null;
 }
 
 export interface CsvImportResult {
-  /** New, included rows to store. */
   rows: Transaction[];
   duplicateCount: number;
   excludedCount: number;
@@ -46,11 +40,8 @@ export interface CsvImportResult {
 
 export interface CsvImportHost {
   profiles: ImportProfile[];
-  /** Transactions currently stored (read on every render). */
   existing(): Transaction[];
-  /** Read-only or sync in progress: Confirm stays disabled. */
   blocked(): string;
-  /** Store the rows; resolve true to close the preview, false to keep it open. */
   confirm(result: CsvImportResult): Promise<boolean>;
   onOpenChange(open: boolean): void;
   onCancel(): void;
@@ -63,15 +54,10 @@ const pageSizePref = createPageSizePref(PAGE_SIZE_KEY, TX_PAGE_SIZES);
 
 let active: { refresh(): void; close(): void } | null = null;
 
-/** Re-evaluate Confirm (e.g. after sync busy / read-only changes). */
 export function refreshCsvImportPreview(): void {
   active?.refresh();
 }
 
-/**
- * When every row of a recognised file is already in the ledger (and none failed to parse),
- * the preview would have nothing to act on: return a notice to show instead of opening it.
- */
 export function nothingNewNotice(source: CsvImportSource, existing: Transaction[]): string | null {
   if (!source.profile || missingColumns(source.csvText, source.profile).length) return null;
   const parsed = parseWithProfile(source.csvText, source.profile);
@@ -93,7 +79,6 @@ export function openCsvImportPreview(
   let parsed: ParseResult | null = null;
   let rows: PreviewRow[] = [];
   let excluded = new Set<number>();
-  /** Rows flagged for review; only grows so rows never vanish from the "Needs review" view. */
   let review = new Set<number>();
   let hideDateWarning = false;
   let saving = false;
@@ -178,7 +163,6 @@ export function openCsvImportPreview(
       rows.filter((r) => r.unmapped || r.numberError || r.status === 'changed').map((r) => r.idx),
     );
     const hasNew = rows.some((r) => r.status === 'new');
-    // Re-imports are mostly rows already stored: start on the new ones.
     statusFilter = hasNew && rows.some((r) => r.status !== 'new') ? 'new' : '';
     hideDateWarning = false;
     openDetails.clear();
@@ -248,7 +232,6 @@ export function openCsvImportPreview(
     return `<span class="status-pill import-status ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</span>`;
   }
 
-  /** Phone sub line, as in the ledger: date, type and the status as plain words. */
   function subLine(r: PreviewRow, oversells: Set<Transaction>): string {
     const { cls, label, title } = statusInfo(r, oversells);
     const parts = [fmtDay(r.tx.date), r.tx.name ? txTypeLabel(r.tx.type || '-') : ''].filter(
@@ -514,7 +497,6 @@ export function openCsvImportPreview(
     );
   }
 
-  /** "12 of 40 new rows selected ? Select all ? Clear" (or "? shown" while filtered). */
   function renderSelection(): void {
     const allNew = rows.filter((r) => r.status === 'new');
     selectionEl.hidden = !allNew.length;
@@ -535,7 +517,6 @@ export function openCsvImportPreview(
     const stored = rows.filter((r) => r.status !== 'new').length;
     const excludedCount = rows.filter((r) => r.status === 'new' && excluded.has(r.idx)).length;
     const blockedReason = host.blocked();
-    // Phones pin this bar and show the count beside it, so the label shrinks to "Import".
     confirmBtn.innerHTML = saving
       ? t.csv.importing
       : included

@@ -1,12 +1,5 @@
-/** Current SQLite schema; existing databases upgrade through migrations.ts. */
-
-/** Schema version - bump when DDL changes require a migration. */
 export const SCHEMA_VERSION = 19;
 
-/**
- * SQL statements executed on first creation at SCHEMA_VERSION.
- * Each statement is executed separately so individual failures are clear.
- */
 export const SCHEMA_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS transactions (
     id TEXT PRIMARY KEY,
@@ -62,7 +55,6 @@ export const SCHEMA_DDL: string[] = [
     notes TEXT NOT NULL DEFAULT ''
   )`,
 
-  // Dynamic account columns are stored as JSON in `values` for flexibility.
   `CREATE TABLE IF NOT EXISTS snapshots (
     date TEXT PRIMARY KEY,
     values_json TEXT NOT NULL DEFAULT '{}',
@@ -97,7 +89,6 @@ export const SCHEMA_DDL: string[] = [
     PRIMARY KEY (base, target, date)
   )`,
 
-  // Single-row table (id=1) for lightweight operational status tracking.
   `CREATE TABLE IF NOT EXISTS fx_telemetry (
     id INTEGER PRIMARY KEY,
     last_fetch_at TEXT NOT NULL DEFAULT '',
@@ -115,7 +106,6 @@ export const SCHEMA_DDL: string[] = [
   )`,
   `INSERT OR IGNORE INTO fx_telemetry (id) VALUES (1)`,
 
-  // One row per YYYY-MM; automatically reset each calendar month.
   `CREATE TABLE IF NOT EXISTS fx_telemetry_monthly (
     month TEXT PRIMARY KEY,
     fetch_count INTEGER NOT NULL DEFAULT 0,

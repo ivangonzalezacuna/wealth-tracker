@@ -1,5 +1,3 @@
-/** Persists UI collapse state to IndexedDB across sessions. Debounced writes. */
-
 import { getCollapseState, setCollapseState } from '../cache/db';
 import type { CollapseState } from '../cache/db';
 
@@ -8,31 +6,22 @@ let _loaded = false;
 let _debounceTimer: ReturnType<typeof setTimeout> | null = null;
 const DEBOUNCE_MS = 300;
 
-/**
- * Load persisted collapse state from IndexedDB into memory.
- * Call once at app boot (best-effort - gracefully degrades).
- */
 export async function loadCollapseState(): Promise<void> {
   try {
     const stored = await getCollapseState();
     if (stored) _state = stored;
-  } catch {
-    /* degrade: start with empty state */
-  }
+  } catch {}
   _loaded = true;
 }
 
-/** Whether the collapse state has been loaded from IDB. */
 export function isCollapseStateLoaded(): boolean {
   return _loaded;
 }
 
-/** Check if a given key is currently collapsed. */
 export function isCollapsed(key: string): boolean {
   return !!_state[key];
 }
 
-/** Sets the collapse state for `key` and persists it (debounced). Expanded removes the key. */
 export function setCollapsed(key: string, collapsed: boolean): void {
   if (collapsed) {
     _state[key] = true;
@@ -42,19 +31,16 @@ export function setCollapsed(key: string, collapsed: boolean): void {
   _schedulePersist();
 }
 
-/** Toggle and persist. Returns the new collapsed state. */
 export function toggleCollapsed(key: string): boolean {
   const next = !_state[key];
   setCollapsed(key, next);
   return next;
 }
 
-/** Snapshot for backup in synced settings. */
 export function getCollapseSnapshot(): CollapseState {
   return { ..._state };
 }
 
-/** Replace local preferences with restored settings. */
 export function replaceCollapseState(state: CollapseState): void {
   _state = { ...state };
   _schedulePersist();

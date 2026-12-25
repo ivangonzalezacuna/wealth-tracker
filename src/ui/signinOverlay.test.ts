@@ -53,7 +53,6 @@ describe('signinOverlay', () => {
     const cb = vi.fn();
     showSigninOverlay(cb);
     const overlay = document.querySelector('#signin-overlay') as HTMLElement;
-    // Simulate click on the overlay itself (not the card)
     overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(document.querySelector('#signin-overlay')).toBeNull();
     expect(cb).toHaveBeenCalledTimes(1);
@@ -64,11 +63,8 @@ describe('signinOverlay', () => {
     const cb2 = vi.fn();
     showSigninOverlay(cb1);
     showSigninOverlay(cb2);
-    // First callback was not invoked (silent replace)
     expect(cb1).not.toHaveBeenCalled();
-    // Only one overlay exists
     expect(document.querySelectorAll('#signin-overlay').length).toBe(1);
-    // Second overlay is functional
     const cancelBtn = document.querySelector('.js-signin-cancel') as HTMLElement;
     cancelBtn.click();
     expect(cb2).toHaveBeenCalledTimes(1);

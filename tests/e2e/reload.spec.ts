@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { chartBackup } from './fixtures/chartBackup';
 import { gotoApp, preparePage, restoreBackup, waitForSyncIdle, type E2EWindow } from './helpers';
 
-// [hash, sub-tab, subtitle with data, content with data, subtitle with no data]
 const ROUTES = [
   ['networth', '', 'Net worth at end of Jun 2025', '15.050', 'No snapshots yet'],
   ['portfolio', 'tab-holdings', 'Holdings across all accounts', '9.600', ''],
@@ -29,7 +28,6 @@ interface Seen {
   moved: string[];
 }
 
-/** Samples every painted frame: subtitle, selected sub-tab, empty states and moving tabs. */
 async function recordFrames(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const seen: Seen = { subs: [], tabs: [], empty: [], moved: [] };
@@ -69,7 +67,6 @@ async function reloadOn(page: Page, hash: string): Promise<void> {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await waitForSyncIdle(page);
-  // Let late counts and status dots land.
   await page.waitForTimeout(500);
 }
 

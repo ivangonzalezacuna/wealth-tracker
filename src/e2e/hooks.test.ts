@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { loadSourceModule } from './hooks';
 
-// The spec sources, inlined at build time (no Node file access needed).
 const specs = import.meta.glob<string>('../../tests/e2e/*.spec.ts', {
   query: '?raw',
   import: 'default',
@@ -22,8 +21,7 @@ describe('e2e source module loader', () => {
 });
 
 describe('e2e specs use the loader', () => {
-  // A spec that imports source modules directly breaks against the production bundle, which has
-  // no /src URLs. Specs must load them through window.__wtE2E.load instead.
+  // The production bundle has no /src URLs.
   it.each(Object.entries(specs))('%s has no direct source imports', (_file, source) => {
     expect(source).not.toMatch(/await import\(/);
     expect(source).not.toMatch(/import\(\s*['"`]\/src\//);

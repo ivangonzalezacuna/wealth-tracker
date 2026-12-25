@@ -106,7 +106,6 @@ describe('combobox', () => {
     document.body.dispatchEvent(e);
     expect(list.hidden).toBe(true);
     expect(onDocKey).not.toHaveBeenCalled();
-    // Once closed, Escape reaches the dialog again.
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(onDocKey).toHaveBeenCalledTimes(1);
     document.removeEventListener('keydown', onDocKey);
@@ -140,7 +139,6 @@ describe('combobox', () => {
     (input.closest('.combo')!.querySelector('.combo-toggle') as HTMLElement).click();
     (input.closest('.combo')!.querySelector('[role="option"]') as HTMLElement).click();
     expect(cur.value).toBe('USD');
-    // A value the user already had is kept.
     expect(country.value).toBe('Spain');
 
     type(cur, 'GBP');
@@ -194,7 +192,6 @@ describe('combobox', () => {
 
     it('shrinks to the visible room so every option stays reachable by scrolling', () => {
       const list = placed(380, 1000);
-      // Room below: 600 - (380 + 32) - 4 gap - 8 margin = 176px, enough to stay below.
       expect(list.classList.contains('combo-list-up')).toBe(false);
       expect(list.style.maxHeight).toBe('176px');
     });

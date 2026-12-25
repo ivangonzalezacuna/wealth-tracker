@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gotoApp, importCsvFixture, preparePage } from './helpers';
 
-// ── Theme persistence ────────────────────────────────────────────────────────
-
 test.use({ viewport: { width: 900, height: 800 } });
 
 test.describe('Theme menu', () => {
@@ -18,7 +16,6 @@ test.describe('Theme menu', () => {
   test('switches between light, dark and system from the header menu', async ({ page }) => {
     await gotoApp(page);
 
-    // Initial state: no wt-theme in localStorage → default is 'system'
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'system');
     await page.click('#btn-header-menu');
     await expect(page.locator('#btn-header-menu')).toHaveAttribute('aria-expanded', 'true');
@@ -46,8 +43,6 @@ test.describe('Theme menu', () => {
     await pick(page, 'dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    // Reload, the addInitScript re-runs but does NOT write wt-theme, so the
-    // value persisted by setUserTheme() in localStorage survives
     await page.reload();
     await expect(page.locator('#tab-networth')).toBeVisible();
 
@@ -60,15 +55,10 @@ test.describe('Theme menu', () => {
   });
 });
 
-// ── Auth state transitions ───────────────────────────────────────────────────
-
 test.describe('Auth state', () => {
   test('unauthenticated with no prior grant shows sign-in controls and hides sign-out', async ({
     page,
   }) => {
-    // Deliberately do NOT call preparePage, no gtoken, no ggranted in
-    // localStorage, so the app boots without a valid session.
-    // Route external scripts to avoid flaky network failures.
     await page.route('https://accounts.google.com/**', (route) =>
       route.fulfill({ status: 200, body: '', contentType: 'application/javascript' }),
     );
@@ -76,9 +66,6 @@ test.describe('Auth state', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // These are set deterministically by updateAuthUI(false), regardless of
-    // whether cached data exists (the #auth-prompt card visibility depends on
-    // state.cacheLoaded which varies across runs, but the header controls do not).
     await expect(page.locator('#btn-signin-screen')).toBeVisible();
     await expect(page.locator('.nav')).not.toBeVisible();
   });
@@ -92,14 +79,12 @@ test.describe('Auth state', () => {
     await page.click('#btn-header-menu');
     await expect(page.locator('#btn-signout')).toBeVisible();
     await page.keyboard.press('Escape');
-    // The in-page auth-prompt card must be hidden in signed-in state
     await expect(page.locator('#auth-prompt')).not.toBeVisible();
   });
 
   test('a browser set up before but without a token stays editable and offers to connect', async ({
     page,
   }) => {
-    // Granted earlier, token expired: no Google popup or Drive call at boot.
     await page.addInitScript(() => localStorage.setItem('ggranted', '1'));
     await page.route('https://accounts.google.com/**', (route) =>
       route.fulfill({ status: 200, body: '', contentType: 'application/javascript' }),
@@ -129,19 +114,11 @@ test.describe('Auth state', () => {
     await page.click('#btn-header-menu');
     await expect(page.locator('#btn-signout')).toBeVisible();
 
-    // signOut() in google.ts clears localStorage tokens then calls
-    // window.location.reload(), which Playwright detects as navigation.
     await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
 
-    // preparePage's addInitScript re-injects gtoken on reload, so the app
-    // ends up back in signed-in state. What we want to assert here is
-    // specifically that the reload happened (sign-out triggered navigation)
-    // and the app shell is functional after it.
     await expect(page.locator('#tab-networth')).toBeVisible();
   });
 });
-
-// ── Offline shell behavior ───────────────────────────────────────────────────
 
 test.describe('Offline shell behavior', () => {
   test.beforeEach(async ({ page }) => {
@@ -151,10 +128,8 @@ test.describe('Offline shell behavior', () => {
   test('all primary tabs remain accessible while offline', async ({ page, context }) => {
     await gotoApp(page);
 
-    // Go offline after the initial load
     await context.setOffline(true);
 
-    // All tab buttons should still be present and interactable
     for (const tabId of [
       'tab-networth',
       'tab-portfolio',
@@ -179,8 +154,6 @@ test.describe('Offline shell behavior', () => {
 
     await context.setOffline(true);
 
-    // The chip switches to "Offline" and is aria-disabled (still focusable
-    // so its tooltip explains why), and the app does not crash.
     await expect(chip).toContainText('Offline');
     await expect(chip).toHaveAttribute('aria-disabled', 'true');
     await expect(chip).not.toHaveAttribute('data-action', /.+/);
@@ -218,7 +191,6 @@ test.describe('Phone header', () => {
 
   test('after sign-out the status word offers sign-in, with no header button', async ({ page }) => {
     await preparePage(page);
-    // Seed the session on the first load only, so signing out stays signed out.
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) {
         localStorage.removeItem('gtoken');

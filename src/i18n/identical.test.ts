@@ -3,14 +3,12 @@ import { de } from './de';
 import { en } from './en';
 import { es } from './es';
 
-/** Flattens a dictionary to path -> text; message functions are called with marker values. */
 function texts(node: unknown, path = ''): [string, string][] {
   if (typeof node === 'string') return [[path, node]];
   if (typeof node === 'function') return texts(node('1', '2', '3', '4', '5'), path);
   return Object.entries(node as object).flatMap(([key, value]) => texts(value, `${path}.${key}`));
 }
 
-/** Words that are the same, or the usual term, in that language. */
 const ALLOWED: Record<string, string[]> = {
   de: [
     '(optional)',

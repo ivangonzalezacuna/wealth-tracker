@@ -1,4 +1,3 @@
-/* CSV import preview: ledger rows plus an include checkbox and a status column */
 .import-preview-head {
   display: flex;
   align-items: flex-end;
@@ -112,7 +111,6 @@
   font-weight: 500;
 }
 
-/* Snapshot detail: shares the flush .hold-detail panel; only inner layout differs. */
 #snaps-list > .snap-detail {
   display: block;
   min-width: 0;
@@ -239,7 +237,6 @@
   }
 }
 
-/* Charts */
 .chart-wrap {
   position: relative;
   width: 100%;
@@ -247,7 +244,6 @@
 .chart-h-sm {
   height: 165px;
 }
-/* Row-sized charts (height set from JS); beats the fixed mobile chart heights. */
 .chart-wrap.chart-h-fit {
   height: var(--chart-fit-h, 165px) !important;
 }
@@ -257,8 +253,6 @@
 .chart-h-lg {
   height: 260px;
 }
-/* ECharts host fills the wrapper's padding box, so header (legend / presets / toolbox)
-   and range slider get extra room without shrinking the plot area. */
 .chart-host {
   position: absolute;
   inset: 0;
@@ -270,7 +264,6 @@
   color: var(--ink-3);
   font-size: var(--fs-7);
 }
-/* Chart drill-down target: a short colour fade (no movement), so it stays under reduced motion. */
 @keyframes drill-flash {
   from {
     background-color: var(--brand-weak);
@@ -284,7 +277,6 @@
 .drill-flash {
   animation: drill-flash 1.8s ease-out;
 }
-/* --chart-head-extra: header height beyond the toolbox row (wrapped legend), set from JS. */
 .chart-wrap.chart-tools {
   box-sizing: content-box;
   padding-top: var(--chart-head-extra, 0px);
@@ -295,11 +287,10 @@
   padding-top: var(--chart-head-extra, 0px);
   padding-bottom: 76px;
 }
-/* Taller range slider for fingers. */
 .chart-wrap.chart-zoomable.chart-touch {
   padding-bottom: 82px;
 }
-/* Pinch and sideways drags zoom / pan the chart; vertical swipes still scroll the page. */
+/* Vertical swipes still scroll the page. */
 .chart-wrap.chart-zoomable .chart-host {
   touch-action: pan-y;
 }
@@ -352,7 +343,6 @@ body.chart-expanded-open {
 .chart-expanded-bar > .chart-dataview-close {
   align-self: center;
 }
-/* Keyboard twins of the canvas toolbox: they take its place while one of them has focus. */
 .chart-keys {
   position: absolute;
   top: 0;
@@ -369,7 +359,6 @@ body.chart-expanded-open {
   opacity: 1;
   pointer-events: auto;
 }
-/* HTML legend over the chart header (wraps instead of paging). */
 .chart-legend {
   position: absolute;
   left: 0;
@@ -443,7 +432,6 @@ body.chart-expanded-open {
     line-height: 1.1;
   }
 }
-/* Data table overlay (toolbox): compact rows, close button, scrolls inside the chart. */
 .chart-dataview {
   position: absolute;
   inset: 0;
@@ -491,7 +479,7 @@ body.chart-expanded-open {
   z-index: 1;
   padding: 0 var(--space-3) var(--space-2);
   background: var(--surface);
-  /* Collapsed borders scroll away with sticky cells; draw the rule as a shadow. */
+  /* Borders scroll away with sticky cells; use a shadow. */
   box-shadow: inset 0 -1px var(--line-2);
   text-align: left;
   font-size: var(--fs-8);
@@ -514,7 +502,6 @@ body.chart-expanded-open {
 }
 .ec-tt {
   min-width: 150px;
-  /* Long account names must not push the tooltip past a phone-width chart. */
   max-width: min(320px, calc(100vw - 72px));
 }
 .ec-tt-title {
@@ -572,7 +559,6 @@ body.chart-expanded-open {
   font-size: var(--fs-8);
   color: var(--ink-3);
 }
-/* Touch drill-down: the only way to navigate from a chart on phones. */
 .ec-tt-action {
   display: block;
   width: 100%;
@@ -603,7 +589,6 @@ body.chart-expanded-open {
   flex-shrink: 0;
 }
 
-/* Layout */
 .two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -615,7 +600,6 @@ body.chart-expanded-open {
   }
 }
 
-/* Badges */
 .badge {
   font-size: var(--fs-9);
   padding: 2px 7px;
@@ -637,7 +621,6 @@ body.chart-expanded-open {
   color: var(--ink-2);
 }
 
-/* Settings: change history */
 .history-list {
   display: grid;
   grid-template-columns: max-content max-content minmax(0, 1fr) repeat(2, fit-content(12rem));
@@ -728,7 +711,6 @@ body.chart-expanded-open {
   }
 }
 
-/* Forms */
 .form-group {
   margin-bottom: 0.9rem;
 }
@@ -743,7 +725,6 @@ body.chart-expanded-open {
   grid-column: 1 / -1;
 }
 
-/* Checkbox */
 input[type='checkbox'] {
   -webkit-appearance: none;
   appearance: none;
@@ -767,7 +748,6 @@ input[type='checkbox']:indeterminate {
   background: var(--brand);
   border-color: var(--brand);
 }
-/* The glyph is a mask, so it takes its colour from --on-solid in both themes. */
 input[type='checkbox']:checked::before,
 input[type='checkbox']:indeterminate::before {
   content: '';
@@ -796,7 +776,6 @@ input[type='checkbox']:disabled {
   font-style: normal;
 }
 
-/* The count and both buttons never fit one phone row, least of all in German or Spanish. */
 .import-selection {
   flex-wrap: wrap;
 }

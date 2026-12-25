@@ -10,7 +10,6 @@ import {
   resetThemeListenersForTests,
 } from './theme';
 
-/** Minimal MediaQueryList mock supporting the modern addEventListener API. */
 function mockMatchMedia(initialMatches: boolean) {
   let matches = initialMatches;
   const listeners: Array<() => void> = [];

@@ -25,7 +25,6 @@ let _paymentFilter: 'all' | 'dividend' | 'interest' = 'all';
 let _lastPd: PortfolioData | null = null;
 let _lastTxs: Transaction[] = [];
 
-/** Dividends tab: income KPI tiles, the payments list and the yearly summary, or the empty state. */
 export function renderDividends(pd: PortfolioData | null, txs: Transaction[] = []): void {
   const hasPD = !!pd;
   const hasIncomeData =
@@ -224,7 +223,6 @@ function renderAnnualSummary(pd: PortfolioData, txs: Transaction[]): void {
   );
 }
 
-/** Net income per year, the latest year in the brand colour. */
 function renderYearChart(years: string[], netOf: (year: string) => number): void {
   const host = document.getElementById('c-div-year');
   if (!host) return;
@@ -287,7 +285,6 @@ function allPayments(pd: PortfolioData): Payment[] {
     shortName: t.dividends.savings,
     color: '',
   }));
-  // Newest first; interest is dated by month, so it sorts after the days of that month.
   return [...dividends, ...interest].sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
   );
@@ -299,7 +296,6 @@ const KIND_LABEL: Record<PaymentKind, string> = {
 };
 
 function paymentColumns(pd: PortfolioData): ColumnDef<Payment>[] {
-  // Build ISIN → name lookup from holdings config, falling back to position data
   const nameMap: Record<string, string> = {};
   for (const h of getHoldings()) {
     if (h.name) nameMap[h.isin] = h.name;

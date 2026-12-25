@@ -1,7 +1,3 @@
-/**
- * One row layout for every settings list: a fixed-height line on a phone (name and subtitle left,
- * the main figure and a status right) and a table row with a header on wider screens.
- */
 import { esc } from '../../utils';
 import {
   draftBadge,
@@ -12,32 +8,21 @@ import {
 } from './editableList';
 
 export interface ListRow {
-  /** Colour square before the name. */
   color?: string;
-  /** Plain text; escaped here. */
   name: string;
-  /** Muted line under the name on a phone; `cols[0]` carries it on wider screens. */
   sub?: string;
-  /** The three middle table columns. */
   cols: [string, string, string];
-  /** Right-aligned main figure. */
   primary?: string;
-  /** Second line of the right column (a status). Amber when `warn`. */
   note?: string;
   warn?: boolean;
-  /** What the phone shows in place of the note (a status the subtitle already carries: pass ''). */
   mobileNote?: string;
-  /** Shown on a phone when there is no note. */
   fallback?: string;
   negative?: boolean;
-  /** A closed item: dimmed so it reads apart from the open ones. */
   closed?: boolean;
   editOnly?: boolean;
-  /** Nothing to change: the row has no buttons. */
   readOnly?: boolean;
 }
 
-/** Open items first, closed ones after, each group in its original order. */
 export function closedLast<T>(items: T[], isClosed: (item: T) => boolean): T[] {
   return [...items.filter((item) => !isClosed(item)), ...items.filter(isClosed)];
 }
@@ -79,7 +64,6 @@ export function listRowHtml(
     </div>`;
 }
 
-/** Column titles shown above the rows on wider screens: name, three middle columns, main figure. */
 export function listHeaderHtml(labels: [string, string, string, string, string]): string {
   return `<div class="settings-list-head" aria-hidden="true">${labels
     .map((label) => `<span>${esc(label)}</span>`)

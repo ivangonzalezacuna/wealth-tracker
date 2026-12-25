@@ -6,14 +6,9 @@ interface SecurityAutocompleteOptions {
   pairs: SecuritySuggestionPair[];
   isinInputId: string;
   nameInputId: string;
-  /** Optional currency field filled with the security's last-used currency. */
   currencyInputId?: string;
 }
 
-/**
- * ISIN and name dropdowns that stay paired: picking or typing a known value on one side fills
- * the other, and the currency field when it hasn't been set by the user.
- */
 export function attachSecurityAutocomplete(opts: SecurityAutocompleteOptions): void {
   const isinInput = opts.overlay.querySelector<HTMLInputElement>('#' + opts.isinInputId);
   const nameInput = opts.overlay.querySelector<HTMLInputElement>('#' + opts.nameInputId);
@@ -66,7 +61,6 @@ export function attachSecurityAutocomplete(opts: SecurityAutocompleteOptions): v
     if (pair) applyPair(pair);
   };
 
-  // Opening an existing record only completes a missing half; it never touches the currency.
   const isinPair = byIsin.get(isinInput.value.trim().toUpperCase());
   const namePair = byName.get(nameInput.value.trim());
   if (isinPair && !nameInput.value.trim()) nameInput.value = isinPair.name;

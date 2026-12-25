@@ -65,10 +65,6 @@ import {
   setTableSort,
 } from './tableState';
 
-/**
- * Extract per-ETF market values from a snapshot.
- * Values are summed across investment accounts for each ISIN.
- */
 function extractSnapEtfValues(snap: Snapshot | null): Record<string, number> {
   return aggregatePositionValues(snap);
 }
@@ -82,7 +78,6 @@ type HoldingRow =
 
 let _holdingSnapshot: Snapshot | null = null;
 
-/** One label and value line of a summary card. Both arguments are trusted markup. */
 function summaryRow(label: string, value: string, tone = ''): string {
   return `<div class="row"><div class="row-label">${label}</div><div class="row-val ${tone}">${value}</div></div>`;
 }
@@ -140,7 +135,6 @@ interface DriftValuationPolicy {
   hasHeldPositions: boolean;
   hasAnySnapshotEtfValues: boolean;
   hasPartialSnapshotCoverage: boolean;
-  /** Investment accounts left out of market drift because they have no ETF values. */
   leftOut: string[];
 }
 
@@ -217,23 +211,17 @@ function portfolioDrift(pd: PortfolioData, valuation: DriftValuationPolicy): Dri
   return drift;
 }
 
-// Module-level filter state (survives re-renders)
 const _holdPageSize = createPageSizePref('wt:holdings:pageSize', DEFAULT_PAGE_SIZES);
-/** Latest holdings re-render (delegated filter handlers are bound once and call this). */
 let _holdRender: (() => void) | null = null;
 const _holdTableState = createTableState({
   sort: { key: null, dir: null },
   filters: { status: 'held', search: '', account: '' },
 });
 
-// Module-level references updated on each render (avoids stale closure in click handler)
 let _pageItemsByKey = new Map<string, HoldingRow>();
 let _currentColumns: ColumnDef<HoldingRow>[] = [];
 
-// mobile-visible column count must match styles.css's #port-table mobile grid-template-columns track count
-/** Single source of truth for the Holdings table's columns. `detail: true` marks
- *  columns whose values also appear in the mobile tap-to-expand panel.
- *  `detailOnly: true` marks columns that appear only in the detail panel. */
+// Visible mobile columns must match the #port-table grid tracks in CSS.
 function holdingsColumns(
   pd: PortfolioData,
   snapEtfValues: Record<string, number>,
@@ -360,10 +348,6 @@ function holdingsColumns(
   return cols;
 }
 
-/**
- * Render only the holdings table (filter-dependent portion).
- * Called on filter toggle without recreating the donut, KPIs, or summary.
- */
 function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   const latSnap = snaps.length > 0 ? snaps[snaps.length - 1] : null;
   _holdingSnapshot = latSnap;
@@ -406,13 +390,11 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     },
   }));
 
-  // Build full ordered ETF list
   const allEtfs = holdingRows(pd, latSnap);
   const knownMarketValues = allEtfs
     .map((e) => snapEtfValues[e.isin])
     .filter((v): v is number => v !== undefined);
 
-  // Without any per-ETF value the two valuation columns would only show dashes.
   const noValues = knownMarketValues.length === 0;
   const shownColumns = noValues
     ? columns.filter((c) => c.key !== 'marketValue' && c.key !== 'unrealizedPnL')
@@ -424,7 +406,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
             : c,
       );
 
-  // Split into held / exited
   const held = allEtfs.filter((row) => !isExitedRow(row));
   const exited = allEtfs.filter(isExitedRow);
   let holdingsFilter = getTableFilter(_holdTableState, 'status') || 'held';
@@ -500,7 +481,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     .slice()
     .sort((a, b) => (b.kind === 'ledger' ? b.cost : 0) - (a.kind === 'ledger' ? a.cost : 0));
 
-  // Apply user sort on top of the default allocation order
   const { pageItems, page, totalPages } = sortAndPaginate(
     defaultOrdered,
     columns,
@@ -511,7 +491,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
   setTablePage(_holdTableState, page);
   const pageItemsByKey = new Map(pageItems.map((e) => [e.isin, e]));
 
-  // Update module-level refs so the click handler (bound once) always sees fresh data
   _pageItemsByKey = pageItemsByKey;
   _currentColumns = columns.map((c) =>
     noValues
@@ -523,7 +502,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
           : c,
   );
 
-  // Filter controls
   const statusChips =
     (exited.length > 0 && held.length > 0) || (holdingsFilter === 'closed' && held.length > 0)
       ? chipGroupHtml({
@@ -583,7 +561,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     })
     .join('');
 
-  // The search box is never rebuilt, so typing keeps focus and cursor.
   const tableEl = document.getElementById('port-table')!;
   if (!tableEl.querySelector('.hold-filter-bar'))
     tableEl.innerHTML = `<div class="filter-bar filter-bar-stacked hold-filter-bar">${searchHtml({
@@ -606,11 +583,9 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
       </div>${rows}${noMatch}
     </div>`;
 
-  // Attach info-tips in the freshly-rendered table header
   const portTable = document.getElementById('port-table');
   if (portTable) attachInfoTips(portTable);
 
-  // Bind sort handler on header row
   bindSortedTableHeader(
     document.getElementById('port-table-header'),
     _holdTableState.sort,
@@ -620,7 +595,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     },
   );
 
-  // Delegated on the static #port-table, so they survive the innerHTML re-render.
   const portTableEl = document.getElementById('port-table');
   bindChipGroup(document.getElementById('port-account-filter'), 'hold-account', (value) => {
     setTableFilter(_holdTableState, 'account', value, {
@@ -656,7 +630,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     setTableFilter(_holdTableState, 'search', value, { rerender: () => _holdRender?.() });
   });
 
-  // Row tap-to-expand detail panel (delegated on #port-table)
   const tbl = document.getElementById('port-table');
   bindExpandableRows({
     container: tbl,
@@ -673,7 +646,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     },
   });
 
-  // Restore previously expanded hold row (if still on this page)
   restoreExpandableRows({
     container: tbl,
     rowSelector: '.hold-row:not(.th)',
@@ -689,7 +661,6 @@ function renderHoldingsTable(pd: PortfolioData, snaps: Snapshot[]): void {
     },
   });
 
-  // Holdings pagination controls
   renderHoldPagination(totalPages, defaultOrdered.length, pd, snaps);
 }
 
@@ -735,7 +706,6 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   const detailCols = _currentColumns.filter((c) => c.detail);
   const detailColRows = detailCols
     .map((c) => {
-      // Purchase cost shows the amount only; its share of the total lives in the allocation card.
       const value = c.key === 'cost' && 'cost' in e ? fmtEur2(e.cost) : c.cell ? c.cell(e) : '';
       const detailValueClass = c.detailValueClass ? c.detailValueClass(e) : '';
       const valueClass = detailValueClass ? ` ${detailValueClass}` : '';
@@ -773,7 +743,6 @@ function _createHoldingDetail(e: HoldingRow): HTMLElement {
   return panel;
 }
 
-/** Held positions that have a value in the snapshot, with what they are worth and what they cost. */
 export function valuedPositions<T extends { isin: string; cost: number }>(
   held: T[],
   values: Record<string, number>,
@@ -786,10 +755,6 @@ export function valuedPositions<T extends { isin: string; cost: number }>(
   };
 }
 
-/**
- * Renders the Portfolio tab: KPI row, holdings table, cost-basis donut/bar,
- * and the allocation-drift card. No-op (shows the empty state) if `pd` is null.
- */
 export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asOfNote = ''): void {
   const ISIN_ORDER = getISIN_ORDER();
   const latest = snaps.length > 0 ? snaps[snaps.length - 1] : null;
@@ -869,7 +834,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     snapMarketValue !== null ? t.portfolio.unrealizedGainPositions : t.portfolio.unrealizedGain;
   const totalDivGross = pd.totalDivNet + pd.totalTax;
   const totalInterestGross = pd.totalIntGross || pd.totalInterest - pd.totalIntTax;
-  // One unrealized figure for both cards. Per-position values win; the account balance is the fallback.
   const unrealized = hasKnownPositionValues ? gain : summaryGain;
   const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
   const unrealizedBasis = hasKnownPositionValues
@@ -889,7 +853,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const unrealizedTip = hasKnownPositionValues
     ? t.portfolio.unrealizedTipHoldings
     : t.portfolio.unrealizedTipBalance;
-  // Without ETF values the gain is balance minus purchases, so missing purchases look like gain.
   const allSold = pd.totalInv === 0 && allEtfs.some((e) => e.exited);
   const balanceLooksLikeGain =
     !allSold && !hasKnownPositionValues && unrealized !== null && unrealized > pd.totalInv;
@@ -964,11 +927,9 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ),
   ].join('');
 
-  // Attach info-tips in the KPI row
   const portKpis = document.getElementById('port-kpis');
   if (portKpis) attachInfoTips(portKpis);
 
-  // Render holdings table (filter-dependent)
   renderHoldingsTable(pd, snaps);
 
   const drawAllocation = () => {
@@ -1006,7 +967,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       const next = button.dataset.basis === 'cost' ? 'cost' : 'target';
       if (next === _allocView) return;
       _allocView = next;
-      // Same behaviour for both views: show the card, then replay the bars growing in.
       const card = document.getElementById('port-alloc-card');
       if (card) card.dataset.view = next;
       disposeChart(next === 'cost' ? 'c-port-donut' : 'c-port-drift');
@@ -1032,8 +992,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       ? `<div class="row"><div class="u-semibold row-label">${t.portfolio.totalReturn} ${infoTip(t.portfolio.totalReturnLongTip)}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
       : '';
 
-  // foldInto (multi-leg SELL consolidation) has never run on a real event; check Realized gain by hand.
-  // See README "Known limitations".
+  // foldInto has never run on a real event; check Realized gain by hand (README, fund mergers).
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
   const costsNet = -pd.totalTax - pd.totalIntTax - pd.otherTax - pd.standaloneFees;
@@ -1055,9 +1014,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   if (portSummary) attachInfoTips(portSummary);
 }
 
-// ── Drift / rebalance card ──
-
-/** Stored callback so the picker can re-render the drift card after a month or interval selection. */
 let _redrawDrift: ((keepRebalanceOpen?: boolean) => void) | null = null;
 
 const REBALANCE_MONTH_OPTIONS = [1, 2, 3, 6, 12];
@@ -1066,10 +1022,8 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   const driftEl = document.getElementById('port-drift');
   if (!driftEl) return;
 
-  // Store a redraw callback so the month picker can trigger a re-render.
   _redrawDrift = (keepOpen = false) => _renderDriftCard(pd, snaps, keepOpen);
 
-  // Extract per-ETF market values from the latest snapshot when available.
   const valuation = getDriftValuationPolicy(pd, snaps);
   const latSnap = valuation.latestSnapshot;
   const hasSnapValues = valuation.hasAnySnapshotEtfValues;
@@ -1106,7 +1060,6 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     ? `<div class="u-mb-3 status-bar status-warn">${t.drift.costMode}</div>`
     : '';
 
-  // Contribution rebalance plan
   const selectedMonths = Math.max(
     1,
     parseInt(localStorage.getItem('drift-rebalance-months') || '3', 10) || 3,
@@ -1137,20 +1090,13 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     calibrationInterval,
   );
 
-  // Check whether any holding remains overweight even at a 12-month horizon.
   const plan12 = computeRebalancePlan(drift, monthlyBudget, totalValue, 12, calibrationInterval);
   const needsSell = plan12.some((e) => e.projectedDriftPct > 0.05);
 
   let rebalanceSection = '';
-  // Only show the rebalance plan when market values are available for held positions.
-  // Cost-basis drift figures are not reliable enough to base contribution decisions on.
-  // When there are no held positions (all cash / re-entry), cost mode is irrelevant and
-  // the plan is shown since it is purely contribution-target-based.
+  // Cost-basis drift is too unreliable for contribution decisions.
   if (plan.length >= 2 && monthlyBudget > 0 && !(hasCostMode && valuation.hasHeldPositions)) {
-    // Same scale as the drift chart: suggested once drift is high for the alert threshold.
     const isRebalanceRecommended = status.level === 'high';
-    // Collapsed by default so the drift chart stays the focus; the summary flags
-    // when the what-if is suggested and the open state survives picker re-renders.
     const shouldOpenRebalance = keepRebalanceOpen;
     const pickerBtns = REBALANCE_MONTH_OPTIONS.map((m) => {
       const active = m === selectedMonths;
@@ -1184,7 +1130,6 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
     };
     const funded = plan.filter((e) => e.suggestedAmt >= 0.005);
     const unfunded = plan.filter((e) => e.suggestedAmt < 0.005);
-    // Fold the €0 rows only when there are several; a single one reads fine inline.
     const foldZero = unfunded.length > 1 && funded.length > 0;
     const zeroRows = foldZero
       ? `<details class="rebalance-zero"><summary class="rebalance-zero-summary">${t.drift.zeroRows(unfunded.length, fmtEur2(0))}</summary>${unfunded.map(rowHtml).join('')}</details>`
@@ -1237,7 +1182,6 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
       <div class="chart-wrap chart-h-fit"><div id="c-port-drift" class="chart-host" role="img" aria-label="${esc(t.drift.chartLabel(status.label, fmtPctVal(max)))}"></div></div>
       ${rebalanceSection}
     </div>`;
-  // Reuse the live chart host so re-renders (e.g. rebalance picker) update it in place.
   const freshHost = document.getElementById('c-port-drift');
   if (keptWrap && freshHost) {
     freshHost.parentElement!.replaceWith(keptWrap);
@@ -1245,12 +1189,9 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   }
   _renderDriftChart(drift, status.threshold, (isin) => _revealHolding(pd, snaps, isin));
 
-  // Attach picker click handlers.
-  // The month picker can outgrow a narrow phone: fade the cut edge and keep the pick in view.
   driftEl.querySelectorAll<HTMLElement>('.rebalance-range-toggle').forEach((group) => {
     attachScrollHint(group);
     revealActiveChip(group);
-    // Hidden while the section is closed, so measure again once it opens.
     group.closest('details')?.addEventListener('toggle', () => revealActiveChip(group));
   });
   driftEl.querySelectorAll('[data-rebalance-months]').forEach((btn) => {
@@ -1280,7 +1221,6 @@ function _renderDriftCard(pd: PortfolioData, snaps: Snapshot[], keepRebalanceOpe
   applyAttention();
 }
 
-/** Largest allocation drift in percentage points across held positions, or null. Feeds the nav badge. */
 export function getMaxDrift(pd: PortfolioData | null, snaps: Snapshot[]): number | null {
   if (!pd || Object.keys(pd.etfs).length === 0) return null;
   const valuation = getDriftValuationPolicy(pd, snaps);
@@ -1289,9 +1229,6 @@ export function getMaxDrift(pd: PortfolioData | null, snaps: Snapshot[]): number
   return maxDrift(drift);
 }
 
-// ── Drift chart ──
-
-/** One bar per holding: its actual share, with a tick at the target. */
 function _renderDriftChart(
   drift: DriftEntry[],
   threshold: number,
@@ -1407,7 +1344,6 @@ function _renderDriftChart(
           data: rows.map((d, i) => ({
             value: [Math.ceil(top * 1.12), i],
             label: { color: levelColor(c, d) },
-            // The point only positions the label; the data table needs the drift itself.
             tableValue: d.driftPct,
           })),
         },
@@ -1424,9 +1360,6 @@ function _renderDriftChart(
   );
 }
 
-// ── Cost basis chart ──
-
-/** Cost-basis drill-down: narrow the holdings table to one ISIN and expand its row. */
 function _revealHolding(pd: PortfolioData, snaps: Snapshot[], isin: string): void {
   setTableFilter(_holdTableState, 'account', '');
   setTableFilter(_holdTableState, 'type', '');
@@ -1458,7 +1391,6 @@ function _renderCostBasisChart(
     return;
   }
   host.querySelector('.chart-empty')?.remove();
-  // Same row rhythm as the drift chart so both allocation views look alike.
   const wrap = host.parentElement;
   if (wrap) {
     const fitH = Math.min(560, Math.max(120, rows.length * 34 + 36));

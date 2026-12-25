@@ -63,7 +63,6 @@ export const TX_PAGE_SIZES = [15, 25, 50, 100] as const;
 const SNAP_PAGE_SIZE_KEY = 'wt:log:snapPageSize';
 const TX_PAGE_SIZE_KEY = 'wt:log:txPageSize';
 
-/** Sort value for ISO dates ("YYYY-MM" or "YYYY-MM-DD") so 'desc' means newest first. */
 function isoDateSortValue(date: string): number {
   const ms = Date.parse(date.length === 7 ? `${date}-01` : date);
   return Number.isFinite(ms) ? ms : 0;
@@ -93,12 +92,10 @@ const _txTableState = createTableState({
   filters: { search: '', type: '', source: '' },
 });
 let _txPageSize = loadPageSize(TX_PAGE_SIZE_KEY, TX_PAGE_SIZES, TX_PAGE_SIZES[0]);
-/** Filters were set by a chart drill-down (shown as a "From chart" note until changed). */
 let _txFromChart = false;
 const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
-/** "DIVIDEND" → "Dividend"; an unknown type such as "SAVINGS_PLAN" → "Savings plan". */
 export function txTypeLabel(type: string): string {
   const known = (t.log.typeNames as Record<string, string>)[type];
   if (known) return known;
@@ -106,11 +103,9 @@ export function txTypeLabel(type: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The type as shown in chips: the stored code in English, the translated name otherwise. */
 export const txTypeCode = (type: string): string =>
   (t.log.typeCodes as Record<string, string>)[type] ?? type;
 
-/** `data-ledger-label` is the stable key the styles select on; the text is what phones show. */
 export function ledgerCell(column: keyof typeof t.log.columns): string {
   const key = column.charAt(0).toUpperCase() + column.slice(1);
   return `data-ledger-label="${key}" data-ledger-text="${t.log.columns[column]}"`;
@@ -122,7 +117,6 @@ const LOG_VIEW_PANELS: Record<LogView, string> = {
   snapshots: 'balance-card',
 };
 
-/** Show one Log sub-view (Transactions or Snapshots) and sync the tablist state. */
 export function applyLogView(view: LogView): void {
   for (const v of LOG_VIEWS) {
     const active = v === view;
@@ -139,7 +133,6 @@ export function applyLogView(view: LogView): void {
 
 let _importModalCleanup: (() => void) | null = null;
 
-/** Open or close the CSV import dialog. `userAction` remembers an explicit choice. */
 export function setImportPanelOpen(open: boolean, _userAction = false): void {
   const modal = document.getElementById('csv-import-modal');
   const panel = document.getElementById('csv-import-panel');
@@ -173,7 +166,6 @@ export function isImportPanelOpen(): boolean {
   return !!modal && !modal.hidden;
 }
 
-/** Short tab-badge label: exact up to 9.999, then "12k" / "1,2M" so the chip stays narrow. */
 export function fmtCountBadge(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return '';
   if (n < 10_000) return n.toLocaleString('de-DE');
@@ -212,7 +204,6 @@ function updateLogSummary(txs: Transaction[], snaps: Snapshot[]): void {
   }
 }
 
-/** Renders the snapshot log tab: the add/edit form and the snapshot history list. */
 export function renderLog(state: LogState): void {
   const { txs, snaps } = state;
 
@@ -289,27 +280,21 @@ function getFilteredSnaps(snaps: Snapshot[]): Snapshot[] {
 const sourceOf = (t: Transaction): string => t.source || 'unknown';
 
 interface TxScan {
-  /** Newest first, with every filter applied. */
   filtered: Transaction[];
-  /** Matches of the search and the source filter, for the type chips. */
   typeCounts: Map<string, number>;
   typeTotal: number;
-  /** Matches of the search and the type filter, for the source chips. */
   sourceCounts: Map<string, number>;
   sourceTotal: number;
   allTypes: Set<string>;
   allSources: Map<string, number>;
 }
 
-/** Short names of the configured holdings, by ISIN. */
 export function holdingShortNames(): Map<string, string> {
   return new Map(getHoldings().map((h) => [h.isin, h.shortName]));
 }
 
-// Formatting a row is the slow part of a search, so each row is formatted once.
 const _txSearchText = new WeakMap<Transaction, string>();
 
-/** A test for one search: finds a transaction by what is stored and what is shown. */
 export function txMatcher(query: string): (t: Transaction) => boolean {
   const shortNames = new Map(getHoldings().map((h) => [h.isin, h.shortName]));
   return (t) => {
@@ -335,7 +320,6 @@ export function txMatcher(query: string): (t: Transaction) => boolean {
   };
 }
 
-/** One pass over the ledger for the list and for both chip groups' counts. */
 function scanTxs(txs: Transaction[]): TxScan {
   const type = getTableFilter(_txTableState, 'type');
   const source = getTableFilter(_txTableState, 'source');
@@ -350,7 +334,6 @@ function scanTxs(txs: Transaction[]): TxScan {
     allSources: new Map(),
   };
   const matches = search ? txMatcher(search) : null;
-  // Newest first by default, matching the snapshot history.
   for (let i = txs.length - 1; i >= 0; i--) {
     const t = txs[i]!;
     const src = sourceOf(t);
@@ -372,10 +355,6 @@ function scanTxs(txs: Transaction[]): TxScan {
   return scan;
 }
 
-/**
- * Show one snapshot in the history (chart drill-down): filter to its month, matching the
- * ledger drill-down, and expand its row. Returns the row, or null when the snapshot is unknown.
- */
 export function revealSnapshot(date: string): HTMLElement | null {
   if (!_lastOnEdit || !_lastOnDel || !_snaps.some((s) => s.date === date)) return null;
   const month = fmtMon(date);
@@ -394,8 +373,7 @@ export function revealSnapshot(date: string): HTMLElement | null {
     ordered.findIndex((s) => s.date === date),
   );
   setTablePage(_snapTableState, Math.floor(idx / _snapPageSize) + 1);
-  // Only one snapshot is open at a time; a stale `snap:` entry later in the list would
-  // otherwise be restored after (and replace) this one.
+  // A stale `snap:` entry would be restored over this one.
   for (const s of _snaps) if (s.date !== date) setCollapsed('snap:' + s.date, false);
   setCollapsed('snap:' + date, true);
   renderSnapList(_snaps, _lastOnEdit, _lastOnDel);
@@ -406,7 +384,6 @@ export function revealSnapshot(date: string): HTMLElement | null {
   );
 }
 
-/** Filter the transaction ledger (chart drill-down) and return the ledger card. */
 export function showTransactions(filter: { search?: string; type?: string }): HTMLElement | null {
   const search = filter.search ?? '';
   const type = filter.type ?? '';
@@ -668,11 +645,9 @@ function renderSnapList(
     return;
   }
 
-  // Column definitions
   const columns = snapColumns();
   const snapRows = rowsFor('snap-pagination', _snapPageSize, filtered.length);
 
-  // Apply sort (before pagination)
   const { pageItems, page, totalPages } = sortAndPaginate(
     filtered,
     columns,
@@ -686,7 +661,6 @@ function renderSnapList(
       ? 'snap-row-compact snap-row-selectable'
       : 'snap-row-compact';
 
-  // Compact row layout - fixed 3-column (Month / Net worth / segment indicator)
   el.innerHTML = `
     <div class="${rowClass} th" role="row" id="snap-table-header">
       ${renderTableHeader(columns, _snapTableState.sort)}
@@ -701,7 +675,6 @@ function renderSnapList(
       .join('')}
   `;
 
-  // Bind sort handler on header row
   bindSortedTableHeader(
     document.getElementById('snap-table-header'),
     _snapTableState.sort,
@@ -711,7 +684,6 @@ function renderSnapList(
     },
   );
 
-  // Row tap-to-expand detail panel (delegated on #snaps-list)
   const listEl = document.getElementById('snaps-list');
   bindRowGestures(listEl, '.snap-row-compact:not(.th)', (row) => {
     const date = row.dataset.date;
@@ -738,7 +710,6 @@ function renderSnapList(
     onExpandedChange: onSnapExpandedChange,
   });
 
-  // Restore previously expanded snap row (if still on this page)
   restoreExpandableRows({
     container: listEl,
     rowSelector: '.snap-row-compact:not(.th)',
@@ -768,7 +739,6 @@ function renderSnapList(
     });
   });
 
-  // Pagination controls
   renderPagination(
     'snap-pagination',
     _snapTableState.page,
@@ -802,7 +772,6 @@ function onSnapExpandedChange(row: HTMLElement, expanded: boolean): void {
   else row.removeAttribute('aria-controls');
 }
 
-/** Build the detail panel shown beneath an expanded snapshot row. */
 function _createSnapDetail(
   snap: Snapshot,
   date: string,
@@ -918,7 +887,6 @@ export function txDetailId(key: string): string {
   return `tx-detail-${key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
 }
 
-/** Build the detail panel shown beneath an expanded ledger row (all stored fields). */
 export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   const field = (label: string, value: string, cls = '') =>
     `<div><span class="hold-detail-label">${label}</span><span class="hold-detail-value${cls ? ' ' + cls : ''}">${value}</span></div>`;
@@ -1177,7 +1145,6 @@ function renderTxList(txs: Transaction[]): void {
   if (addBtn) addBtn.hidden = _txBulkMode;
   listEl.className = `tx-ledger-grid${_readOnly ? ' tx-ledger-grid-readonly' : ''}`;
 
-  // A filter whose type or source no longer exists in the ledger is dropped.
   const pickedType = getTableFilter(_txTableState, 'type');
   if (pickedType && !txs.some((t) => t.type === pickedType)) _txTableState.filters.type = '';
   const pickedSource = getTableFilter(_txTableState, 'source');
@@ -1185,7 +1152,6 @@ function renderTxList(txs: Transaction[]): void {
     _txTableState.filters.source = '';
   const scan = scanTxs(txs);
 
-  // Type chips: only types present in the ledger, each with its count; hidden for a single type.
   const types = [...scan.allTypes].sort();
   const currentType = getTableFilter(_txTableState, 'type');
   if (typeEl) {
@@ -1209,7 +1175,6 @@ function renderTxList(txs: Transaction[]): void {
           });
   }
 
-  // Source chips: one per source in the ledger, counted within the other filters; hidden for one source.
   const sources = [...scan.allSources.keys()].sort(
     (a, b) => scan.allSources.get(b)! - scan.allSources.get(a)! || a.localeCompare(b),
   );
@@ -1322,7 +1287,6 @@ function renderTxList(txs: Transaction[]): void {
             ${actionBtns}
           </div>`;
         const bodyCells = renderTableRow(restCols, tx);
-        // Sorted by date, phones group rows under their month, so the row line omits the year.
         const month = tx.date.slice(0, 7);
         const monthHead =
           byDate && month && month !== prevMonth
@@ -1351,7 +1315,6 @@ function renderTxList(txs: Transaction[]): void {
       .join('')}
   `;
 
-  // Re-open details that were expanded before the re-render (still on this page).
   if (_openTxDetails.size) {
     const keys = new Set(_openTxDetails);
     _openTxDetails.clear();

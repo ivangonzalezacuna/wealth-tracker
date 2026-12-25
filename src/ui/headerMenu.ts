@@ -4,8 +4,6 @@ import { trackOverlay, whenOverlayHistorySettled } from './overlayHistory';
 import type { UserThemePref } from '../theme';
 import { SIGN_OUT_ICON, THEME_ICON_BODIES, USER_ICON } from '../views/icons';
 
-/** Top-right header menu: theme choice (Light / Dark / System) and Sign out. */
-
 const THEME_ICONS: Record<UserThemePref, string> = THEME_ICON_BODIES;
 
 const THEME_LABELS: Record<UserThemePref, string> = {
@@ -51,11 +49,8 @@ export function headerMenuMarkup(): string {
 }
 
 export interface HeaderMenu {
-  /** Reflect the current theme preference (checked item). */
   setTheme(pref: UserThemePref): void;
-  /** Show or hide the account section (Sign out). */
   setSignedIn(signedIn: boolean): void;
-  /** Show which Google account this browser uses (null when unknown). */
   setAccount(email: string | null): void;
   close(): void;
 }
@@ -100,7 +95,6 @@ export function initHeaderMenu(opts: {
     }
   });
 
-  // The sync line sits above the data line, which can wrap.
   const dataLine = document.getElementById('app-sub');
   if (dataLine && typeof ResizeObserver !== 'undefined')
     new ResizeObserver(() => {
@@ -159,13 +153,11 @@ export function initHeaderMenu(opts: {
     if (!item) return;
     const theme = item.dataset.themeChoice as UserThemePref | undefined;
     if (theme) {
-      // Stay open so the effect of each theme can be compared.
       opts.onTheme(theme);
       setTheme(theme);
       return;
     }
     if (item.id === 'btn-sync-card') {
-      // The hidden chip owns what each state's action does.
       close(true);
       document.getElementById('sync-status')?.click();
       return;

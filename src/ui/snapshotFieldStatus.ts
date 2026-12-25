@@ -40,7 +40,6 @@ export function trackSnapshotFieldStatus(
         label: t.fields.missing,
         description: t.fields.missingText,
       };
-    // Switching the display currency is not an edit: judge the EUR figure it came from.
     const onlyConverted =
       numberKey(input.value, 'money') === numberKey(input.dataset.converted ?? '', 'money') &&
       currency(input) !== 'EUR';

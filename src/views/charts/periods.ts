@@ -1,5 +1,4 @@
 import { t } from '../../i18n';
-/** Month / Quarter / Year grouping for bar charts over months. */
 
 import { fmtEur2, fmtMon } from '../../utils';
 import type { RenderChartOpts, ZoomWindow } from './registry';
@@ -8,37 +7,28 @@ export type Period = 'month' | 'quarter' | 'year';
 
 export interface Bucket {
   label: string;
-  /** Positions of this bucket's rows in the source arrays. */
   idx: number[];
-  /** First and last data month (YYYY-MM) in the bucket. */
   from: string;
   to: string;
-  /** Calendar months covered; fewer than a full period at the edges of the data. */
   span: number;
-  /** Ledger search for this bucket. */
   search: string;
 }
 
 const SIZE: Record<Period, number> = { month: 1, quarter: 3, year: 12 };
 const LABELS: Record<Period, string> = t.charts.periods;
-/** The grouping toggle appears once there is more history than this. */
 const MIN_MONTHS = 12;
-/** Bars a monthly chart opens with; quarters and years show the whole history. */
 const RECENT_MONTHS = 24;
 
 const monthIndex = (ym: string): number => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
 
-/** "2025-Q1" for any date in that quarter. */
 export const quarterKey = (date: string): string =>
   `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
 
-/** Search text for the quarter of a date, in both orders: "2025-Q1 Q1-2025". */
 export const quarterSearchText = (date: string): string => {
   const key = quarterKey(date);
   return `${key} ${key.slice(5)}-${key.slice(0, 4)}`;
 };
 
-/** Group ascending YYYY-MM months. `through` is the latest month the data covers. */
 export function bucketMonths(months: string[], period: Period, through?: string): Bucket[] {
   if (!months.length) return [];
   const size = SIZE[period];
@@ -73,7 +63,6 @@ export function bucketMonths(months: string[], period: Period, through?: string)
   return out;
 }
 
-/** Bucket positions that show the months `from` to `to`. */
 export function windowForRange(
   buckets: Bucket[],
   range: { from: string; to: string },
@@ -86,16 +75,11 @@ export function windowForRange(
 
 interface State {
   period: Period;
-  /** Months the user zoomed or panned to; unset shows each grouping's default. */
   range?: { from: string; to: string };
 }
 
 const states = new Map<string, State>();
 
-/**
- * Groups a chart's months and draws its toggle (`#<id>-period`). `through` is the latest month
- * the data covers; `rerender` draws the chart again after a pick.
- */
 export function periodView(id: string, months: string[], rerender: () => void, through?: string) {
   const state = states.get(id) ?? { period: 'month' };
   states.set(id, state);
@@ -146,12 +130,10 @@ export function periodView(id: string, months: string[], rerender: () => void, t
     labels: buckets.map((b) => b.label),
     sum,
     search: (v: number) => buckets[Math.round(v)]?.search ?? null,
-    /** Tooltip title; says when the data only partly covers the bucket. */
     title: (label: string) => {
       const span = buckets[byLabel(label)]?.span ?? SIZE[period];
       return span < SIZE[period] ? t.charts.partial(label, span) : label;
     },
-    /** Tooltip note for buckets of more than one month, over all series. */
     average:
       (...series: number[][]) =>
       (label: unknown) => {

@@ -16,12 +16,10 @@ const sources = import.meta.glob<string>(['../**/*.ts', '!../**/*.test.ts', './*
   eager: true,
 });
 
-/** Aliases: `--name: var(--other)`. They reuse a token instead of repeating its colours. */
 const aliases = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*var\((--[\w-]+)\);/gm)].map(
   ([, name, target]) => ({ name, target }),
 );
 
-/** Colour tokens: every `--name: light-dark(a, b)` (or one shared hex) declared in the tokens file. */
 const colourTokens = [...tokensCss.matchAll(/^ {2}(--[\w-]+):\s*([^;]+);/gm)]
   .map(([, name, value]) => ({ name, value }))
   .filter(({ value }) => /^(light-dark\(|#)/.test(value));

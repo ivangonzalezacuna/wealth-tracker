@@ -6,7 +6,6 @@ import { chartPalette, type ChartTokens } from './theme';
 interface LegendItem {
   name: string;
   color: string;
-  /** Swatch shape: a line (solid / dashed) for line series, a box for bars and areas. */
   kind: 'line' | 'dashed' | 'box';
 }
 
@@ -22,7 +21,6 @@ interface SeriesLike {
 
 const colorOf = (c: unknown): string | null => (typeof c === 'string' && c ? c : null);
 
-/** Bars coloured one by one (gain / loss) get a diagonally split swatch when both colours show. */
 function swatchColor(s: SeriesLike, color: string): string {
   if (s.type !== 'bar') return color;
   const used = new Set(
@@ -36,7 +34,6 @@ function swatchColor(s: SeriesLike, color: string): string {
   return second ? `linear-gradient(135deg, ${first} 50%, ${second} 50%)` : first;
 }
 
-/** Legend entries (order of `legend.data`, else series order) with each series' colour. */
 export function legendItems(option: ChartOption, t: ChartTokens): LegendItem[] {
   const palette = chartPalette(t);
   const raw = option.series;
@@ -66,18 +63,12 @@ export function legendItems(option: ChartOption, t: ChartTokens): LegendItem[] {
 
 interface LegendLayout {
   items: LegendItem[];
-  /** Offset from the host's top edge (px). */
   top: number;
-  /** Space kept free on the right (toolbox), px. */
   right: number;
   onToggle: (name: string) => void;
   onHover: (name: string, on: boolean) => void;
 }
 
-/**
- * HTML legend over the chart header: real buttons that wrap onto extra rows instead of
- * paging, and are reachable by keyboard. Selection state is mirrored by `syncLegend`.
- */
 export function renderLegend(
   host: HTMLElement,
   prev: HTMLElement | null,
@@ -120,7 +111,6 @@ export function renderLegend(
   return el;
 }
 
-/** Reflect ECharts' legend selection (missing names count as shown). */
 export function syncLegend(el: HTMLElement, selected: Record<string, boolean>): void {
   for (const btn of el.querySelectorAll<HTMLButtonElement>('.chart-legend-item')) {
     btn.setAttribute('aria-pressed', String(selected[btn.dataset.name ?? ''] !== false));

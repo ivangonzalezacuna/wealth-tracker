@@ -8,7 +8,6 @@ export type RowNoun = keyof typeof t.settings.rows;
 const _newDrafts = new WeakSet<object>();
 const _editedDrafts = new WeakSet<object>();
 const _removedDrafts = new WeakSet<object>();
-/** Why an item stops its list from being saved. */
 const _rowErrors = new WeakMap<object, string>();
 
 export function isRemovedDraft(item: object): boolean {
@@ -19,7 +18,6 @@ function hasDraftMark(item: object): boolean {
   return _newDrafts.has(item) || _editedDrafts.has(item) || _removedDrafts.has(item);
 }
 
-/** Items that a Save should persist (everything not marked for removal). */
 export function keptItems<T extends object>(items: T[]): T[] {
   return items.filter((item) => !_removedDrafts.has(item));
 }
@@ -38,10 +36,6 @@ export function rowErrorHtml(item: object): string {
   return error ? `<span class="settings-item-meta settings-item-error">${esc(error)}</span>` : '';
 }
 
-/**
- * Checks each item against the valid ones before it, shows the failures on their rows and returns
- * true when the save has to stop.
- */
 export function blockInvalidRows<T extends object>(opts: {
   msgId: string;
   noun: RowNoun;
@@ -82,7 +76,6 @@ export function draftBadge(item: object): string {
   return '';
 }
 
-/** Edit + Remove buttons, or a single Undo button once the row is marked for removal. */
 export function rowActionsHtml(
   item: object,
   i: number,
@@ -137,7 +130,6 @@ export function createEditableListController<T extends object>(opts: {
       const items = opts.getItems();
       const item = items[index];
       if (!item) return items;
-      // An unsaved new item has nothing to restore, so it is simply dropped.
       if (_newDrafts.has(item) && !_removedDrafts.has(item)) {
         clearDraftMarks([item]);
         return commit(items.filter((_, itemIndex) => itemIndex !== index));

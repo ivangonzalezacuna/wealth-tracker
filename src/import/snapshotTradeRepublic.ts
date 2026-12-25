@@ -8,7 +8,7 @@ import type {
   SnapshotStatement,
 } from './snapshotStatement';
 
-// English is deliberately absent until the broker's actual valuation labels are verified.
+// No English until the broker's labels are verified.
 const statementLocales = {
   de: {
     title: 'VERMOGENSUBERSICHT',

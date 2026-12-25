@@ -40,8 +40,6 @@ import {
   _setPanelHtml,
 } from '../networth';
 
-// ── Forecast chart ──
-
 const FORECAST_MAX_MONTHS = 600;
 
 function _forecastGroupSummaryHtml(groupSummaryRows: string): string {
@@ -91,11 +89,9 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
       }))
     : [];
 
-  // Inflation-adjusted (real) series
   const realSeries = _deflateByInflation(baselineSeries, nw._inflationRate);
   const showReal = nw._inflationRate > 0;
 
-  // Last 12 months of actual data, then forecast series that start at the latest actual point.
   const historySlice = snaps.slice(-12);
   const histPoints = historySlice.map((sn) => [monthToTime(sn.date), snapTotal(sn)] as Pt);
   const anchor = histPoints[histPoints.length - 1];
@@ -129,7 +125,6 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const dl = (g.targetDate || '').trim();
     if (!/^\d{4}-\d{2}$/.test(dl)) return;
     const targetNW = parseGoalAmount(g.targetNetWorth);
-    // Skip goals already reached
     if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
     const time = monthToTime(dl);
     if (time < histStart || time > horizonEnd) return;
@@ -141,7 +136,6 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     });
   });
 
-  // Build per-account configuration summary
   const acctSummaryLines = accounts
     .map((a, idx) => {
       const inp = accountInputs[idx];
@@ -302,7 +296,6 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
               symbol: 'none',
               lineStyle: { type: 'solid', color: c.line2, width: 1 },
               label: {
-                // With a single snapshot "Today" sits on the y-axis; the Forecast label marks it.
                 show: histPoints.length > 1,
                 formatter: t.planning.today,
                 color: c.ink3,
@@ -376,7 +369,6 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
                 }
               : undefined,
           },
-          // What-if band: an invisible pessimistic base plus the stacked optimistic gap.
           ...(optimistic && pessimistic
             ? [
                 {
@@ -434,7 +426,6 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
       xAxisType: 'time',
       window: { startValue: histStart, endValue: addMonths(today, nw._fcMonths) },
       valueFormatter: fmtEur2,
-      // The headline and grouped summary follow the zoom window's end (whole years past today).
       onZoom: ({ endValue }) => {
         const months = horizonMonths(today, endValue, FORECAST_MAX_MONTHS);
         if (months === nw._fcMonths) return;
@@ -484,6 +475,5 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     });
   }
 
-  // The panel re-renders on its own (scenario toggle/edits), so bind its infoTips every time.
   attachInfoTips(forecastEl);
 }

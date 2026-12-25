@@ -1,7 +1,3 @@
-/**
- * Shared filter controls: chip groups with counts and an
- * "x of y · Clear filters" status line. Views keep their own filter state and semantics.
- */
 import { t } from '../i18n';
 import { esc } from '../utils';
 import { attachScrollHint } from './scrollHint';
@@ -15,7 +11,6 @@ interface FilterChip {
 interface ChipGroupOptions {
   id?: string;
   ariaLabel: string;
-  /** Data attribute (without `data-`) that carries the chip value, e.g. `filter`. */
   attr: string;
   chips: FilterChip[];
   value: string;
@@ -27,7 +22,6 @@ export function chipGroupHtml(o: ChipGroupOptions): string {
   return `<div class="range-toggle segmented filter-chips"${o.id ? ` id="${esc(o.id)}"` : ''} role="group" aria-label="${esc(o.ariaLabel)}">${chipButtonsHtml(o)}</div>`;
 }
 
-/** Just the chip buttons, for a static group container in the template. */
 export function chipButtonsHtml(o: Pick<ChipGroupOptions, 'attr' | 'chips' | 'value'>): string {
   return o.chips
     .map((c) => {
@@ -41,8 +35,6 @@ export function chipButtonsHtml(o: Pick<ChipGroupOptions, 'attr' | 'chips' | 'va
 
 const _boundChips = new WeakSet<HTMLElement>();
 
-/** Binds chip clicks once on a container that survives re-renders; keeps scroll fades and keyboard focus. */
-/** Keep the picked chip fully in view, clear of the edge fades. */
 export function revealActiveChip(group: HTMLElement): void {
   const active = group.querySelector<HTMLElement>('.active, [aria-pressed="true"]');
   if (!active) return;
@@ -63,7 +55,6 @@ export function bindChipGroup(
     container.matches('.filter-chips')
       ? [container]
       : [...container.querySelectorAll<HTMLElement>('.filter-chips')];
-  // A re-render builds new chips at scroll 0: put each group back where it was and show the pick.
   const scrollById = new Map<string, number>();
   const settle = (): void => {
     for (const group of groupsOf()) {
@@ -87,7 +78,6 @@ export function bindChipGroup(
   );
   if (typeof MutationObserver !== 'undefined')
     new MutationObserver(settle).observe(container, { childList: true, subtree: true });
-  // Native focus scrolling stops short of the edge fades; snap the end chips fully.
   container.addEventListener('focusin', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.filter-chip');
     const group = btn?.closest<HTMLElement>('.filter-chips');
@@ -114,14 +104,11 @@ export function bindChipGroup(
 interface FilterStatus {
   shown: number;
   total: number;
-  /** Plural noun, e.g. "transactions". */
   noun: string;
   active: boolean;
-  /** Short note, e.g. "from chart". */
   note?: string;
 }
 
-/** Fill a status element with "x of y noun · Clear filters", or hide it when no filter is on. */
 export function renderFilterStatus(el: HTMLElement | null, s: FilterStatus): void {
   if (!el) return;
   el.hidden = !s.active;

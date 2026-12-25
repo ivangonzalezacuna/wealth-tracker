@@ -23,7 +23,6 @@ test('account edit and delete flows update settings table', async ({ page }) => 
     primary: true,
   });
 
-  // Edit the account
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.locator('.js-edit-acct').first().click();
@@ -36,7 +35,6 @@ test('account edit and delete flows update settings table', async ({ page }) => 
   await page.click('#btn-save-accts');
   await expectToast(page, 'accts-msg', 'Accounts saved');
 
-  // Verify persistence after reload
   await waitForSyncIdle(page);
   await page.reload();
   await gotoApp(page);
@@ -45,7 +43,6 @@ test('account edit and delete flows update settings table', async ({ page }) => 
   await expect(page.locator('#settings-accounts-tbl')).toContainText('Renamed Account');
   await expect(page.locator('#settings-accounts-tbl')).toContainText('Vanguard');
 
-  // Delete the account: staged until Save accounts
   await page.locator('.js-del-acct').first().click();
   await expect(page.locator('#settings-accounts-tbl .settings-item-removed')).toContainText(
     'Renamed Account',
@@ -60,22 +57,18 @@ test('account dialog validation rejects empty label', async ({ page }) => {
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.click('#btn-add-acct');
-  // Submit without filling label
   await page.click('.js-acctd-submit');
   await expect(page.locator('#acctd-label-err')).not.toBeEmpty();
-  // Cancel closes dialog
   await page.click('.js-acctd-cancel');
   await expect(page.locator('.acct-dialog-overlay')).toHaveCount(0);
 });
 
 test('multiple accounts appear in snapshot dialog with separate value inputs', async ({ page }) => {
-  // Seeded: four accounts exist before the app boots.
   await seedAppDatabase(page, 'household');
   await gotoApp(page);
 
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
-  // Both account input fields should be present
   await expect(page.getByLabel(/^German Account \([A-Z]{3}\)$/)).toBeVisible();
   await expect(page.getByLabel(/^Irish Account \([A-Z]{3}\)$/)).toBeVisible();
   await page.click('.js-snapd-cancel');
@@ -108,14 +101,12 @@ test('account country field saves and persists after reload', async ({ page }) =
     country: 'Germany',
   });
 
-  // Edit and verify country is pre-filled
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.locator('.js-edit-acct').first().click();
   await expect(page.locator('#acctd-country')).toHaveValue('Germany');
   await page.click('.js-acctd-cancel');
 
-  // Verify persistence after reload
   await page.reload();
   await gotoApp(page);
   await openTab(page, 'tab-settings');
@@ -135,7 +126,6 @@ test('account group field saves and persists after reload', async ({ page }) => 
     group: 'Retirement',
   });
 
-  // Edit and verify group is pre-filled
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-accounts');
   await page.locator('.js-edit-acct').first().click();
@@ -143,7 +133,6 @@ test('account group field saves and persists after reload', async ({ page }) => 
   await expect(page.locator('#acctd-group')).toHaveValue('Retirement');
   await page.click('.js-acctd-cancel');
 
-  // Verify persistence after reload
   await page.reload();
   await gotoApp(page);
   await openTab(page, 'tab-settings');

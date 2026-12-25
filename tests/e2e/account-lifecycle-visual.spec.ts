@@ -32,7 +32,6 @@ async function capture(page: Page, info: TestInfo, name: string, selector?: stri
   if (selector?.includes('overlay')) {
     const card = target.locator('.dialog-card');
     const actions = target.locator('.dialog-actions');
-    // Phones show dialogs as full-width bottom sheets.
     const sheet = (page.viewportSize()?.width ?? 1280) <= 640;
     await expect(card).toHaveCSS(
       'max-width',
@@ -268,7 +267,7 @@ for (const theme of ['light', 'dark'] as const) {
       if ((await row.getAttribute('aria-expanded')) === 'true') await row.click();
       expect(
         await row.evaluate((element) => element.getBoundingClientRect().height),
-      ).toBeLessThanOrEqual(48); // two lines: ticker, then fund name
+      ).toBeLessThanOrEqual(48);
       await capture(page, info, 'holdings-compact', '#port-table');
       await row.click();
       await expect(page.locator('#port-table .hold-detail-accounts')).not.toHaveAttribute(
@@ -301,7 +300,6 @@ for (const theme of ['light', 'dark'] as const) {
           },
         ]);
         const snapshots = await db.loadSnapshots();
-        // The month before the gap too: that is what the missing month is filled from.
         for (const snapshot of snapshots.slice(-2)) {
           await db.upsertSnapshot({
             ...snapshot,

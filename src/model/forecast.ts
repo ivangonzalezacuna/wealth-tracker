@@ -1,28 +1,17 @@
 import { t } from '../i18n';
-/**
- * Forecast helpers - pure functions for projecting net worth growth and decumulation.
- */
 import { INTERVAL_PER_YEAR } from './contributions';
 import type { ContribInterval } from '../types';
 
-/** Strategy for the decumulation simulation. */
-export type DecumulationStrategy =
-  | 'fixed' // withdraw a fixed €/month (nominal, never adjusted)
-  | 'pct' // annual percentage of the current balance, paid monthly
-  | 'four-pct'; // configurable initial monthly amount, inflation-indexed annually
+export type DecumulationStrategy = 'fixed' | 'pct' | 'four-pct';
 
 export const DD_STRATEGY_LABELS: Record<DecumulationStrategy, string> = t.retirement.strategies;
 
 interface DecumulationPoint {
   month: string;
-  value: number; // portfolio balance after withdrawal
-  withdrawal: number; // amount actually withdrawn this month
+  value: number;
+  withdrawal: number;
 }
 
-/**
- * Monthly drawdown: compound the balance, then withdraw (floored at 0). Strategies are 'fixed',
- * 'four-pct' (inflation-indexed) and 'pct' (annual percentage of the balance).
- */
 export function decumulationSeries(
   startBalance: number,
   strategy: DecumulationStrategy,
@@ -39,22 +28,17 @@ export function decumulationSeries(
     ? Math.pow(1 + annualReturnPct / 100, 1 / 12) - 1
     : 0;
 
-  // For 'pct' strategy, convert annual % to monthly %.
-  // Uses the linear approximation p/12 (error <0.05% for values ≤10%/yr).
-  // Negative values are clamped to 0 so they cannot add money instead of withdrawing.
+  // Clamped so a negative value cannot add money.
   const monthlyWithdrawalPct =
     strategy === 'pct' && isFinite(withdrawalParam) ? Math.max(0, withdrawalParam) / 100 / 12 : 0;
 
-  // For 'fixed': flat nominal monthly amount (never adjusted).
-  // For 'four-pct': starts at withdrawalParam, then inflated annually (proper SWR).
   const fixedMonthly =
     strategy !== 'pct' && isFinite(withdrawalParam) && withdrawalParam > 0 ? withdrawalParam : 0;
 
   let balance = startBalance;
   let [year, mon] = startDate.split('-').map(Number);
-  // Track the inflation-linked monthly withdrawal amount.
-  let swrMonthly = fixedMonthly; // adjusted annually for 'four-pct'
-  let yearsElapsed = 0; // full years since retirement start
+  let swrMonthly = fixedMonthly;
+  let yearsElapsed = 0;
 
   const result: DecumulationPoint[] = [];
 
@@ -63,27 +47,22 @@ export function decumulationSeries(
     if (mon > 12) {
       mon = 1;
       year++;
-      // Inflate 'four-pct' withdrawal once per year
       if (strategy === 'four-pct' && annualInflationPct > 0) {
         yearsElapsed++;
         swrMonthly = fixedMonthly * Math.pow(1 + annualInflationPct / 100, yearsElapsed);
       }
     }
 
-    // 1. Apply growth, then add money that unlocks this month
     balance = balance * (1 + monthlyRate);
     const month = `${year}-${String(mon).padStart(2, '0')}`;
     for (const unlock of unlocks) if (unlock.month === month) balance += unlock.value;
 
-    // 2. Compute withdrawal and subtract
     const monthlyAmount = strategy === 'four-pct' ? swrMonthly : fixedMonthly;
     const rawWithdrawal = strategy === 'pct' ? balance * monthlyWithdrawalPct : monthlyAmount;
     const actualWithdrawal = Math.min(rawWithdrawal, balance);
     balance = Math.max(0, balance - actualWithdrawal);
 
-    // Round for output; use the rounded value for the depletion guard so that
-    // decumulationDuration (which checks p.value === 0) stays consistent with
-    // the fill-zero trigger below (avoids off-by-one-month for sub-cent balances).
+    // Round first, to match decumulationDuration's value === 0.
     const roundedBalance = Math.round(balance);
     result.push({
       month,
@@ -92,7 +71,6 @@ export function decumulationSeries(
     });
 
     if (roundedBalance === 0 && !unlocks.some((unlock) => unlock.month > month)) {
-      // Portfolio is depleted; fill remaining months as zero
       for (let j = i + 1; j < months; j++) {
         mon++;
         if (mon > 12) {
@@ -112,18 +90,11 @@ export function decumulationSeries(
   return result;
 }
 
-/**
- * Returns the month string when the balance first reaches 0, or null if the
- * portfolio is never fully depleted within the provided series.
- */
 export function decumulationDuration(series: DecumulationPoint[]): string | null {
   const depleted = series.find((p) => p.value === 0);
   return depleted ? depleted.month : null;
 }
 
-/**
- * Format months as a human-readable string, e.g. "2y 3m" or "8m".
- */
 export function formatMonthsEta(months: number): string {
   const y = Math.floor(months / 12);
   const m = months % 12;
@@ -151,7 +122,6 @@ function prepareAccountInputs(accounts: AccountForecastInput[]): {
   const perAccountMonthlyRate = accounts.map(
     (a) => Math.pow(1 + a.annualReturnPct / 100, 1 / 12) - 1,
   );
-  // Defense-in-depth: treat NaN/Infinity as 0% growth rather than poisoning the result.
   for (let i = 0; i < perAccountMonthlyRate.length; i++) {
     if (!isFinite(perAccountMonthlyRate[i])) perAccountMonthlyRate[i] = 0;
   }
@@ -197,7 +167,6 @@ function advanceAccountValues(
   };
 }
 
-/** Sum of per-account projections, each compounding at its own rate with its own contribution. */
 export function forecastMultiAccountSeries(
   accounts: AccountForecastInput[],
   months: number,
@@ -230,7 +199,6 @@ export function forecastMultiAccountSeries(
   return result;
 }
 
-/** Months until the sum of independently compounding accounts crosses target. `null` if unreachable in 100 years. */
 export function forecastMonthsToTargetMulti(
   accounts: AccountForecastInput[],
   target: number,

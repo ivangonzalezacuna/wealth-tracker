@@ -18,7 +18,6 @@ interface YearReturns {
   market: number;
   flows: number;
   months: (number | null)[];
-  /** Months each cell's return covers. */
   spans: number[];
 }
 
@@ -166,7 +165,6 @@ function openYear(year: number): void {
   const step = (by: number) => {
     index += by;
     show();
-    // A disabled button drops focus out of the dialog.
     if (document.activeElement === document.body) find('.js-ret-close').focus();
   };
   prev.addEventListener('click', () => step(1));

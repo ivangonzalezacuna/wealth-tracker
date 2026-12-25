@@ -18,7 +18,6 @@ const seriesNames = (id: string): string[] =>
     .map((x: AnyRec) => x.name)
     .filter((n: unknown): n is string => typeof n === 'string');
 
-// ── Mock dependencies ──────────────────────────────────────────────
 const MOCK_ACCOUNTS: any[] = [
   {
     id: 'acct1',
@@ -48,7 +47,6 @@ const MOCK_ACCOUNTS: any[] = [
   },
 ];
 
-// Mutable settings store so tests can simulate typed values surviving a reload.
 const mockSettings: Record<string, string> = {};
 
 vi.mock('../store/config', () => ({
@@ -114,7 +112,6 @@ const DOM_FIXTURE = `
   <div id="nw-properties"></div>
 `;
 
-/** Switches the planning card to the drawdown tab and returns the panel element. */
 function switchToDrawdownTab(): HTMLElement {
   const btn = document.querySelector('[data-planning-tab="drawdown"]') as HTMLElement;
   btn?.click();
@@ -220,7 +217,6 @@ describe('renderNW', () => {
       expect(document.getElementById('nw-planning')!.textContent).toContain(
         'closed, contributions paused',
       );
-      // Zero out return deltas so only contribution routing is under test.
       for (const id of ['optimistic', 'pessimistic']) {
         const input = document.getElementById(`nw-scn-${id}-ret`) as HTMLInputElement;
         input.value = '0';
@@ -343,7 +339,6 @@ describe('renderNW', () => {
     expect(tip(1)).toContain('Closed this month: gone · a at 0 €');
     expect(tip(2)).toContain('a, b at 0 €');
     expect(tip(2)).not.toContain('Closed this month');
-    // "c" never held money, so it is not reported as empty.
     expect(tip(3)).toContain('3 accounts at 0 €');
 
     accounts.mockReturnValue(defaultAccounts);
@@ -384,9 +379,7 @@ describe('renderNW', () => {
     const kpis = document.getElementById('nw-kpis')!.innerHTML;
     expect(kpis).toContain('Net worth');
     expect(kpis).toContain('kpi-lead');
-    // Total = 1100 + 550 = 1650
     expect(kpis).toContain('1.650,00');
-    // Delta = 1650 - 1500 = 150
     expect(kpis).toContain('150,00');
   });
 
@@ -396,7 +389,6 @@ describe('renderNW', () => {
     const kpis = document.getElementById('nw-kpis')!.innerHTML;
     expect(kpis).toContain('Net worth');
     expect(kpis).toContain('1.500,00');
-    // No delta since only 1 snapshot
     expect(kpis).not.toContain('+');
   });
 
@@ -464,7 +456,6 @@ describe('renderNW', () => {
     renderNW(snaps);
     const opt = chartFor('c-nw-forecast')!.option as AnyRec;
     expect(opt.xAxis.type).toBe('time');
-    // Full 50-year horizon is computed once; the zoom window picks the visible part.
     expect(opt.series[1].data).toHaveLength(601);
     expect(opt.series[0].markLine.data[0].xAxis).toBe(opt.series[0].data.at(-1)[0]);
     expect(opt.series[1].markArea.data[0][0].name).toBe('Forecast');
@@ -655,7 +646,6 @@ describe('renderNW', () => {
     renderNW(snaps);
     renderNW(snaps);
     const kpis = document.getElementById('nw-kpis')!;
-    // Should have exactly 1 lead KPI
     const leadKpis = kpis.querySelectorAll('.kpi-lead');
     expect(leadKpis.length).toBe(1);
   });
@@ -667,10 +657,8 @@ describe('renderNW', () => {
     expect(planningEl.querySelector('#nw-planning-tabs')).not.toBeNull();
     expect(planningEl.innerHTML).toContain('Forecast');
     expect(planningEl.innerHTML).toContain('data-planning-tab="drawdown"');
-    // Forecast panel should be visible by default
     const fcPanel = document.getElementById('nw-fc-panel')!;
     expect(fcPanel.hidden).toBe(false);
-    // Drawdown panel should be hidden by default
     const ddPanel = document.getElementById('nw-dd-panel')!;
     expect(ddPanel.hidden).toBe(true);
     const scenarioCard = planningEl.querySelector('.forecast-scenario-card') as HTMLElement;
@@ -688,14 +676,11 @@ describe('renderNW', () => {
   });
 
   it('decumulation card renders with a retirement date 20y in the future by default', () => {
-    // Accounts with 7% return → auto-derived return should match
     const snaps = [makeSnap('2026-01', 5000, 2000)];
     renderNW(snaps);
     const ddEl = switchToDrawdownTab();
     expect(ddEl.innerHTML).not.toBe('');
-    // Card title should not be present in the panel (removed redundant title)
     expect(ddEl.textContent).not.toContain('Retirement drawdown');
-    // Should have a date input with default retirement date ~2046
     const dateInput = ddEl.querySelector('#dd-retirement-date') as HTMLInputElement | null;
     expect(dateInput).not.toBeNull();
     expect(dateInput?.value).toMatch(/^2046-/);
@@ -714,7 +699,6 @@ describe('renderNW', () => {
     expect(opt.series[0].markLine.data).toHaveLength(1);
     const withdrawal = opt.series.find((x: AnyRec) => x.name === 'Monthly withdrawal');
     expect(withdrawal.yAxisIndex).toBe(1);
-    // The withdrawal line is shown by default.
     expect(opt.legend.selected?.['Monthly withdrawal']).not.toBe(false);
   });
 
@@ -759,7 +743,6 @@ describe('renderNW', () => {
     (document.querySelector('[data-dd-strategy="fixed"]') as HTMLElement).click();
     expect((document.getElementById('dd-withdrawal') as HTMLInputElement).value).toBe(suggested);
 
-    // Reload: module state is re-read from the persisted settings.
     document.body.innerHTML = DOM_FIXTURE;
     resetPlanningTabForTests();
     renderNW([makeSnap('2026-01', 5000, 2000)]);
@@ -793,7 +776,6 @@ describe('renderNW', () => {
     const after = (document.getElementById('dd-withdrawal') as HTMLInputElement).value;
     expect(after).not.toBe('777');
     expect(mockSettings['dd_withdrawal_fixed']).toBeUndefined();
-    // The suggestion follows the later retirement date (bigger balance).
     expect(parseNumberInput(after, 'money')).toBeGreaterThan(parseNumberInput(suggested, 'money'));
   });
 
@@ -808,13 +790,9 @@ describe('renderNW', () => {
   });
 
   it('decumulation card shows near-break-even warning when withdrawal is within ±20% of sustainable rate', () => {
-    // Set up a large portfolio so the break-even is well above 0
     const snaps = [makeSnap('2026-01', 1_000_000, 0)];
     renderNW(snaps);
     const ddEl = switchToDrawdownTab();
-    // The auto-initialised withdrawal is 4% of projected corpus / 12 which should be near break-even
-    // Just verify the warning can render (its presence depends on exact corpus and return values)
-    // The important thing is the card doesn't throw and renders the main elements
     expect(ddEl.querySelector('#dd-withdrawal')).not.toBeNull();
     expect(ddEl.querySelector('#dd-return')).not.toBeNull();
     expect(ddEl.querySelector('#dd-retirement-date')).not.toBeNull();
@@ -826,7 +804,6 @@ describe('renderNW', () => {
     switchToDrawdownTab();
     const dateInput = document.querySelector('#dd-retirement-date') as HTMLInputElement | null;
     expect(dateInput).not.toBeNull();
-    // min should be YYYY-MM (7 chars), not YYYY-MM-DD (10 chars)
     expect(dateInput?.getAttribute('min')).toMatch(/^\d{4}-\d{2}$/);
   });
 

@@ -33,7 +33,7 @@ describe('renderTableHeader', () => {
     const activeState: SortState = { key: 'cost', dir: 'desc' };
     const html = renderTableHeader(columns, activeState);
     expect(html).toContain('data-sort-key="cost"');
-    expect(html).toContain('\u25bc'); // down arrow
+    expect(html).toContain('\u25bc');
   });
 
   it('a column with mobileHidden renders data-mobile-hidden regardless of sortable', () => {
@@ -160,7 +160,7 @@ describe('getSortGetters', () => {
   type Item = { name: string; cost: number; id: number };
   const columns: ColumnDef<Item>[] = [
     { key: 'name', label: 'Name', sortValue: (r) => r.name },
-    { key: 'icon', label: '' /* no sortValue */ },
+    { key: 'icon', label: '' },
     { key: 'cost', label: 'Cost', sortValue: (r) => r.cost },
   ];
 
@@ -216,15 +216,12 @@ describe('round-trip proof', () => {
     const headers = container.querySelectorAll('[role="columnheader"]');
     expect(headers.length).toBe(3);
 
-    // First column: plain non-sortable
     expect(headers[0].getAttribute('data-sort-key')).toBeNull();
     expect(headers[0].textContent).toContain('Name');
 
-    // Second column: sortable, active, right-aligned
     expect(headers[1].getAttribute('data-sort-key')).toBe('amount');
     expect(headers[1].getAttribute('data-align')).toBe('right');
 
-    // Third column: sortable, mobileHidden
     expect(headers[2].getAttribute('data-sort-key')).toBe('pct');
     expect(headers[2].getAttribute('data-mobile-hidden')).toBe('1');
   });
@@ -237,15 +234,12 @@ describe('round-trip proof', () => {
     const cells = container.querySelectorAll('[role="cell"]');
     expect(cells.length).toBe(3);
 
-    // First cell: left-aligned text
     expect(cells[0].textContent).toBe('Test Fund');
     expect(cells[0].getAttribute('style')).toBeNull();
 
-    // Second cell: right-aligned amount
     expect(cells[1].textContent).toBe('150\u00A0€');
     expect(cells[1].getAttribute('data-align')).toBe('right');
 
-    // Third cell: right-aligned, mobile-hidden
     expect(cells[2].textContent).toBe('50.0%');
     expect(cells[2].getAttribute('data-mobile-hidden')).toBe('1');
   });

@@ -21,11 +21,9 @@ jobs:
       - name: Set up workspace
         uses: ./.github/actions/setup
 
-      # What ships to users. Fails the run on high or critical advisories.
       - name: Audit production dependencies
         run: yarn npm audit --environment production --recursive --severity high
 
-      # Build and test tooling. Reported as a warning only, since fixes often wait on upstream.
       - name: Audit development dependencies
         id: dev
         run: yarn npm audit --all --recursive --severity high

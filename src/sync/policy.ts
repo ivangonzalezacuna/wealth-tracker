@@ -1,4 +1,3 @@
-/** Pure predicate: should we auto-resync right now? */
 export function shouldAutoResync(opts: {
   signedIn: boolean;
   online: boolean;

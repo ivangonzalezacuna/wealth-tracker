@@ -17,7 +17,6 @@ test('editing a grouped amount keeps the digits', async ({ page }) => {
   await input.blur();
   await expect(input).toHaveValue('130.000');
 
-  // A click between two digits must leave the caret between them.
   const box = (await input.boundingBox())!;
   await page.mouse.click(box.x + 12, box.y + box.height / 2);
   await page.keyboard.press('Home');

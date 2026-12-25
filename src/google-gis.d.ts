@@ -1,5 +1,3 @@
-/** Type declarations for Google Identity Services (GIS) oauth2 token client. */
-
 declare namespace google.accounts.oauth2 {
   interface TokenClientConfig {
     client_id: string;

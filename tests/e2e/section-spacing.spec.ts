@@ -9,7 +9,6 @@ import {
   waitForSyncIdle,
 } from './helpers';
 
-// Chip row and the first thing under it, per section.
 const rows = [
   ['tab-portfolio', '#portfolio-subnav', '#subview-holdings'],
   ['tab-analytics', '#an-tabs', '#an-kpis-l1'],
@@ -54,7 +53,6 @@ test('every section keeps the same space around its chip row', async ({ page }) 
       expect(Math.round(b.y - a.y - a.height), view).toBe(12);
     }).toPass({ timeout: 5000 });
   }
-  // Stacked cards keep the normal card margin.
   await page.locator('#an-tabs').getByRole('button', { name: 'Allocation' }).click();
   const [first, second] = await page.locator('#an-allocation-card > .card').all();
   const a = (await first!.boundingBox())!;

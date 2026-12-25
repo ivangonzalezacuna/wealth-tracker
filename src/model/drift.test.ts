@@ -74,7 +74,6 @@ describe('computeDrift', () => {
       makeHolding({ isin: 'A', shortName: 'ETF_A', targetPct: 50 }),
       makeHolding({ isin: 'B', shortName: 'ETF_B', targetPct: 50 }),
     ];
-    // Target is 50/50, actual is 70/30
     const positions = {
       A: makePosition({ isin: 'A', cost: 7000 }),
       B: makePosition({ isin: 'B', cost: 3000 }),
@@ -95,7 +94,6 @@ describe('computeDrift', () => {
   });
 
   it('normalizes targetPct so percentages sum to 100', () => {
-    // Holdings with targetPct 80+20=100 should stay as-is.
     const holdings = [
       makeHolding({ isin: 'A', shortName: 'ETF_A', targetPct: 80 }),
       makeHolding({ isin: 'B', shortName: 'ETF_B', targetPct: 20 }),
@@ -110,25 +108,23 @@ describe('computeDrift', () => {
 
     expect(etfA.targetPct).toBe(80);
     expect(etfB.targetPct).toBe(20);
-    expect(etfA.driftPct).toBe(-30); // actual 50% vs target 80%
-    expect(etfB.driftPct).toBe(30); // actual 50% vs target 20%
+    expect(etfA.driftPct).toBe(-30);
+    expect(etfB.driftPct).toBe(30);
   });
 
   it('normalises unequal targetPct values', () => {
-    // Supply targetPct 80+40=120; each is normalised to 80/120*100 and 40/120*100.
     const holdings = [
       makeHolding({ isin: 'A', shortName: 'ETF_A', targetPct: 80 }),
       makeHolding({ isin: 'B', shortName: 'ETF_B', targetPct: 40 }),
     ];
     const positions = {
-      A: makePosition({ isin: 'A', cost: 10000 }), // 66.7% of 15000
-      B: makePosition({ isin: 'B', cost: 5000 }), // 33.3% of 15000
+      A: makePosition({ isin: 'A', cost: 10000 }),
+      B: makePosition({ isin: 'B', cost: 5000 }),
     };
     const drift = computeDrift(holdings, positions, 15000);
     const etfA = drift.find((d) => d.shortName === 'ETF_A')!;
     const etfB = drift.find((d) => d.shortName === 'ETF_B')!;
 
-    // Normalised: A = 66.7%, B = 33.3% → actual matches → drift ≈ 0
     expect(Math.abs(etfA.driftPct)).toBeLessThanOrEqual(0.1);
     expect(Math.abs(etfB.driftPct)).toBeLessThanOrEqual(0.1);
   });
@@ -185,8 +181,7 @@ describe('computeDrift', () => {
       C: makePosition({ isin: 'C', cost: 0 }),
     };
     const drift = computeDrift(holdings, positions, 1);
-    expect(drift[0].isin).toBe('B'); // highest targetPct
-    // shortName ZZZ sorts after MMM; so order is B, C(MMM), A(ZZZ)
+    expect(drift[0].isin).toBe('B');
     expect(drift[1].isin).toBe('C');
     expect(drift[2].isin).toBe('A');
   });
@@ -204,8 +199,6 @@ describe('maxDrift', () => {
     expect(maxDrift(drift)).toBe(15);
   });
 });
-
-// ── computeRebalancePlan ─────────────────────────────────────────────────────
 
 describe('driftStatus', () => {
   it('classifies against the threshold and twice the threshold', () => {
@@ -370,9 +363,7 @@ describe('computeRebalancePlan', () => {
     const plan = computeRebalancePlan(drift, 600, 10000, 3, 'monthly');
     const a = plan.find((e) => e.isin === 'A')!;
     const b = plan.find((e) => e.isin === 'B')!;
-    // A (underweight) gets all budget: 600/mo → 600€/mo
     expect(a.suggestedAmt).toBeGreaterThan(0);
-    // B (overweight) gets 0
     expect(b.suggestedAmt).toBe(0);
   });
 
@@ -392,7 +383,6 @@ describe('computeRebalancePlan', () => {
         valuationMode: 'market' as const,
       },
     ];
-    // 520€/mo = 520*12/52 = 120€/week
     const plan = computeRebalancePlan(drift, 520, 10000, 3, 'weekly');
     expect(plan[0].suggestedAmt).toBeCloseTo(120, 1);
   });
@@ -456,8 +446,6 @@ describe('computeRebalancePlan', () => {
   });
 
   it('overweight holding receives surplus when budget exceeds underweight gaps', () => {
-    // With a large budget the underweight gap is fully covered and the surplus is
-    // redistributed proportionally, so the overweight holding does get contributions.
     const drift = [
       {
         isin: 'A',
@@ -486,10 +474,6 @@ describe('computeRebalancePlan', () => {
         valuationMode: 'market' as const,
       },
     ];
-    // totalBudget = 12 * 2000 = 24000, totalValue = 10000
-    // projectedTotal = 34000, needToBuy[A] = 34000*0.7 - 6500 = 17300, needToBuy[B] = 0
-    // totalNeed = 17300 < 24000 → excess = 6700
-    // B receives excess * 0.3 = 2010 over 12 months → monthly > 0
     const plan = computeRebalancePlan(drift, 2000, 10000, 12, 'monthly');
     const b = plan.find((e) => e.isin === 'B')!;
     expect(b.state).toBe('overweight');

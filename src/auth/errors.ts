@@ -1,6 +1,4 @@
-/** Thrown when a Drive call needs an access token and none is available.
- *  Getting one requires a user gesture (GIS opens a popup), so callers in
- *  background paths treat this as "not connected" rather than a failure. */
+/** Needs a user gesture, so background callers treat this as "not connected". */
 export class NeedsAuthError extends Error {
   constructor() {
     super('needs_auth');

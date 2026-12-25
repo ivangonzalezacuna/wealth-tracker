@@ -10,8 +10,7 @@ import {
   waitForSyncIdle,
 } from './helpers';
 
-// A new browser (no local data) that signs in must load the data already in
-// Drive, never report a conflict or overwrite Drive with its empty database.
+// A new browser must load Drive data, never conflict with or overwrite it.
 
 const MONTH = monthOffsetValue(-1);
 
@@ -20,7 +19,6 @@ interface CloudFile {
   modifiedTime: string;
 }
 
-/** Save a snapshot on "device A" and return the file it uploads, as Drive stores it. */
 async function cloudDbWithSnapshot(browser: Browser): Promise<CloudFile> {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -45,7 +43,6 @@ async function cloudDbWithSnapshot(browser: Browser): Promise<CloudFile> {
   return uploaded!;
 }
 
-/** Fake GIS. Like the real popup, closing it hands focus back to the page. */
 async function fakeGoogleSignIn(page: Page): Promise<void> {
   await page.route('https://accounts.google.com/**', (route) =>
     route.fulfill({
@@ -63,12 +60,10 @@ async function fakeGoogleSignIn(page: Page): Promise<void> {
   );
 }
 
-/** Drive holding `cloud` with real-ish latency; records every upload. */
 async function driveWith(page: Page, cloud: CloudFile): Promise<string[]> {
   const uploads: string[] = [];
   await page.route('https://www.googleapis.com/**', async (route) => {
     const url = route.request().url();
-    // Listing the Drive file is the slowest call, as it often is for real.
     const isList = url.includes('/drive/v3/files?');
     await new Promise((r) => setTimeout(r, isList ? 1000 : 100));
     if (url.includes('/upload/')) {

@@ -456,7 +456,6 @@ describe('single-review PDF import', () => {
       expect(document.querySelectorAll('.snap-etf-extra')).toHaveLength(count);
       expect(document.querySelectorAll('[data-pdf-select]')).toHaveLength(0);
       await review();
-      // A long depot stays folded on Review.
       const depot = document.querySelector<HTMLDetailsElement>('.snapd-review .snapd-depot')!;
       expect(depot.open).toBe(false);
       expect(depot.querySelectorAll('.snapd-depot-rows > .snapd-row')).toHaveLength(count + 1);

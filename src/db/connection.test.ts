@@ -474,7 +474,6 @@ describe('db importDb local-preservation merge', () => {
     await setSetting('etf_valuation_schema', 'account-v1');
     const cloud = exportDb()!;
     const db = await getDb();
-    // Simulate an old client retaining a local-only legacy month.
     db.run("DELETE FROM settings WHERE key='etf_valuation_schema'");
     db.run('INSERT INTO snapshots (date, values_json) VALUES (?, ?)', [
       '2026-01',

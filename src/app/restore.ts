@@ -147,7 +147,6 @@ registerBridge({
 
 type RestoreRunner = (apply: () => Promise<true>) => Promise<true | undefined>;
 
-/** Reads and confirms the file first; `run` then wraps the write in the caller's busy lock. */
 export async function restoreFromBackup(
   file: File,
   run: RestoreRunner = (apply) => apply(),
@@ -163,7 +162,7 @@ export async function restoreFromBackup(
   const parsed = validateBackup(raw);
   if (!parsed) throw new Error(t.misc.notBackup);
   const backup = migrateBackup(parsed);
-  // A ledger the app cannot compute must be rejected before anything is replaced.
+  // Reject a ledger the app cannot compute before replacing anything.
   const problem = ledgerProblem(backup.data.transactions);
   if (problem) throw new Error(t.misc.cannotRestore(problem));
 
@@ -190,28 +189,23 @@ registerBridge({ restoreFromBackup });
 
 async function applyBackup(backup: BackupFile): Promise<true> {
   setSyncing(true);
-  // Cancel any in-flight pre-restore upload so stale data is never pushed.
+  // Never push stale data.
   cancelPendingUpload();
   try {
     const { accounts, holdings, settings, snapshots, transactions, importMeta, fxRates } =
       backup.data;
 
-    // Replace core financial data atomically; auxiliary metadata is restored below.
     await restoreAllData({ accounts, holdings, settings, snapshots, transactions });
 
-    // Restore FX rate cache (non-critical; failures are tolerated).
-    // Only call when there are rates to restore, restoreAllFxRates always
-    // runs DELETE FROM fx_rates first, so passing [] would wipe the cache.
+    // restoreAllFxRates deletes first; [] would wipe the cache.
     if (fxRates && fxRates.length > 0) {
       await restoreAllFxRates(fxRates);
     }
 
-    // Reload in-memory config store from the freshly written SQLite tables.
     await loadConfig();
     forgetPlanningSettings();
     await logConfigChanges([{ area: 'Backup', text: ['restored'] }]);
 
-    // Reapply collapse/expand UI state from the backup
     const rawCollapse = settings['ui_collapse_state'];
     if (rawCollapse) {
       try {
@@ -220,18 +214,14 @@ async function applyBackup(backup: BackupFile): Promise<true> {
           replaceCollapseState(parsedCollapse);
           await setCollapseState(parsedCollapse);
         }
-      } catch {
-        /* malformed; leave current collapse state as-is */
-      }
+      } catch {}
     }
 
     if (importMeta.last_import) await saveImportMeta(importMeta.last_import);
-    // The restored data replaces Drive by design, so overwrite it explicitly.
     await clearSyncMetadata();
     markLocalChange();
     if (!(await overwriteCloudWithLocal())) scheduleUpload();
 
-    // The same order a reload would give, whatever order the file has.
     state.snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
     state.txs = await loadTransactions();
     state.importMeta = importMeta;
@@ -255,9 +245,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
           )
         : Promise.resolve(),
     ]);
-    // The restored file counts as the latest backup, but nothing was downloaded.
     await setSetting('last_backup_at', new Date().toISOString(), { log: false });
-    // Unsaved Settings edits belong to the replaced data: rebuild the cards without them.
     renderSettings();
     renderAll();
     return true;
@@ -268,7 +256,6 @@ async function applyBackup(backup: BackupFile): Promise<true> {
 }
 
 export function setSyncStatus(status: SyncStatus, msg = '') {
-  // "ok" with a message (e.g. "Back online") is a state change, not a completed sync.
   if (status === 'ok' && !msg) app._lastSyncOkAt = Date.now();
   app._syncStatus = status;
   app._syncStatusMsg = msg;

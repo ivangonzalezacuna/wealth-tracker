@@ -24,8 +24,6 @@ import {
 } from './editableList';
 import { listHeaderHtml, listRowHtml } from './listRow';
 
-/** In-memory list of goals kept in sync by add/edit/delete dialog operations. */
-
 function _fmtGoalNW(raw: string): string {
   const n = parseGoalAmount(raw);
   return isFinite(n) ? fmtEur(n) : `\u20AC${raw}`;
@@ -95,7 +93,6 @@ export function rerenderGoalsTable(root: HTMLElement, goals: NamedGoal[]): void 
   tbl.innerHTML = goalRows(goals);
 }
 
-/** Mark a goal for removal (or undo the mark); Save goals commits it. */
 function toggleGoalRemoval(controller: EditableListController<NamedGoal>, idx: number): void {
   if (isCardBusy('goal')) return;
   controller.toggleRemoval(idx);

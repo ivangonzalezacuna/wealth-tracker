@@ -32,7 +32,7 @@ describe('splitHoldings', () => {
       { shortName: 'IWDA', shares: 100, exited: false, active: true },
       { shortName: 'IEEM', shares: 0, exited: true, active: false },
       { shortName: 'AGGH', shares: 50, exited: false, active: false },
-      { shortName: 'IEAC', shares: 0.0000001, exited: false, active: false }, // below threshold
+      { shortName: 'IEAC', shares: 0.0000001, exited: false, active: false },
     ];
     const { held, exited } = splitHoldings(list);
     expect(held).toHaveLength(2);
@@ -208,7 +208,7 @@ describe('computeFeeDrag', () => {
     const holdings = [makeHolding('IE00B4L5Y983', 0.2)];
     const result = computeFeeDrag(etfs, holdings, {});
     expect(result).not.toBeNull();
-    expect(result!.annualCost).toBeCloseTo(20); // 10000 * 0.2 / 100
+    expect(result!.annualCost).toBeCloseTo(20);
     expect(result!.costPct).toBeCloseTo(0.002);
     expect(result!.coveredCount).toBe(1);
   });
@@ -218,14 +218,14 @@ describe('computeFeeDrag', () => {
     const holdings = [makeHolding('IE00B4L5Y983', 0.2)];
     const snapEtfValues = { IE00B4L5Y983: 15000 };
     const result = computeFeeDrag(etfs, holdings, snapEtfValues);
-    expect(result!.annualCost).toBeCloseTo(30); // 15000 * 0.2 / 100
+    expect(result!.annualCost).toBeCloseTo(30);
   });
 
   it('sums across multiple positions', () => {
     const etfs = [makeEtf('ISIN1', 5000), makeEtf('ISIN2', 3000)];
     const holdings = [makeHolding('ISIN1', 0.2), makeHolding('ISIN2', 0.5)];
     const result = computeFeeDrag(etfs, holdings, {});
-    expect(result!.annualCost).toBeCloseTo(25); // 5000*0.2/100 + 3000*0.5/100 = 10 + 15
+    expect(result!.annualCost).toBeCloseTo(25);
     expect(result!.coveredCount).toBe(2);
   });
 

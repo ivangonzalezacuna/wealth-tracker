@@ -19,16 +19,13 @@ interface DialogBootstrapOptions {
   submitSelector?: string;
   initialFocusSelector?: string;
   submitWhenActive?: (active: HTMLElement | null) => boolean;
-  /** Adds a Remove button to the dialog footer; the dialog closes before it runs. */
   onRemove?: () => void;
-  /** Asked before Cancel, Escape, Back or a swipe close a form with changed values. */
   confirmDiscard?: () => Promise<boolean>;
 }
 
-/** Fields where Enter submits the dialog. */
 const TEXT_FIELDS =
   'input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="search"], [data-add-existing])';
-/** Everything Tab can reach. A partial list traps focus: an unlisted element wraps to the start. */
+/** A partial list breaks the focus trap. */
 const FOCUSABLES =
   'a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), summary, [tabindex]';
 
@@ -119,12 +116,10 @@ function formValues(root: HTMLElement): string {
   return JSON.stringify(Array.from(fields, (el) => [inputKey(el), el.checked]));
 }
 
-/** Wraps a close handler so it asks first once the user has changed a value. */
 function guardDiscard(
   overlay: HTMLElement,
   confirmDiscard: () => Promise<boolean>,
 ): (close: () => void) => () => void {
-  // Taken at the first interaction, so values filled in while opening do not count.
   let before: string | null = null;
   const remember = (): void => {
     before ??= formValues(overlay);
@@ -132,7 +127,6 @@ function guardDiscard(
   overlay.addEventListener('pointerdown', remember, true);
   overlay.addEventListener('keydown', remember, true);
   return (close) => () => {
-    // While saving, close() itself refuses, so there is nothing to ask about.
     const busy = overlay.getAttribute('aria-busy') === 'true';
     if (busy || before === null || before === formValues(overlay)) return close();
     void confirmDiscard().then((discard) => {
@@ -191,7 +185,6 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
   const initial = initialFocusSelector
     ? (overlay.querySelector(initialFocusSelector) as HTMLElement | null)
     : null;
-  // Touch: don't open the keyboard on open; focus the card so Tab/Escape still work.
   const card = overlay.querySelector<HTMLElement>('.dialog-card');
   if (
     initial?.matches('input, textarea, select') &&
@@ -225,7 +218,6 @@ function restoreFocus(target: HTMLElement | null): void {
   if (target && document.body.contains(target)) target.focus({ preventScroll: true });
 }
 
-/** Returns lightweight field-access helpers scoped to a dialog overlay element. */
 export function makeDialogHelpers(overlay: HTMLElement) {
   const get = (id: string): string =>
     (overlay.querySelector('#' + id) as HTMLInputElement | null)?.value.trim() || '';

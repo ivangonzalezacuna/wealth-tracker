@@ -1,12 +1,9 @@
-/** Snapshot month strip: 12 cells per year above the snapshot history. */
 import { formatDate } from '../dateFormat';
 import { t } from '../i18n';
 import { dueMonths, monthStrip, stripYearRange, type MonthCell } from '../model/monthCalendar';
 
 interface MonthStripOptions {
-  /** Open the snapshot dialog on this 'YYYY-MM'. */
   onAdd: (month: string) => void;
-  /** Show the existing snapshot row for this 'YYYY-MM'. */
   onReveal: (month: string) => void;
   readOnly?: boolean;
   now?: Date;
@@ -15,7 +12,6 @@ interface MonthStripOptions {
 let _year: number | null = null;
 let _rerender: (() => void) | null = null;
 
-/** Turn the strip to the year of a snapshot that was opened from elsewhere. */
 export function showStripYear(month: string): void {
   _year = Number(month.slice(0, 4));
   _rerender?.();

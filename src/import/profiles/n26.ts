@@ -1,7 +1,6 @@
 import { TxType } from '../../types';
 import type { ImportProfile } from '../../types';
 
-/** Import profile for N26 CSV exports (savings export so far). */
 export const n26Profile: ImportProfile = {
   id: 'n26',
   label: 'N26',

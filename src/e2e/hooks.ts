@@ -1,10 +1,4 @@
-/**
- * Lets e2e tests load bundled source modules by `/src/...` path, sharing the running app's
- * instances. Included only by `vite build --mode e2e`, never in production.
- */
-
-// Every source module except tests and the entry point. main.ts boots the app when loaded,
-// so tests must never import it. Vite bundles these as lazy chunks in the e2e build.
+// Importing main.ts boots the app, so exclude it.
 const sourceModules = import.meta.glob([
   '../**/*.ts',
   '!../**/*.test.ts',
@@ -13,7 +7,6 @@ const sourceModules = import.meta.glob([
   '!../test-support/**',
 ]);
 
-/** Loads a source module by its `/src/...` path, as tests write it. */
 export function loadSourceModule(path: string): Promise<unknown> {
   const key = path.replace(/^\/src\//, '../');
   const loader = sourceModules[key];

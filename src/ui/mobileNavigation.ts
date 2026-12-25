@@ -20,7 +20,6 @@ export function initMobileNavigation(): MobileNavigation {
   const phone = matchMedia(PHONE_QUERY);
   const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   const baseViewport = viewport?.content.replace(/,\s*viewport-fit=cover/, '') ?? '';
-  // Marks where content ends and the reserved dock space begins.
   const end = document.createElement('div');
   end.className = 'mobile-nav-end';
   end.setAttribute('aria-hidden', 'true');
@@ -68,17 +67,14 @@ export function initMobileNavigation(): MobileNavigation {
       return;
     }
     const remaining = maxScroll() - y;
-    // The dock returns once the space reserved for it shows, and at the top.
     if (atEnd || y <= TOP_ZONE || remaining <= nav.offsetHeight + 16) {
       if (isHidden()) setHidden(false);
       travel = 0;
       return;
     }
-    // Lazy content and scroll anchoring can move the page without user input.
     if (delta === 0 || (layoutShift && performance.now() - inputAt > 500)) return;
     if (Math.sign(delta) !== Math.sign(travel)) travel = 0;
     travel += delta;
-    // Hiding with less than a screen left would only flash the dock before the end.
     if (
       !isHidden() &&
       travel >= HIDE_AFTER &&
@@ -116,7 +112,7 @@ export function initMobileNavigation(): MobileNavigation {
     syncViewport();
     reset();
   });
-  // Mobile URL bars change only the viewport height mid-scroll; only width changes reset.
+  // Mobile URL bars change only the height.
   window.addEventListener('resize', () => {
     if (innerWidth === lastWidth) return;
     syncViewport();

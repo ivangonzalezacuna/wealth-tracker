@@ -22,12 +22,10 @@ describe('toBase', () => {
   });
 
   it('converts non-base currency using fxRate', () => {
-    // 100 USD at 0.92 USD/EUR → 92 EUR
     expect(toBase(100, 'USD', 0.92)).toBeCloseTo(92);
   });
 
   it('converts negative amounts correctly', () => {
-    // -200 CHF at 1.05 CHF/EUR → -210 EUR
     expect(toBase(-200, 'CHF', 1.05)).toBeCloseTo(-210);
   });
 

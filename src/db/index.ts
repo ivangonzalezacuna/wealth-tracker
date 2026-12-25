@@ -1,5 +1,3 @@
-/** Re-exports every repository module so callers import from one place. */
-
 export {
   loadTransactions,
   mergeTransactions,

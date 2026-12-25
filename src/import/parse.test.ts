@@ -16,9 +16,6 @@ import { builtInProfiles } from './profiles/index';
 import { parseCSV } from '../csv';
 import type { ImportProfile } from '../types';
 
-// ── Fixtures ───────────────────────────────────────────────
-
-/** Semicolon-delimited TR CSV with German decimals (real-world format). */
 const TR_CSV_SEMI = [
   'transaction_id;date;type;category;name;symbol;shares;price;amount;fee;tax;currency;fx_rate',
   'tx-001;2024-01-15;BUY;TRADING;iShares MSCI World;IE00B4L5Y983;10;75,50;-755,00;-1,50;0;EUR;',
@@ -33,14 +30,12 @@ const TR_CSV_SEMI = [
   'tx-010;2024-06-15;TRANSFER_INBOUND;;Portfolio Transfer;;0;0;500,00;0;0;EUR;',
 ].join('\n');
 
-/** Comma-delimited TR CSV with dot decimals. */
 const TR_CSV_COMMA = [
   'transaction_id,date,type,category,name,symbol,shares,price,amount,fee,tax,currency,fx_rate',
   'tx-001,2024-01-15,BUY,TRADING,iShares MSCI World,IE00B4L5Y983,10,75.50,-755.00,-1.50,0,EUR,',
   'tx-002,2024-02-01,BUY,TRADING,iShares EM,IE00BKM4GZ66,5,42.20,-211.00,0,0,EUR,',
 ].join('\n');
 
-/** CSV with an unmapped type to verify it's reported, not dropped. */
 const TR_CSV_WITH_UNMAPPED = [
   'transaction_id;date;type;category;name;symbol;shares;price;amount;fee;tax;currency;fx_rate',
   'tx-100;2024-01-01;BUY;TRADING;Test ETF;IE00TEST;1;100;-100;0;0;EUR;',
@@ -48,8 +43,6 @@ const TR_CSV_WITH_UNMAPPED = [
   'tx-102;2024-01-03;STOCK_SPLIT;CORPORATE_ACTION;Test ETF 2;IE00TEST2;0;0;0;0;0;EUR;',
   'tx-103;2024-01-04;REBATE;;Cash Rebate;;0;0;5;0;0;EUR;',
 ].join('\n');
-
-// ── Regression: TR profile parses identically to legacy csv.js ──
 
 describe('TR profile regression (parseWithProfile vs legacy parseCSV)', () => {
   it('semicolon-delimited German CSV produces identical results', () => {
@@ -109,8 +102,6 @@ describe('TR profile regression (parseWithProfile vs legacy parseCSV)', () => {
     }
   });
 });
-
-// ── Decimal / date normalization ─────────────────────────────
 
 describe('parseNumber', () => {
   it('handles German format 1.234,56', () => {
@@ -255,8 +246,6 @@ describe('parseDate', () => {
   });
 });
 
-// ── detectProfile ──────────────────────────────────────────
-
 describe('detectProfile', () => {
   it('detects Trade Republic from real TR header (semicolon)', () => {
     const header =
@@ -309,16 +298,12 @@ describe('parseWithProfile column matching', () => {
   });
 });
 
-// ── Unmapped types ─────────────────────────────────────────
-
 describe('unmapped types handling', () => {
   it('reports unmapped types without dropping rows', () => {
     const { transactions, unmapped } = parseWithProfile(TR_CSV_WITH_UNMAPPED, tradeRepublicProfile);
 
-    // Total rows = 4 (1 BUY + 2 STOCK_SPLIT + 1 REBATE)
     expect(transactions).toHaveLength(4);
 
-    // STOCK_SPLIT is now mapped to TxType.SPLIT; only REBATE is unmapped
     expect(unmapped.length).toBeGreaterThanOrEqual(1);
 
     const stockSplit = unmapped.find((u) => u.type.includes('STOCK_SPLIT'));
@@ -333,23 +318,18 @@ describe('unmapped types handling', () => {
     const { transactions } = parseWithProfile(TR_CSV_WITH_UNMAPPED, tradeRepublicProfile);
     const stockSplits = transactions.filter((t) => t.type === 'SPLIT');
     expect(stockSplits).toHaveLength(2);
-    // No raw STOCK_SPLIT strings survive
     const rawSplits = transactions.filter((t) => t.type === ('STOCK_SPLIT' as TxTypeValue));
     expect(rawSplits).toHaveLength(0);
   });
 });
-
-// ── Preview summary ────────────────────────────────────────
 
 describe('previewSummary', () => {
   it('counts match actual parsed type tallies', () => {
     const parsed = parseWithProfile(TR_CSV_SEMI, tradeRepublicProfile);
     const summary = previewSummary(parsed);
 
-    // Verify total
     expect(summary.total).toBe(parsed.transactions.length);
 
-    // Verify each type count matches
     const actualCounts: Record<string, number> = {};
     for (const tx of parsed.transactions) {
       actualCounts[tx.type] = (actualCounts[tx.type] || 0) + 1;
@@ -370,8 +350,6 @@ describe('previewSummary', () => {
     expect(summary.unmapped.length).toBeGreaterThan(0);
   });
 });
-
-// ── Second bank profile (fictitious, proves no parser change needed) ──
 
 describe('adding a second bank requires only a profile object', () => {
   const fakeBankProfile: ImportProfile = {
@@ -418,7 +396,6 @@ describe('adding a second bank requires only a profile object', () => {
     expect(transactions[1].type).toBe(TxType.SELL);
     expect(transactions[2].type).toBe(TxType.DIVIDEND);
 
-    // ZINSEN is unmapped
     expect(unmapped).toHaveLength(1);
     expect(unmapped[0].type).toBe('ZINSEN');
     expect(transactions[3].type).toBe('ZINSEN');
@@ -438,8 +415,6 @@ describe('adding a second bank requires only a profile object', () => {
     expect(detected).toBeNull();
   });
 });
-
-// ── Column mapping by index ────────────────────────────────
 
 describe('column mapping by numeric index', () => {
   const indexProfile: ImportProfile = {
@@ -470,8 +445,6 @@ describe('column mapping by numeric index', () => {
     expect(transactions[0].currency).toBe('USD');
   });
 });
-
-// ── Edge cases ─────────────────────────────────────────────
 
 describe('edge cases', () => {
   it('skips rows with no date', () => {
@@ -523,8 +496,6 @@ describe('edge cases', () => {
     expect(transactions[0].name).toBe('iShares MSCI World, Acc');
   });
 });
-
-// ── TR real deposit/tax type mappings ────────────────
 
 describe('TR real deposit/tax/withdrawal type mappings', () => {
   const mkCsv = (type: string) =>

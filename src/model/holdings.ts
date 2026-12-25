@@ -2,7 +2,6 @@ import type { EtfPosition, Holding } from '../types';
 import { isValidIdentifier } from './isin';
 import { t } from '../i18n';
 
-/** Floating-point tolerance for treating shares as zero (-> exited). */
 export const ZERO_THRESHOLD = 1e-6;
 
 interface HoldingLike {
@@ -11,13 +10,11 @@ interface HoldingLike {
   [key: string]: unknown;
 }
 
-/** Splits positions into held and exited (shares ~ 0); inactive positions still holding shares count as held. */
 export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[]; exited: T[] } {
   const held: T[] = [];
   const exited: T[] = [];
 
   for (const etf of etfList) {
-    // A position is exited ONLY when shares ~= 0 (fully sold)
     const isExited =
       etf.exited === true || (etf.shares != null && Math.abs(etf.shares) < ZERO_THRESHOLD);
     if (isExited) {
@@ -31,15 +28,11 @@ export function splitHoldings<T extends HoldingLike>(etfList: T[]): { held: T[];
 }
 
 interface FeeDragResult {
-  /** Annual fee cost in EUR (sum of position_value * ter / 100). */
   annualCost: number;
-  /** Annual fee cost as a fraction of total invested capital (0..1). */
   costPct: number;
-  /** Number of positions that have a TER configured (ter > 0). */
   coveredCount: number;
 }
 
-/** Annual fee drag from TER, on market value where known and cost otherwise. `null` without a TER. */
 export function computeFeeDrag(
   etfs: EtfPosition[],
   holdings: Holding[],
@@ -59,7 +52,6 @@ export function computeFeeDrag(
   for (const etf of etfs) {
     const ter = terMap.get(etf.isin);
     if (!ter) continue;
-    // Prefer latest snapshot market value; fall back to cost basis
     const base = snapEtfValues[etf.isin] ?? etf.marketValue ?? etf.cost;
     if (!base || base <= 0) continue;
     annualCost += (base * ter) / 100;
@@ -76,21 +68,19 @@ export function computeFeeDrag(
   };
 }
 
-/** A short name is a brief label for charts and legends. */
 const SHORT_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} .&-]{0,9}$/u;
 export const SHORT_NAME_HINT = t.holdingKinds.shortNameHint;
 export const isValidShortName = (value: string) => SHORT_NAME_RE.test(value);
 
 interface HoldingValidationError {
-  index: number; // index into the holdings array (matches collectHoldings order)
+  index: number;
   field: 'isin' | 'shortName';
   message: string;
 }
 
-/** Validates a holdings list (ISIN shape, unique ISINs, short names). Returns errors, empty when valid. */
 export function validateHoldings(holdings: Holding[]): HoldingValidationError[] {
   const errors: HoldingValidationError[] = [];
-  const seenIsin = new Map<string, number>(); // isin -> first index
+  const seenIsin = new Map<string, number>();
 
   for (let i = 0; i < holdings.length; i++) {
     const h = holdings[i];
@@ -102,7 +92,6 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
         message: t.misc.invalidIsin(h.isin),
       });
     } else {
-      // Duplicate check (only if format is valid)
       const prev = seenIsin.get(h.isin);
       if (prev !== undefined) {
         errors.push({
@@ -115,7 +104,6 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       }
     }
 
-    // Short name shape
     if (!isValidShortName(h.shortName)) {
       errors.push({
         index: i,

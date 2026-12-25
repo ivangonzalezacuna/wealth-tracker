@@ -1,17 +1,11 @@
-/**
- * Row classification for the CSV import preview: whether each parsed row is new or already
- * stored, which rows need attention, and which new SELLs would sell more shares than held.
- */
 import { TxType } from '../types';
 import type { Transaction } from '../types';
 import { isAmended, txKey } from '../db/repositories/transactions';
 import { ZERO_THRESHOLD } from '../model/holdings';
 
-/** `duplicate` and `changed` rows are already stored; the append-only merge skips them. */
 type PreviewRowStatus = 'new' | 'duplicate' | 'changed';
 
 export interface PreviewRow {
-  /** Position in the parsed file (stable key for selection). */
   idx: number;
   tx: Transaction;
   status: PreviewRowStatus;
@@ -43,20 +37,13 @@ export function classifyPreviewRows(
   });
 }
 
-/**
- * Rows that start excluded: unknown types would otherwise be stored under their raw name, and
- * unreadable numbers as 0.
- */
+/** Unknown types and unreadable numbers would corrupt the ledger. */
 export function defaultExcluded(rows: PreviewRow[]): Set<number> {
   return new Set(
     rows.filter((r) => r.status === 'new' && (r.unmapped || r.numberError)).map((r) => r.idx),
   );
 }
 
-/**
- * Incoming SELLs that would exceed holdings once merged with the stored ledger. A stored SELL pushed
- * into an oversell by an earlier incoming SELL flags the incoming ones.
- */
 export function findOversells(existing: Transaction[], incoming: Transaction[]): Set<Transaction> {
   const incomingSet = new Set(incoming);
   const merged = [...existing, ...incoming].sort((a, b) => a.date.localeCompare(b.date));

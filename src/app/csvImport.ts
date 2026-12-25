@@ -33,8 +33,6 @@ export function initCSVDrop() {
   inp.addEventListener('change', () => {
     if (inp.files?.[0]) handleCSVFile(inp.files[0]);
   });
-  // Dragging a file anywhere over the ledger card reveals the (collapsed) drop
-  // zone, and a drop anywhere on the card is accepted.
   const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types?.includes('Files');
   const targets = [
     document.getElementById('csv-import-card'),
@@ -89,7 +87,6 @@ async function handleCSVFile(file: File) {
   if (notice) {
     const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
     if (input) input.value = '';
-    // The message sits on the ledger, behind the import dialog.
     setImportPanelOpen(false);
     notify(notice);
     return;
@@ -101,7 +98,6 @@ async function handleCSVFile(file: File) {
       isReadOnly() ? t.shell.write.signInToEdit : isSyncBusy() ? t.shell.write.syncInProgress : '',
     confirm: confirmCsvImport,
     onOpenChange: (open) => {
-      // The review replaces the drop zone inside the same dialog; closing it closes the dialog.
       const panel = document.getElementById('csv-import-panel');
       if (open) {
         setImportPanelOpen(true);
@@ -116,7 +112,6 @@ async function handleCSVFile(file: File) {
   });
 }
 
-/** Store the reviewed rows. Validates the merged ledger before writing anything. */
 async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
   if (!(await ensureWriteAccess('import-msg', t.csv.importingNext))) return false;
   const newTxs = selectNewTransactions(state.txs, result.rows);
@@ -147,8 +142,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
     if (result.duplicateCount) parts.push(t.csv.alreadyThere(result.duplicateCount));
     if (result.excludedCount) parts.push(t.csv.leftOut(result.excludedCount));
     notify(parts.join(' ') + syncNote(), { variant: 'success' });
-    // Push now so a reload can't pull the older cloud DB over the new rows;
-    // if that's not possible they go up on the next sync.
+    // Push now so a reload can't pull the older cloud DB over the new rows.
     markLocalChange();
     try {
       await pushToCloud();

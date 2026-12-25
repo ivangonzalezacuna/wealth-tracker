@@ -58,7 +58,7 @@ export function attachBackupListeners(root: HTMLElement): void {
     fileInput.value = '';
     if (!file) return;
     try {
-      // The file picker used up the tap, so signing in needs one of its own.
+      // The file picker used up the tap; signing in needs a new one.
       if (needsConnect()) {
         const ok = await confirmDialog({
           title: t.settings.backup.connectTitle,

@@ -29,7 +29,6 @@ export const shell = {
   accountMenuWith: (status: string) => `Account menu. ${status}`,
   signedInNote: 'Signed in with Google',
   signedInAs: (email: string) => `Signed in as ${email}`,
-  /** The side rail is narrow, so other languages use a short note there. */
   sideNote: (email: string | null) => (email ? `Signed in as ${email}` : 'Signed in with Google'),
   sideTitle: (email: string) => email,
   signin: {

@@ -1,10 +1,6 @@
 import { t } from '../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
-/**
- * Promise-based add/edit holding modal. All fields visible at once with inline validation.
- * Resolves with the Holding draft on submit, or null on cancel/dismiss.
- */
 
 import { esc } from '../utils';
 import type { Holding, HoldingKind } from '../types';
@@ -36,10 +32,8 @@ import { attachSecurityAutocomplete } from './securityAutocomplete';
 
 interface HoldingDialogOptions {
   existing?: Holding;
-  /** Preselected for a new item. */
   color?: string;
   suggestions?: SecuritySuggestions;
-  /** Order index to assign to a new holding. */
   order?: number;
   existingIsins?: string[];
   onRemove?: () => void;
@@ -55,7 +49,6 @@ let _activeExisting: Holding | undefined = undefined;
 let _activeOrder: number = 1;
 let _activeExistingIsins: Set<string> = new Set();
 let _activeSuggestionPairs: SecuritySuggestions['pairs'] = [];
-/** Values typed for each kind, so switching the type back and forth loses nothing. */
 let _typed: Partial<Record<HoldingKind, Record<string, string | boolean>>> = {};
 const _dialog = createDialogController<Holding | null>(null, {
   overlaySelector: '.hold-dialog-overlay',
@@ -339,7 +332,6 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
 
 const _fieldId = (field: Field): string => `holdd-f-${field.key}`;
 
-/** A short list of choices as the app's segmented toggle, backed by a hidden input that holds the value. */
 function _segmentedHtml(
   id: string,
   options: { value: string; label: string }[],
@@ -412,7 +404,6 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
   return `<div class="dialog-field">${label(id)}${input}${note}${error}</div>`;
 }
 
-/** The value to show for a field: what was typed for this kind, else the saved one, else the default. */
 function _initialValue(
   field: Field,
   kind: HoldingKind,

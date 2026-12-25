@@ -252,7 +252,6 @@ describe('renderAnalytics', () => {
 
   it('shows annual return, market gain and net contributions per year', () => {
     const snaps = monthlySnaps(2023, 1, 40);
-    // A 500 € deposit in March 2024 lands in the year's net contributions, not its market gain.
     const withDeposit = snaps.map((s) =>
       s.date >= '2024-03' ? { ...s, acct_inv: Number(s.acct_inv) + 500 } : s,
     );
@@ -415,7 +414,6 @@ describe('renderAnalytics', () => {
         (chartFor('c-an-alloc-hold')!.option as Record<string, any>).series.map(
           (d: { name: string }) => d.name,
         );
-      // Asset class is a single slice (all equity), so the panel opens on Region.
       expect(document.querySelector('[data-hold-dim="region"]')?.getAttribute('aria-pressed')).toBe(
         'true',
       );
@@ -451,7 +449,6 @@ describe('renderAnalytics', () => {
     const snaps = [makeSnap('2025-01', 1000, 500), makeSnap('2025-02', 1200, 550)];
     renderAnalytics(makePd(), snaps, []);
 
-    // The account donut toggle wrap should contain the "By country" button
     const toggleWrap = document.getElementById('an-alloc-acct-toggle-wrap');
     expect(toggleWrap).not.toBeNull();
     const countryBtn = toggleWrap?.querySelector(
@@ -459,7 +456,6 @@ describe('renderAnalytics', () => {
     ) as HTMLElement | null;
     expect(countryBtn).not.toBeNull();
 
-    // Clicking it should switch the legend to show country names
     countryBtn?.click();
     const legend = (chartFor('c-an-alloc-acct')!.option as Record<string, any>).series
       .map((d: { name: string }) => d.name)
@@ -571,7 +567,6 @@ describe('renderAnalytics', () => {
   });
 
   it('hides the level-2 section (including annual table card) when fewer than 2 snapshots exist', () => {
-    // Single snapshot â†’ level-2 block (which contains the annual table card) is hidden
     const snaps = [makeSnap('2025-06', 1000, 0)];
     renderAnalytics(makePd(), snaps, []);
     const level2 = document.getElementById('an-level2') as HTMLElement;

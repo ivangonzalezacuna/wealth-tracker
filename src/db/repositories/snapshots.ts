@@ -1,10 +1,7 @@
-/** Snapshots table. Account values sit in a JSON column so account changes need no schema change. */
-
 import { getDb, persistDb } from '../connection';
 import type { Snapshot } from '../../types';
 import { readFinancialData, validateFinancialData } from '../accountData';
 
-/** Load all snapshots, sorted by date ascending. */
 export async function loadSnapshots(): Promise<Snapshot[]> {
   const db = await getDb();
   const result = db.exec('SELECT date, values_json, notes FROM snapshots ORDER BY date ASC');
@@ -12,9 +9,6 @@ export async function loadSnapshots(): Promise<Snapshot[]> {
   return result[0].values.map(rowToSnapshot);
 }
 
-/**
- * Upsert a single snapshot (insert or update by date).
- */
 export async function upsertSnapshot(snap: Snapshot): Promise<void> {
   const db = await getDb();
   const data = readFinancialData(db);
@@ -23,7 +17,6 @@ export async function upsertSnapshot(snap: Snapshot): Promise<void> {
     snapshots: [...data.snapshots.filter((s) => s.date !== snap.date), snap],
   });
   const { date, notes, ...values } = snap;
-  // Remove 'notes' from values object - it's stored separately
   const valuesJson = JSON.stringify(values);
   db.run('INSERT OR REPLACE INTO snapshots (date, values_json, notes) VALUES (?, ?, ?)', [
     date,
@@ -33,9 +26,6 @@ export async function upsertSnapshot(snap: Snapshot): Promise<void> {
   await persistDb();
 }
 
-/**
- * Full overwrite of all snapshots - used by backup restore and delete operations.
- */
 export async function saveSnapshots(snaps: Snapshot[]): Promise<void> {
   const db = await getDb();
   validateFinancialData({ ...readFinancialData(db), snapshots: snaps });

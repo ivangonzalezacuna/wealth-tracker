@@ -12,7 +12,6 @@ interface XirrCashFlow {
   amount: number;
 }
 
-/** Compound annual growth rate. Null under 12 months or for a non-positive start or negative end. */
 export function cagr(first: number, last: number, months: number): number | null {
   if (months < 12 || first <= 0 || last < 0) return null;
   return Math.pow(last / first, 12 / months) - 1;
@@ -23,10 +22,6 @@ export function twrFromMonthlyReturns(monthlyReturns: MonthlyReturnPoint[]): num
   return monthlyReturns.reduce((growth, point) => growth * (1 + point.return), 1) - 1;
 }
 
-/**
- * Find the snapshot nearest to 12 months before the latest snapshot.
- * Returns null when fewer than 13 snapshots' months of history exist.
- */
 export function findYoYSnapshot(snaps: Snapshot[]): { snap: Snapshot; total: number } | null {
   if (snaps.length < 2) return null;
 
@@ -36,7 +31,6 @@ export function findYoYSnapshot(snaps: Snapshot[]): { snap: Snapshot; total: num
 
   const targetVal = latestIdx - 12;
 
-  // Need at least 12 months of history
   const firstIdx = _yearMonthToIndex(snaps[0].date);
   if (firstIdx === null) return null;
   const span = latestIdx - firstIdx;
@@ -59,17 +53,14 @@ export function findYoYSnapshot(snaps: Snapshot[]): { snap: Snapshot; total: num
   return { snap: bestSnap, total: snapTotal(bestSnap) };
 }
 
-/** Contributed-versus-market split per snapshot pair; pairs without a primary balance are skipped. */
 export interface MonthlyGrowthPoint {
-  month: string; // YYYY-MM, the later snapshot's date
+  month: string;
   contributed: number;
   market: number;
-  total: number; // contributed + market, i.e. the raw snapshot-to-snapshot delta
-  /** Calendar months the split covers. */
+  total: number;
   months: number;
 }
 
-/** One month of return data, including portfolio value at the start of that month. */
 interface MonthlyReturnPoint {
   date: string;
   startValue: number;
@@ -79,13 +70,11 @@ interface MonthlyReturnPoint {
 export interface InvestmentReturnPoint extends MonthlyReturnPoint {
   endValue: number;
   externalFlow: number;
-  /** Calendar months this return covers: more than one when months in between are missing. */
   months: number;
   basis: FlowBasis;
 }
 
 export interface MonthlyStep extends MonthlyReturnPoint {
-  /** Estimated: this month has no value of its own. */
   filled?: boolean;
 }
 
@@ -117,15 +106,12 @@ export function monthEndDate(date: string): string | null {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
-/** What a period counted as money into or out of the investments. */
 type FlowBasis = 'trades' | 'deposits' | 'deposits-and-transfers';
 
 interface FlowOptions {
-  /** Investment account whose recorded value also holds the broker's cash. */
   combinedAccount?: string;
 }
 
-/** Money a transaction moved into (positive) or out of the investments. */
 function investmentFlow(tx: Transaction, basis: FlowBasis): number {
   const inBase = (value: number) => toBase(value || 0, tx.currency, tx.fxRate);
   if (basis === 'trades') {
@@ -169,10 +155,6 @@ export function normalizeExternalCashFlows(
   return { monthlyExternalFlows, externalCashFlows };
 }
 
-/**
- * True when every investment account's value in the snapshot is made of holdings that have
- * recorded purchases, so trades show what went in and out. Cash in the account breaks the match.
- */
 function holdsOnlyTradedSecurities(
   snap: Snapshot,
   accounts: Account[],
@@ -193,10 +175,7 @@ function holdsOnlyTradedSecurities(
     });
 }
 
-/**
- * True when returns are calculated but no deposit or withdrawal was ever recorded while
- * purchases exist: purchases then count as performance, so TWR and IRR can be overstated.
- */
+/** Without deposits, purchases count as performance and overstate TWR/IRR. */
 export function lacksExternalFlows(perf: InvestmentPerformanceData, txs: Transaction[]): boolean {
   return (
     perf.monthlyReturns.length > 0 &&
@@ -228,7 +207,6 @@ export function buildInvestmentPerformanceData(
     prev = point;
   }
 
-  // Periods that start empty have no return, but their money still needs a basis.
   const basisByMonth = new Map<string, FlowBasis>();
   for (const { start, end } of periods) {
     const basis: FlowBasis = start.traded && end.traded ? 'trades' : cashBasis;
@@ -244,13 +222,13 @@ export function buildInvestmentPerformanceData(
   const monthlyReturns = measured.map(({ start, end }): InvestmentReturnPoint => {
     const from = Date.parse(monthEndDate(start.month)!);
     const to = Date.parse(monthEndDate(end.month)!);
-    // Netted per day, so a dividend reinvested at once adds nothing.
+    // Netted per day, so reinvested dividends add nothing.
     const byDate = new Map<string, number>();
     for (const flow of externalCashFlows) {
       if (flow.month <= start.month || flow.month > end.month) continue;
       byDate.set(flow.date, (byDate.get(flow.date) || 0) + flow.portfolioFlow);
     }
-    // A later purchase first reuses what was taken out, so switching funds adds no money.
+    // Reusing sale proceeds adds no new money.
     let added = 0;
     let takenOut = 0;
     let addedForTime = 0;
@@ -263,9 +241,7 @@ export function buildInvestmentPerformanceData(
         addedForTime += ((amount - reused) * (to - Date.parse(date))) / (to - from);
       }
     }
-    // Modified Dietz, with money taken out counted at the end so a large sale cannot shrink the
-    // base to nothing. Money added beyond the opening value also counts in full, or a late
-    // purchase would have its gain measured against the small opening value.
+    // Modified Dietz, weighted so large sales or late buys cannot distort the base.
     const invested = start.value + Math.max(addedForTime, added - start.value);
     const externalFlow = added - takenOut;
     const gain = end.value - start.value - externalFlow;
@@ -291,10 +267,6 @@ export function buildInvestmentPerformanceData(
   };
 }
 
-/**
- * Cash flows for the yearly return: the first recorded investment balance counts as the opening
- * investment, then deposits and withdrawals up to the latest balance.
- */
 export function irrCashFlows(
   snaps: Snapshot[],
   accounts: Account[],
@@ -315,7 +287,6 @@ export function irrCashFlows(
   ];
 }
 
-/** A warning when returns of accounts with purchases had to use deposits for some months. */
 export function mixedBasisNote(returns: InvestmentReturnPoint[], txs: Transaction[]): string {
   const other = returns.filter((r) => r.basis !== 'trades');
   const last = other.at(-1);
@@ -325,7 +296,6 @@ export function mixedBasisNote(returns: InvestmentReturnPoint[], txs: Transactio
     : t.analytics.mixedBasis(fmtMon(last.date), other.length - 1);
 }
 
-/** A warning when one month grew more than markets usually do beyond the money recorded as added. */
 export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
   const jumps = returns.filter((r) => r.months === 1 && r.return > 0.2);
   const last = jumps.at(-1);
@@ -333,7 +303,6 @@ export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
   return t.analytics.jump(fmtMon(last.date), jumps.length - 1);
 }
 
-/** One entry per calendar month: a return across missing months is spread evenly over them. */
 export function toMonthlySteps(points: InvestmentReturnPoint[]): MonthlyStep[] {
   return points.flatMap(({ date, startValue, return: total, months }) => {
     const even = total > -1 ? Math.pow(1 + total, 1 / months) - 1 : null;
@@ -346,13 +315,11 @@ export function toMonthlySteps(points: InvestmentReturnPoint[]): MonthlyStep[] {
   });
 }
 
-/** Result of annualizedVolatility - scalar plus the per-month return series. */
 interface VolatilityResult {
   annualized: number | null;
   monthlyReturns: MonthlyReturnPoint[];
 }
 
-/** Annualized sample volatility of monthly returns. The returns feed the heatmap and downside deviation. */
 export function annualizedVolatility(snaps: Snapshot[]): VolatilityResult {
   const empty: VolatilityResult = { annualized: null, monthlyReturns: [] };
   if (snaps.length < 3) return empty;
@@ -360,8 +327,7 @@ export function annualizedVolatility(snaps: Snapshot[]): VolatilityResult {
   for (let i = 1; i < snaps.length; i++) {
     const prev = snapTotal(snaps[i - 1]);
     if (prev <= 0) return { annualized: null, monthlyReturns };
-    // Skip pairs that span more than one calendar month: the return cannot be
-    // attributed to a single month period and would distort volatility estimates.
+    // Multi-month returns would distort volatility.
     if (monthsBetween(snaps[i - 1].date, snaps[i].date) > 1) continue;
     monthlyReturns.push({
       date: snaps[i].date,
@@ -386,19 +352,16 @@ export function annualizedVolatilityFromMonthlyReturns(
   return { annualized: Math.sqrt(variance) * Math.sqrt(12), monthlyReturns };
 }
 
-/** One point in the drawdown time series. */
 interface DrawdownPoint {
   date: string;
   drawdown: number;
 }
 
-/** Result of maxDrawdown - scalar max plus the full per-month series. */
 interface DrawdownResult {
   max: number | null;
   series: DrawdownPoint[];
 }
 
-/** Largest peak-to-trough decline as a fraction (-0.15). The series feeds the other drawdown helpers and chart. */
 export function maxDrawdown(snaps: Snapshot[]): DrawdownResult {
   if (snaps.length < 2) return { max: null, series: [] };
   let peak = snapTotal(snaps[0]);
@@ -482,25 +445,17 @@ export function rollingAnnualizedReturnFromMonthlyReturns(
   return result;
 }
 
-// New analytics metric functions
-
-/**
- * Total return as a fraction: (current - first) / first.
- * Returns null when first <= 0.
- */
 export function totalReturn(first: number, current: number): number | null {
   if (first <= 0) return null;
   return (current - first) / first;
 }
 
-/** The snapshot "this year" is measured from: the one closest to the prior December. */
 export function ytdBaseline(snaps: Snapshot[]): Snapshot | null {
   if (snaps.length < 2) return null;
   const latest = snaps[snaps.length - 1];
   const latestIdx = _yearMonthToIndex(latest.date);
   if (latestIdx === null) return null;
   const currentYear = parseInt(latest.date.substring(0, 4), 10);
-  // Find snapshot closest to Dec of previous year (target: Dec prev year)
   const targetVal = _yearMonthToIndex(`${currentYear - 1}-12`)!;
   let ytdSnap: Snapshot | null = null;
   let bestDist = Infinity;
@@ -518,7 +473,6 @@ export function ytdBaseline(snaps: Snapshot[]): Snapshot | null {
   return ytdSnap;
 }
 
-/** Change from that snapshot to the latest. `null` under 2 snapshots. */
 export function ytdReturn(snaps: Snapshot[]): number | null {
   const ytdSnap = ytdBaseline(snaps);
   if (!ytdSnap) return null;
@@ -528,12 +482,10 @@ export function ytdReturn(snaps: Snapshot[]): number | null {
   return (snapTotal(latest) - ytdTotal) / ytdTotal;
 }
 
-/** Absolute gain in currency: current portfolio value minus total contributed. */
 export function absoluteGain(current: number, totalContributed: number): number {
   return current - totalContributed;
 }
 
-/** Mean drawdown over months below the prior peak. Null when the series is empty or never drew down. */
 export function avgDrawdown(series: DrawdownPoint[]): number | null {
   if (series.length === 0) return null;
   const underwater = series.filter((pt) => pt.drawdown < 0);
@@ -541,10 +493,6 @@ export function avgDrawdown(series: DrawdownPoint[]): number | null {
   return underwater.reduce((s, pt) => s + pt.drawdown, 0) / underwater.length;
 }
 
-/**
- * Drawdown duration: maximum number of consecutive months below the prior peak.
- * Returns 0 when the portfolio never drew down.
- */
 export function drawdownDuration(series: DrawdownPoint[]): number {
   let maxDur = 0;
   let cur = 0;
@@ -559,7 +507,6 @@ export function drawdownDuration(series: DrawdownPoint[]): number {
   return maxDur;
 }
 
-/** Annualized downside deviation against a threshold of 0. Null under 2 return points. */
 export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number | null {
   if (monthlyReturns.length < 2) return null;
   const meanSqNeg =
@@ -567,7 +514,6 @@ export function downsideDeviation(monthlyReturns: MonthlyReturnPoint[]): number 
   return Math.sqrt(meanSqNeg) * Math.sqrt(12);
 }
 
-/** Sharpe ratio, (CAGR - riskFreeRate) / volatility, risk-free as a fraction. Null when volatility <= 0. */
 export function sharpeRatio(
   cagrVal: number,
   volatility: number,
@@ -577,7 +523,6 @@ export function sharpeRatio(
   return (cagrVal - riskFreeRate) / volatility;
 }
 
-/** Sortino ratio, (CAGR - riskFreeRate) / downsideDeviation, risk-free as a fraction. Null when deviation <= 0. */
 export function sortinoRatio(
   cagrVal: number,
   downDev: number,
@@ -587,16 +532,11 @@ export function sortinoRatio(
   return (cagrVal - riskFreeRate) / downDev;
 }
 
-/**
- * Calmar ratio: CAGR / abs(maxDrawdown).
- * Returns null when maxDrawdown is 0 (no drawdown occurred).
- */
 export function calmarRatio(cagrVal: number, maxDD: number): number | null {
   if (maxDD >= 0) return null;
   return cagrVal / Math.abs(maxDD);
 }
 
-/** Aggregated dividend/income analytics derived from transactions. */
 interface DividendMetrics {
   trailing12m: number;
   yieldPct: number | null;
@@ -608,14 +548,12 @@ interface DividendMetrics {
   asOfMonth: string | null;
 }
 
-/** Dividend and interest analytics. The portfolio value and cost basis feed the yields. */
 export function dividendMetrics(
   transactions: Array<{ type: string; date: string; amount: number }>,
   currentPortfolioValue: number,
   totalCostBasis: number,
 ): DividendMetrics {
   const incTxs = transactions.filter((t) => t.type === 'DIVIDEND' || t.type === 'INTEREST');
-  // Build monthly totals (YYYY-MM key)
   const byMonthMap = new Map<string, number>();
   for (const tx of incTxs) {
     const month = tx.date.substring(0, 7);
@@ -632,7 +570,6 @@ export function dividendMetrics(
   const asOfMonth = datedMonths[datedMonths.length - 1] || null;
   const anchorVal = asOfMonth ? _yearMonthToIndex(asOfMonth) : null;
 
-  // Trailing 12m income, anchored to the latest imported transaction month.
   const trailing12m = monthlyBreakdown
     .filter((m) => {
       const idx = _yearMonthToIndex(m.month);
@@ -640,12 +577,9 @@ export function dividendMetrics(
     })
     .reduce((s, m) => s + m.amount, 0);
 
-  // Yield and yield on cost
   const yieldPct = currentPortfolioValue > 0 ? trailing12m / currentPortfolioValue : null;
   const yieldOnCost = totalCostBasis > 0 ? trailing12m / totalCostBasis : null;
 
-  // YoY growth: trailing 12m income versus the prior trailing 12m window,
-  // both anchored to the latest imported transaction month.
   const prior12m =
     anchorVal === null
       ? 0
@@ -657,8 +591,6 @@ export function dividendMetrics(
           .reduce((s, m) => s + m.amount, 0);
   const yoyGrowth = prior12m > 0 ? (trailing12m - prior12m) / prior12m : null;
 
-  // Income growth per year, between full calendar years only. A first year
-  // that starts after March, or a last one without December, is left out.
   const byYear = new Map<number, number>();
   for (const m of monthlyBreakdown) {
     const year = parseInt(m.month.substring(0, 4), 10);
@@ -700,10 +632,6 @@ function parseYearMonth(d: string): { year: number; month: number } | null {
   return { year, month };
 }
 
-/**
- * Calendar-month distance between two YYYY-MM dates.
- * Returns 0 when either date is unparseable.
- */
 export function monthsBetween(a: string, b: string): number {
   const da = parseYearMonth(a);
   const db = parseYearMonth(b);
@@ -748,7 +676,6 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     years: (cf.day - day0) / 365,
   }));
 
-  /** NPV at a given rate. */
   function npv(r: number): number | null {
     let f = 0;
     for (const cf of yearFracs) {
@@ -779,7 +706,6 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     return null;
   }
 
-  // Newton-Raphson (fast path, good initial guess)
   let rate = 0.1;
   const tol = 1e-6;
   for (let i = 0; i < 100; i++) {
@@ -799,8 +725,6 @@ export function xirr(cashFlows: XirrCashFlow[]): number | null {
     rate = next;
   }
 
-  // Bisection fallback (robust, slower)
-  // Search in (-0.9999, 100), covers from -99.99% to +10000% annual return.
   const bracket = bracketRoot(-0.9999, 100);
   if (!bracket) return null;
   let [lo, hi] = bracket;

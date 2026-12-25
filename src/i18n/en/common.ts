@@ -25,7 +25,6 @@ export const common = {
     keep: 'Keep editing',
   },
   clearFilters: 'Clear filters',
-  /** Keyed by the English list name that views pass around. */
   filterStatus: (shown: string, total: string, list: string) => `${shown} of ${total} ${list}`,
   pagination: {
     rows: 'Rows',

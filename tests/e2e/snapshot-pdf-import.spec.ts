@@ -66,7 +66,6 @@ test('actual PDF worker imports fake valuations through review, preserves them a
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
   await expect(page.locator('.snapd-depot > summary')).toContainText('holdings');
-  // Seven holdings plus the cash row.
   await expect(page.locator('.snapd-depot-rows > .snapd-row')).toHaveCount(8);
   await page.click('.js-snapd-back');
   await page.click('.js-snapd-submit');
@@ -160,7 +159,6 @@ test('blocks wrong months and unverified English, while keeping manual entry usa
 test('keeps imported review after a busy save and retries without losing the draft', async ({
   page,
 }, testInfo) => {
-  // A save waits half a minute for the other operation before giving up.
   test.slow();
   await openImport(page);
   await upload(page);

@@ -68,7 +68,6 @@ test('annual report download and backup restore round-trip work', async ({ page 
       ),
     ).toBeLessThanOrEqual(1);
   }
-  // Folded lists open on screen and are part of the printout.
   await report.locator('summary').first().click();
   await expect(report.locator('details').first()).toHaveAttribute('open', '');
   await report.emulateMedia({ media: 'print' });

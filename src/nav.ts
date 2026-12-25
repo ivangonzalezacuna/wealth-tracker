@@ -5,7 +5,6 @@ export type LogView = (typeof LOG_VIEWS)[number];
 export const SETTINGS_VIEWS = ['portfolio', 'planning', 'advanced'] as const;
 export type SettingsView = (typeof SETTINGS_VIEWS)[number];
 
-/** Compute the canonical hash for the current nav state. */
 export function navHash(section: string, subview?: string): string {
   if (section === 'portfolio' && subview && subview !== 'holdings') {
     return `#portfolio/${subview}`;
@@ -19,7 +18,6 @@ export function navHash(section: string, subview?: string): string {
   return `#${section}`;
 }
 
-/** Parse a hash string into { section, subview }. */
 export function parseNavHash(hash: string): { section: string; subview: string | null } {
   const cleaned = hash.replace(/^#/, '');
   const [section, subview] = cleaned.split('/');

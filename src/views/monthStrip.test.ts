@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderMonthStrip } from './monthStrip';
 
-const now = new Date(2026, 11, 6); // last loggable month: 2026-11
+const now = new Date(2026, 11, 6);
 
 function setup(dates: string[], readOnly = false) {
   const host = document.createElement('div');

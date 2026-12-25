@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** Element that receives the error/hint (the nearest `[data-month-host]`, else the parent). */
 function monthHost(input: HTMLInputElement): HTMLElement | null {
   return input.closest<HTMLElement>('[data-month-host]') ?? input.parentElement;
 }

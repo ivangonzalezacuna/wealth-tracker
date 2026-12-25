@@ -1,8 +1,4 @@
 import { t } from '../../i18n';
-/**
- * Config repository - CRUD for accounts, holdings, and settings tables.
- * Mirrors the persistence API of the old store/config.ts module.
- */
 
 import type { Database } from 'sql.js';
 import type { StoredChange } from '../../model/configChanges';
@@ -20,7 +16,6 @@ import { holdingDetails, isHoldingKind, parseDetails } from '../../model/holding
 import type { Account, Holding, Settings, Snapshot, Transaction } from '../../types';
 import { parseProperties, PROPERTIES_KEY } from '../../model/properties';
 
-/** Load all accounts, sorted by order. */
 export async function loadAccounts(): Promise<Account[]> {
   const db = await getDb();
   const result = db.exec(`SELECT ${ACCOUNT_COLUMNS} FROM accounts ORDER BY "order" ASC`);
@@ -28,7 +23,6 @@ export async function loadAccounts(): Promise<Account[]> {
   return result[0].values.map(readAccount);
 }
 
-/** Save accounts (full replace). */
 export async function saveAccounts(accounts: Account[]): Promise<void> {
   const db = await getDb();
   validateFinancialData({ ...readFinancialData(db), accounts });
@@ -49,7 +43,6 @@ export async function saveAccounts(accounts: Account[]): Promise<void> {
   await persistDb();
 }
 
-/** Load all holdings, sorted by order. */
 export async function loadHoldings(): Promise<Holding[]> {
   const db = await getDb();
   const result = db.exec(
@@ -59,7 +52,6 @@ export async function loadHoldings(): Promise<Holding[]> {
   return result[0].values.map(rowToHolding);
 }
 
-/** Save holdings (full replace). */
 export async function saveHoldings(holdings: Holding[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(
@@ -93,7 +85,6 @@ export async function saveHoldings(holdings: Holding[]): Promise<void> {
   await persistDb();
 }
 
-/** Load all settings as a key-value object. */
 export async function loadSettings(): Promise<Settings> {
   const db = await getDb();
   const result = db.exec('SELECT key, value FROM settings');
@@ -105,7 +96,6 @@ export async function loadSettings(): Promise<Settings> {
   return settings;
 }
 
-/** Set a single setting. */
 export async function setSetting(key: string, value: string): Promise<void> {
   const db = await getDb();
   const current = readFinancialData(db);
@@ -114,7 +104,6 @@ export async function setSetting(key: string, value: string): Promise<void> {
   await persistDb();
 }
 
-/** Delete a single setting. */
 export async function deleteSetting(key: string): Promise<void> {
   const db = await getDb();
   const current = readFinancialData(db);
@@ -125,7 +114,6 @@ export async function deleteSetting(key: string): Promise<void> {
   await persistDb();
 }
 
-/** Full replace of all settings (backup restore). */
 export async function replaceAllSettings(settings: Settings): Promise<void> {
   const db = await getDb();
   validateSettingsChange(readFinancialData(db), settings);
@@ -148,7 +136,6 @@ export async function replaceAllSettings(settings: Settings): Promise<void> {
   await persistDb();
 }
 
-/** Replaces all five data tables in one SQLite transaction. The caller refreshes caches and sync. */
 export async function restoreAllData(data: {
   accounts: Account[];
   holdings: Holding[];
@@ -246,7 +233,7 @@ export async function restoreAllData(data: {
 
 export function insertHistoryRows(db: Database, changes: StoredChange[]): void {
   const timestamp = new Date().toISOString();
-  // Newest first on screen, so the first change of a save is inserted last.
+  // Inserted last so it shows first.
   for (const { area, ...change } of [...changes].reverse())
     db.run('INSERT INTO config_history (timestamp, source, entity, summary) VALUES (?, ?, ?, ?)', [
       timestamp,
@@ -270,7 +257,6 @@ export interface ConfigHistoryEntry {
   summary: string;
 }
 
-/** Load the most recent N config history entries, newest first. */
 export async function loadConfigHistory(limit = 500): Promise<ConfigHistoryEntry[]> {
   const db = await getDb();
   const result = db.exec(
@@ -293,9 +279,7 @@ function rowToHolding(row: unknown[]): Holding {
   let details: Record<string, unknown> | null = null;
   try {
     details = isHoldingKind(kind) ? parseDetails(kind, JSON.parse(String(row[5]))) : null;
-  } catch {
-    // Falls through to the error below.
-  }
+  } catch {}
   if (!details || !isHoldingKind(kind)) {
     throw new Error(t.misc.brokenHolding(isin));
   }

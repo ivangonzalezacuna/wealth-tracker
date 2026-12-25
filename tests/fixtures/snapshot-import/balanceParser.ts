@@ -1,6 +1,5 @@
 import type { SnapshotParser } from '../../../src/import/snapshotStatement';
 
-// Test-only format: this is not a supported bank report.
 export const fictionalBalanceParser: SnapshotParser = {
   id: 'fictional:savings',
   label: 'Fictional savings report',

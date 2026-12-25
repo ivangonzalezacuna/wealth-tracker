@@ -1,9 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-// ── Module mocks ──────────────────────────────────────────────────
-// Both the fetcher and the cache repository are mocked so tests run
-// without a real IndexedDB / sql.js environment.
-
 vi.mock('./frankfurter', () => ({
   fetchRate: vi.fn(),
   buildRateUrl: vi.fn((base: string, target: string, date: string) => {
@@ -76,12 +72,8 @@ const CACHED_RECORD: FxRateRecord = {
 
 afterEach(() => {
   vi.clearAllMocks();
-  // Always re-enable the integration after each test so disabled-state tests
-  // don't leak into subsequent ones.
   configureFxService({ enabled: true });
 });
-
-// ── lastDayOfMonth ─────────────────────────────────────────────────
 
 describe('lastDayOfMonth', () => {
   it('returns last day of January', () => {
@@ -111,8 +103,6 @@ describe('lastDayOfMonth', () => {
   });
 });
 
-// ── lookupRate ─────────────────────────────────────────────────────
-
 describe('lookupRate', () => {
   it('returns a cached record without fetching', async () => {
     mockGetRate.mockResolvedValue(CACHED_RECORD);
@@ -132,7 +122,6 @@ describe('lookupRate', () => {
 
     expect(mockFetchRate).toHaveBeenCalledWith('USD', 'EUR', '2024-01-15');
     expect(result).toEqual(fetched);
-    // upsertRate is called async without await; flush microtasks
     await Promise.resolve();
     expect(mockUpsertRate).toHaveBeenCalledWith(fetched);
   });
@@ -178,8 +167,6 @@ describe('lookupRate', () => {
   });
 });
 
-// ── lookupMonthEndRate ─────────────────────────────────────────────
-
 describe('lookupMonthEndRate', () => {
   it('resolves to the last day of the month and delegates to lookupRate', async () => {
     mockGetRate.mockResolvedValue(null);
@@ -218,8 +205,6 @@ describe('lookupMonthEndRate', () => {
   });
 });
 
-// ── configureFxService ─────────────────────────────────────────────
-
 describe('configureFxService', () => {
   it('returns null for all pairs when disabled', async () => {
     configureFxService({ enabled: false });
@@ -247,15 +232,13 @@ describe('configureFxService', () => {
   });
 });
 
-// ── telemetry recording ────────────────────────────────────────────
-
 describe('telemetry recording', () => {
   it('records a cache hit when the rate is served from cache', async () => {
     mockGetRate.mockResolvedValue(CACHED_RECORD);
 
     await lookupRate('USD', 'EUR', '2024-01-15');
 
-    await Promise.resolve(); // flush microtasks
+    await Promise.resolve();
     expect(mockRecordFxCacheHit).toHaveBeenCalledOnce();
     expect(mockRecordFxFetch).not.toHaveBeenCalled();
     expect(mockRecordFxError).not.toHaveBeenCalled();
@@ -268,7 +251,7 @@ describe('telemetry recording', () => {
 
     await lookupRate('USD', 'EUR', '2024-01-15');
 
-    await Promise.resolve(); // flush microtasks
+    await Promise.resolve();
     expect(mockRecordFxFetch).toHaveBeenCalledOnce();
     expect(mockRecordFxRequest).toHaveBeenCalledOnce();
     expect(mockRecordFxCacheHit).not.toHaveBeenCalled();

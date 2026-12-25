@@ -88,7 +88,6 @@ test('forecast shows grouped summary when accounts belong to different groups', 
 test('retirement withdrawal keeps the Fixed amount after typing a % rate and reloading', async ({
   page,
 }) => {
-  // Seeded: a retirement account with a snapshot is in place.
   await seedAppDatabase(page, 'planning');
   await gotoApp(page);
   await waitForSyncIdle(page);
@@ -100,9 +99,7 @@ test('retirement withdrawal keeps the Fixed amount after typing a % rate and rel
   expect(Number(suggested)).toBeGreaterThan(100);
 
   await page.click('[data-dd-strategy="pct"]');
-  // Switching strategy persists a setting asynchronously, which triggers a delayed re-render of
-  // this card. A re-render that lands while the field is being edited discards the typed value,
-  // so retry the type-and-commit until the committed value sticks.
+  // A delayed re-render can discard typed text, so retry.
   await expect
     .poll(async () => {
       await page.fill('#dd-withdrawal', '3.5');
@@ -112,7 +109,6 @@ test('retirement withdrawal keeps the Fixed amount after typing a % rate and rel
     .toBe('3,5');
   await page.click('[data-dd-strategy="fixed"]');
   await expect(page.locator('#dd-withdrawal')).toHaveValue(suggested);
-  // Ensure the typed % rate has persisted before reloading (the setting write is async).
   await waitForSynced(page);
 
   await gotoApp(page);

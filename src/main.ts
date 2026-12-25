@@ -150,7 +150,6 @@ import {
 export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
 
-// App state
 export const state: {
   snaps: Snapshot[];
   txs: Transaction[];
@@ -167,13 +166,9 @@ export const state: {
   cacheLoaded: false,
 };
 
-// Render-on-show state
 const _dirty = new Set<string>();
 const ALL_SECTIONS = ['networth', 'portfolio', 'analytics', 'settings', 'log'] as const;
 
-// Portfolio sub-view state
-
-/** Subview to encode in the URL hash for a top-level section. */
 function sectionSubview(id: string): string | undefined {
   if (id === 'portfolio') return app._portfolioSubview;
   if (id === 'log') return app._logView;
@@ -181,8 +176,6 @@ function sectionSubview(id: string): string | undefined {
   return undefined;
 }
 
-// ── Unified sync/write lock (shared with settings.ts - see sync/lock.ts) ──
-// Header state (declared before boot runs initHeader()).
 export const _conflictRecovery = createConflictRecovery({
   localIsEmpty: async () => {
     const [snapshots, transactions, settings] = await Promise.all([
@@ -209,22 +202,16 @@ export const _conflictRecovery = createConflictRecovery({
       source: 'sync',
     }),
 });
-const AUTO_RESYNC_MIN_INTERVAL_MS = 2 * 60_000; // 2 minutes
+const AUTO_RESYNC_MIN_INTERVAL_MS = 2 * 60_000;
 export function setSyncing(v: boolean): void {
   setBusy(v);
-  // Reconcile Settings button states immediately (not just at next renderAll).
   applySyncBusyState();
-  // Also disable write controls outside Settings (snapshot Save, CSV import, etc.).
   applyReadOnlyMode();
-  // Reflect saves and auto-syncs on the header chip too.
   renderHeaderStatus();
 }
 export function isSyncBusy(): boolean {
   return isBusy() || isEngineSyncing();
 }
-
-// Set when the user dismisses the Google popup, so later saves in this page
-// session stay local instead of reopening it every time.
 
 export function allowSyncWrite(): boolean {
   if (!getPendingSyncConflict() && !_conflictRecovery.needsRefresh()) return true;
@@ -238,20 +225,15 @@ registerBridge({
   connectForEdit: async (msgId, next) => (await ensureWriteAccess(msgId, next)) && isSignedIn(),
 });
 
-/** True when this browser may edit: connected now, or set up before (local-first). */
 export function canEdit(): boolean {
   return isSignedIn() || hasEverGranted();
 }
 
-/** True when the next write would sign in first. */
 function needsConnect(): boolean {
   return canEdit() && !isSignedIn() && !app._autoConnectDeclined && navigator.onLine;
 }
 
-/**
- * Gate for every write: edits land locally, and a click reconnects when offline. Otherwise they
- * stay pending. `next` names the action on the connecting card.
- */
+/** All writes go through this; edits land locally first. */
 export async function ensureWriteAccess(
   msgId: string,
   next?: string,
@@ -265,7 +247,7 @@ export async function ensureWriteAccess(
   if (needsConnect()) {
     let stopped = false;
     await connectAndSync({ auto: true, next, onStop: () => (stopped = true) });
-    // Closing the card releases its history entry; wait so the next dialog can take its own.
+    // Wait so the next dialog can take its own history entry.
     await whenOverlayHistorySettled();
     if (stopped) {
       onCancel?.();
@@ -280,7 +262,6 @@ export async function ensureWriteAccess(
   return true;
 }
 
-/** Waits for a running sync or save; false if it is still running after half a minute. */
 async function whenSyncIdle(): Promise<boolean> {
   for (let waited = 0; isSyncBusy() && waited < 30_000; waited += 100) {
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -312,13 +293,11 @@ export async function runSynchronizedWrite(opts: {
   await run();
 }
 
-/** Says where a change is, when it has not simply gone to Drive. */
 export function syncNote(): string {
   if (state.offline || !navigator.onLine) return t.shell.write.syncsWhenOnline;
   return isSignedIn() ? '' : t.shell.write.deviceOnly;
 }
 
-/** Results are toasts; only errors stay inline, so drop an earlier one. */
 function showSuccess(msgId: string, message: string): void {
   showMsg(msgId, '', true);
   notify(message + syncNote(), { variant: 'success' });
@@ -333,7 +312,6 @@ export async function performWriteAction(opts: {
   successMessage?: string;
   errorPrefix?: string;
   next?: string;
-  /** The person cancelled the connecting card. */
   onCancel?: () => void;
 }): Promise<boolean> {
   if (!(await ensureWriteAccess(opts.msgId, opts.next, opts.onCancel))) return false;
@@ -362,32 +340,24 @@ export function refreshConflictAccess(): void {
   refreshSyncRecoveryControls();
 }
 
-/** Handles a SyncConflictError: updates the pill and ARIA and opens the resolver. True when it was one. */
 export function handleSyncConflict(err: unknown): boolean {
   if (!(err instanceof SyncConflictError)) return false;
   setSyncStatus('conflict');
   refreshConflictAccess();
-  // The caller still owns the write lock until its finally block runs.
   window.setTimeout(() => void openSyncConflictResolver(), 0);
   return true;
 }
 
-/** True when data is shown from cache and this browser was never set up to edit. */
 export function isReadOnly(): boolean {
   return state.cacheLoaded && !canEdit();
 }
 
-/**
- * Lock write controls while read-only or busy. Read-only takes tooltip priority.
- * Only read-only changes the entry-card layout; brief syncs must not collapse it.
- */
 function applyReadOnlyMode(): void {
   const readOnly = isReadOnly();
   const busy = isSyncBusy();
   const disabled = readOnly || busy;
   const hint = readOnly ? t.shell.write.signInToEdit : busy ? t.shell.write.syncInProgress : '';
 
-  // Disable write-action buttons
   const writeIds = ['btn-add-snap'];
   for (const id of writeIds) {
     const el = document.getElementById(id) as HTMLButtonElement | null;
@@ -395,10 +365,8 @@ function applyReadOnlyMode(): void {
     el.disabled = disabled;
     el.title = hint;
   }
-  // The CSV import preview owns its Confirm button (it also blocks on oversells / empty imports).
   refreshCsvImportPreview();
 
-  // Disable CSV drop zone and file input
   const zone = document.getElementById('drop-zone');
   const csvInput = document.getElementById('csv-file-input') as HTMLInputElement | null;
   if (zone) {
@@ -425,13 +393,11 @@ function applyReadOnlyMode(): void {
     csvInput.disabled = disabled;
   }
 
-  // Editing prepares a draft; only Delete and the later guarded Save write data.
   document.querySelectorAll<HTMLButtonElement>('.js-del-snap').forEach((el) => {
     el.disabled = disabled;
     el.title = hint;
   });
 
-  // Collapse monthly update card in read-only mode
   const balanceCard = document.getElementById('balance-card');
   if (balanceCard) {
     const actionRow = document.getElementById('btn-add-snap');
@@ -454,24 +420,20 @@ function applyReadOnlyMode(): void {
   }
 }
 
-// Initial load overlay state
 export function isInitialLoad(): boolean {
   return app._initialLoad;
 }
 
-// Boot
 logEnvironment();
-// Test-only handles. Dead-code eliminated from every build except the e2e build.
 if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
 document.getElementById('app')!.innerHTML = appTemplate();
 injectEnvBanner();
-// Apply persisted theme preference before first render to avoid flash
 setUserTheme(getUserThemePref());
 initHeader();
 const mobileNavigation = initMobileNavigation();
 initTabIndicators();
-void checkStorageQuota(); // fire-and-forget storage check
-loadCollapseState(); // fire-and-forget: loads persisted UI collapse state from IDB
+void checkStorageQuota();
+loadCollapseState();
 initNav();
 initSnapForm();
 initCSVDrop();
@@ -482,7 +444,6 @@ initOnlineListeners();
 initThemeListener();
 initPwaUpdate();
 
-// Navigation
 function initNav() {
   document.querySelectorAll<HTMLElement>('.nav button[data-section]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -492,14 +453,12 @@ function initNav() {
         return;
       }
       showSection(btn.dataset.section!, btn);
-      // Bring a half-hidden tab fully into view on narrow screens.
       if (!isMobileLayout()) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
   });
   const mainNav = document.querySelector<HTMLElement>('.nav[role="tablist"]');
   if (mainNav) {
     app._navScrollHint = attachScrollHint(mainNav);
-    // The same tablist is a sidebar on wide screens and a row (the dock) on phones.
     const phone = matchMedia(PHONE_QUERY);
     const orient = () =>
       mainNav.setAttribute('aria-orientation', phone.matches ? 'horizontal' : 'vertical');
@@ -537,18 +496,15 @@ function initNav() {
       showSection(target, navBtn as HTMLElement | null);
     });
   });
-  // Wire portfolio sub-nav (once)
   const subnav = document.getElementById('portfolio-subnav');
   subnav?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest('[data-subview]') as HTMLElement | null;
     if (btn) showPortfolioSubview(btn.dataset.subview!);
   });
 
-  // Roving tabindex for WAI-ARIA Tabs Pattern on both tablists
   initRovingTabindex(document.querySelector('.nav[role="tablist"]'));
   initRovingTabindex(subnav);
 
-  // Log tab: Transactions / Snapshots sub-views + collapsible CSV import
   const logSubnav = document.getElementById('log-subnav');
   logSubnav?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest('[data-logview]') as HTMLElement | null;
@@ -559,16 +515,13 @@ function initNav() {
     setImportPanelOpen(!isImportPanelOpen(), true);
   });
 
-  // Hash-based initial routing
   window.addEventListener('hashchange', resolveInitialSection);
   resolveInitialSection();
 }
 
-/** WAI-ARIA Tabs Pattern: roving tabindex + arrow-key navigation. */
 function initRovingTabindex(tablist: Element | null): void {
   if (!tablist) return;
   const tabs = () => [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')];
-  // Set initial tabindex: active tab = 0, rest = -1
   for (const t of tabs())
     t.setAttribute('tabindex', t.getAttribute('aria-selected') === 'true' ? '0' : '-1');
   tablist.addEventListener('keydown', (e) => {
@@ -586,7 +539,7 @@ function initRovingTabindex(tablist: Element | null): void {
     else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp')
       next = (cur - 1 + items.length) % items.length;
     else if (ev.key === 'Home') next = 0;
-    else next = items.length - 1; // End
+    else next = items.length - 1;
     for (const t of items) t.setAttribute('tabindex', '-1');
     items[next].setAttribute('tabindex', '0');
     items[next].focus({ preventScroll: isMobileLayout() });
@@ -613,10 +566,7 @@ export function showSection(id: string, btn: Element | null) {
   mobileNavigation.reset();
   const alreadyActive =
     app._activeSection === id && document.getElementById(id)?.classList.contains('active');
-  // Settings always repaints to reflect live config edits; others are no-ops when re-clicking.
   if (alreadyActive && id !== 'settings') {
-    // Still worth a defensive re-sync of the hash in case it drifted (e.g. via
-    // popstate or a stale deep link) - cheap, no DOM/render cost.
     replaceRoute(navHash(id, sectionSubview(id)));
     return;
   }
@@ -631,7 +581,6 @@ export function showSection(id: string, btn: Element | null) {
   btn?.classList.add('active');
   btn?.setAttribute('aria-selected', 'true');
   btn?.setAttribute('tabindex', '0');
-  // A tab picked in the app adds a Back step; one that came from the URL is already in it.
   if (app._activeSection && parseNavHash(location.hash).section !== id) pushRoute(navHash(id));
   app._activeSection = id;
   const title = document.getElementById('page-title');
@@ -642,10 +591,10 @@ export function showSection(id: string, btn: Element | null) {
     renderSection(id);
   } else if (id === 'settings') {
     renderSection('settings');
-  } // settings reflects live config; always repaint
+  }
   if (id === 'portfolio') showPortfolioSubview(app._portfolioSubview);
   if (id === 'log') applyLogView(app._logView);
-  updatePageSub(); // last: some lines read what was just rendered
+  updatePageSub();
   replaceRoute(navHash(id, sectionSubview(id)));
   if (isMobileLayout() && !alreadyActive) {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -653,7 +602,6 @@ export function showSection(id: string, btn: Element | null) {
   }
 }
 
-/** Switch the Log tab between the transaction ledger and the snapshot history. */
 export function showLogView(view: LogView): void {
   app._logView = (LOG_VIEWS as readonly string[]).includes(view) ? view : 'transactions';
   applyLogView(app._logView);
@@ -662,9 +610,8 @@ export function showLogView(view: LogView): void {
   replaceRoute(navHash('log', app._logView));
 }
 
-// Updates are prompted, not applied silently: swapping the bundle mid-edit would bypass the status
-// and lock guarding every write. The user decides when to reload.
-const PWA_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000; // hourly
+// Prompted: a silent swap mid-edit would bypass the write guards.
+const PWA_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 function initPwaUpdate(): void {
   const updateSW = registerSW({
@@ -680,10 +627,8 @@ function initPwaUpdate(): void {
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
-      // Update checks are opportunistic; a failed check retries on the next tick.
       setInterval(() => registration.update().catch(() => {}), PWA_UPDATE_CHECK_INTERVAL_MS);
       document.addEventListener('visibilitychange', () => {
-        // Same as above, on returning to the tab.
         if (document.visibilityState === 'visible') registration.update().catch(() => {});
       });
     },
@@ -691,7 +636,7 @@ function initPwaUpdate(): void {
 }
 
 function showUpdateBanner(onReload: () => void): void {
-  if (document.getElementById('pwa-update-banner')) return; // already showing
+  if (document.getElementById('pwa-update-banner')) return;
   const bar = document.createElement('div');
   bar.id = 'pwa-update-banner';
   bar.className = 'pwa-update-banner';
@@ -704,7 +649,6 @@ function showUpdateBanner(onReload: () => void): void {
   document.getElementById('pwa-update-reload')?.addEventListener('click', onReload);
 }
 
-// Online/offline listeners
 function initOnlineListeners() {
   window.addEventListener('online', async () => {
     state.offline = false;
@@ -713,13 +657,11 @@ function initOnlineListeners() {
       return;
     }
     if (!isSignedIn()) {
-      // Reconnecting to Google needs a click; the chip offers it.
       setSyncStatus(state.cacheLoaded ? 'cached' : '');
       return;
     }
-    // Pulls before pushing: this device may be behind Drive after being offline.
+    // Pull first: this device may be behind Drive.
     await syncInBackground();
-    // Retry unsent changes soon.
     if (hasPendingChanges() && !getPendingSyncConflict()) scheduleUpload();
   });
   window.addEventListener('offline', () => {
@@ -727,26 +669,20 @@ function initOnlineListeners() {
     setSyncStatus('offline');
   });
 
-  // Auto-resync when user returns to the tab (visibility or focus)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') autoResyncIfNeeded();
   });
   window.addEventListener('focus', () => autoResyncIfNeeded());
 }
 
-/** Redraws charts when the theme flips, since canvases bake colours in, and preloads ECharts while idle. */
 function initThemeListener() {
-  // Warm the code-split ECharts chunk while idle so the first chart paints without a load delay.
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-  // A failed preload is retried when a chart first renders.
   idle(() => void loadCharts().catch(() => {}));
   onThemeChange(() => {
     refreshChartsTheme();
     renderAll();
   });
 }
-
-// Header: sync chip + theme/account menu
 
 function initHeader(): void {
   onBusyChange(() => {
@@ -786,18 +722,15 @@ function initHeader(): void {
     onTheme: (pref) => setUserTheme(pref),
     onSignOut: () => void confirmSignOut(),
   });
-  // Keep "Synced · x min ago" current, and notice when the ~1h token expires.
   window.setInterval(() => {
     if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
   }, 60_000);
   onPendingChange(() => renderHeaderStatus());
 }
 
-/** Signing out forgets the account; push first, and warn if changes still never reached Drive. */
 async function confirmSignOut(): Promise<void> {
   if (hasPendingChanges() && isSignedIn() && navigator.onLine) {
     cancelPendingUpload();
-    // A conflict or Drive error leaves the changes pending: the dialog below explains.
     await pushToCloud().catch(() => false);
   }
   if (hasPendingChanges()) {
@@ -812,7 +745,6 @@ async function confirmSignOut(): Promise<void> {
   signOut();
 }
 
-/** Status for a browser that was set up before but has no token right now. */
 function disconnectedStatus(status: SyncStatus): SyncStatus {
   if (isSignedIn() || !hasEverGranted() || isSyncBusy()) return status;
   if (status === 'offline' || status === 'loading' || status === 'syncing') return status;
@@ -842,9 +774,8 @@ function renderHeaderStatus(): void {
     }),
   );
 }
-/** Trigger syncInBackground only when shouldAutoResync passes. */
 function autoResyncIfNeeded(): void {
-  // Startup runs its own sync: one started before it would make it skip and finish without data.
+  // An earlier sync would make startup skip and finish without data.
   if (!document.documentElement.dataset.appReady) return;
   if (getPendingSyncConflict() || _conflictRecovery.needsRefresh() || _conflictRecovery.isOpen())
     return;
@@ -863,7 +794,6 @@ function autoResyncIfNeeded(): void {
   }
 }
 
-// Auth
 function initAuth() {
   document.getElementById('btn-signin')?.addEventListener('click', () => void connectAndSync());
   document
@@ -885,8 +815,7 @@ function initAuth() {
     .getElementById('sync-sub')
     ?.addEventListener('click', () => document.getElementById('sync-status')?.click());
 
-  // Boot: render from cache instantly, never open Google UI (popups need a
-  // click). A browser set up before stays editable on its local database.
+  // No Google UI at boot: popups need a click.
   bootFromCache().then(async () => {
     try {
       if (isSignedIn()) {
@@ -900,23 +829,16 @@ function initAuth() {
         updateAuthUI(false);
       }
     } finally {
-      // Also on failure: a boot error must not leave tests waiting for a marker that never comes.
       markAppReady();
     }
   });
 }
 
-/**
- * Sets `data-app-ready` on <html> once boot has finished loading data (from cache, local
- * database or Drive) and rendered it. Tests wait for this instead of guessing.
- */
 function markAppReady(): void {
   document.documentElement.dataset.appReady = 'true';
-  // Without a cache, what was held back while pending is drawn now.
   if (!state.cacheLoaded) renderAll();
 }
 
-/** Load the local database without contacting Drive (not connected right now). */
 async function openLocalData(): Promise<void> {
   try {
     await refreshStateFromLocalDb();
@@ -931,7 +853,6 @@ async function openLocalData(): Promise<void> {
 const SIGNIN_TIMEOUT_MS = 90_000;
 const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
 
-/** Gets a token from a click, checks the account, then syncs. With `auto`, a dismissed popup keeps later saves local. */
 export async function connectAndSync(
   opts: { auto?: boolean; next?: string; onStop?: () => void } = {},
 ): Promise<boolean> {
@@ -940,15 +861,13 @@ export async function connectAndSync(
   let cancelled = false;
   let signedIn = false;
   let verified = false;
-  // Cancel answers at once; whatever is still running finishes behind it.
   let stop: (value: false) => void = () => {};
   const stopped = new Promise<false>((resolve) => (stop = resolve));
   showSigninOverlay(() => {
     cancelled = true;
-    // Cancelled at Google: the next tap works locally instead of asking again.
     if (!signedIn) app._autoConnectDeclined = true;
     setAuthStatus('');
-    // Never leave an unchecked account connected: it could sync into the wrong Drive.
+    // An unchecked account could sync into the wrong Drive.
     if (signedIn && !verified) {
       dropToken();
       updateAuthUI(false);
@@ -967,7 +886,7 @@ export async function connectAndSync(
     try {
       setAuthStatus(t.shell.signin.signingIn, false, true);
       const popup = gisSignIn();
-      // The Google window can still be finished after Cancel, even past the timeout.
+      // The popup can still complete after Cancel or timeout.
       void popup.then(
         () => {
           if (!cancelled) return;
@@ -1010,7 +929,6 @@ export async function connectAndSync(
         setAuthStatus(t.shell.signin.failed(msg), true);
       }
       if (hasEverGranted() && msg !== 'popup_closed') {
-        // The auth status line is hidden once data is shown; use a toast instead.
         notify(
           msg === 'popup_failed_to_open'
             ? t.shell.signin.blockedToast
@@ -1024,16 +942,11 @@ export async function connectAndSync(
   }
 }
 
-/**
- * Warn when the token belongs to a different Google account than the one
- * this browser used before: each account has its own separate Drive data.
- */
 async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
   const email = await fetchAccountEmail();
   if (!email) return true;
   const known = getRememberedAccount();
   if (known && known.toLowerCase() !== email.toLowerCase()) {
-    // Nobody is waiting for the question after a cancel, so stay signed out.
     if (cancelled()) return false;
     hideSigninOverlay();
     const ok = await confirmDialog({
@@ -1064,12 +977,9 @@ function updateAuthUI(signedIn: boolean) {
     prompt?.style.setProperty('display', 'none');
     content?.style.setProperty('display', 'block');
     signinGlobal?.toggleAttribute('hidden', true);
-    // The sync chip and the menu's account section say it; no extra text needed.
-    // When not connected, the chip offers to connect.
     setAuthStatus('');
   } else {
     if (state.cacheLoaded) {
-      // Read-only mode: show data but block writes. The chip says "Read-only".
       prompt?.style.setProperty('display', 'none');
       content?.style.setProperty('display', 'block');
       signinGlobal?.toggleAttribute('hidden', false);
@@ -1091,18 +1001,12 @@ function setAuthStatus(msg: string, isErr = false, isBusy = false) {
   if (!el) return;
   el.textContent = msg;
   el.hidden = !msg;
-  // The sign-in screen covers the header, so it repeats progress and errors.
   const screenMsg = document.getElementById('signin-screen-msg');
   if (screenMsg) screenMsg.textContent = msg === t.shell.signin.notSignedIn ? '' : msg;
   el.classList.toggle('auth-status-busy', isBusy);
   el.style.color = isErr ? 'var(--neg)' : 'var(--ink-2)';
 }
 
-// Cache-first boot
-/**
- * Attempt to render from IndexedDB cache immediately.
- * This allows offline-first UX and instant second-boot.
- */
 async function bootFromCache() {
   try {
     const valid = await isCacheValid();
@@ -1123,8 +1027,6 @@ async function bootFromCache() {
       snapshots: cachedSnaps,
     });
 
-    // Hydrate the config store first - getACCTSList()/getAccounts()/
-    // primaryInvestmentValue() depend on this before renderAll() runs.
     if (cachedConfig) {
       hydrateConfigFromCache(cachedConfig);
     }
@@ -1146,12 +1048,8 @@ async function bootFromCache() {
   }
 }
 
-// Background sync
-/**
- * Sync data from local SQLite DB, with Drive AppData pull if cloud is newer.
- */
 async function syncInBackground({ userInitiated = false } = {}) {
-  if (isSyncBusy()) return; // re-entrancy guard
+  if (isSyncBusy()) return;
   if (getPendingSyncConflict() || _conflictRecovery.needsRefresh()) {
     if (userInitiated) await openSyncConflictResolver();
     return;
@@ -1163,10 +1061,8 @@ async function syncInBackground({ userInitiated = false } = {}) {
   }
   setSyncing(true);
   setSyncStatus('syncing');
-  // A downloaded Drive copy (or restored UI prefs) always repaints; otherwise only changed data does.
   let forceRender = false;
   try {
-    // Pull from Drive if cloud is newer (replaces local DB if so)
     forceRender = await pullFromCloud();
     if (await hasPendingLocalChanges()) {
       cancelPendingUpload();
@@ -1174,11 +1070,8 @@ async function syncInBackground({ userInitiated = false } = {}) {
     }
     setSyncStatus('refreshing');
 
-    // Load from local SQLite
     await loadConfig();
-    // A downloaded copy may carry other retirement and inflation settings.
     if (forceRender) forgetPlanningSettings();
-    // Restore UI prefs if IDB was empty (new device)
     if (restoreCollapseFromSettings()) forceRender = true;
     const [snaps, txs, meta] = await Promise.all([
       loadSnapshots(),
@@ -1186,17 +1079,14 @@ async function syncInBackground({ userInitiated = false } = {}) {
       loadImportMeta(),
     ]);
 
-    // Update state
     state.snaps = snaps;
     state.txs = txs;
     state.importMeta = meta;
 
-    // Compute aggregates (with caching)
     state.pd = await computeAggregatesWithCache(txs);
 
     registerConfigListener();
 
-    // Persist to IDB cache for next boot
     const [configCached, snapsCached, txsCached] = await Promise.all([
       setCachedConfig({
         accounts: getAccounts(),
@@ -1214,16 +1104,13 @@ async function syncInBackground({ userInitiated = false } = {}) {
     networkRetry.stop();
   } catch (err) {
     if (err instanceof NeedsAuthError) {
-      // The token expired in the meantime: back to "not connected".
       updateAuthUI(false);
       setSyncStatus('');
     } else if (isNetworkError((err as Error).message)) {
-      // No connection is not a failure: show it as offline and try again by itself.
       showNetworkFailure((err as Error).message);
       if (userInitiated) notify(t.sync.toast.noConnection, { source: 'sync' });
     } else if (!handleSyncConflict(err)) {
       setSyncStatus('error', (err as Error).message);
-      // A tooltip is invisible on touch: tell the person who asked for the sync why it failed.
       if (userInitiated) {
         notify(t.sync.toast.failed(shortSyncError((err as Error).message)), {
           variant: 'error',
@@ -1231,9 +1118,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
         });
       }
     }
-    // If we had cached data, keep showing it
     if (!state.cacheLoaded) {
-      // No cache either - show error
     }
   } finally {
     setSyncing(false);
@@ -1246,7 +1131,6 @@ const networkRetry = createNetworkRetry(() => {
   if (isSignedIn()) void syncInBackground();
 });
 
-/** Shows as offline while retrying; after the last retry, as an error that can be tapped. */
 function showNetworkFailure(message: string): void {
   if (navigator.onLine && networkRetry.exhausted()) setSyncStatus('error', message);
   else setSyncStatus('offline');
@@ -1257,11 +1141,6 @@ function isNetworkError(message: string): boolean {
   return /failed to fetch|load failed|networkerror/i.test(message);
 }
 
-// Cached aggregates with invalidation
-/**
- * Compute aggregates only when inputs change.
- * Uses an inputsHash to detect whether recomputation is needed.
- */
 async function computeAggregatesWithCache(txs: Transaction[]): Promise<PortfolioData | null> {
   if (!txs.length) return null;
 
@@ -1269,29 +1148,24 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
   const holdings = getHoldings();
   const currentHash = computeInputsHash(txs, method, holdingsSignature(holdings));
 
-  // Check if cached aggregates are still valid
   const storedHash = await getInputsHash();
   if (storedHash === currentHash) {
     const cached = await getCachedAggregates();
     if (cached) return cached;
   }
 
-  // Recompute
   const pd = computePD(txs, { method });
 
-  // Cache the result
   await Promise.all([setCachedAggregates(pd), setInputsHash(currentHash)]);
 
   return pd;
 }
 
-// ── Data loading (full, used for first sign-in or force resync) ──
 async function loadAllData() {
   app._initialLoad = !state.cacheLoaded;
   setSyncStatus('loading');
   setSyncing(true);
   try {
-    // Pull from Drive if cloud is newer
     await pullFromCloud();
     if (await hasPendingLocalChanges()) {
       cancelPendingUpload();
@@ -1318,7 +1192,6 @@ async function loadAllData() {
   }
 }
 
-/** Keep derived data and the IndexedDB cache current after every config write. */
 function registerConfigListener(): void {
   onConfigChange(async (changed) => {
     if (changed === 'accounts') {
@@ -1329,8 +1202,6 @@ function registerConfigListener(): void {
     if (state.txs.length) {
       state.pd = await computeAggregatesWithCache(state.txs);
     }
-    // Keep IndexedDB cache authoritative after every config write,
-    // so bootFromCache() never re-hydrates stale data on next refresh.
     const cached = await setCachedConfig({
       accounts: getAccounts(),
       holdings: getHoldings(),
@@ -1341,15 +1212,8 @@ function registerConfigListener(): void {
   });
 }
 
-// Force full resync
-/**
- * Clear the cache and do a clean full reload from local DB + Drive.
- * Exposed for the Settings UI "Force full resync" button.
- */
 async function forceFullResync() {
   if (!allowSyncWrite()) return;
-  // Needs Drive: connect first (this runs from a button click) so a missing
-  // token can't leave the app with its cache cleared and nothing loaded.
   if (!isSignedIn()) {
     if (!(await connectAndSync())) return;
   }
@@ -1363,8 +1227,6 @@ async function forceFullResync() {
 }
 registerBridge({ forceFullResync });
 
-// Update subtitle
-/** The line under the page title says what the page shows. */
 function updatePageSub(): void {
   const el = document.getElementById('page-sub');
   if (el) el.textContent = pageSubText(app._activeSection || 'networth');
@@ -1375,12 +1237,10 @@ function pageSubText(section: string): string {
   const latest = state.snaps[state.snaps.length - 1];
   if (section === 'settings') return SETTINGS_TABS.find((t) => t.view === getSettingsView())!.desc;
   if (section === 'networth' || section === 'analytics' || section === 'log') {
-    // Stay silent until the data is in: "none yet" would be a guess.
     if (isDataPending()) return '';
   }
   if (section === 'networth') {
     if (!latest) return t.shell.pageSub.noSnapshots;
-    // Month ends that have passed since the latest snapshot and are not saved yet.
     const missing =
       latest.date < currentMonth() ? monthsBetween(latest.date, currentMonth()) - 1 : 0;
     return missing >= 2
@@ -1401,7 +1261,7 @@ function pageSubText(section: string): string {
       ? t.shell.pageSub.range(fmtDay(dates[0]), fmtDay(dates[dates.length - 1]))
       : t.shell.pageSub.noTransactions;
   }
-  // Declared here: boot can call this before module-level constants exist.
+  // Boot can call this before module constants exist.
   const portfolio: Record<string, string> = {
     holdings: t.shell.pageSub.holdings,
     contributions: t.shell.pageSub.contributions,
@@ -1410,7 +1270,6 @@ function pageSubText(section: string): string {
   return portfolio[app._portfolioSubview] ?? '';
 }
 
-// Sub-tabs change what a page shows; refresh the line after they have switched.
 for (const type of ['click', 'keyup'])
   document.addEventListener(type, (event) => {
     if ((event.target as Element).closest?.('[data-settings-view]')) setTimeout(updatePageSub);
@@ -1429,7 +1288,6 @@ function updateSub() {
   if (el) el.textContent = parts.length > 0 ? parts.join(' · ') : t.shell.appSubtitle;
 }
 
-// Portfolio sub-view helpers
 function showPortfolioSubview(sub: string, force = false): void {
   const alreadyActive =
     !force &&
@@ -1455,7 +1313,6 @@ function showPortfolioSubview(sub: string, force = false): void {
   replaceRoute(navHash('portfolio', sub));
 }
 
-/** Figures that compare cost with market value stop at the latest snapshot month. */
 function valuation() {
   const { through, later, month } = throughLatestSnapshot(state.txs, state.snaps);
   if (!later) return { pd: state.pd, note: '' };
@@ -1470,7 +1327,6 @@ function drawAnalytics(): void {
   renderAnalytics(pd, state.snaps, state.txs, note);
 }
 
-/** Before the cache or startup is done, an empty list only means "not read yet". */
 function isDataPending(): boolean {
   return !state.cacheLoaded && !document.documentElement.dataset.appReady;
 }
@@ -1484,7 +1340,6 @@ function renderPortfolioSubview(sub: string): void {
   else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
-// Section dispatcher
 function renderSection(id: string, changed?: ConfigChangeKind): void {
   if (isInitialLoad()) {
     const section = document.getElementById(id);
@@ -1498,7 +1353,6 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
     }
     return;
   }
-  // Remove any leftover overlay
   document.getElementById(id)?.querySelector('.section-loading')?.remove();
   try {
     switch (id) {
@@ -1574,9 +1428,6 @@ function renderSection(id: string, changed?: ConfigChangeKind): void {
   }
 }
 
-// Render all
-/** Fingerprint of the inputs behind the last full render (null: nothing rendered yet). */
-
 function currentRenderSignature(): string {
   return renderSignature({
     snaps: state.snaps,
@@ -1590,7 +1441,6 @@ function currentRenderSignature(): string {
   });
 }
 
-/** Repaint only when the render inputs changed, so a no-op sync does not rebuild the charts. */
 function renderAllIfChanged(force = false): void {
   if (
     force ||
@@ -1600,24 +1450,21 @@ function renderAllIfChanged(force = false): void {
     renderAll();
     return;
   }
-  // Sync-dependent chrome still needs a refresh (the banner hides while syncing).
   renderSetupBanner();
   applyReadOnlyMode();
   refreshAttention();
 }
 
 export function renderAll(changed?: ConfigChangeKind) {
-  // Sections show a loading overlay during the initial load, so nothing real is on screen yet.
   app._renderedSignature = isInitialLoad() ? null : currentRenderSignature();
   updateSub();
-  renderSetupBanner(); // update onboarding checklist
+  renderSetupBanner();
   _dirty.clear();
   for (const s of ALL_SECTIONS) _dirty.add(s);
   _dirty.delete(app._activeSection);
   renderSection(app._activeSection, changed);
   updatePageSub();
   applyReadOnlyMode();
-  // Re-inject transient feedback message if still within its display window
   reinjectPendingMsg();
   refreshAttention();
   app._navScrollHint?.();
@@ -1637,10 +1484,6 @@ setAttentionSource(() => ({
       : undefined,
 }));
 
-/**
- * Shows a one-time dismissible warning banner when an IDB cache write fails.
- * Multiple failures within a session only show the banner once.
- */
 export function showCacheWriteWarning(): void {
   if (document.getElementById('cache-warn-banner')) return;
   const banner = document.createElement('div');

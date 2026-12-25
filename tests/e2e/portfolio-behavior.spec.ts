@@ -15,7 +15,6 @@ test('drift alert threshold saves and persists', async ({ page }) => {
   await page.click('#btn-save-alerts');
   await expectToast(page, 'alerts-msg', 'Alerts saved');
 
-  // Reload and verify persistence
   await page.reload();
   await gotoApp(page);
   await openTab(page, 'tab-settings');

@@ -1,8 +1,3 @@
-/**
- * ISIN and name popover for any element with `data-etf-isin` and `data-etf-name`. Call
- * `attachEtfPopovers(root)` after render; pass `data-pop-*` as `attr` where the first pair is taken.
- */
-
 import { esc } from '../utils';
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
@@ -11,10 +6,6 @@ const POP_CLASS = 'etf-pop';
 
 let _cleanup: (() => void) | null = null;
 
-/**
- * Attach click-to-show popover on elements within `root` that have `data-etf-isin`.
- * Safe to call repeatedly, already-bound elements are skipped.
- */
 export function attachEtfPopovers(
   root: HTMLElement | Document = document,
   attr: string = ATTR,
@@ -64,7 +55,6 @@ function _show(trigger: HTMLElement): void {
   stackAboveLayer(trigger, pop);
   _cleanup = closeOnScroll(_dismissAll);
 
-  // Position below the trigger
   const rect = trigger.getBoundingClientRect();
   const top = rect.bottom + 6;
   const left = rect.left + rect.width / 2;
@@ -72,7 +62,6 @@ function _show(trigger: HTMLElement): void {
   pop.style.left = `${left}px`;
   pop.style.transform = 'translateX(-50%)';
 
-  // Adjust if overflowing
   requestAnimationFrame(() => {
     const popRect = pop.getBoundingClientRect();
     if (popRect.right > window.innerWidth - 8) {
@@ -81,7 +70,6 @@ function _show(trigger: HTMLElement): void {
     if (popRect.left < 8) {
       pop.style.left = `${8 + popRect.width / 2}px`;
     }
-    // If below viewport, flip above
     if (popRect.bottom > window.innerHeight - 8) {
       pop.style.top = `${rect.top - 6 - popRect.height}px`;
     }
@@ -100,7 +88,6 @@ function _dismissAll(): void {
   document.querySelectorAll(`.${POP_CLASS}`).forEach((p) => p.remove());
 }
 
-// Global dismiss on outside click or Escape
 if (typeof document !== 'undefined') {
   document.addEventListener('click', _dismissAll);
   document.addEventListener('keydown', (e) => {

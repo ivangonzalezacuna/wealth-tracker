@@ -47,7 +47,6 @@ describe('modal keyboard handling', () => {
     overlay.append(select);
     document.body.append(overlay);
     vi.stubGlobal('CSS', { supports: () => true });
-    // jsdom has no native popup; browser tests exercise the actual :open state.
     const query = vi
       .spyOn(overlay, 'querySelector')
       .mockReturnValueOnce(select)

@@ -1,9 +1,3 @@
-/**
- * Run pending migrations above SCHEMA_VERSION against a fresh in-memory schema.
- * Never reads or writes user data; it does not test historical upgrade paths.
- * Add pending SQL before bumping the version/DDL. See docs/sqljs-wasm.md.
- */
-
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { readFileSync } from 'fs';
@@ -14,8 +8,6 @@ import { MIGRATIONS } from '../src/db/migrations.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// sql.js ships a native WASM file. We read it from disk so we don't need a
-// browser environment or a Vite ?url import shim.
 const wasmPath = resolve(__dirname, '../node_modules/sql.js/dist/sql-wasm.wasm');
 const wasmBinary = new Uint8Array(readFileSync(wasmPath)).buffer;
 
@@ -29,9 +21,6 @@ async function main(): Promise<void> {
   const SQL = await initSqlJs({ wasmBinary, useOldExtensionFunctions: false });
   const db = new SQL.Database();
 
-  // ── Step 1: create the current schema from SCHEMA_DDL ────────────────────
-  // SCHEMA_DDL reflects all migrations up to and including SCHEMA_VERSION,
-  // so this simulates a live database that is fully up-to-date.
   for (const stmt of SCHEMA_DDL) {
     try {
       db.run(stmt);
@@ -45,8 +34,6 @@ async function main(): Promise<void> {
   db.run(`INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '${SCHEMA_VERSION}')`);
   console.log(`✓ Base schema initialised at version ${SCHEMA_VERSION} (SCHEMA_DDL).\n`);
 
-  // ── Step 2: identify and run any pending migrations ───────────────────────
-  // Pending = any MIGRATIONS slot whose index is strictly greater than SCHEMA_VERSION.
   const pendingIndices: number[] = [];
   for (let v = SCHEMA_VERSION + 1; v < MIGRATIONS.length; v++) {
     if (MIGRATIONS[v] && MIGRATIONS[v].length > 0) {

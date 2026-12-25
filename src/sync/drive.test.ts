@@ -10,14 +10,11 @@ describe('uploadDbFile', () => {
   });
 
   it('requests modifiedTime in the fields parameter when updating an existing file', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      // PATCH upload call
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 'file-1', modifiedTime: '2026-01-01T00:00:05.000Z' }), {
-          status: 200,
-        }),
-      );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: 'file-1', modifiedTime: '2026-01-01T00:00:05.000Z' }), {
+        status: 200,
+      }),
+    );
 
     const { uploadDbFile } = await import('./drive');
     const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]), {
@@ -29,19 +26,15 @@ describe('uploadDbFile', () => {
     const patchCall = fetchSpy.mock.calls[0];
     expect(patchCall[0]).toContain('fields=');
     expect(patchCall[0]).toContain('modifiedTime');
-    // Must return the server-assigned time, not a client fallback
     expect(modifiedTime).toBe('2026-01-01T00:00:05.000Z');
   });
 
   it('requests modifiedTime in the fields parameter when creating a new file', async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      // POST multipart upload call
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: 'file-new', modifiedTime: '2026-01-01T00:00:07.000Z' }), {
-          status: 200,
-        }),
-      );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: 'file-new', modifiedTime: '2026-01-01T00:00:07.000Z' }), {
+        status: 200,
+      }),
+    );
 
     const { uploadDbFile } = await import('./drive');
     const modifiedTime = await uploadDbFile(new Uint8Array([1, 2, 3]), null);

@@ -31,7 +31,6 @@ test('a year in the returns heatmap opens as a bottom sheet', async ({ page }) =
   await expect(sheet.locator('.sheet-grip')).toBeAttached();
   await expect(sheet.locator('.ret-tile')).toHaveCount(12);
 
-  // The three figures stay put while stepping through full and partial years.
   const spots = () =>
     sheet
       .locator('.ret-stats > div')
@@ -45,7 +44,6 @@ test('a year in the returns heatmap opens as a bottom sheet', async ({ page }) =
     await prev.click();
     expect(await spots()).toEqual(first);
   }
-  // Very long values shrink instead of wrapping or spilling out.
   await page.setViewportSize({ width: 320, height: 844 });
   const spilled = await sheet.locator('.ret-fit').evaluateAll(
     (els) =>

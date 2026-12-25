@@ -31,7 +31,6 @@ export const settings = {
     properties: (n: number) => `${num(n)} ${plural(n, 'property', 'properties')}`,
     goal: (n: number) => `${num(n)} ${plural(n, 'goal', 'goals')}`,
   },
-  /** Keyed by the id of a card's Save button. */
   drafts: {
     'btn-save-accts': { name: 'Accounts', discard: 'Discard unsaved accounts changes' },
     'btn-save-holds': { name: 'Holdings', discard: 'Discard unsaved holdings changes' },

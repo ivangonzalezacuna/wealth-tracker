@@ -255,7 +255,6 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
       ? `${formatDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
       : '-';
     lastError.classList.toggle('settings-item-value-error--active', hasError);
-    // An error stays in view; without one the row is only diagnostics.
     const row = lastError.closest('.settings-item')!;
     if (hasError) root.querySelector('#fx-status-items')?.append(row);
     else root.querySelector('#fx-diagnostics-items')?.prepend(row);
@@ -338,7 +337,6 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
       toastResult('fx-int-msg', t.settings.integrations.preferenceFailed(errorText(err)), 'error');
       return;
     } finally {
-      // Disabling the box while saving drops keyboard focus.
       if (document.activeElement === document.body) fxToggle.focus({ preventScroll: true });
     }
     toastResult('fx-int-msg', t.settings.integrations.preferenceSaved, 'success');

@@ -105,7 +105,6 @@ export function bindRowGestures(
       if (remove) button.classList.add('gesture-delete');
       button.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Actions may click the row's own buttons; that click must not be swallowed.
         suppressClick = false;
         close();
         action.run();

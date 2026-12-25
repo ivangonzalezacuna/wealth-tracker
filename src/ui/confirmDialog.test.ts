@@ -38,7 +38,6 @@ describe('confirmDialog', () => {
   it('clicking the overlay backdrop resolves false', async () => {
     const p = confirmDialog({ title: 'Delete?' });
     const overlay = document.querySelector('.confirm-overlay') as HTMLElement;
-    // Simulate click on the overlay itself (not the card)
     overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(await p).toBe(false);
   });
@@ -67,11 +66,8 @@ describe('confirmDialog', () => {
   it('calling confirmDialog a second time resolves first call false', async () => {
     const p1 = confirmDialog({ title: 'First?' });
     const p2 = confirmDialog({ title: 'Second?' });
-    // First should resolve false (dismissed by the second call)
     expect(await p1).toBe(false);
-    // Only one overlay should exist
     expect(document.querySelectorAll('.confirm-overlay').length).toBe(1);
-    // Confirm second is still open
     const ok = document.querySelector('.js-confirm-ok') as HTMLElement;
     ok.click();
     expect(await p2).toBe(true);

@@ -14,7 +14,6 @@ function validSplitRatio(rawRatio: number, tx: Transaction): number | null {
   return ratio;
 }
 
-/** A sale of more shares than are held on its date. */
 export class OversellError extends Error {
   constructor(
     readonly tx: Transaction,
@@ -27,10 +26,6 @@ export class OversellError extends Error {
   }
 }
 
-/**
- * Average-cost basis engine.
- * Processes date-sorted canonical transactions for a single ISIN.
- */
 function computeAvgCost(txs: Transaction[]): CostBasisResult {
   let shares = 0;
   let costBasis = 0;
@@ -50,12 +45,10 @@ function computeAvgCost(txs: Transaction[]): CostBasisResult {
       costBasis += cost;
       buys += 1;
     } else if (tx.type === TxType.SPLIT) {
-      // SPLIT: tx.shares holds the ratio (e.g. 2 for a 2:1 split).
-      // Share count is multiplied by the ratio; total cost basis is unchanged.
+      // SPLIT: tx.shares is the ratio; cost basis is unchanged.
       const ratio = validSplitRatio(tx.shares, tx);
       if (ratio !== null && shares > 0) {
         shares *= ratio;
-        // costBasis stays the same; cost-per-share is implicitly reduced
       }
     } else if (tx.type === TxType.SELL) {
       const sharesSold = Math.abs(tx.shares || 0);
@@ -72,7 +65,7 @@ function computeAvgCost(txs: Transaction[]): CostBasisResult {
       shares -= sharesSold;
       costBasis -= soldCost;
 
-      // Clamp to avoid floating-point negative
+      // Floating-point clamp.
       if (shares < ZERO_THRESHOLD) {
         shares = 0;
         costBasis = 0;
@@ -95,10 +88,6 @@ interface Lot {
   unitCost: number;
 }
 
-/**
- * Lot-based cost-basis engine.
- * BUY pushes lots, SELL consumes lots according to selectLotIndex.
- */
 function computeLotBased(
   txs: Transaction[],
   selectLotIndex: (lots: Lot[]) => number,
@@ -119,8 +108,6 @@ function computeLotBased(
       lots.push({ shares: s, unitCost: cost / s });
       buys += 1;
     } else if (tx.type === TxType.SPLIT) {
-      // SPLIT: tx.shares holds the ratio. Multiply each lot's shares by ratio,
-      // divide unitCost by ratio so total cost basis stays the same.
       const ratio = validSplitRatio(tx.shares, tx);
       if (ratio !== null && lots.length > 0) {
         for (const lot of lots) {
@@ -169,26 +156,14 @@ function computeLotBased(
   return { shares, costBasis, realizedPnL, exited, buys, totalFees };
 }
 
-/**
- * FIFO cost basis engine.
- * Maintains a lots queue per ISIN; BUY pushes lots, SELL consumes oldest first.
- */
 function computeFIFO(txs: Transaction[]): CostBasisResult {
   return computeLotBased(txs, () => 0);
 }
 
-/**
- * LIFO cost basis engine.
- * BUY pushes lots, SELL consumes newest lots first.
- */
 function computeLIFO(txs: Transaction[]): CostBasisResult {
   return computeLotBased(txs, (lots) => lots.length - 1);
 }
 
-/**
- * HIFO cost basis engine.
- * BUY pushes lots, SELL consumes highest unit-cost lots first.
- */
 function computeHIFO(txs: Transaction[]): CostBasisResult {
   return computeLotBased(txs, (lots) => {
     let bestIdx = 0;
@@ -203,14 +178,10 @@ function computeHIFO(txs: Transaction[]): CostBasisResult {
   });
 }
 
-/**
- * Run the cost-basis engine on date-sorted canonical transactions grouped by ISIN.
- */
 export function computeCostBasis(
   txs: Transaction[],
   method: 'avgco' | 'fifo' | 'lifo' | 'hifo' = 'avgco',
 ): Record<string, CostBasisResult> {
-  // Group transactions by ISIN
   const byIsin: Record<string, Transaction[]> = {};
   for (const tx of txs) {
     if (tx.type !== TxType.BUY && tx.type !== TxType.SELL && tx.type !== TxType.SPLIT) continue;
@@ -235,7 +206,6 @@ export function computeCostBasis(
   return result;
 }
 
-// Export for testing
 export {
   computeAvgCost as _computeAvgCost,
   computeFIFO as _computeFIFO,

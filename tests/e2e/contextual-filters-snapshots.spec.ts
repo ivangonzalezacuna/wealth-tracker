@@ -120,7 +120,6 @@ test('quick filters count matching data and scroll without wrapping', async ({ p
     page.locator('[data-hold-account="secondary"][aria-pressed="true"] .chip-count'),
   ).toHaveText('0');
   await expect(page.locator('[data-hold-account="broker"]')).toHaveCount(0);
-  // Editing in the middle of the term keeps the cursor where it was.
   const holdingsSearch = page.locator('#port-holdings-search');
   await holdingsSearch.fill('ALPHA');
   await holdingsSearch.press('ArrowLeft');
@@ -133,7 +132,6 @@ test('quick filters count matching data and scroll without wrapping', async ({ p
 test('saved month details align responsive accounts and historical ETF changes', async ({
   page,
 }, testInfo) => {
-  // Every month up front, so resizing to phone width does not load rows and redraw the panel.
   await page.evaluate(() => localStorage.setItem('wt:log:snapPageSize', '36'));
   await page.goto('/#log/snapshots');
   await page.reload();

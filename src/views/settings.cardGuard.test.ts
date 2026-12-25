@@ -6,7 +6,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { setBusy } from '../sync/lock';
 import { isCardBusy, withCardGuard, applySyncBusyState } from './settings';
 
-// Mock all dependencies that settings.ts imports
 vi.mock('../store/config', () => ({
   getAccounts: () => [],
   getHoldings: () => [],
@@ -136,9 +135,7 @@ describe('isCardBusy / withCardGuard', () => {
       await withCardGuard('accounts', btn, async () => {
         throw new Error('fail');
       });
-    } catch {
-      // expected
-    }
+    } catch {}
     expect(isCardBusy('accounts')).toBe(false);
   });
 
@@ -170,8 +167,6 @@ describe('isCardBusy / withCardGuard', () => {
     btn2.textContent = 'Save';
     document.body.appendChild(btn2);
 
-    // The shared global lock (isBusy) is held by the accounts card,
-    // so a concurrent holdings card write returns undefined (blocked).
     const holdingsResult = await withCardGuard('holdings', btn2, async () => 'holdings-done');
     expect(holdingsResult).toBe(undefined);
     expect(isCardBusy('accounts')).toBe(true);
@@ -199,7 +194,6 @@ describe('isCardBusy / withCardGuard', () => {
     });
 
     expect(siblingDisabledDuringAction).toBe(true);
-    // After completion, sibling buttons are re-enabled
     expect(deleteBtn.disabled).toBe(false);
     expect(otherBtn.disabled).toBe(false);
   });
@@ -217,9 +211,7 @@ describe('isCardBusy / withCardGuard', () => {
       await withCardGuard('accounts', saveBtn, async () => {
         throw new Error('fail');
       });
-    } catch {
-      // expected
-    }
+    } catch {}
 
     expect(deleteBtn.disabled).toBe(false);
   });
@@ -255,12 +247,9 @@ describe('applySyncBusyState', () => {
     const filter = document.querySelector('[data-hfilter="all"]') as HTMLButtonElement;
     const saveHolds = document.getElementById('btn-save-holds') as HTMLButtonElement;
 
-    // Draft-only buttons stay clickable.
     expect(addAcct.disabled).toBe(false);
     expect(filter.disabled).toBe(false);
 
-    // Write-triggering buttons across every card - not just the one that
-    // triggered the busy state - are disabled and get a "why" tooltip.
     expect(saveAccts.disabled).toBe(true);
     expect(saveAccts.title).toMatch(/sync in progress/i);
     expect(saveHolds.disabled).toBe(true);
@@ -301,6 +290,6 @@ describe('applySyncBusyState', () => {
     });
 
     expect(holdingsDisabledDuringAccountsSave).toBe(true);
-    expect(saveHolds.disabled).toBe(false); // re-enabled once the save finishes
+    expect(saveHolds.disabled).toBe(false);
   });
 });

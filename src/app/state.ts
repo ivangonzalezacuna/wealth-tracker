@@ -2,7 +2,6 @@ import { type LogView } from '../nav';
 import { type HeaderMenu } from '../ui/headerMenu';
 import { type SyncStatus } from '../ui/headerStatus';
 
-/** Mutable state shared by the modules split out of main.ts. */
 export const app = {
   _activeSection: 'networth',
   _portfolioSubview: 'holdings' as 'holdings' | 'contributions' | 'dividends',

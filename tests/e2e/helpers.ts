@@ -2,11 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import type { BackupFile } from '../../src/backup/exportImport';
 
-/**
- * Test-only handles the e2e build exposes (src/e2e/hooks.ts). Inside page.evaluate, use
- * `(window as unknown as E2EWindow).__wtE2E.load<typeof import('...')>('/src/...')` to get a
- * source module. Module instances are the app's own, so state is shared with the running app.
- */
 export interface E2EWindow {
   __wtE2E: { load<T = unknown>(path: string): Promise<T> };
 }
@@ -117,7 +112,6 @@ export async function preparePage(page: Page): Promise<void> {
 
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  // Boot is finished only once data is loaded and rendered (see markAppReady in src/main.ts).
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await expect(page.locator('#tab-networth')).toBeVisible();
 }
@@ -128,7 +122,6 @@ export async function waitForSyncIdle(page: Page): Promise<void> {
   });
 }
 
-/** Waits for the delayed Drive upload, which blocks saves and redraws lists. Needs uploads to work. */
 export async function waitForSynced(page: Page): Promise<void> {
   await expect
     .poll(
@@ -228,7 +221,6 @@ export async function openDialogTab(page: Page, tab: string): Promise<void> {
   await page.locator(`[data-dtab="${tab}"]`).click();
 }
 
-/** Phones hide the row icons; tapping the row opens the same editor. */
 export async function openAccountEditor(page: Page, index: number): Promise<void> {
   const edit = page.locator(`.js-edit-acct[data-idx="${index}"]`);
   if (await edit.isVisible()) await edit.click();
@@ -287,8 +279,7 @@ export async function addSnapshot(
   await waitForSyncIdle(page);
   await page.click('.js-snapd-submit');
   await expect(page.locator('.snapd-review')).toBeVisible();
-  // A background sync can start between the idle check and the click; the dialog then keeps
-  // the draft and asks to retry, so retry like a user would.
+  // A background sync can start before the click, so retry.
   await expect
     .poll(async () => {
       await waitForSyncIdle(page);
@@ -414,9 +405,7 @@ export async function addManualTransaction(
   await expect(page.locator('.toast').filter({ hasText: 'Transaction' }).first()).toBeVisible();
 }
 
-/**
- * Retry only a known sync-lock race; unexpected dialog failures must surface.
- */
+/** Retry only the sync-lock race; other failures must surface. */
 export async function openTransactionDialog(page: Page): Promise<void> {
   await waitForSyncIdle(page);
   await expect(page.locator('#btn-add-tx')).toBeVisible();
@@ -446,7 +435,6 @@ export function txRow(page: Page, text: string) {
   return page.locator('#tx-ledger-list .tx-row').filter({ hasText: text }).first();
 }
 
-/** Theme controls sit in the sidebar on wide screens and in the header menu elsewhere. */
 export async function chooseTheme(page: Page, theme: string): Promise<void> {
   const side = page.locator(`[data-side-theme="${theme}"]`);
   if (await side.isVisible()) return side.click();
@@ -462,7 +450,6 @@ export async function signOut(page: Page): Promise<void> {
   await page.locator('#btn-signout').click();
 }
 
-/** Picks a month in the account lifecycle grid, paging back to its year first. */
 export async function pickMonth(page: Page, month: string): Promise<void> {
   const cell = page.locator(`.lifecycle-months [data-month="${month}"]`);
   const year = page.locator('.lifecycle-months .month-strip-year');
@@ -471,7 +458,6 @@ export async function pickMonth(page: Page, month: string): Promise<void> {
   await cell.click();
 }
 
-/** Restores a backup through Settings and waits for the sync that follows. */
 export async function restoreBackup(page: Page, backup: BackupFile): Promise<void> {
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-backup');

@@ -1,6 +1,5 @@
 import type { Account, Holding, PortfolioData, Settings, Snapshot, Transaction } from './types';
 
-/** Settings that only mirror UI state; they never change what a section shows. */
 export const UI_ONLY_SETTINGS: ReadonlySet<string> = new Set(['ui_collapse_state']);
 
 export interface RenderInputs {
@@ -14,7 +13,6 @@ export interface RenderInputs {
   readOnly: boolean;
 }
 
-/** 53-bit string hash (cyrb53): keeps a short fingerprint instead of the serialized data. */
 function hash53(str: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
@@ -28,7 +26,6 @@ function hash53(str: string): string {
   return `${str.length}:${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}`;
 }
 
-/** Fingerprint of everything the sections render from; equal values mean an identical repaint. */
 export function renderSignature(inputs: RenderInputs): string {
   const settings = Object.keys(inputs.settings)
     .filter((key) => !UI_ONLY_SETTINGS.has(key))
@@ -46,7 +43,7 @@ export function renderSignature(inputs: RenderInputs): string {
         settings,
         inputs.readOnly,
       ],
-      // SQLite row ids can be bigint, which JSON.stringify rejects.
+      // bigint row ids break JSON.stringify.
       (_key, value: unknown) => (typeof value === 'bigint' ? `${value}n` : value),
     ),
   );

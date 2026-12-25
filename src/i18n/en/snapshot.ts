@@ -198,7 +198,6 @@ export const review = {
 };
 
 export const statement = {
-  /** Keyed by parser type; the bank name stays as it is. */
   parsers: { 'trade-republic:valuation': 'Trade Republic valuation' } as Record<string, string>,
   importPdf: 'Import PDF',
   fileLabel: 'Statement PDF',

@@ -11,7 +11,6 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-/** The highlight sits under the active button, with the transition on. */
 async function expectHighlight(group: Locator): Promise<void> {
   await expect(group).toHaveClass(/tab-indicator-animate/);
   await expect
@@ -44,16 +43,13 @@ test('segmented toggles slide their highlight, also after a rebuild', async ({ p
   await expectHighlight(projections);
   const strategy = page.locator('#dd-strategy-toggle');
   await expectHighlight(strategy);
-  // Nothing above the toggle may depend on the strategy, or it jumps under the finger.
-  // Both boxes are read in one step: a rebuild in between would measure a detached toggle.
+  // Read both boxes at once, or a rebuild detaches the toggle.
   const offsetInPanel = () =>
     page.evaluate(() => {
       const top = (id: string) => document.getElementById(id)!.getBoundingClientRect().top;
       return top('dd-strategy-toggle') - top('nw-planning-card');
     });
   const before = await offsetInPanel();
-  // The pick rebuilds the toggle, so check that the new one really moves. Saving the pick redraws
-  // the card again, so the mark goes on the body, which stays.
   await page.evaluate(() => {
     document.addEventListener('transitionrun', (e) => {
       const el = e.target as HTMLElement;

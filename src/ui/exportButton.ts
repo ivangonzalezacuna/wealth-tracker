@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** An export action inside a dialog: the dialog stays open and reports the outcome below it. */
 export function bindExportButton(
   overlay: HTMLElement,
   onExport: () => Promise<void>,

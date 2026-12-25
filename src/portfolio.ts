@@ -16,27 +16,20 @@ interface ComputeOptions {
   method?: 'avgco' | 'fifo' | 'lifo' | 'hifo';
 }
 
-/**
- * Compute portfolio data from canonical transactions.
- */
 export function computePD(rows: Transaction[], opts: ComputeOptions = {}): PortfolioData {
   const method = opts.method || 'avgco';
 
-  // ISIN → shortName map, ISIN → { color, acc, active } metadata
   const ISIN_NAMES = getISINMap() as Record<string, string>;
   const META = getMETA() as Record<string, { color?: string; acc?: boolean; active?: boolean }>;
 
-  // Sort by date (stable for same-date events - preserves input order)
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
 
-  // Run cost-basis engine on BUY+SELL events
   const basisByIsin = computeCostBasis(sorted, method);
 
-  // Build etfs map, divHist, intHist, monthly (BUYs only for DCA)
   const etfs: Record<string, EtfPosition> = {};
   const divHist: DivHistEntry[] = [];
-  const intByMonth: Record<string, number> = {}; // YYYY-MM → summed net amount
-  const intTaxByMonth: Record<string, number> = {}; // YYYY-MM → summed tax (negative = paid)
+  const intByMonth: Record<string, number> = {};
+  const intTaxByMonth: Record<string, number> = {};
   const monthly: Record<string, number> = {};
   const monthlyBy: Record<string, Record<string, number>> = {};
   let totalInterest = 0;
@@ -45,7 +38,6 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
   let standaloneFees = 0;
   let otherTax = 0;
 
-  // Ensure all ISINs from basis engine are represented
   for (const [isin, basis] of Object.entries(basisByIsin)) {
     const shortName = ISIN_NAMES[isin] || isin;
     const meta = META[isin] || {};
@@ -73,14 +65,11 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     const meta = META[isin] || {};
 
     if (tx.type === TxType.BUY) {
-      // Ensure entry exists (basis engine already created it, but fill name)
       if (etfs[isin]) {
         if (!etfs[isin].name && tx.name) etfs[isin].name = tx.name;
       }
       otherTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
-      // DCA monthly - BUYs only. Fee is included so this figure matches
-      // pd.totalInv (costbasis.ts uses |amount| + fee) - the fee is cash
-      // that genuinely left the account for this purchase.
+      // Includes the fee, to match totalInv.
       const cost =
         Math.abs(toBase(tx.amount, tx.currency, tx.fxRate)) +
         Math.abs(toBase(tx.fee || 0, tx.currency, tx.fxRate));
@@ -90,7 +79,6 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       monthlyBy[m][isin] = (monthlyBy[m][isin] || 0) + cost;
     } else if (tx.type === TxType.SELL) {
       otherTax -= toBase(tx.tax || 0, tx.currency, tx.fxRate);
-      // Fill name for SELL events too
       if (etfs[isin] && !etfs[isin].name && tx.name) etfs[isin].name = tx.name;
     } else if (tx.type === TxType.DIVIDEND) {
       if (!etfs[isin]) {
@@ -112,7 +100,7 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
         };
       }
       if (!etfs[isin].name && tx.name) etfs[isin].name = tx.name;
-      // Withheld tax is stored negative, so a refund comes out negative here.
+      // Tax is stored negative.
       const taxPaid = 0 - toBase(tx.tax || 0, tx.currency, tx.fxRate);
       const divNet = toBase(tx.amount, tx.currency, tx.fxRate);
       etfs[isin].divNet += divNet;
@@ -129,38 +117,30 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
     } else if (tx.type === TxType.INTEREST) {
       const intAmount = toBase(tx.amount, tx.currency, tx.fxRate);
       totalInterest += intAmount;
-      const intMonth = tx.date.slice(0, 7); // YYYY-MM
+      const intMonth = tx.date.slice(0, 7);
       intByMonth[intMonth] = (intByMonth[intMonth] || 0) + intAmount;
       const src = tx.source || 'unknown';
       interestBySource[src] = (interestBySource[src] || 0) + intAmount;
-      // Tax withheld on savings interest (e.g. TR INTEREST_PAYMENT rows
-      // carry a negative tx.tax when Kapitalertragsteuer was deducted).
       if (tx.tax) {
         const intTax = toBase(tx.tax, tx.currency, tx.fxRate);
         taxBySource[src] = (taxBySource[src] || 0) + intTax;
         intTaxByMonth[intMonth] = (intTaxByMonth[intMonth] || 0) + intTax;
       }
     } else if (tx.type === TxType.TAX) {
-      // TAX rows: refunds (e.g. TR TAX_OPTIMIZATION) or standalone tax charges.
-      // Canonical TAX value is stored in tx.tax. Keep fallback to tx.amount for
-      // backward compatibility with historical rows that predate canonicalization.
+      // tx.amount is a fallback for old rows.
       const canonicalTax = tx.tax !== 0 ? tx.tax : tx.amount || 0;
       const taxVal = toBase(canonicalTax, tx.currency, tx.fxRate);
       const src = tx.source || 'unknown';
       taxBySource[src] = (taxBySource[src] || 0) + taxVal;
       otherTax -= taxVal;
     } else if (tx.type === TxType.FEE) {
-      // Standalone FEE rows (e.g. TR custody fees) that are not embedded in a
-      // BUY/SELL row. The cost-basis engine already captures fees inside trades.
       const feeValue =
         Math.abs(toBase(tx.amount || 0, tx.currency, tx.fxRate)) +
         Math.abs(toBase(tx.fee || 0, tx.currency, tx.fxRate));
       const hasIsin = Boolean(isin);
       const target = hasIsin ? etfs[isin] : undefined;
 
-      // Attribute ISIN-tagged standalone fees to the holding regardless of exit
-      // status so realized P&L includes post-exit custody/settlement fees.
-      // Keep non-ISIN rows global.
+      // Includes post-exit fees in realized P&L.
       if (target) {
         target.cost += feeValue;
         target.totalFees = (target.totalFees || 0) + feeValue;
@@ -168,13 +148,9 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
         standaloneFees += feeValue;
       }
     } else if (tx.type === TxType.TRANSFER) {
-      // TRANSFER moves cash between accounts and does not change total net worth.
-      // Portfolio computations (cost basis, P&L, dividends) are unaffected.
-      // The transaction is stored for completeness but intentionally skipped here.
     }
   }
 
-  // Override name from holding settings (preferred over transaction-derived name)
   for (const h of getHoldings()) {
     if (h.name && etfs[h.isin]) {
       etfs[h.isin].name = h.name;
@@ -183,14 +159,10 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
 
   divHist.sort((a, b) => b.date.localeCompare(a.date));
 
-  // Build monthly-aggregated interest history (one entry per YYYY-MM)
-  // intTaxByMonth values: negative = tax paid, positive = net refund
   const intHist: IntHistEntry[] = Object.entries(intByMonth)
     .map(([month, net]) => {
-      const taxRaw = intTaxByMonth[month] || 0; // negative = paid, positive = refund
-      const tax = Math.abs(taxRaw); // always positive for display (tax paid)
-      // gross = interest before tax deduction. When taxRaw < 0 (paid): gross = net + |tax|.
-      // When taxRaw > 0 (net refund in this month): gross < net (refund came from prior months).
+      const taxRaw = intTaxByMonth[month] || 0;
+      const tax = Math.abs(taxRaw);
       const gross = net - taxRaw;
       return { date: month, gross, tax: taxRaw < 0 ? tax : -tax, net, amount: net };
     })
@@ -237,7 +209,6 @@ const VALUED_TYPES = new Set<string>([
   TxType.TAX,
 ]);
 
-/** Splits off what happened after the latest snapshot month, which no market value covers yet. */
 export function throughLatestSnapshot(txs: Transaction[], snaps: Snapshot[]) {
   const month = snaps.at(-1)?.date.slice(0, 7);
   if (!month) return { through: txs, later: 0, month: null };

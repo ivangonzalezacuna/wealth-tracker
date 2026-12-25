@@ -49,7 +49,6 @@ test('validation, cancellation, duplicate re-import, and sync-related recovery f
   const txRowsAfterFirstImport = await page.locator('#tx-ledger-list .tx-row').count();
   expect(txRowsAfterFirstImport).toBeGreaterThan(0);
 
-  // Re-importing the same file: every row is already stored, so the preview is skipped.
   await page.setInputFiles('#csv-file-input', []);
   await waitForSyncIdle(page);
   await page.setInputFiles('#csv-file-input', CSV_FIXTURE);

@@ -4,7 +4,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderPagination, resetShowMore, rowsFor } from './pagination';
 
-/** Like the browser, observing reports the current state: here, in view. */
 function stubListEndInView(): void {
   vi.useFakeTimers();
   vi.stubGlobal(
@@ -77,7 +76,6 @@ describe('renderPagination', () => {
   it('does nothing if container does not exist', () => {
     const cb = vi.fn();
     renderPagination('nonexistent', 1, 5, cb);
-    // No error thrown
     expect(cb).not.toHaveBeenCalled();
   });
 

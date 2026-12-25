@@ -38,7 +38,6 @@ describe('account suggestions', () => {
     expect(currencyForCountry('Switzerland', links)).toBe('CHF');
     expect(currencyForCountry('USA')).toBe('USD');
     expect(currencyForCountry('Atlantis')).toBeUndefined();
-    // The same country in another language reuses the user's own currency.
     expect(currencyForCountry('España', links)).toBe('USD');
     expect(currencyForCountry('Schweiz')).toBe('CHF');
     expect(currencyForCountry('')).toBeUndefined();

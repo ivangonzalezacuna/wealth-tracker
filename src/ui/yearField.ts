@@ -4,14 +4,12 @@ import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 const CALENDAR_ICON =
   '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/></svg>';
 
-/** Markup for a year text field with a calendar button on its right; bind it with `bindYearField`. */
 export function yearFieldHtml(id: string, value: string, placeholder: string): string {
   return `<div class="year-field"><input type="text" inputmode="numeric" maxlength="4" id="${id}" class="form-input" value="${value}" placeholder="${placeholder}" autocomplete="off"><button type="button" class="year-field-btn" aria-label="${t.misc.pickYear}" aria-haspopup="true">${CALENDAR_ICON}</button></div>`;
 }
 
 const PAGE = 12;
 
-/** Opens a grid of years from the calendar button; typing a year still works. */
 export function bindYearField(input: HTMLInputElement, range: [number, number]): void {
   const button = input.parentElement!.querySelector<HTMLButtonElement>('.year-field-btn')!;
   let pop: HTMLElement | null = null;

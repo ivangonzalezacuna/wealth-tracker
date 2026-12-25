@@ -80,7 +80,6 @@ describe('primaryInvestmentValue', () => {
     const accounts: Account[] = [
       { id: 'TR_Portfolio', label: 'TR', moneyType: 'investment', isPrimaryInvestment: true },
     ];
-    // After parseSnapshotRows, keys are lowercased
     const snap: Snapshot = { date: '2026-06', tr_portfolio: 12345.67 };
     expect(primaryInvestmentValue(snap, accounts)).toBeCloseTo(12345.67);
   });
@@ -97,7 +96,6 @@ describe('primaryInvestmentValue', () => {
     const accounts: Account[] = [
       { id: 'tr', label: 'TR', moneyType: 'investment', isPrimaryInvestment: true },
     ];
-    // Snapshot has no 'tr' key at all
     const snap: Snapshot = { date: '2026-06', cash: 5000 };
     expect(primaryInvestmentValue(snap, accounts)).toBeNull();
   });

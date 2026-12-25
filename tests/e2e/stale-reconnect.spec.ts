@@ -9,7 +9,6 @@ import {
   waitForSyncIdle,
 } from './helpers';
 
-/** One Drive file shared by every device of a test. */
 function sharedDrive() {
   return { bytes: null as Buffer | null, version: '', uploads: 0 };
 }

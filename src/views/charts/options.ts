@@ -2,10 +2,7 @@ import { t } from '../../i18n';
 import { esc, fmtMon } from '../../utils';
 import { timeToMonth } from './format';
 
-/**
- * Series whose id starts with `_` are drawing helpers (e.g. the stacked layers of a shaded band):
- * they stay out of the legend, tooltip and data table.
- */
+/** `_` ids are drawing helpers, hidden from legend, tooltip and table. */
 export function isHelperSeries(id: unknown): boolean {
   return typeof id === 'string' && id.startsWith('_');
 }
@@ -21,12 +18,10 @@ type AxisParam = {
   axisType?: string;
 };
 
-/** Monthly time x-axis: month/year tick labels, `Jan 2026` crosshair label. */
 export function monthTimeAxis(extra: Record<string, unknown> = {}) {
   return {
     type: 'time' as const,
     boundaryGap: ['0%', '0%'] as [string, string],
-    // Data is monthly: never let ECharts fall back to day ticks (which repeat month names).
     minInterval: 28 * 86_400_000,
     axisLabel: { formatter: { year: '{yyyy}', month: '{MMM}', day: '{MMM}' } },
     axisPointer: { label: { formatter: (p: { value: unknown }) => monthLabel(p.value) } },
@@ -43,24 +38,14 @@ function rawValue(p: AxisParam): number {
   return v == null ? NaN : Number(v);
 }
 
-/**
- * Axis tooltip formatter with escaped series names, per-series value formatting and an optional
- * footer row (e.g. stack total). Mirrors the default ECharts tooltip layout.
- */
 export function axisTooltip(opts: {
   value: (v: number, seriesName: string) => string;
   footer?: (values: number[]) => { label: string; value: string } | null;
-  /** Free-text note for the hovered axis value (escaped). */
   note?: (axisValue: unknown) => string | null | undefined;
-  /** Series shown first, set apart from the rest, with the note directly under it. */
   lead?: string;
-  /** Order of the rows after the lead; rows with value 0 are dropped. */
   sort?: (a: number, b: number) => number;
-  /** Heading for a category label, when it should say more than the axis does. */
   title?: (axisLabel: string) => string;
-  /** Escaped one-line summary under the rows. */
   footnote?: (axisValue: unknown) => string | null | undefined;
-  /** Drill-down affordance shown under the rows (see `drillHint`). */
   hint?: TooltipHint;
 }) {
   return (raw: unknown): string => {
@@ -101,10 +86,8 @@ export function axisTooltip(opts: {
   };
 }
 
-/** Plain footer text, or (touch) a button that opens the drill-down target. */
 type TooltipHint = string | { button: string };
 
-/** Tooltip footer for drill-down charts. */
 export function tooltipHint(hint: TooltipHint | undefined): string {
   if (!hint) return '';
   if (typeof hint === 'string') return `<div class="ec-tt-hint">${esc(hint)}</div>`;
@@ -113,10 +96,6 @@ export function tooltipHint(hint: TooltipHint | undefined): string {
   )}<span aria-hidden="true"> ›</span></button></div>`;
 }
 
-/**
- * Pointer devices: "Click to …" (a click in the plot opens it). Touch: a tap only shows the
- * tooltip, whose button opens the target, so scrolling past a chart never navigates away.
- */
 export function drillHint(ctx: { touch: boolean }, action: string): TooltipHint {
   return ctx.touch
     ? { button: action.charAt(0).toUpperCase() + action.slice(1) }

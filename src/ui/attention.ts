@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** Attention trail: a dot on the tab and sub-tab chip, and a warning state on the affected card. */
 import { driftStatus } from '../model/drift';
 import { isBackupStale } from '../backup/exportImport';
 import { fmtPctVal } from '../utils';
@@ -11,13 +10,9 @@ type AttentionLevel = 'warn' | 'alert';
 interface AttentionItem {
   id: 'drift' | 'backup' | 'snapshot' | 'drafts';
   level: AttentionLevel;
-  /** Main navigation tab that gets the dot; omit for items shown only on their card. */
   tabId?: string;
-  /** Sub-tab chip inside that section. */
   chipId?: string;
-  /** Card that shows the warning state. */
   cardId: string;
-  /** Header badge, for cards with no status of their own. */
   badge?: string;
   text: string;
 }
@@ -25,12 +20,9 @@ interface AttentionItem {
 export interface AttentionInput {
   maxDrift: number | null;
   driftThresholdPct?: number;
-  /** Omit when backup state is unknown (signed out or settings not loaded). */
   backup?: { lastBackupAt?: string; hasData: boolean };
-  /** Snapshot dates; omit when the user cannot edit. */
   snapshotDates?: string[];
   now?: Date;
-  /** Settings sub-tab chips that hold unsaved changes. */
   draftChipIds?: string[];
 }
 
@@ -98,12 +90,10 @@ export function collectAttention(input: AttentionInput): AttentionItem[] {
 let _source: (() => AttentionInput) | null = null;
 let _items: AttentionItem[] = [];
 
-/** Registers how the current attention state is computed. */
 export function setAttentionSource(source: () => AttentionInput): void {
   _source = source;
 }
 
-/** Recomputes the attention items and redraws the trail. */
 export function refreshAttention(): void {
   if (_source) _items = collectAttention(_source());
   applyAttention();
@@ -133,7 +123,6 @@ function markWithDot(el: HTMLElement, items: AttentionItem[]): void {
   el.dataset.attnLabel = el.getAttribute('aria-label') ?? NO_LABEL;
   el.setAttribute('aria-label', t.misc.attention.needsAttention(name, text));
   const dot = tipTrigger(`attn-dot attn-dot--${level}`, text, level);
-  // Navigation dots explain on hover but never intercept selection.
   dot.dataset.tipClick = 'navigate';
   dot.setAttribute('aria-hidden', 'true');
   el.append(dot);
@@ -157,7 +146,6 @@ function group(items: AttentionItem[], key: 'tabId' | 'chipId'): Map<string, Att
   return map;
 }
 
-/** Draws the current trail on whatever part of the page is mounted. */
 export function applyAttention(root: Document = document): void {
   clear(root);
   for (const key of ['tabId', 'chipId'] as const) {
@@ -198,7 +186,6 @@ export function applyAttention(root: Document = document): void {
   attachInfoTips(root);
 }
 
-/** Test helper. */
 export function resetAttentionForTests(): void {
   _source = null;
   _items = [];
