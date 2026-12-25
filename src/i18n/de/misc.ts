@@ -78,7 +78,15 @@ export const misc: typeof En.misc = {
   fxShape: 'Unerwarteter Aufbau der Antwort von Frankfurter',
   fxRate: (currency) =>
     `Die Antwort von Frankfurter enthält keinen gültigen Kurs für die Zielwährung „${currency}“`,
+  deleteUnconfirmed:
+    'Google Drive war nicht erreichbar, um das Löschen zu bestätigen. Es kann trotzdem erfolgt sein.',
   confirm: {
+    resetTitle: 'Daten wurden auf einem anderen Gerät gelöscht',
+    resetBody:
+      'Dieses Gerät hat Änderungen, die nie synchronisiert wurden. Beim Löschen gehen auch sie verloren. Beim Behalten werden die Daten dieses Geräts wieder in Google Drive hochgeladen.',
+    resetDelete: 'Auch hier löschen',
+    resetSureBody: 'Damit werden die nie synchronisierten Änderungen von diesem Gerät entfernt.',
+    resetKeep: 'Daten dieses Geräts behalten',
     overwriteTitle: 'Kopie in Drive überschreiben?',
     replaceTitle: 'Daten auf diesem Gerät ersetzen?',
     overwriteBody: (date) =>

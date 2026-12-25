@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../db/connection', () => ({
   exportDb: vi.fn(() => new Uint8Array([1, 2, 3])),
   importDb: vi.fn(async () => {}),
+  buildEmptyDb: vi.fn(() => new Uint8Array([0])),
+  unseenResetId: vi.fn(async () => ''),
+  RESET_KEY: 'reset:id',
 }));
 
 vi.mock('../db/repositories/meta', () => ({
@@ -294,12 +297,42 @@ describe('sync engine conflict handling', () => {
     expect(getPendingSyncConflict()).toBeNull();
   });
 
+  it('keeps no device-only setting when the Drive copy was reset', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      '2026-01-01T00:00:00.000Z',
+    );
+    (meta.getLastLocalChangeTimestamp as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      '2026-01-01T00:00:00.000Z',
+    );
+    (meta.getDriveVersion as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      '2026-01-03T00:00:00.000Z',
+    );
+    (drive.downloadDbFile as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: new Uint8Array([7, 7, 7]),
+      modifiedTime: '2026-01-03T00:00:00.000Z',
+    });
+
+    (connection.unseenResetId as ReturnType<typeof vi.fn>).mockResolvedValueOnce('reset-1');
+
+    const { pullFromCloud } = await import('./engine');
+
+    await expect(pullFromCloud()).resolves.toBe(true);
+    expect(connection.importDb as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
+      new Uint8Array([7, 7, 7]),
+      { preserveLocalTransactions: false, keepSettings: [] },
+    );
+  });
+
   it('uploads the device-only settings it kept from a pull', async () => {
     vi.useFakeTimers();
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
     const connection = await import('../db/connection');
-    (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(
+    (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
       '2026-01-01T00:00:00.000Z',
     );
     (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(

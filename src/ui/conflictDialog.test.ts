@@ -26,7 +26,13 @@ describe('conflictDialog', () => {
   });
 
   it('fills each card with the figures of that copy', async () => {
-    const summary = { month: '2026-11', netWorth: 1234.5, snapshots: 1, transactions: 2 };
+    const summary = {
+      resetId: '',
+      month: '2026-11',
+      netWorth: 1234.5,
+      snapshots: 1,
+      transactions: 2,
+    };
     void open({
       summaries: { local: Promise.resolve(summary), cloud: Promise.resolve(null) },
     });

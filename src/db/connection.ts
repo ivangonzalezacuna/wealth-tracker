@@ -199,7 +199,42 @@ function assertCurrentSchema(db: Database): void {
   if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
 }
 
+export const RESET_KEY = 'reset:id';
+
+function readResetId(db: Database): string {
+  return String(
+    db.exec('SELECT value FROM meta WHERE key = ?', [RESET_KEY])[0]?.values[0][0] ?? '',
+  );
+}
+
+/** The id tells other devices to drop their rows instead of merging them. */
+export async function buildEmptyDb(resetId: string): Promise<Uint8Array> {
+  const SQL = await getSqlJs();
+  const db = new SQL.Database();
+  try {
+    for (const stmt of SCHEMA_DDL) db.run(stmt);
+    setDbVersion(db, SCHEMA_VERSION);
+    db.run('INSERT INTO meta (key, value) VALUES (?, ?)', [RESET_KEY, resetId]);
+    return db.export();
+  } finally {
+    db.close();
+  }
+}
+
+/** The reset id in `data` that this device has not applied yet, or ''. */
+export async function unseenResetId(data: Uint8Array): Promise<string> {
+  const SQL = await getSqlJs();
+  const incoming = new SQL.Database(data);
+  try {
+    const id = readResetId(incoming);
+    return id && id !== readResetId(await getDb()) ? id : '';
+  } finally {
+    incoming.close();
+  }
+}
+
 export interface DbSummary {
+  resetId: string;
   month: string | null;
   netWorth: number;
   snapshots: number;
@@ -214,6 +249,7 @@ export async function summarizeDb(data: Uint8Array): Promise<DbSummary> {
     const { accounts, snapshots } = readFinancialData(db);
     const latest = snapshots.at(-1);
     return {
+      resetId: readResetId(db),
       month: latest?.date ?? null,
       netWorth: latest ? snapTotal(latest, accounts) : 0,
       snapshots: snapshots.length,

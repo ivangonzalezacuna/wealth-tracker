@@ -539,6 +539,15 @@ export function resetPlanningTabForTests(): void {
   }
 }
 
+export function forgetDeviceData(): void {
+  for (const key of Object.values(_SCN_STORAGE_KEY)) localStorage.removeItem(key);
+  for (const key of DD_SETTING_KEYS) sessionStorage.removeItem(DD_PENDING_SETTING_PREFIX + key);
+  localStorage.removeItem('drift-rebalance-months');
+  localStorage.removeItem('drift-calibration-interval');
+  nw._scenarios = _defaultForecastScenarios();
+  forgetPlanningSettings();
+}
+
 export function forgetPlanningSettings(): void {
   nw._stateLoaded = false;
   nw._inflationRate = 0;

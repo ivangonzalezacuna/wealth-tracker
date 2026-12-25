@@ -50,6 +50,7 @@ import {
   refreshSyncRecoveryControls,
   attachCacheListeners,
 } from './settings/integrations';
+import { renderResetCard, attachResetListeners } from './settings/reset';
 import { ss } from './settings/state';
 import {
   renderPortfolioBehaviorCard,
@@ -198,6 +199,10 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
         <h3 class="settings-adv-label" id="adv-trouble">${t.settings.troubleshooting}</h3>
         ${cardHtml('cache', renderCacheCard)}
       </section>
+      <section class="settings-adv-group" aria-labelledby="adv-reset">
+        <h3 class="settings-adv-label" id="adv-reset">${t.settings.resetGroup}</h3>
+        ${cardHtml('reset', renderResetCard)}
+      </section>
     </div>
   `;
 
@@ -211,6 +216,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   if (!drafts.has('integrations')) attachFxIntegrationListeners(el);
   if (!drafts.has('cache')) attachCacheListeners(el);
   if (!drafts.has('backup')) attachBackupListeners(el);
+  if (!drafts.has('reset')) attachResetListeners(el);
   attachColorPickerSync(el);
   attachCardCollapseListeners(el);
   if (!drafts.has('reports')) attachReportListeners(el);
@@ -274,6 +280,7 @@ const DATA_EDIT_CONTROLS = [
   '[id^="btn-save-"]',
   '#btn-autofill-holds',
   '#btn-fx-clear-cache',
+  '#btn-delete-all',
   '#fx-integration-enabled',
 ].join(', ');
 

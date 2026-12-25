@@ -224,6 +224,20 @@ export const dialogs: typeof En.dialogs = {
       latestSnapshot: 'Letzter Monatsstand',
     },
   },
+  deleteAll: {
+    title: 'Alle Daten löschen',
+    removes: 'Deine Daten werden von diesem Gerät entfernt',
+    andDrive: 'und aus Google Drive',
+    otherDevices:
+      'Deine anderen Geräte löschen ihre beim nächsten Synchronisieren. Du bleibst angemeldet, Sprache und Design bleiben.',
+    column: 'Wird gelöscht',
+    exportFirst: 'Zuerst Backup exportieren',
+    next: 'Weiter',
+    sureTitle: 'Alles löschen?',
+    sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
+      `Konten: ${n.accounts}, Snapshots: ${n.snapshots}, Transaktionen: ${n.transactions}. Ohne Backup-Datei lässt sich das nicht wiederherstellen.`,
+    sureConfirm: 'Alle Daten löschen',
+  },
   number: {
     unclear: 'Nicht eindeutig. Verwende das Komma nur für Cent, z. B. 1234,56.',
     enter: 'Gib eine Zahl ein, zum Beispiel 1234,56.',

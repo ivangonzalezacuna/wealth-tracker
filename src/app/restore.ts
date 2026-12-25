@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { renderSettings } from '../views/settings';
-import { forgetPlanningSettings } from '../views/networth';
+import { ss } from '../views/settings/state';
+import { forgetDeviceData, forgetPlanningSettings } from '../views/networth';
 import { ledgerProblem } from '../model/ledgerError';
 import { registerBridge } from './bridge';
 import { isSignedIn } from '../auth/google';
@@ -21,6 +22,8 @@ import {
   getPendingSyncConflict,
   overwriteCloudWithLocal,
   markLocalChange,
+  deleteAllData as deleteEverywhere,
+  onDataReset,
   getSyncStatus,
   getSyncError,
 } from '../sync/engine';
@@ -31,6 +34,7 @@ import {
   getAccounts,
   getSettings,
   setSetting,
+  clearPendingRetiredIds,
 } from '../store/config';
 import {
   buildBackup,
@@ -56,6 +60,9 @@ import {
 import { replaceCollapseState } from '../ui/collapseState';
 import { restoreCollapseFromSettings } from '../ui/collapseSync';
 import { restoreDialog } from '../ui/restoreDialog';
+import { closeAllModals } from '../ui/modalShell';
+import { whenOverlayHistorySettled } from '../ui/overlayHistory';
+import { closeCsvImportPreview } from '../ui/csvImportPanel';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
 import { isDevelopment } from '../env';
@@ -254,6 +261,49 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     app._lastSyncAt = Date.now();
   }
 }
+
+// Drafts would write deleted rows back, and Discard is disabled mid-sync.
+function dropDrafts(): void {
+  closeCsvImportPreview();
+  closeAllModals();
+  document.getElementById('settings-content')?.replaceChildren();
+  ss._accountSettingsPatch = {};
+  ss._lifecycleDirty = false;
+}
+
+/** Other tabs still hold the deleted database and would write it back. */
+const resetChannel =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('wt-data-reset');
+resetChannel?.addEventListener('message', () => {
+  dropDrafts();
+  // Closing a dialog steps back in history, which would cancel an earlier reload.
+  void whenOverlayHistorySettled().then(() => location.reload());
+});
+
+onDataReset(async () => {
+  dropDrafts();
+  forgetDeviceData();
+  clearPendingRetiredIds();
+  // Before the other tabs reload, so none of them boots from the old cache.
+  await clearCache();
+  resetChannel?.postMessage('reset');
+});
+
+export async function deleteAllData(): Promise<boolean> {
+  if (!allowSyncWrite()) return false;
+  setSyncing(true);
+  try {
+    if (!(await deleteEverywhere())) return false;
+    await refreshStateFromLocalDb({ clearCaches: true });
+    renderSettings();
+    renderAll();
+    return true;
+  } finally {
+    setSyncing(false);
+    app._lastSyncAt = Date.now();
+  }
+}
+registerBridge({ deleteAllData });
 
 export function setSyncStatus(status: SyncStatus, msg = '') {
   if (status === 'ok' && !msg) app._lastSyncOkAt = Date.now();

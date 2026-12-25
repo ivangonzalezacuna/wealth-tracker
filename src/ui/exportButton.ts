@@ -1,4 +1,11 @@
 import { t } from '../i18n';
+export function exportRowHtml(label: string): string {
+  return `<div class="choice-export">
+          <button type="button" class="btn btn-sm btn-ghost js-export">${label}</button>
+          <span class="js-export-status" role="status"></span>
+        </div>`;
+}
+
 export function bindExportButton(
   overlay: HTMLElement,
   onExport: () => Promise<void>,

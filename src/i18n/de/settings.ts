@@ -6,6 +6,7 @@ export const settings: typeof En.settings = {
   sectionsLabel: 'Einstellungsbereiche',
   yourData: 'Deine Daten',
   behaviour: 'Verhalten und Verbindungen',
+  resetGroup: 'Zurücksetzen',
   troubleshooting: 'Fehlerbehebung',
   savingNext: 'Jetzt werden deine Änderungen gespeichert.',
   openingNext: 'Jetzt werden deine Einstellungen geöffnet.',
@@ -243,6 +244,16 @@ export const settings: typeof En.settings = {
     cancelled: 'Wiederherstellung abgebrochen.',
     complete: 'Wiederherstellung abgeschlossen.',
     restoreFailed: (error) => `Wiederherstellung fehlgeschlagen: ${error}`,
+  },
+  reset: {
+    title: 'Alle Daten löschen',
+    summary: 'Alles entfernen und neu anfangen',
+    intro:
+      'Entfernt deine Daten von diesem Gerät und aus Google Drive. Das lässt sich nicht rückgängig machen.',
+    action: 'Alle Daten löschen\u2026',
+    deleting: 'Wird gelöscht...',
+    done: 'Alle Daten gelöscht.',
+    failed: (error: string) => `Löschen fehlgeschlagen: ${error}`,
   },
   costBasis: {
     labels: {

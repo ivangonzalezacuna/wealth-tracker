@@ -3,6 +3,7 @@ import {
   getPendingSyncConflict,
   getSyncError,
   isSyncing,
+  keepLocalAfterReset,
   overwriteCloudWithLocal,
   replaceLocalWithCloud,
   summarizeCloudCopy,
@@ -10,7 +11,7 @@ import {
 } from './engine';
 import { isBusy } from './lock';
 import { conflictDialog, type ConflictChoice } from '../ui/conflictDialog';
-import { confirmDialog } from '../ui/confirmDialog';
+import { choiceDialog, confirmDialog } from '../ui/confirmDialog';
 import type { SyncStatus } from '../ui/headerStatus';
 import { formatDateTime } from '../dateFormat';
 
@@ -63,6 +64,51 @@ export function createConflictRecovery(options: RecoveryOptions) {
     options.onComplete();
   }
 
+  async function apply(local: boolean, resetId = ''): Promise<void> {
+    if (isBusy() || isSyncing()) throw new Error(t.misc.syncBusy);
+    options.setBusy(true);
+    options.setStatus(local ? 'checking' : 'downloading');
+    try {
+      const keep = () => (resetId ? keepLocalAfterReset(resetId) : overwriteCloudWithLocal());
+      const succeeded = await (local ? keep() : replaceLocalWithCloud());
+      if (!succeeded) throw new Error(getSyncError() || t.misc.syncIncomplete);
+      refreshRequired = true;
+      exported = false;
+      await finishRefresh();
+    } finally {
+      options.setBusy(false);
+    }
+  }
+
+  /** True deletes here, false keeps this device's data, null decides later. */
+  async function askReset(conflict: Conflict): Promise<boolean | null> {
+    const text = t.misc.confirm;
+    for (;;) {
+      const remove = await choiceDialog({
+        title: text.resetTitle,
+        body: text.resetBody,
+        confirmLabel: text.resetDelete,
+        cancelLabel: text.resetKeep,
+        danger: true,
+        onExport: exportCopy,
+      });
+      if (remove === null) return null;
+      if (!remove) {
+        if (await confirmDialog(confirmation('keep-local', conflict, exported))) return false;
+        continue;
+      }
+      const sure = await confirmDialog({
+        title: t.dialogs.deleteAll.sureTitle,
+        body: text.resetSureBody,
+        warning: exported ? undefined : text.noBackup,
+        confirmLabel: text.resetDelete,
+        cancelLabel: text.back,
+        danger: true,
+      });
+      if (sure) return true;
+    }
+  }
+
   async function run(): Promise<void> {
     try {
       if (refreshRequired) {
@@ -80,6 +126,19 @@ export function createConflictRecovery(options: RecoveryOptions) {
         local: summarizeLocalCopy().catch(() => null),
         cloud: summarizeCloudCopy().catch(() => null),
       };
+      if (summaries) options.setBusy(true);
+      const cloud = await summaries?.cloud;
+      if (summaries) {
+        options.setBusy(false);
+        options.setStatus('conflict');
+      }
+      const resetId =
+        cloud?.resetId && cloud.resetId !== (await summaries!.local)?.resetId ? cloud.resetId : '';
+      if (conflict && resetId) {
+        const remove = await askReset(conflict);
+        if (remove !== null) await apply(!remove, resetId);
+        return;
+      }
       while (conflict) {
         const choice = await conflictDialog({
           ...conflict,
@@ -95,18 +154,7 @@ export function createConflictRecovery(options: RecoveryOptions) {
           conflict = getPendingSyncConflict();
           continue;
         }
-        if (isBusy() || isSyncing()) throw new Error(t.misc.syncBusy);
-        options.setBusy(true);
-        options.setStatus(local ? 'checking' : 'downloading');
-        try {
-          const succeeded = await (local ? overwriteCloudWithLocal() : replaceLocalWithCloud());
-          if (!succeeded) throw new Error(getSyncError() || t.misc.syncIncomplete);
-          refreshRequired = true;
-          exported = false;
-          await finishRefresh();
-        } finally {
-          options.setBusy(false);
-        }
+        await apply(local);
         return;
       }
     } catch (error) {

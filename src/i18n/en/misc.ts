@@ -71,7 +71,15 @@ export const misc = {
   fxShape: 'Unexpected Frankfurter response shape',
   fxRate: (currency: string) =>
     `Frankfurter response has invalid rate for target currency "${currency}"`,
+  deleteUnconfirmed:
+    'Could not reach Google Drive to confirm the delete. It may still have gone through.',
   confirm: {
+    resetTitle: 'Data was deleted on another device',
+    resetBody:
+      'This device has changes that were never synced. Deleting removes them too. Keeping uploads this device\u2019s data to Google Drive again.',
+    resetDelete: 'Delete here too',
+    resetSureBody: 'This removes the changes that never synced from this device.',
+    resetKeep: 'Keep this device\u2019s data',
     overwriteTitle: 'Overwrite the Drive copy?',
     replaceTitle: 'Replace data on this device?',
     overwriteBody: (date: string) =>

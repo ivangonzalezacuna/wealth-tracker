@@ -31,7 +31,8 @@ export function showSigninOverlay(onCancel: () => void, next?: string): void {
   _el = overlay;
 
   overlay.querySelector('.js-signin-cancel')!.addEventListener('click', _cancel);
-  _release = activateModalShell({ overlay, onDismiss: _cancel });
+  // Holds no draft, so a data reset must not cancel the sign-in.
+  _release = activateModalShell({ overlay, onDismiss: _cancel, onForceClose: () => {} });
 }
 
 export function setSigninStage(text: string): void {
