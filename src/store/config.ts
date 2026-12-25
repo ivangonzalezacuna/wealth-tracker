@@ -314,6 +314,10 @@ function setPendingRetiredIds(ids: string[]): void {
   } catch {}
 }
 
+export function clearPendingRetiredIds(): void {
+  setPendingRetiredIds([]);
+}
+
 export function getRetiredAccountIds(): string[] {
   let persisted: string[];
   try {

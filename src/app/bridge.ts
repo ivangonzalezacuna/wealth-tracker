@@ -7,6 +7,7 @@ export interface AppBridge {
   openSyncConflictResolver(): Promise<void>;
   forceFullResync(): Promise<void>;
   exportBackup(): Promise<void>;
+  deleteAllData(): Promise<boolean>;
   restoreFromBackup(
     file: File,
     run?: (apply: () => Promise<true>) => Promise<true | undefined>,
@@ -55,6 +56,10 @@ export function forceFullResync(): Promise<void> {
 
 export function exportBackup(): Promise<void> {
   return required('exportBackup')();
+}
+
+export function deleteAllData(): Promise<boolean> {
+  return required('deleteAllData')();
 }
 
 export const restoreFromBackup: AppBridge['restoreFromBackup'] = (file, run) =>

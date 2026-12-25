@@ -273,6 +273,7 @@ const SETTINGS_DEFAULT_COLLAPSED_CARDS: ReadonlySet<CardKey> = new Set([
   'backup',
   'reports',
   'config-history',
+  'reset',
 ]);
 
 export const SETTINGS_TABS: ReadonlyArray<{
@@ -318,4 +319,5 @@ export type CardKey =
   | 'cache'
   | 'backup'
   | 'reports'
-  | 'config-history';
+  | 'config-history'
+  | 'reset';
