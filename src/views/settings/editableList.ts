@@ -130,7 +130,7 @@ export function createEditableListController<T extends object>(opts: {
   getItems: () => T[];
   apply: (items: T[]) => void;
   msgId: string;
-  stored?: () => unknown;
+  stored?: () => T[];
 }): EditableListController<T> {
   const begin = () => {
     if (!opts.getItems().some(hasDraftMark))
@@ -138,9 +138,12 @@ export function createEditableListController<T extends object>(opts: {
   };
   const commit = (updated: T[]) => {
     for (const item of opts.getItems()) _rowErrors.delete(item);
-    opts.apply(updated);
-    setListDraftState(opts.msgId, updated.some(hasDraftMark));
-    return updated;
+    const dirty = updated.some(hasDraftMark);
+    // An emptied draft may still list rows from before a sync it held back.
+    const next = dirty || !opts.stored ? updated : opts.stored().slice();
+    opts.apply(next);
+    setListDraftState(opts.msgId, dirty);
+    return next;
   };
   return {
     items: () => opts.getItems(),

@@ -40,6 +40,15 @@ test('a draft cannot bring back a goal deleted in the meantime', async ({ page }
   await expect(page.locator('#settings-goals-tbl')).not.toContainText('Deleted');
 });
 
+test('removing the draft row shows what changed in the meantime', async ({ page }) => {
+  await draftSecondGoal(page);
+
+  await changeGoalsElsewhere(page, []);
+  await page.locator('#settings-goals-tbl .js-del-goal').last().click();
+
+  await expect(page.locator('#settings-goals-tbl')).not.toContainText('Deleted');
+});
+
 test('an unrelated change does not block the draft', async ({ page }) => {
   await draftSecondGoal(page);
 
