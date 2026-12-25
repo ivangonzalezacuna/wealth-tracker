@@ -66,13 +66,14 @@ export const settings: typeof En.settings = {
   },
   badge: { removed: 'Entfernt', added: 'Neu', edited: 'Geändert' },
   undoRemove: 'Entfernen rückgängig machen',
+  undoShort: 'Behalten',
   rows: {
     account: {
       edit: 'Konto bearbeiten',
       remove: 'Konto löschen',
       editNamed: (name) => `Konto ${name} bearbeiten`,
       removeNamed: (name) => `Konto ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Konto ${name} rückgängig machen`,
+      undoNamed: (name) => `Konto ${name} behalten`,
       fix: (n) => `Zum Speichern ${num(n)} ${plural(n, 'Konto', 'Konten')} korrigieren`,
     },
     holding: {
@@ -80,7 +81,7 @@ export const settings: typeof En.settings = {
       remove: 'Position löschen',
       editNamed: (name) => `Position ${name} bearbeiten`,
       removeNamed: (name) => `Position ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Position ${name} rückgängig machen`,
+      undoNamed: (name) => `Position ${name} behalten`,
       fix: (n) => `Zum Speichern ${num(n)} ${plural(n, 'Position', 'Positionen')} korrigieren`,
     },
     property: {
@@ -88,7 +89,7 @@ export const settings: typeof En.settings = {
       remove: 'Immobilie löschen',
       editNamed: (name) => `Immobilie ${name} bearbeiten`,
       removeNamed: (name) => `Immobilie ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Immobilie ${name} rückgängig machen`,
+      undoNamed: (name) => `Immobilie ${name} behalten`,
       fix: (n) => `Zum Speichern ${num(n)} ${plural(n, 'Immobilie', 'Immobilien')} korrigieren`,
     },
     goal: {
@@ -96,7 +97,7 @@ export const settings: typeof En.settings = {
       remove: 'Ziel löschen',
       editNamed: (name) => `Ziel ${name} bearbeiten`,
       removeNamed: (name) => `Ziel ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Ziel ${name} rückgängig machen`,
+      undoNamed: (name) => `Ziel ${name} behalten`,
       fix: (n) => `Zum Speichern ${num(n)} ${plural(n, 'Ziel', 'Ziele')} korrigieren`,
     },
     importer: {
@@ -104,7 +105,7 @@ export const settings: typeof En.settings = {
       remove: 'Importprogramm löschen',
       editNamed: (name) => `Importprogramm ${name} bearbeiten`,
       removeNamed: (name) => `Importprogramm ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Importprogramm ${name} rückgängig machen`,
+      undoNamed: (name) => `Importprogramm ${name} behalten`,
       fix: (n) =>
         `Zum Speichern ${num(n)} ${plural(n, 'Importprogramm', 'Importprogramme')} korrigieren`,
     },
@@ -113,7 +114,7 @@ export const settings: typeof En.settings = {
       remove: 'Format löschen',
       editNamed: (name) => `Format ${name} bearbeiten`,
       removeNamed: (name) => `Format ${name} löschen`,
-      undoNamed: (name) => `Entfernen von Format ${name} rückgängig machen`,
+      undoNamed: (name) => `Format ${name} behalten`,
       fix: (n) => `Zum Speichern ${num(n)} ${plural(n, 'Format', 'Formate')} korrigieren`,
     },
   },

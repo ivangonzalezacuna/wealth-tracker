@@ -303,9 +303,6 @@ input[type='color'] {
   .settings-list .settings-item-header:has(> .leg-sq) {
     padding-left: 18px;
   }
-  .settings-list .settings-item-removed .settings-item-header {
-    padding-right: 40px;
-  }
   .settings-list .settings-item-copy {
     display: contents;
   }
@@ -764,7 +761,8 @@ label.settings-row {
   transform: none;
   justify-content: flex-end;
 }
-.settings-list-head {
+.settings-list-head,
+.btn-undo-text {
   display: none;
 }
 .settings-grid .row-m {
@@ -821,5 +819,21 @@ label.settings-row {
     top: 50%;
     right: 0;
     transform: translateY(-50%);
+  }
+  /* Undo takes the values' column, so it never covers them. */
+  .settings-grid .settings-item-removed .row-end,
+  .btn-undo .btn-icon-svg {
+    display: none;
+  }
+  #settings-content .settings-grid .settings-item-removed .settings-row-actions {
+    position: static;
+    transform: none;
+  }
+  #settings-content .btn-undo {
+    width: auto;
+    padding-inline: var(--space-3);
+  }
+  .btn-undo-text {
+    display: inline;
   }
 }
