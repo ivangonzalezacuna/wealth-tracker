@@ -41,6 +41,7 @@ export {
   getDriveVersion,
   setDriveVersion,
   clearSyncMetadata,
+  addDeviceOnlyKeys,
 } from './repositories/meta';
 
 export {

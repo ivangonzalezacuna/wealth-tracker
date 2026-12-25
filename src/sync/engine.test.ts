@@ -13,6 +13,10 @@ vi.mock('../db/repositories/meta', () => ({
   getLastLocalChangeTimestamp: vi.fn(async () => null),
   setLastLocalChangeTimestamp: vi.fn(async () => {}),
   clearSyncMetadata: vi.fn(async () => {}),
+  getDeviceOnlyKeys: vi.fn(async () => ['nw_inflation_rate']),
+  clearDeviceOnlyKeys: vi.fn(async () => {}),
+  hasUnsyncedFlag: vi.fn(async () => false),
+  setUnsyncedFlag: vi.fn(async () => {}),
 }));
 
 vi.mock('./drive', () => ({
@@ -276,7 +280,7 @@ describe('sync engine conflict handling', () => {
     await expect(pullFromCloud()).resolves.toBe(true);
     expect(connection.importDb as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       new Uint8Array([7, 7, 7]),
-      { preserveLocalConfig: true },
+      { preserveLocalTransactions: false, keepSettings: ['nw_inflation_rate'] },
     );
     expect(meta.setLastSyncTimestamp as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
@@ -288,6 +292,31 @@ describe('sync engine conflict handling', () => {
       '2026-01-03T00:00:00.000Z',
     );
     expect(getPendingSyncConflict()).toBeNull();
+  });
+
+  it('uploads the device-only settings it kept from a pull', async () => {
+    vi.useFakeTimers();
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(
+      '2026-01-01T00:00:00.000Z',
+    );
+    (drive.getCloudModifiedTime as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      '2026-01-03T00:00:00.000Z',
+    );
+    (drive.downloadDbFile as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: new Uint8Array([7]),
+      modifiedTime: '2026-01-03T00:00:00.000Z',
+    });
+    (connection.importDb as ReturnType<typeof vi.fn>).mockResolvedValueOnce(1);
+    const { pullFromCloud, hasPendingChanges, cancelPendingUpload } = await import('./engine');
+
+    await pullFromCloud();
+
+    expect(hasPendingChanges()).toBe(true);
+    cancelPendingUpload();
+    vi.useRealTimers();
   });
 
   it('a device that never synced downloads Drive instead of raising a conflict', async () => {
@@ -567,6 +596,42 @@ describe('sync engine pending changes', () => {
     await expect(pullFromCloud()).rejects.toBeInstanceOf(NeedsAuthError);
     expect(errSpy).not.toHaveBeenCalled();
     errSpy.mockRestore();
+  });
+});
+
+describe('sync engine unsynced flag', () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    vi.clearAllMocks();
+  });
+
+  it('keeps changes whose timestamp looks older than the last sync', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    vi.mocked(meta.hasUnsyncedFlag).mockResolvedValueOnce(true);
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValueOnce('2026-01-02T00:00:00.000Z');
+    vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValueOnce('2026-01-01T00:00:00.000Z');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValueOnce('2026-01-03T00:00:00.000Z');
+
+    const { pullFromCloud, SyncConflictError } = await import('./engine');
+
+    await expect(pullFromCloud()).rejects.toBeInstanceOf(SyncConflictError);
+  });
+
+  it('raises a conflict when a change lands during the download', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    const engine = await import('./engine');
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValueOnce('2026-01-01T00:00:00.000Z');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValueOnce('2026-01-03T00:00:00.000Z');
+    vi.mocked(drive.downloadDbFile).mockImplementationOnce(async () => {
+      engine.markLocalChange();
+      return { data: new Uint8Array([1]), modifiedTime: '2026-01-03T00:00:00.000Z' };
+    });
+
+    await expect(engine.pullFromCloud()).rejects.toBeInstanceOf(engine.SyncConflictError);
+    expect(connection.importDb).not.toHaveBeenCalled();
   });
 });
 

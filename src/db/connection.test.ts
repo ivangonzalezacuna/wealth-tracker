@@ -149,6 +149,20 @@ describe('db importDb local-preservation merge', () => {
     });
   });
 
+  it('keeps the named settings the replacing copy does not have', async () => {
+    await getDb();
+    const older = exportDb()!;
+    await setSetting('nw_inflation_rate', '7');
+    await setSetting('riskFreeRate', '3');
+
+    await importDb(older, {
+      preserveLocalTransactions: false,
+      keepSettings: ['nw_inflation_rate'],
+    });
+
+    expect(await loadSettings()).toEqual({ nw_inflation_rate: '7' });
+  });
+
   it('persists and transports a property register without creating financial data', async () => {
     const raw = serializeProperties([
       {

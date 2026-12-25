@@ -9,6 +9,10 @@ import {
   getDriveVersion,
   getLastLocalChangeTimestamp,
   setLastLocalChangeTimestamp,
+  hasUnsyncedFlag,
+  setUnsyncedFlag,
+  getDeviceOnlyKeys,
+  clearDeviceOnlyKeys,
 } from '../db/repositories/meta';
 import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
@@ -75,10 +79,19 @@ function setPending(pending: boolean): void {
   _onPendingChange?.(pending);
 }
 
+/** The flag holds when this clock is behind Drive's and the timestamps mislead. */
+async function hasStoredChanges(
+  changedAt: string | null,
+  syncedAt: string | null,
+): Promise<boolean> {
+  return (await hasUnsyncedFlag()) || hasUnsyncedLocalChanges(changedAt, syncedAt);
+}
+
+const readStoredChanges = async () =>
+  hasStoredChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp());
+
 export async function loadPendingState(): Promise<boolean> {
-  setPending(
-    hasUnsyncedLocalChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp()),
-  );
+  setPending(await readStoredChanges());
   return _uploadRequested;
 }
 
@@ -116,10 +129,7 @@ function raiseConflict(conflict: SyncConflict): never {
 
 export async function hasPendingLocalChanges(): Promise<boolean> {
   await _localChangeWrite;
-  return (
-    _uploadRequested ||
-    hasUnsyncedLocalChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp())
-  );
+  return _uploadRequested || (await readStoredChanges());
 }
 
 function hasUnsyncedLocalChanges(
@@ -150,6 +160,10 @@ async function finalizeSuccessfulSync(
     await setLastLocalChangeTimestamp(modifiedTime);
   }
   const settled = unchanged && generation === _changeGeneration;
+  if (settled) {
+    await setUnsyncedFlag(false);
+    await clearDeviceOnlyKeys();
+  }
   setPending(!settled);
   clearPendingConflict();
   setStatus(settled ? 'done' : 'pending');
@@ -190,17 +204,17 @@ export async function pullFromCloud(): Promise<boolean> {
 
     // A never-synced device has nothing to overwrite, so Drive wins.
     const neverSynced = !localTime && !storedVersion;
-    const hadLocalChanges = _uploadRequested || hasUnsyncedLocalChanges(localChangeTime, localTime);
+    const hadLocalChanges =
+      _uploadRequested || (await hasStoredChanges(localChangeTime, localTime));
+    const conflict: SyncConflict = {
+      source: 'pull',
+      cloudModifiedTime: cloudTime,
+      lastSyncedAt: localTime,
+      lastLocalChangeAt: localChangeTime,
+    };
 
     // Never silently overwrite unsynced local changes.
-    if (!neverSynced && hadLocalChanges) {
-      raiseConflict({
-        source: 'pull',
-        cloudModifiedTime: cloudTime,
-        lastSyncedAt: localTime,
-        lastLocalChangeAt: localChangeTime,
-      });
-    }
+    if (!neverSynced && hadLocalChanges) raiseConflict(conflict);
 
     setStatus('downloading');
     const generation = _changeGeneration;
@@ -209,11 +223,21 @@ export async function pullFromCloud(): Promise<boolean> {
       throw new Error(t.misc.driveGone);
     }
 
-    await importDb(result.data, { preserveLocalConfig: !neverSynced });
+    // A change made during the download would be lost.
+    if (!neverSynced && generation !== _changeGeneration) raiseConflict(conflict);
+
+    // Merging into a synced device would bring back rows deleted elsewhere.
+    const kept = await importDb(
+      result.data,
+      neverSynced
+        ? { preserveLocalConfig: false }
+        : { preserveLocalTransactions: false, keepSettings: await getDeviceOnlyKeys() },
+    );
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
     });
-    if (neverSynced && hadLocalChanges) scheduleUpload();
+    // Kept settings are not on Drive yet, and their device-only marker is now gone.
+    if (kept || (neverSynced && hadLocalChanges)) scheduleUpload();
     return true;
   } catch (err) {
     if (err instanceof SyncConflictError) throw err;
@@ -247,13 +271,12 @@ export async function pushToCloud(
     const cloudFile = await findDbFile();
     const cloudTime = cloudFile?.modifiedTime ?? null;
     const neverSynced = !storedVersion && !localTime;
+    const hadLocalChanges = await hasStoredChanges(localChangeTime, localTime);
     if (
       !opts.skipConflictCheck &&
       cloudTime &&
       // Never overwrite a Drive copy this device has not seen.
-      (neverSynced ||
-        ((_uploadRequested || hasUnsyncedLocalChanges(localChangeTime, localTime)) &&
-          storedVersion !== cloudTime))
+      (neverSynced || ((_uploadRequested || hadLocalChanges) && storedVersion !== cloudTime))
     ) {
       raiseConflict({
         source: 'push',
@@ -269,7 +292,7 @@ export async function pushToCloud(
       cloudTime &&
       storedVersion !== cloudTime &&
       !_uploadRequested &&
-      !hasUnsyncedLocalChanges(localChangeTime, localTime)
+      !hadLocalChanges
     ) {
       setStatus('done');
       return true;
@@ -330,7 +353,10 @@ export function markLocalChange(): void {
   _changeGeneration++;
   setPending(true);
   const changedAt = new Date().toISOString();
-  const write = () => setLastLocalChangeTimestamp(changedAt);
+  const write = async () => {
+    await setUnsyncedFlag(true);
+    await setLastLocalChangeTimestamp(changedAt);
+  };
   _localChangeWrite = _localChangeWrite.then(write, write);
   void _localChangeWrite.catch((err: unknown) =>
     reportError('[sync] local change marker failed:', err),

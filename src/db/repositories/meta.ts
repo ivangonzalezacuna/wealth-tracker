@@ -61,7 +61,31 @@ export async function setLastLocalChangeTimestamp(iso: string): Promise<void> {
   await setMeta('sync:last_local_change_at', iso);
 }
 
+export async function hasUnsyncedFlag(): Promise<boolean> {
+  return (await getMeta('sync:unsynced')) === '1';
+}
+
+export async function setUnsyncedFlag(unsynced: boolean): Promise<void> {
+  await (unsynced ? setMeta('sync:unsynced', '1') : deleteMeta('sync:unsynced'));
+}
+
+/** Settings written while signed out, which Drive never received. */
+export async function getDeviceOnlyKeys(): Promise<string[]> {
+  return JSON.parse((await getMeta('sync:device_only')) ?? '[]') as string[];
+}
+
+export async function addDeviceOnlyKeys(keys: string[]): Promise<void> {
+  const all = new Set([...(await getDeviceOnlyKeys()), ...keys]);
+  await setMeta('sync:device_only', JSON.stringify([...all]));
+}
+
+export async function clearDeviceOnlyKeys(): Promise<void> {
+  await deleteMeta('sync:device_only');
+}
+
 export async function clearSyncMetadata(): Promise<void> {
+  await clearDeviceOnlyKeys();
+  await deleteMeta('sync:unsynced');
   await deleteMeta('sync:last_upload_at');
   await deleteMeta('sync:drive_version');
   await deleteMeta('sync:last_local_change_at');
