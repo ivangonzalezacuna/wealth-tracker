@@ -11,6 +11,7 @@ import {
   waitForSyncIdle,
   chooseTheme,
   expectToast,
+  type E2EWindow,
 } from './helpers';
 
 async function capture(page: Page, info: TestInfo, card: string, name: string) {
@@ -156,6 +157,31 @@ test('one bar sums the drafts of every card and saves them all', async ({ page }
   await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
   await expect(page.locator('#settings-card-accounts')).toContainText('Giro');
 });
+
+for (const [name, width, height] of [
+  ['phone', 390, 780],
+  ['desktop', 1280, 800],
+] as const) {
+  test(`a toast never covers the draft bar on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await preparePage(page);
+    await gotoApp(page);
+    await openTab(page, 'tab-settings');
+    await ensureCardExpanded(page, 'settings-card-accounts');
+    await page.click('#btn-add-acct');
+    await page.fill('#acctd-label', 'Giro');
+    await page.click('.js-acctd-submit');
+    await page.evaluate(async () => {
+      const { load } = (window as unknown as E2EWindow).__wtE2E;
+      const toasts = await load<typeof import('../../src/ui/toast')>('/src/ui/toast.ts');
+      toasts.notify('Could not delete the account.', { variant: 'error' });
+    });
+
+    const toast = (await page.locator('.toast').boundingBox())!;
+    const bar = (await page.locator('#draft-bar').boundingBox())!;
+    expect(toast.y + toast.height).toBeLessThan(bar.y);
+  });
+}
 
 test('a missing backup shows as a chip on its card, not as a dot on Settings', async ({ page }) => {
   await preparePage(page);
