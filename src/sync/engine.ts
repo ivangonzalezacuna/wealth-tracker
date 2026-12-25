@@ -1,8 +1,17 @@
 import { t } from '../i18n';
 
-import { exportDb, importDb, summarizeDb, type DbSummary } from '../db/connection';
+import {
+  exportDb,
+  importDb,
+  summarizeDb,
+  buildEmptyDb,
+  unseenResetId,
+  RESET_KEY,
+  type DbSummary,
+} from '../db/connection';
 import { NeedsAuthError } from '../auth/errors';
 import {
+  setMeta,
   setLastSyncTimestamp,
   getLastSyncTimestamp,
   setDriveVersion,
@@ -27,6 +36,7 @@ let _error = '';
 let _localChangeWrite: Promise<void> = Promise.resolve();
 let _changeGeneration = 0;
 let _uploadRequested = false;
+let _onDataReset: (() => Promise<void>) | null = null;
 
 const UPLOAD_DEBOUNCE_MS = 5_000;
 
@@ -59,6 +69,10 @@ export class SyncConflictError extends Error {
 
 export function onSyncStatus(fn: (status: SyncStatus, detail?: string) => void): void {
   _onSyncStatusChange = fn;
+}
+
+export function onDataReset(fn: () => Promise<void>): void {
+  _onDataReset = fn;
 }
 
 export function getPendingSyncConflict(): SyncConflict | null {
@@ -223,6 +237,9 @@ export async function pullFromCloud(): Promise<boolean> {
       throw new Error(t.misc.driveGone);
     }
 
+    const reset = !neverSynced && !!(await unseenResetId(result.data));
+    const keepSettings = reset ? [] : await getDeviceOnlyKeys();
+
     // A change made during the download would be lost.
     if (!neverSynced && generation !== _changeGeneration) raiseConflict(conflict);
 
@@ -231,8 +248,9 @@ export async function pullFromCloud(): Promise<boolean> {
       result.data,
       neverSynced
         ? { preserveLocalConfig: false }
-        : { preserveLocalTransactions: false, keepSettings: await getDeviceOnlyKeys() },
+        : { preserveLocalTransactions: false, keepSettings },
     );
+    if (reset) await _onDataReset?.();
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
     });
@@ -401,7 +419,9 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
     if (!result) {
       throw new Error(t.misc.driveUnavailable);
     }
+    const reset = !!(await unseenResetId(result.data));
     await importDb(result.data, { preserveLocalTransactions: false });
+    if (reset) await _onDataReset?.();
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
     });
@@ -414,4 +434,52 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
     setStatus(_status);
     resumeQueuedUpload();
   }
+}
+
+/** A failed upload may still have reached Drive, so ask Drive before saying it did not. */
+async function uploadEmptyDb(data: Uint8Array): Promise<string> {
+  const fileId = await findDbFile();
+  try {
+    return await uploadDbFile(data, fileId);
+  } catch (err) {
+    const cloud = await downloadDbFile().catch(() => {
+      throw new Error(t.misc.deleteUnconfirmed);
+    });
+    const sent = await unseenResetId(data);
+    if (!cloud || (await unseenResetId(cloud.data)) !== sent) throw err;
+    return cloud.modifiedTime;
+  }
+}
+
+/** Drive goes first, so a failed upload leaves everything in place. */
+export async function deleteAllData(): Promise<boolean> {
+  if (_syncing) return false;
+  cancelPendingUpload();
+  _syncing = true;
+  try {
+    await _localChangeWrite;
+    setStatus('uploading');
+    const generation = _changeGeneration;
+    const data = await buildEmptyDb(crypto.randomUUID());
+    const modifiedTime = await uploadEmptyDb(data);
+    await importDb(data, { preserveLocalTransactions: false });
+    await _onDataReset?.();
+    await finalizeSuccessfulSync(modifiedTime, modifiedTime, generation, {
+      discardLocalChanges: true,
+    });
+    return true;
+  } catch (err) {
+    reportError('[sync] delete failed:', err);
+    throw err;
+  } finally {
+    _syncing = false;
+    setStatus(_status);
+    resumeQueuedUpload();
+  }
+}
+
+/** Takes over the reset id first, so the upload is not seen as older than the reset. */
+export async function keepLocalAfterReset(resetId: string): Promise<boolean> {
+  await setMeta(RESET_KEY, resetId);
+  return overwriteCloudWithLocal();
 }
