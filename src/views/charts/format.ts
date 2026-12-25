@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 const COMPACT = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   compactDisplay: 'short',
@@ -95,5 +96,5 @@ export function horizonMonths(from: number, to: number, maxMonths: number): numb
 /** `60` → `5 years`, `12` → `1 year`. */
 export function horizonLabel(months: number): string {
   const years = Math.round(months / 12);
-  return `${years} year${years === 1 ? '' : 's'}`;
+  return t.charts.years(years);
 }

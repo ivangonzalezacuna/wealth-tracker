@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
@@ -75,7 +76,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     _activeExisting = opts.existing;
     _activeExistingLabelsList = opts.existingLabels ?? [];
     const existing = opts.existing;
-    const title = existing ? 'Edit account' : 'Add account';
+    const title = existing ? t.dialogs.account.editTitle : t.dialogs.account.addTitle;
 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay acct-dialog-overlay';
@@ -84,8 +85,8 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     overlay.setAttribute('aria-labelledby', 'acct-dialog-title');
 
     const typeOptions = ACCOUNT_TYPES.map(
-      (t) =>
-        `<option value="${esc(t.value)}" ${(existing?.moneyType || 'cash') === t.value ? 'selected' : ''}>${esc(t.label)}</option>`,
+      (type) =>
+        `<option value="${esc(type.value)}" ${(existing?.moneyType || 'cash') === type.value ? 'selected' : ''}>${esc(type.label)}</option>`,
     ).join('');
 
     const intervalOptions = Object.entries(INTERVAL_LABELS)
@@ -109,15 +110,15 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           title,
           subtitle: _subtitle(existing?.institution, initialType),
           aside: canChangeStatus
-            ? `<button type="button" class="badge dialog-status ${isOpen ? 'b-active' : 'b-closed'} js-acctd-lifecycle" data-mode="${isOpen ? 'close' : 'reopen'}" title="${isOpen ? 'Close this account' : 'Reopen this account'}">${isOpen ? 'Open' : 'Closed'}</button>`
+            ? `<button type="button" class="badge dialog-status ${isOpen ? 'b-active' : 'b-closed'} js-acctd-lifecycle" data-mode="${isOpen ? 'close' : 'reopen'}" title="${isOpen ? t.dialogs.account.closeThis : t.dialogs.account.reopenThis}">${isOpen ? t.dialogs.account.open : t.dialogs.account.closed}</button>`
             : '',
         })}
-        ${opts.onRestore ? '<p class="note">Step 1 of 2: add an account, then your first snapshot. Already have a backup? <button type="button" class="btn-link js-acctd-restore">Restore it instead</button></p>' : ''}
+        ${opts.onRestore ? `<p class="note">${t.dialogs.account.firstStep} <button type="button" class="btn-link js-acctd-restore">${t.dialogs.account.restoreInstead}</button></p>` : ''}
         ${dialogTabsHtml(
           [
-            { value: 'details', label: 'Details' },
-            { value: 'tracking', label: 'Tracking' },
-            { value: 'appearance', label: 'Appearance' },
+            { value: 'details', label: t.dialogs.account.tabs.details },
+            { value: 'tracking', label: t.dialogs.account.tabs.tracking },
+            { value: 'appearance', label: t.dialogs.account.tabs.appearance },
           ],
           'details',
         )}
@@ -125,36 +126,36 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           <div class="dialog-panel" data-panel="details">
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="form-label" for="acctd-label">Name</label>
+                <label class="form-label" for="acctd-label">${t.dialogs.account.name}</label>
                 <input type="text" id="acctd-label" class="form-input"
-                  value="${esc(existing?.label || '')}" placeholder="e.g. Main investment portfolio">
+                  value="${esc(existing?.label || '')}" placeholder="${t.dialogs.account.namePlaceholder}">
                 <span class="dialog-error" id="acctd-label-err"></span>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="form-label" for="acctd-type">Type</label>
+                <label class="form-label" for="acctd-type">${t.dialogs.account.type}</label>
                 <select id="acctd-type" class="form-input">${typeOptions}</select>
               </div>
               <div class="dialog-field dialog-field-wide">
-                <label class="form-label" for="acctd-institution">Institution</label>
+                <label class="form-label" for="acctd-institution">${t.dialogs.account.institution}</label>
                 <input type="text" id="acctd-institution" class="form-input"
-                  value="${esc(existing?.institution || '')}" placeholder="e.g. Trade Republic"
+                  value="${esc(existing?.institution || '')}" placeholder="${t.dialogs.account.institutionPlaceholder}"
                   autocomplete="off">
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
                 <label class="form-label" for="acctd-country">
-                  Country${infoTip('Where the account is held. Picking a country suggests its currency; you can still change the currency.')}
+                  ${t.dialogs.account.country}${infoTip(t.dialogs.account.countryTip)}
                 </label>
                 <input type="text" id="acctd-country" class="form-input"
-                  value="${esc(existing?.country || '')}" placeholder="e.g. Germany"
+                  value="${esc(existing?.country || '')}" placeholder="${t.dialogs.account.countryPlaceholder}"
                   autocomplete="off">
               </div>
               <div class="dialog-field">
                 <label class="form-label" for="acctd-currency">
-                  Currency${infoTip('ISO 4217 code for the account denomination, e.g. USD. Balances entered in this currency are converted to EUR when saving a snapshot.')}
+                  ${t.dialogs.account.currency}${infoTip(t.dialogs.account.currencyTip)}
                 </label>
                 <input type="text" id="acctd-currency" class="form-input dialog-input-uppercase"
                   value="${esc(existing?.currency || 'EUR')}" placeholder="EUR" maxlength="10"
@@ -162,11 +163,20 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 <span class="dialog-error" id="acctd-currency-err"></span>
               </div>
             </div>
-            ${existing ? `<p class="note" id="acctd-history-warning">Edits apply to all months${infoTip('Changing type, country or currency also changes how past months are shown. It does not move any money.')}</p>` : ''}
+            ${existing ? `<p class="note" id="acctd-history-warning">${t.dialogs.account.allMonths}${infoTip(t.dialogs.account.allMonthsTip)}</p>` : ''}
             ${
               canChangeStatus && periods.length
-                ? `<div class="note" id="acctd-lifecycle">${periods.map((period) => `Closed from ${esc(period.closedFromMonth)}${period.reopenedFromMonth ? ` · Reopened ${esc(period.reopenedFromMonth)}` : ''}`).join('<br>')}
-              <br><button type="button" class="btn-link js-acctd-lifecycle" data-mode="correct">Correct dates…</button></div>`
+                ? `<div class="note" id="acctd-lifecycle">${periods
+                    .map((period) =>
+                      period.reopenedFromMonth
+                        ? t.dialogs.account.closedAndReopened(
+                            esc(period.closedFromMonth),
+                            esc(period.reopenedFromMonth),
+                          )
+                        : t.dialogs.account.closedFrom(esc(period.closedFromMonth)),
+                    )
+                    .join('<br>')}
+              <br><button type="button" class="btn-link js-acctd-lifecycle" data-mode="correct">${t.dialogs.account.correctDates}</button></div>`
                 : ''
             }
           </div>
@@ -175,33 +185,33 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
               <div class="dialog-check">
                 <label class="form-label dialog-check">
                   <input type="checkbox" id="acctd-primary" ${isPrimary ? 'checked' : ''}>
-                  Primary investment
+                  ${t.dialogs.account.primary}
                 </label>
-                ${infoTip('Used to split net-worth growth into contributions vs market returns. Its monthly contribution comes from the Holdings card instead of this dialog.')}
+                ${infoTip(t.dialogs.account.primaryTip)}
               </div>
             </div>
             <div class="dialog-inline">
               <div class="dialog-check">
                 <label class="form-label dialog-check">
                   <input type="checkbox" id="acctd-locked" ${isLocked ? 'checked' : ''}>
-                  Locked until retirement
+                  ${t.dialogs.account.locked}
                 </label>
-                ${infoTip('Funds not accessible until retirement. Used to separate liquid net worth from locked retirement assets.')}
+                ${infoTip(t.dialogs.account.lockedTip)}
               </div>
               <span id="acctd-locked-block" class="dialog-inline" style="${isLocked ? '' : 'display:none'}">
-                <span class="form-label">from</span>
-                ${yearFieldHtml('acctd-locked-until', esc(existing?.lockedUntil || ''), 'e.g. 2055')}
+                <span class="form-label">${t.dialogs.account.from}</span>
+                ${yearFieldHtml('acctd-locked-until', esc(existing?.lockedUntil || ''), t.dialogs.account.yearPlaceholder)}
               </span>
             </div>
             <span class="dialog-error" id="acctd-locked-until-err"></span>
-            <div class="dialog-subhead">Forecast</div>
+            <div class="dialog-subhead">${t.dialogs.account.forecast}</div>
             <div class="dialog-row">
               <div class="dialog-field" id="acctd-contrib-block">
                 <label class="form-label" for="acctd-contrib">
-                  Contribution${infoTip('How much moves into this account each time, at the interval below.')}
+                  ${t.dialogs.account.contribution}${infoTip(t.dialogs.account.contributionTip)}
                 </label>
                 <input type="text" id="acctd-contrib-managed" class="form-input dialog-readonly"
-                  value="Managed in Holdings" disabled style="${isPrimary ? '' : 'display:none'}">
+                  value="${t.dialogs.account.managedInHoldings}" disabled style="${isPrimary ? '' : 'display:none'}">
                 <div id="acctd-contrib-input" style="${isPrimary ? 'display:none' : ''}">${suffixed(
                   `<input type="text" inputmode="decimal" id="acctd-contrib" data-number="money" class="form-input"
                     value="${esc(formatNumberInput(existing?.contribAmount ?? 0, 'money'))}" placeholder="0">`,
@@ -210,14 +220,14 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                 <span class="dialog-error" id="acctd-contrib-err"></span>
               </div>
               <div class="dialog-field" id="acctd-interval-block" style="${isPrimary ? 'display:none' : ''}">
-                <label class="form-label" for="acctd-interval">Interval</label>
+                <label class="form-label" for="acctd-interval">${t.dialogs.account.interval}</label>
                 <select id="acctd-interval" class="form-input">${intervalOptions}</select>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
                 <label class="form-label" for="acctd-extra-contrib">
-                  Extra contribution${infoTip('Added on top each time, at the same interval (monthly for the primary investment): employer match, state subsidy, etc.')}
+                  ${t.dialogs.account.extra}${infoTip(t.dialogs.account.extraTip)}
                 </label>
                 ${suffixed(
                   `<input type="text" inputmode="decimal" id="acctd-extra-contrib" data-number="money" class="form-input"
@@ -228,12 +238,12 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
               </div>
               <div class="dialog-field">
                 <label class="form-label" for="acctd-return">
-                  Annual return${infoTip("Used for this account's slice of the 5-year forecast. Cash/savings are typically 0% unless they earn interest.")}
+                  ${t.dialogs.account.annualReturn}${infoTip(t.dialogs.account.annualReturnTip)}
                 </label>
                 ${suffixed(
                   `<input type="text" id="acctd-return" data-number="decimal" class="form-input"
                     value="${esc(formatNumberInput(existing?.annualReturnPct ?? 0, 'decimal'))}" placeholder="0">`,
-                  '%/yr',
+                  t.misc.propertyDialog.rateUnit,
                 )}
                 <span class="dialog-error" id="acctd-return-err"></span>
               </div>
@@ -242,16 +252,16 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           <div class="dialog-panel" data-panel="appearance" hidden>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="form-label" for="acctd-group">Group${infoTip('Accounts with the same group are summed into one line in the charts.')}</label>
+                <label class="form-label" for="acctd-group">${t.dialogs.account.group}${infoTip(t.dialogs.account.groupTip)}</label>
                 <input type="text" id="acctd-group" class="form-input"
-                  value="${esc(existing?.group || '')}" placeholder="e.g. Retirement"
+                  value="${esc(existing?.group || '')}" placeholder="${t.dialogs.account.groupPlaceholder}"
                   autocomplete="off">
               </div>
               <div class="dialog-field dialog-field-compact">
-                <label class="form-label" for="acctd-color-hex">Color</label>
+                <label class="form-label" for="acctd-color-hex">${t.dialogs.color}</label>
                 <div class="color-picker-wrap">
                   <input type="color" id="acctd-color" class="color-picker-swatch"
-                    value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                    value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="${t.dialogs.colorPicker}">
                   <input type="text" id="acctd-color-hex" class="form-input color-picker-hex"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                 </div>
@@ -260,8 +270,8 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
           </div>
         </div>
         <div class="dialog-actions">
-          <button class="btn btn-sm btn-ghost js-acctd-cancel">Cancel</button>
-          <button class="btn btn-sm btn-primary js-acctd-submit">${existing ? 'Update draft' : 'Add to draft'}</button>
+          <button class="btn btn-sm btn-ghost js-acctd-cancel">${t.common.cancel}</button>
+          <button class="btn btn-sm btn-primary js-acctd-submit">${existing ? t.dialogs.updateDraft : t.dialogs.addToDraft}</button>
         </div>
       </div>`;
 
@@ -323,7 +333,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     const lockLifecycle = (): void => {
       overlay.querySelectorAll<HTMLButtonElement>('.js-acctd-lifecycle').forEach((button) => {
         button.disabled = true;
-        button.title = 'Update this draft before changing account status.';
+        button.title = t.dialogs.account.updateBeforeStatus;
       });
     };
     overlay.addEventListener('input', lockLifecycle);
@@ -400,27 +410,27 @@ function _submit(): void {
   let valid = true;
 
   if (!labelVal) {
-    setErr('acctd-label', 'Name is required.');
+    setErr('acctd-label', t.dialogs.account.nameRequired);
     valid = false;
   } else if (!/[a-zA-Z0-9]/.test(labelVal)) {
-    setErr('acctd-label', 'Name must contain at least one letter or digit.');
+    setErr('acctd-label', t.dialogs.account.nameNeedsLetter);
     valid = false;
   } else {
     const normalized = normalizeAccountLabel(labelVal);
     const existingLabels = new Set(_activeExistingLabelsList.map(normalizeAccountLabel));
     if (existingLabels.has(normalized)) {
-      setErr('acctd-label', 'This account name is already defined in another account.');
+      setErr('acctd-label', t.dialogs.account.nameTaken);
       valid = false;
     }
   }
 
   if (!/^[A-Z]{3}$/.test(currencyVal)) {
-    setErr('acctd-currency', '3-letter code (e.g. EUR).');
+    setErr('acctd-currency', t.dialogs.account.currencyCode);
     valid = false;
   }
 
   if (isLocked && !/^20\d{2}$/.test(lockedUntilVal)) {
-    setErr('acctd-locked-until', 'Enter the four-digit year, e.g. 2055.');
+    setErr('acctd-locked-until', t.dialogs.account.yearRequired);
     valid = false;
   }
 

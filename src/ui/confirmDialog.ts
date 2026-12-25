@@ -1,5 +1,6 @@
 /** Promise-based confirmation dialog. Resolves true on confirm, false on cancel/dismiss. Single instance. */
 
+import { t } from '../i18n';
 import { esc } from '../utils';
 import { createDialogController, openDialogShell } from './modalShell';
 
@@ -29,8 +30,8 @@ export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
         ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
         <div class="${opts.sheet ? 'dialog-actions choice-actions' : 'confirm-actions'}">
-          <button class="btn btn-sm btn-ghost js-confirm-cancel">${esc(opts.cancelLabel || 'Cancel')}</button>
-          <button class="btn btn-sm ${opts.danger ? 'btn-danger' : 'btn-primary'} js-confirm-ok">${esc(opts.confirmLabel || 'Confirm')}</button>
+          <button class="btn btn-sm btn-ghost js-confirm-cancel">${esc(opts.cancelLabel || t.common.cancel)}</button>
+          <button class="btn btn-sm ${opts.danger ? 'btn-danger' : 'btn-primary'} js-confirm-ok">${esc(opts.confirmLabel || t.common.confirm)}</button>
         </div>
       </div>`;
     openDialogShell(_dialog, {

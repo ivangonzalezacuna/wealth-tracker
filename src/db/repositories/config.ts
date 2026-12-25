@@ -1,10 +1,11 @@
+import { t } from '../../i18n';
 /**
  * Config repository - CRUD for accounts, holdings, and settings tables.
  * Mirrors the persistence API of the old store/config.ts module.
  */
 
 import type { Database } from 'sql.js';
-import type { ConfigChange } from '../../model/configChanges';
+import type { StoredChange } from '../../model/configChanges';
 import { getDb, persistDb, atomicFinancialWrite } from '../connection';
 import {
   ACCOUNT_COLUMNS,
@@ -243,7 +244,7 @@ export async function restoreAllData(data: {
   });
 }
 
-export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
+export function insertHistoryRows(db: Database, changes: StoredChange[]): void {
   const timestamp = new Date().toISOString();
   // Newest first on screen, so the first change of a save is inserted last.
   for (const { area, ...change } of [...changes].reverse())
@@ -255,7 +256,7 @@ export function insertHistoryRows(db: Database, changes: ConfigChange[]): void {
     ]);
 }
 
-export async function logConfigChanges(changes: ConfigChange[]): Promise<void> {
+export async function logConfigChanges(changes: StoredChange[]): Promise<void> {
   if (!changes.length) return;
   insertHistoryRows(await getDb(), changes);
   await persistDb();
@@ -296,7 +297,7 @@ function rowToHolding(row: unknown[]): Holding {
     // Falls through to the error below.
   }
   if (!details || !isHoldingKind(kind)) {
-    throw new Error(`The holding "${isin}" is stored with invalid data. Restore a backup.`);
+    throw new Error(t.misc.brokenHolding(isin));
   }
   const targetPct = Number(row[7]) || 0;
   const notes = String(row[10] ?? '');

@@ -1,3 +1,5 @@
+import { formatDate } from '../dateFormat';
+import { lang, t } from '../i18n';
 import { SYNC_ICONS, type SyncIconName } from '../views/icons';
 
 /** Header sync chip: one compact control that shows the sync state and,
@@ -59,12 +61,16 @@ interface SyncChipInput {
 /** "just now", "5 min ago", "3 h ago", "yesterday", or a short date. */
 export function relativeTime(at: number, now: number): string {
   const min = Math.floor(Math.max(0, now - at) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return t.sync.time.justNow;
+  if (min < 60) return t.sync.time.minutes(min);
   const h = Math.floor(min / 60);
-  if (h < 24) return `${h} h ago`;
-  if (h < 48) return 'yesterday';
-  return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  if (h < 24) return t.sync.time.hours(h);
+  if (h < 48) return t.sync.time.yesterday;
+  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+  // English keeps the browser's own day/month order.
+  return lang === 'en'
+    ? new Date(at).toLocaleDateString(undefined, options)
+    : formatDate(new Date(at), options);
 }
 
 /** Turn a raw sync error (which may embed a Drive JSON response) into one short line. */
@@ -79,68 +85,49 @@ export function shortSyncError(msg: string | undefined): string {
   }
   text = text.trim();
   if (/failed to fetch|networkerror|network request failed/i.test(text)) {
-    text = 'Google Drive could not be reached';
+    text = t.sync.unreachable;
   }
-  if (!text) return 'Unknown error';
+  if (!text) return t.sync.unknownError;
   return text.length > 90 ? `${text.slice(0, 89).trimEnd()}\u2026` : text;
 }
 
 function cardFor(v: SyncChipView, input: SyncChipInput): SyncCard {
   const { status, lastOkAt, now } = input;
-  const safe = input.pending ? ' Your changes are safe on this device.' : '';
-  if (v.busy) return { heading: v.label, detail: 'Hang on, this takes a moment.', button: null };
-  if (v.action === 'resolve' && status === 'conflict')
-    return {
-      heading: 'Data changed on another device',
-      detail: 'Syncing is paused until you choose which version to keep.',
-      button: 'Review and resolve',
-    };
+  const safe = input.pending ? t.sync.changesSafe : '';
+  if (v.busy) return { heading: v.label, detail: t.sync.hangOn, button: null };
+  if (v.action === 'resolve' && status === 'conflict') return { ...t.sync.cardConflict };
   switch (status) {
     case 'ok':
       return {
-        heading: 'Synced with Google Drive',
-        detail:
-          lastOkAt == null
-            ? 'Everything is up to date.'
-            : `Last synced ${relativeTime(lastOkAt, now)}.`,
-        button: 'Sync now',
+        heading: t.sync.synced,
+        detail: lastOkAt == null ? t.sync.upToDate : t.sync.lastSynced(relativeTime(lastOkAt, now)),
+        button: t.sync.syncNow,
       };
     case 'pending':
       return {
-        heading: 'Not synced',
-        detail:
-          input.signedIn === false
-            ? 'Saved on this device. Sign in with Google to send them to Drive.'
-            : 'Saved on this device. Not in Google Drive yet.',
-        button: input.signedIn === false ? 'Sign in and sync' : 'Sync now',
+        heading: t.sync.notSynced,
+        detail: input.signedIn === false ? t.sync.signInToSend : t.sync.notInDrive,
+        button: input.signedIn === false ? t.sync.signInAndSync : t.sync.syncNow,
       };
     case 'error':
       return {
-        heading: input.refreshRequired
-          ? 'Couldn\u2019t update this device'
-          : 'Couldn\u2019t sync with Google Drive',
-        detail: `${shortSyncError(input.msg)}.${safe}`,
-        button: 'Try again',
+        heading: input.refreshRequired ? t.sync.updateFailed : t.sync.syncFailedHeading,
+        detail: t.sync.errorDetail(shortSyncError(input.msg), safe),
+        button: t.sync.tryAgain,
       };
     case 'offline':
       return {
-        heading: 'You\u2019re offline',
-        detail: input.pending
-          ? 'Changes are saved on this device and sync when you\u2019re back online.'
-          : 'Showing data saved on this device. Changes sync when you\u2019re back online.',
+        heading: t.sync.offlineHeading,
+        detail: input.pending ? t.sync.offlinePending : t.sync.offlineCached,
         button: null,
       };
     case 'cached':
-      return {
-        heading: 'Signed out',
-        detail: 'Showing saved data, read-only. Sign in to sync and edit.',
-        button: 'Sign in',
-      };
+      return { heading: t.sync.signedOut, detail: t.sync.signedOutDetail, button: t.sync.signIn };
     case 'local':
       return {
-        heading: 'Not connected',
-        detail: 'Editing on this device. Connect to Google Drive to sync.',
-        button: 'Connect',
+        heading: t.sync.notConnected,
+        detail: t.sync.notConnectedDetail,
+        button: t.sync.connect,
       };
     default:
       return { heading: v.label, detail: v.title, button: null };
@@ -162,25 +149,21 @@ function baseView(input: SyncChipInput): SyncChipView | null {
     action: null,
     busy: true,
   });
-  if (status === 'loading')
-    return syncing('Loading\u2026', 'Loading app data and checking sync status');
-  if (status === 'checking') return syncing('Checking\u2026', 'Checking Google Drive for changes');
-  if (status === 'uploading')
-    return syncing('Uploading\u2026', 'Uploading local data to Google Drive');
-  if (status === 'downloading')
-    return syncing('Downloading\u2026', 'Downloading the Google Drive copy');
-  if (status === 'refreshing')
-    return syncing('Updating\u2026', 'Updating local views and saved cache');
+  if (status === 'loading') return syncing(t.sync.loading, t.sync.loadingTitle);
+  if (status === 'checking') return syncing(t.sync.checking, t.sync.checkingTitle);
+  if (status === 'uploading') return syncing(t.sync.uploading, t.sync.uploadingTitle);
+  if (status === 'downloading') return syncing(t.sync.downloading, t.sync.downloadingTitle);
+  if (status === 'refreshing') return syncing(t.sync.updating, t.sync.updatingTitle);
   if (status === 'syncing' || (busy && status !== 'offline' && status !== 'cached'))
-    return syncing('Syncing\u2026', 'Syncing local data with Google Drive');
+    return syncing(t.sync.syncing, t.sync.syncingTitle);
   switch (status) {
     case 'ok': {
       const ago = lastOkAt == null ? '' : relativeTime(lastOkAt, now);
       return {
         tone: 'ok',
         icon: 'check',
-        label: ago ? `Synced \u00b7 ${ago}` : 'Synced',
-        title: `Synced with Google Drive${ago ? ` ${ago}` : ''}. Select to sync now.`,
+        label: t.sync.okLabel(ago),
+        title: t.sync.okTitle(ago),
         action: 'sync',
         busy: false,
       };
@@ -190,10 +173,10 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'err',
         icon: 'failed',
-        label: 'Sync failed',
+        label: t.sync.failed,
         title: input.refreshRequired
-          ? `Drive operation completed, but updating local data failed: ${reason}. Select to retry updating local data.`
-          : `Sync failed: ${reason}.${input.pending ? ' Your changes are saved on this device but not in Google Drive yet.' : ''} Select to ${input.conflict ? 'resolve the pending conflict' : 'retry'}.`,
+          ? t.sync.refreshFailedTitle(reason)
+          : t.sync.failedTitle(reason, !!input.pending, !!input.conflict),
         action: input.refreshRequired ? 'refresh' : input.conflict ? 'resolve' : 'sync',
         busy: false,
       };
@@ -202,10 +185,8 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'warn',
         icon: 'offline',
-        label: input.pending ? 'Not synced' : 'Offline',
-        title: input.pending
-          ? 'Offline: changes saved on this device are not in Google Drive yet. They sync once you are back online.'
-          : 'Offline: showing data saved on this device. Changes sync when you are back online.',
+        label: input.pending ? t.sync.notSynced : t.sync.offline,
+        title: input.pending ? t.sync.offlinePendingTitle : t.sync.offlineTitle,
         action: null,
         busy: false,
       };
@@ -213,9 +194,9 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'info',
         icon: 'cloud-off',
-        label: 'Read-only',
-        short: 'Sign in',
-        title: 'Showing data saved on this device. Select to sign in, sync and edit.',
+        label: t.sync.readOnly,
+        short: t.sync.signIn,
+        title: t.sync.cachedTitle,
         action: 'sync',
         busy: false,
       };
@@ -223,8 +204,8 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'info',
         icon: 'cloud-off',
-        label: 'Not connected',
-        title: 'Editing on this device. Select to connect to Google Drive and sync.',
+        label: t.sync.notConnected,
+        title: t.sync.localTitle,
         action: 'sync',
         busy: false,
       };
@@ -232,9 +213,8 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'warn',
         icon: 'upload',
-        label: 'Not synced',
-        title:
-          'Changes are saved on this device and waiting to upload to Google Drive. Select to sync now.',
+        label: t.sync.notSynced,
+        title: t.sync.pendingTitle,
         action: 'sync',
         busy: false,
       };
@@ -242,8 +222,8 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       return {
         tone: 'warn',
         icon: 'conflict',
-        label: 'Sync paused',
-        title: 'Sync paused: this device and Google Drive both changed. Select to resolve.',
+        label: t.sync.paused,
+        title: t.sync.pausedTitle,
         action: 'resolve',
         busy: false,
       };
@@ -299,7 +279,7 @@ function renderPhoneStatus(view: SyncChipView | null): void {
     }
     btn.setAttribute(
       'aria-label',
-      view ? `Account menu. ${view.label}` : 'Account menu: theme and sign out',
+      view ? t.shell.accountMenuWith(view.label) : t.shell.accountMenu,
     );
   }
   const word = document.getElementById('sync-sub') as HTMLButtonElement | null;

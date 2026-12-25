@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Frankfurter HTTP fetcher: typed records, no caching or state. See docs/fx.md. */
 
 import type { FxRateRecord } from '../types';
@@ -18,7 +19,7 @@ export class FrankfurterError extends Error {
 export class FrankfurterOfflineError extends FrankfurterError {
   constructor(cause?: unknown) {
     super(
-      cause instanceof Error ? `Network error: ${cause.message}` : 'Network unavailable',
+      cause instanceof Error ? t.misc.networkError(cause.message) : t.misc.networkUnavailable,
       undefined,
     );
     this.name = 'FrankfurterOfflineError';
@@ -54,7 +55,7 @@ export async function fetchRate(
 
   if (!response.ok) {
     throw new FrankfurterError(
-      `Frankfurter returned HTTP ${response.status} for ${base}/${target} on ${date}`,
+      t.misc.fxHttp(response.status, `${base}/${target}`, date),
       response.status,
     );
   }
@@ -63,7 +64,7 @@ export async function fetchRate(
   try {
     body = await response.json();
   } catch {
-    throw new FrankfurterError('Frankfurter response was not valid JSON');
+    throw new FrankfurterError(t.misc.fxNotJson);
   }
 
   return parseFrankfurterResponse(base, target, date, body);
@@ -93,15 +94,13 @@ function parseFrankfurterResponse(
     typeof (body as Record<string, unknown>).date !== 'string' ||
     typeof (body as Record<string, unknown>).rate !== 'number'
   ) {
-    throw new FrankfurterError('Unexpected Frankfurter response shape');
+    throw new FrankfurterError(t.misc.fxShape);
   }
 
   const { date: effectiveDate, rate } = body as FrankfurterRateResponse;
 
   if (!isFinite(rate) || rate <= 0) {
-    throw new FrankfurterError(
-      `Frankfurter response has invalid rate for target currency "${target}"`,
-    );
+    throw new FrankfurterError(t.misc.fxRate(target));
   }
 
   return {

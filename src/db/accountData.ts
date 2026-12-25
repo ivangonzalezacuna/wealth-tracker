@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Database } from 'sql.js';
 import type { Account, ContribInterval, Settings, Snapshot } from '../types';
 import { validateAccountLifecycle, validateClosedPeriods } from '../model/accounts';
@@ -33,7 +34,7 @@ export function accountValues(a: Account): (string | number)[] {
 export function readAccount(row: unknown[]): Account {
   const periods: unknown = JSON.parse(String(row[16] ?? '[]'));
   const error = validateClosedPeriods(periods);
-  if (error) throw new Error(`Account ${row[0]}: ${error}`);
+  if (error) throw new Error(t.misc.accountError(`${t.misc.accountFallback} ${row[0]}`, error));
   return {
     id: String(row[0] ?? ''),
     moneyType: String(row[1] ?? ''),
@@ -88,7 +89,7 @@ export function validateFinancialData(data: {
     data.settings.etf_valuation_schema &&
     data.settings.etf_valuation_schema !== ETF_VALUATION_SCHEMA
   )
-    throw new Error('Unsupported holding valuation format. Update the app before using this data.');
+    throw new Error(t.misc.oldValuation);
   const lifecycleError = validateAccountLifecycle(data.accounts, data.snapshots);
   if (lifecycleError) throw new Error(lifecycleError);
   for (const snapshot of data.snapshots) {

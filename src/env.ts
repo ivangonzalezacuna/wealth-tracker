@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * DEVELOPMENT adds a banner and title prefix; it does not disable Drive sync.
  * The active environment is logged in both modes.
@@ -26,7 +27,7 @@ export function injectEnvBanner(): void {
   const banner = document.createElement('div');
   banner.id = 'env-banner';
   banner.setAttribute('role', 'status');
-  banner.setAttribute('aria-label', 'Development environment indicator');
-  banner.textContent = 'DEVELOPMENT: test data only';
+  banner.setAttribute('aria-label', t.misc.devBannerLabel);
+  banner.textContent = t.misc.devBanner;
   document.body.prepend(banner);
 }

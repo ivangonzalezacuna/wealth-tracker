@@ -1,5 +1,6 @@
+import { t } from '../i18n';
 import type { BackupSummary } from '../backup/exportImport';
-import { formatEnglishDateTime } from '../dateFormat';
+import { formatDateTime } from '../dateFormat';
 import { esc } from '../utils';
 import { bindExportButton } from './exportButton';
 import { createDialogController, openDialogShell } from './modalShell';
@@ -13,14 +14,7 @@ interface RestoreDialogOptions {
   onExport: () => Promise<void>;
 }
 
-const ROWS: [keyof BackupSummary, string][] = [
-  ['accounts', 'Accounts'],
-  ['holdings', 'Holdings'],
-  ['snapshots', 'Snapshots'],
-  ['transactions', 'Transactions'],
-  ['properties', 'Properties'],
-  ['latestSnapshot', 'Latest snapshot'],
-];
+const ROWS = Object.entries(t.dialogs.restore.rows) as [keyof BackupSummary, string][];
 
 const _dialog = createDialogController(false, { overlaySelector: '.restore-overlay' });
 
@@ -38,31 +32,31 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
     _dialog.begin(resolve);
 
     const developmentNote = opts.developmentFile
-      ? '<p class="dialog-warning js-restore-dev">This file was exported from a development build.</p>'
+      ? `<p class="dialog-warning js-restore-dev">${t.dialogs.restore.developmentFile}</p>`
       : '';
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay restore-overlay';
     overlay.innerHTML = `
       <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="restore-title">
-        <div class="dialog-title" id="restore-title">Restore from backup?</div>
+        <div class="dialog-title" id="restore-title">${t.dialogs.restore.title}</div>
         <div class="restore-columns">
           <div class="restore-source">
-            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>Exported ${esc(formatEnglishDateTime(opts.exportedAt))}</div>
-            <p class="dialog-warning">Replaces everything on this device <strong>and the copy in Google Drive</strong>.</p>
+            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>${esc(t.dialogs.restore.exported(formatDateTime(opts.exportedAt)))}</div>
+            <p class="dialog-warning">${t.dialogs.restore.replaces} <strong>${t.dialogs.restore.andDrive}</strong>.</p>
             ${developmentNote}
           </div>
           <table class="restore-table">
-            <thead><tr><td></td><th scope="col">This device</th><th scope="col">Backup file</th></tr></thead>
+            <thead><tr><td></td><th scope="col">${t.dialogs.restore.thisDevice}</th><th scope="col">${t.dialogs.restore.backupFile}</th></tr></thead>
             <tbody>${comparisonRows(opts.device, opts.file)}</tbody>
           </table>
         </div>
         <div class="choice-export">
-          <button type="button" class="btn btn-sm btn-ghost js-export">Export current data first</button>
+          <button type="button" class="btn btn-sm btn-ghost js-export">${t.dialogs.restore.exportFirst}</button>
           <span class="js-export-status" role="status"></span>
         </div>
         <div class="dialog-actions choice-actions">
-          <button type="button" class="btn btn-sm btn-ghost js-restore-cancel">Cancel</button>
-          <button type="button" class="btn btn-sm btn-danger js-restore-ok">Replace my data</button>
+          <button type="button" class="btn btn-sm btn-ghost js-restore-cancel">${t.common.cancel}</button>
+          <button type="button" class="btn btn-sm btn-danger js-restore-ok">${t.dialogs.restore.confirm}</button>
         </div>
       </div>`;
 

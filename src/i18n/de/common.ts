@@ -1,0 +1,53 @@
+import type { common as en } from '../en/common';
+
+export const common: typeof en = {
+  language: 'Sprache',
+  discardToSwitch: {
+    title: 'Ungespeicherte Änderungen verwerfen?',
+    body: 'Beim Sprachwechsel wird die App neu geladen.',
+    confirm: 'Verwerfen und wechseln',
+  },
+  cancel: 'Abbrechen',
+  confirm: 'Bestätigen',
+  close: 'Schließen',
+  delete: 'Löschen',
+  save: 'Speichern',
+  edit: 'Bearbeiten',
+  saveAll: 'Alle speichern',
+  discard: 'Verwerfen',
+  dismiss: 'Ausblenden',
+  done: 'Erledigt',
+  somethingWrong: 'Etwas ist schiefgelaufen',
+  closeNotification: 'Benachrichtigung schließen',
+  clearSearch: 'Suche löschen',
+  discardChanges: {
+    title: 'Änderungen verwerfen?',
+    body: 'Deine Eingaben wurden nicht gespeichert.',
+    confirm: 'Verwerfen',
+    keep: 'Weiter bearbeiten',
+  },
+  clearFilters: 'Filter zurücksetzen',
+  filterStatus: (shown: string, total: string, list: string) => `${shown} von ${total} ${list}`,
+  pagination: {
+    rows: 'Zeilen',
+    rowsPerPage: (list: string) => (list ? `Zeilen pro Seite (${list})` : 'Zeilen pro Seite'),
+    range: (start: number, end: number, total: number) => `${start}–${end} von ${total}`,
+    showing: (shown: number, total: number) => `${shown} von ${total}`,
+    end: (shown: number, total: number) => `Ende der Liste · ${shown} von ${total}`,
+    loadingMore: (next: string, shown: number, total: number) =>
+      `${next} weitere werden geladen · ${shown} von ${total}`,
+    previous: 'Vorherige Seite',
+    next: 'Nächste Seite',
+    page: (n: number) => `Seite ${n}`,
+  },
+  lists: {
+    transactions: 'Transaktionen',
+    snapshots: 'Monatsstände',
+    rows: 'Zeilen',
+    years: 'Jahre',
+    payments: 'Zahlungen',
+    holdings: 'Positionen',
+  },
+  overdrawn: 'Überzogen',
+  errorWith: (message: string) => `Fehler: ${message}`,
+};

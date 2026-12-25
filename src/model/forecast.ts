@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Forecast helpers - pure functions for projecting net worth growth and decumulation.
  */
@@ -10,11 +11,7 @@ export type DecumulationStrategy =
   | 'pct' // annual percentage of the current balance, paid monthly
   | 'four-pct'; // configurable initial monthly amount, inflation-indexed annually
 
-export const DD_STRATEGY_LABELS: Record<DecumulationStrategy, string> = {
-  fixed: 'Fixed €',
-  'four-pct': 'Inflation-linked €',
-  pct: '% of balance',
-};
+export const DD_STRATEGY_LABELS: Record<DecumulationStrategy, string> = t.retirement.strategies;
 
 interface DecumulationPoint {
   month: string;
@@ -130,9 +127,7 @@ export function decumulationDuration(series: DecumulationPoint[]): string | null
 export function formatMonthsEta(months: number): string {
   const y = Math.floor(months / 12);
   const m = months % 12;
-  if (y === 0) return `${m}m`;
-  if (m === 0) return `${y}y`;
-  return `${y}y ${m}m`;
+  return t.planning.duration(y, m);
 }
 
 export interface AccountForecastInput {

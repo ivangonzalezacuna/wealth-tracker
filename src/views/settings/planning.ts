@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../../number';
 import {
   setSettings,
@@ -25,18 +26,8 @@ import {
   withCardGuard,
 } from './shared';
 
-const COST_BASIS_LABEL: Record<string, string> = {
-  avgco: 'Average cost',
-  fifo: 'FIFO (first in, first out)',
-  lifo: 'LIFO (last in, first out)',
-  hifo: 'HIFO (highest cost first)',
-};
-const COST_BASIS_HELP: Record<string, string> = {
-  avgco: 'Every share counts at the same average price. The simplest option.',
-  fifo: 'The oldest shares are sold first. This is the usual rule for German tax.',
-  lifo: 'The newest shares are sold first. The effect on gains depends on how prices moved.',
-  hifo: 'The most expensive shares are sold first, which lowers the gain. Not allowed everywhere.',
-};
+const COST_BASIS_LABEL = t.settings.costBasis.labels;
+const COST_BASIS_HELP = t.settings.costBasis.help;
 document.addEventListener('change', (e) => {
   const el = e.target as HTMLSelectElement;
   if (el.id !== 'set-cost-basis-method') return;
@@ -47,7 +38,7 @@ document.addEventListener('change', (e) => {
 export function costBasisFieldsHtml(current: string): string {
   return `
       <div class="form-group field-row">
-        <label class="form-label" for="set-cost-basis-method">Method${infoTip('Choose how realized gains are calculated when you sell shares.')}</label>
+        <label class="form-label" for="set-cost-basis-method">${t.settings.costBasis.method}${infoTip(t.settings.costBasis.methodTip)}</label>
         <select class="form-input" id="set-cost-basis-method">
           ${Object.entries(COST_BASIS_LABEL)
             .map(
@@ -62,13 +53,15 @@ export function costBasisFieldsHtml(current: string): string {
 
 function contributionsSummary(): string {
   const amount = getContributionBudgetAmount();
-  return amount ? `${fmtEur(amount)} · ${INTERVAL_LABELS[getContributionInterval()]}` : 'Not set';
+  return amount
+    ? `${fmtEur(amount)} · ${INTERVAL_LABELS[getContributionInterval()]}`
+    : t.settings.contributions.notSet;
 }
 
 export function calcAssumptionsSummary(): string {
   const method = COST_BASIS_LABEL[getCostBasisMethod()] ?? COST_BASIS_LABEL.avgco;
   const rate = parseFloat(getSettings().riskFreeRate || '2');
-  return `${method.split(' (')[0]} · ${formatNumberInput(rate, 'decimal')} %/yr`;
+  return t.settings.assumptions.summary(method.split(' (')[0], formatNumberInput(rate, 'decimal'));
 }
 
 export function renderContributionsCard(_settings: Settings): string {
@@ -89,39 +82,37 @@ export function renderContributionsCard(_settings: Settings): string {
     (a) =>
       a.isPrimaryInvestment && a.moneyType?.toLowerCase() === 'investment' && isAccountOpenNow(a),
   );
-  const primaryNote = hasPrimary
-    ? ''
-    : '<p class="note">Goals and the forecast do not use this amount yet. To use it, open Accounts and mark one investment account as primary.</p>';
+  const primaryNote = hasPrimary ? '' : `<p class="note">${t.settings.contributions.noPrimary}</p>`;
 
   return `
     <div class="card card-collapsible" id="settings-card-contributions" data-card-key="contributions">
-      ${settingsCardHeader('contributions', 'Portfolio contributions', contributionsSummary())}
+      ${settingsCardHeader('contributions', t.settings.contributions.title, contributionsSummary())}
       <div class="card-body">
         <div class="form-group field-row">
           <label class="form-label" for="set-contrib-budget">
-            Contribution amount${infoTip('How much you invest each time. Used for rebalancing suggestions and forecasts.')}
+            ${t.settings.contributions.amount}${infoTip(t.settings.contributions.amountTip)}
           </label>
           ${suffixed(
             `<input type="text" inputmode="decimal" id="set-contrib-budget" data-number="money" class="form-input"
-            value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="e.g. 500">`,
+            value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="${t.settings.contributions.amountPlaceholder}">`,
             '€',
           )}
           ${primaryNote}
         </div>
         <div class="form-group field-row">
           <label class="form-label" for="set-contribution-interval">
-            How often you invest${infoTip('How often you invest that amount.')}
+            ${t.settings.contributions.interval}${infoTip(t.settings.contributions.intervalTip)}
           </label>
           <select id="set-contribution-interval" class="form-input">${contributionIntervalOptions}</select>
         </div>
         <div class="form-group field-row">
           <label class="form-label" for="set-calibration-interval">
-            Show plan per${infoTip('The time frame for suggested amounts, for example how much per month.')}
+            ${t.settings.contributions.planPer}${infoTip(t.settings.contributions.planPerTip)}
           </label>
           <select id="set-calibration-interval" class="form-input">${intervalOptions}</select>
         </div>
         <div class="form-actions">
-          <button class="btn btn-primary btn-sm" id="btn-save-contributions">Save contributions</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-contributions">${t.settings.contributions.save}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="contributions-msg" class="form-msg"></span>
         </div>
@@ -162,13 +153,17 @@ export function attachContributionsListeners(root: HTMLElement): void {
             calibration_interval: interval,
           });
         },
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       contributionsDirty.commit();
       setCardSummary('contributions', contributionsSummary());
-      toastResult('contributions-msg', 'Contributions saved', 'success');
+      toastResult('contributions-msg', t.settings.contributions.saved, 'success');
     } catch (err) {
-      toastResult('contributions-msg', 'Could not save contributions: ' + errorText(err), 'error');
+      toastResult(
+        'contributions-msg',
+        t.settings.contributions.saveFailed(errorText(err)),
+        'error',
+      );
     }
   });
 }
@@ -179,20 +174,20 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-calc-assumptions" data-card-key="calc-assumptions">
-      ${settingsCardHeader('calc-assumptions', 'Calculation assumptions', calcAssumptionsSummary())}
+      ${settingsCardHeader('calc-assumptions', t.settings.assumptions.title, calcAssumptionsSummary())}
       <div class="card-body">
-        <div class="card-section-head">COST-BASIS METHOD</div>
+        <div class="card-section-head">${t.settings.assumptions.costBasisHead}</div>
         <div id="settings-costbasis-fields">${costBasisFieldsHtml(current)}</div>
         <div class="form-actions">
-          <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">Save cost-basis method</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">${t.settings.assumptions.saveCostBasis}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
-        <div class="u-mt-7 card-section-head">ANALYTICS</div>
+        <div class="u-mt-7 card-section-head">${t.settings.assumptions.analyticsHead}</div>
                 <div class="form-group field-row" id="settings-analytics-fields">
           <label class="form-label" for="analytics-risk-free-rate">
-            Risk-free rate
-            ${infoTip('What a very safe investment pays per year. Used to judge whether your risk paid off.')}
+            ${t.settings.assumptions.riskFree}
+            ${infoTip(t.settings.assumptions.riskFreeTip)}
           </label>
           ${suffixed(
             `<input
@@ -202,13 +197,13 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
             class="form-input"
             value="${formatNumberInput(riskFreeRate, 'decimal')}"
             placeholder="2"
-            aria-label="Risk-free rate (% per year)"
+            aria-label="${t.settings.assumptions.riskFreeLabel}"
           />`,
-            '%/yr',
+            t.settings.assumptions.perYearUnit,
           )}
         </div>
         <div class="form-actions">
-          <button class="btn btn-primary btn-sm" id="btn-save-analytics">Save analytics</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-analytics">${t.settings.assumptions.saveAnalytics}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="analytics-msg" class="form-msg"></span>
         </div>
@@ -230,9 +225,9 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
       });
       costBasisDirty.commit();
       setCardSummary('calc-assumptions', calcAssumptionsSummary());
-      toastResult('costbasis-msg', 'Cost-basis method saved', 'success');
+      toastResult('costbasis-msg', t.settings.assumptions.costBasisSaved, 'success');
     } catch (err) {
-      toastResult('costbasis-msg', 'Could not save cost-basis method: ' + errorText(err), 'error');
+      toastResult('costbasis-msg', t.settings.assumptions.costBasisFailed(errorText(err)), 'error');
     }
   });
 
@@ -242,7 +237,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
     const rfrValue = parseNumberInput(rfrInput.value, 'decimal');
 
     if (isNaN(rfrValue) || rfrValue < 0 || rfrValue > 20) {
-      showMsg('analytics-msg', 'Risk-free rate must be between 0 and 20', false);
+      showMsg('analytics-msg', t.settings.assumptions.riskFreeRange, false);
       return;
     }
 
@@ -251,13 +246,13 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
         'calc-assumptions',
         btn,
         () => setSettings({ riskFreeRate: String(rfrValue) }),
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       analyticsDirty.commit();
       setCardSummary('calc-assumptions', calcAssumptionsSummary());
-      toastResult('analytics-msg', 'Analytics saved', 'success');
+      toastResult('analytics-msg', t.settings.assumptions.analyticsSaved, 'success');
     } catch (err) {
-      toastResult('analytics-msg', 'Could not save analytics: ' + errorText(err), 'error');
+      toastResult('analytics-msg', t.settings.assumptions.analyticsFailed(errorText(err)), 'error');
     }
   });
 }

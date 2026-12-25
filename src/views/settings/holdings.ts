@@ -1,9 +1,10 @@
+import { t } from '../../i18n';
 import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
 import { validateHoldings } from '../../model/holdings';
 import { holdingPastDueNote, KINDS, valueLabel } from '../../model/holdingKinds';
-import { formatEnglishMonth } from '../../dateFormat';
-import { fmtPctNeg, holdingColor, plural } from '../../utils';
+import { formatMonth } from '../../dateFormat';
+import { fmtPctNeg, holdingColor } from '../../utils';
 import type { Holding, HoldingKind } from '../../types';
 import { bindChipGroup, chipButtonsHtml } from '../../ui/filterBar';
 import { bindSearch, matchesQuery, searchHtml, setSearch } from '../../ui/search';
@@ -55,9 +56,9 @@ function settingsHoldingChips(all: Holding[]): string {
     attr: 'hfilter',
     value: ss._holdingsSettingsFilter,
     chips: [
-      { value: 'all', label: 'All', count: context.length },
-      { value: 'active', label: 'Active', count: activeCount },
-      { value: 'closed', label: 'Closed', count: context.length - activeCount },
+      { value: 'all', label: t.settings.chips.all, count: context.length },
+      { value: 'active', label: t.settings.chips.active, count: activeCount },
+      { value: 'closed', label: t.settings.chips.closed, count: context.length - activeCount },
     ],
   });
 }
@@ -79,7 +80,7 @@ function settingsHoldingTypeChips(all: Holding[]): string {
     attr: 'tfilter',
     value: ss._holdingsTypeFilter,
     chips: [
-      { value: 'all', label: 'All', count: context.length },
+      { value: 'all', label: t.settings.chips.all, count: context.length },
       ...holdingKindsInUse(all).map((kind) => ({
         value: kind,
         label: KINDS[kind].label,
@@ -92,11 +93,17 @@ function settingsHoldingTypeChips(all: Holding[]): string {
 function settingsHoldingRows(all: Holding[]): string {
   const filtered = filterSettingsHoldings(all);
   if (!filtered.length && all.length)
-    return `<p class="note settings-hold-empty">No holdings match the current filter.</p>`;
+    return `<p class="note settings-hold-empty">${t.settings.holdings.noMatch}</p>`;
   // Keep the original index so delete/edit operations target the right holding.
   if (!filtered.length) return '';
   return (
-    listHeaderHtml(['Name', 'ISIN', 'Type', 'Details', 'Target']) +
+    listHeaderHtml([
+      t.settings.columns.name,
+      'ISIN',
+      t.settings.columns.type,
+      t.settings.columns.details,
+      t.settings.columns.target,
+    ]) +
     closedLast(filtered, (h) => !h.active)
       .map((h) => renderHoldingRow(h, all.indexOf(h)))
       .join('')
@@ -112,26 +119,26 @@ export function renderHoldingsCard(holdings: Holding[]): string {
 
   return `
     <div class="card card-collapsible" id="settings-card-holdings" data-card-key="holdings">
-      ${settingsCardHeader('holdings', 'Holdings', `${plural(holdings.length, 'holding')} · ${activeCount} active for allocation`)}
+      ${settingsCardHeader('holdings', t.settings.holdings.title, t.settings.holdings.summary(holdings.length, activeCount))}
       <div class="card-body">
         <div class="filter-bar filter-bar-stacked settings-hold-filter-bar"${holdingFilterHidden(holdings) ? ' hidden' : ''}>
           ${searchHtml({
             id: 'settings-hold-search',
             value: ss._holdingsSettingsSearch,
-            placeholder: 'Search ISIN or name',
-            ariaLabel: 'Search holdings by ISIN or name',
+            placeholder: t.settings.holdings.search,
+            ariaLabel: t.settings.holdings.searchLabel,
           })}
-          <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="Show holdings">${settingsHoldingChips(holdings)}</div>
-          <div class="range-toggle segmented filter-chips" id="hold-type-toggle" role="group" aria-label="Show holding types"${typeFilterHidden(holdings) ? ' hidden' : ''}>${settingsHoldingTypeChips(holdings)}</div>
+          <div class="range-toggle segmented filter-chips" id="hold-filter-toggle" role="group" aria-label="${t.settings.holdings.statusLabel}">${settingsHoldingChips(holdings)}</div>
+          <div class="range-toggle segmented filter-chips" id="hold-type-toggle" role="group" aria-label="${t.settings.holdings.typeLabel}"${typeFilterHidden(holdings) ? ' hidden' : ''}>${settingsHoldingTypeChips(holdings)}</div>
         </div>
-        ${holdings.length ? '' : '<p class="note js-no-holdings">Targets drive drift and rebalancing. No holdings yet. Add one, or import your transactions.</p>'}
+        ${holdings.length ? '' : `<p class="note js-no-holdings">${t.settings.holdings.intro}</p>`}
         <div id="settings-holdings-tbl" class="settings-items settings-list settings-grid">
           ${rows}
         </div>
         <div class="form-actions">
-          <button class="btn btn-outline btn-sm" id="btn-add-hold">+ Add holding</button>
-          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds" hidden>Add from transactions</button>
-          <button class="btn btn-primary btn-sm" id="btn-save-holds" data-save-for="holds-msg" data-dirty="false" title="No changes to save" disabled>Save holdings</button>
+          <button class="btn btn-outline btn-sm" id="btn-add-hold">${t.settings.holdings.add}</button>
+          <button class="btn ${holdings.length ? 'btn-outline' : 'btn-primary'} btn-sm" id="btn-autofill-holds" hidden>${t.settings.holdings.fromTransactions}</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-holds" data-save-for="holds-msg" data-dirty="false" title="${t.settings.noChangesTitle}" disabled>${t.settings.holdings.save}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="holds-msg" class="form-msg"></span>
         </div>
@@ -144,13 +151,16 @@ function holdingDetails(h: Holding): string {
   const ter = 'ter' in h && h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '';
   const parts =
     h.kind === 'fund'
-      ? [ter, h.acc ? 'Acc' : 'Dist']
+      ? [ter, h.acc ? t.settings.holdings.acc : t.settings.holdings.dist]
       : h.kind === 'etc'
         ? [ter, valueLabel('etc', 'underlying', h.underlying)]
         : h.kind === 'stock'
           ? [h.region ? valueLabel('stock', 'region', h.region) : '']
           : h.kind === 'bond'
-            ? [valueLabel('bond', 'issuer', h.issuer), `${fmtPctNeg(h.coupon, 2)} coupon`]
+            ? [
+                valueLabel('bond', 'issuer', h.issuer),
+                t.settings.holdings.coupon(fmtPctNeg(h.coupon, 2)),
+              ]
             : h.kind === 'derivative'
               ? [valueLabel('derivative', 'product', h.product), h.underlying]
               : [];
@@ -158,13 +168,16 @@ function holdingDetails(h: Holding): string {
 }
 
 function renderHoldingRow(h: Holding, i: number): string {
-  const name = h.shortName || h.isin || 'New holding';
+  const name = h.shortName || h.isin || t.settings.holdings.newName;
   const longName = h.name && h.name !== h.shortName ? h.name : '';
   const pastDue = holdingPastDueNote(h);
   const quiet = h.active ? _quiet.get(h.isin) : undefined;
-  const maturity = h.kind === 'bond' && h.active ? `Matures ${formatEnglishMonth(h.maturity)}` : '';
+  const maturity =
+    h.kind === 'bond' && h.active ? t.settings.holdings.matures(formatMonth(h.maturity)) : '';
   // The row keeps the first sentence of the note; the dialog shows the rest.
-  const note = !h.active ? 'Closed' : (pastDue?.split('. ')[0] ?? (maturity || quiet));
+  const note = !h.active
+    ? t.settings.holdings.closed
+    : (pastDue?.split('. ')[0] ?? (maturity || quiet));
   return listRowHtml(
     {
       color: holdingColor(h.color, i),
@@ -172,7 +185,9 @@ function renderHoldingRow(h: Holding, i: number): string {
       sub: [h.isin, longName].filter(Boolean).join(' · '),
       cols: [h.isin, KINDS[h.kind].label, holdingDetails(h)],
       primary:
-        h.targetPct != null && isFinite(h.targetPct) ? `${fmtPctNeg(h.targetPct, 2)} target` : '',
+        h.targetPct != null && isFinite(h.targetPct)
+          ? t.settings.holdings.target(fmtPctNeg(h.targetPct, 2))
+          : '',
       note,
       warn: Boolean(pastDue || (h.active && !maturity && quiet)),
       fallback: KINDS[h.kind].label,
@@ -219,7 +234,9 @@ function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
   if (!btn) return;
   btn.hidden = !proposals.length;
   const count = proposals.filter((p) => p.selected).length;
-  btn.textContent = count ? `Add from transactions (${count})` : 'Add from transactions';
+  btn.textContent = count
+    ? t.settings.holdings.fromTransactionsCount(count)
+    : t.settings.holdings.fromTransactions;
 }
 
 /** Previews the securities that are not holdings yet and adds the picked ones as drafts. */
@@ -332,13 +349,13 @@ export function attachHoldingListeners(root: HTMLElement): void {
         'holdings',
         btn,
         async () => (await loadAppSecuritySuggestions()).transactions,
-        { busyText: 'Loading...' },
+        { busyText: t.settings.loading },
       );
       if (!txs) return;
       ss._suggestionTransactions = txs;
       await addFromTransactions(root, controller);
     } catch (err) {
-      toastResult('holds-msg', 'Could not load transactions: ' + errorText(err), 'error');
+      toastResult('holds-msg', t.settings.holdings.loadFailed(errorText(err)), 'error');
     }
   });
 
@@ -359,15 +376,15 @@ export function attachHoldingListeners(root: HTMLElement): void {
         'holdings',
         btn,
         () => setHoldings(holds).then(() => true),
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       if (!saved) return;
       clearDraftMarks(all);
       rerenderHoldingsTable(root, holds);
       setListDraftState('holds-msg', false);
-      toastResult('holds-msg', 'Holdings saved', 'success');
+      toastResult('holds-msg', t.settings.holdings.saved, 'success');
     } catch (err) {
-      toastResult('holds-msg', 'Could not save holdings: ' + errorText(err), 'error');
+      toastResult('holds-msg', t.settings.holdings.saveFailed(errorText(err)), 'error');
     }
   });
 
@@ -389,7 +406,10 @@ export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): v
   setSearch('settings-hold-search', '');
   const summary = root.querySelector('#settings-heading-holdings .settings-card-summary');
   if (summary)
-    summary.textContent = `${plural(holdings.length, 'holding')} · ${holdings.filter((h) => h.active).length} active for allocation`;
+    summary.textContent = t.settings.holdings.summary(
+      holdings.length,
+      holdings.filter((h) => h.active).length,
+    );
   root.querySelector('.js-no-holdings')?.toggleAttribute('hidden', holdings.length > 0);
   const tbl = root.querySelector('#settings-holdings-tbl');
   if (!tbl) return;

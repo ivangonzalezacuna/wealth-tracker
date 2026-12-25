@@ -33,6 +33,32 @@ describe('historyItems', () => {
       ['Backup', 'Restored from backup', undefined],
     ]);
   });
+
+  it('names properties in old plain rows', () => {
+    const items = historyItems([entry(1, 'Settings', 'updated property_register')]);
+    expect(items.map((i) => i.label)).toEqual(['Properties saved']);
+  });
+});
+
+describe('stored message keys', () => {
+  it('words new rows and still shows rows that carry English text', () => {
+    const items = historyItems([
+      entry(
+        2,
+        'Accounts',
+        JSON.stringify({
+          text: ['field', 'Broker', 'primary'],
+          before: ['yesNo', ''],
+          after: ['yesNo', '1'],
+        }),
+      ),
+      change(1, 'Accounts', 'Broker name'),
+    ]);
+    expect(items.map((i) => [i.label, i.before, i.after])).toEqual([
+      ['Broker primary account', 'No', 'Yes'],
+      ['Broker name', '1 €', '2 €'],
+    ]);
+  });
 });
 
 describe('renderConfigHistoryCard', () => {

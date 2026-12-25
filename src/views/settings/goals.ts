@@ -1,8 +1,9 @@
+import { t } from '../../i18n';
 import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
-import { fmtEur, plural } from '../../utils';
+import { fmtEur } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
-import { formatEnglishMonth } from '../../dateFormat';
+import { formatMonth } from '../../dateFormat';
 import { goalDialog } from '../../ui/goalDialog';
 import { ss } from './state';
 import {
@@ -32,10 +33,10 @@ function _fmtGoalNW(raw: string): string {
 
 function renderGoalRow(goal: NamedGoal, idx: number): string {
   const target = goal.targetNetWorth ? _fmtGoalNW(goal.targetNetWorth) : '';
-  const title = goal.label || target || `Goal ${idx + 1}`;
-  const date = goal.targetDate ? formatEnglishMonth(goal.targetDate) : '';
+  const title = goal.label || target || t.settings.goals.fallbackName(idx + 1);
+  const date = goal.targetDate ? formatMonth(goal.targetDate) : '';
   const count = goal.milestones?.length ?? 0;
-  const milestones = count ? `${count} milestone${count === 1 ? '' : 's'}` : '';
+  const milestones = count ? t.settings.goals.milestones(count) : '';
   return listRowHtml(
     {
       name: title,
@@ -53,8 +54,13 @@ function renderGoalRow(goal: NamedGoal, idx: number): string {
 
 function goalRows(goals: NamedGoal[]): string {
   return goals.length
-    ? listHeaderHtml(['Name', 'Date', 'Milestones', '', 'Target']) +
-        goals.map(renderGoalRow).join('')
+    ? listHeaderHtml([
+        t.settings.columns.name,
+        t.settings.columns.date,
+        t.settings.columns.milestones,
+        '',
+        t.settings.columns.target,
+      ]) + goals.map(renderGoalRow).join('')
     : '';
 }
 
@@ -63,15 +69,15 @@ export function renderGoalCard(_settings: Settings): string {
   ss._goals = goals.slice();
   return `
     <div class="card card-collapsible" id="settings-card-goal" data-card-key="goal">
-      ${settingsCardHeader('goal', 'Goals', plural(goals.length, 'goal'))}
+      ${settingsCardHeader('goal', t.settings.goals.title, t.settings.goals.count(goals.length))}
       <div class="card-body">
-        <p class="note u-mb-3 js-list-intro" ${goals.length ? 'hidden' : ''}>Net-worth targets shown on the Net Worth tab with progress and ETA.</p>
+        <p class="note u-mb-3 js-list-intro" ${goals.length ? 'hidden' : ''}>${t.settings.goals.intro}</p>
         <div id="settings-goals-tbl" class="settings-items settings-list settings-grid">
           ${goalRows(goals)}
         </div>
         <div class="form-actions">
-          <button class="btn btn-outline btn-sm" id="btn-add-goal">+ Add goal</button>
-          <button class="btn btn-primary btn-sm" id="btn-save-goal" data-save-for="goal-msg" data-dirty="false" title="No changes to save" disabled>Save goals</button>
+          <button class="btn btn-outline btn-sm" id="btn-add-goal">${t.settings.goals.add}</button>
+          <button class="btn btn-primary btn-sm" id="btn-save-goal" data-save-for="goal-msg" data-dirty="false" title="${t.settings.noChangesTitle}" disabled>${t.settings.goals.save}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="goal-msg" class="form-msg"></span>
         </div>
@@ -82,7 +88,7 @@ export function renderGoalCard(_settings: Settings): string {
 export function rerenderGoalsTable(root: HTMLElement, goals: NamedGoal[]): void {
   ss._goals = goals.slice();
   const summary = root.querySelector('#settings-heading-goal .settings-card-summary');
-  if (summary) summary.textContent = plural(goals.length, 'goal');
+  if (summary) summary.textContent = t.settings.goals.count(goals.length);
   root.querySelector('.js-list-intro')?.toggleAttribute('hidden', goals.length > 0);
   const tbl = root.querySelector('#settings-goals-tbl') as HTMLElement | null;
   if (!tbl) return;
@@ -156,15 +162,15 @@ export function attachGoalListeners(root: HTMLElement): void {
         'goal',
         btn,
         () => setSettings({ goals: JSON.stringify(goals) }).then(() => true),
-        { busyText: 'Saving...' },
+        { busyText: t.settings.saving },
       );
       if (!saved) return;
       clearDraftMarks(all);
       rerenderGoalsTable(root, goals);
       setListDraftState('goal-msg', false);
-      toastResult('goal-msg', 'Goals saved', 'success');
+      toastResult('goal-msg', t.settings.goals.saved, 'success');
     } catch (err) {
-      toastResult('goal-msg', 'Could not save goals: ' + errorText(err), 'error');
+      toastResult('goal-msg', t.settings.goals.saveFailed(errorText(err)), 'error');
     }
   });
 }

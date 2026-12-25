@@ -1,6 +1,7 @@
+import { t } from '../i18n';
 import type { Snapshot, Account, Transaction } from '../types';
 import { TxType } from '../types';
-import { fmtMon, plural, snapTotal } from '../utils';
+import { fmtMon, snapTotal } from '../utils';
 import { allInvestmentAccountsValue, sumSnapshotValues } from './accounts';
 import { accountPositionValues } from './snapshotPositions';
 import { toBase } from '../fx';
@@ -319,10 +320,9 @@ export function mixedBasisNote(returns: InvestmentReturnPoint[], txs: Transactio
   const other = returns.filter((r) => r.basis !== 'trades');
   const last = other.at(-1);
   if (!last || !txs.some((tx) => tx.type === TxType.BUY)) return '';
-  const more = other.length > 1 ? ` and ${plural(other.length - 1, 'more month')}` : '';
-  const which =
-    other.length === returns.length ? 'Returns' : `Returns for ${fmtMon(last.date)}${more}`;
-  return `${which} use deposits instead of purchases, because month-end values lack position values or include cash. They may be less accurate.`;
+  return other.length === returns.length
+    ? t.analytics.mixedBasisAll
+    : t.analytics.mixedBasis(fmtMon(last.date), other.length - 1);
 }
 
 /** A warning when one month grew more than markets usually do beyond the money recorded as added. */
@@ -330,8 +330,7 @@ export function unexplainedJumpNote(returns: InvestmentReturnPoint[]): string {
   const jumps = returns.filter((r) => r.months === 1 && r.return > 0.2);
   const last = jumps.at(-1);
   if (!last) return '';
-  const more = jumps.length > 1 ? ` (and ${jumps.length - 1} more)` : '';
-  return `Your investments grew more than 20% beyond recorded purchases or deposits in ${fmtMon(last.date)}${more}. If you added money then, record it under Log data, or it counts as return.`;
+  return t.analytics.jump(fmtMon(last.date), jumps.length - 1);
 }
 
 /** One entry per calendar month: a return across missing months is spread evenly over them. */

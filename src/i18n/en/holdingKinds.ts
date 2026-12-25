@@ -1,0 +1,118 @@
+import { num } from '../plural';
+
+export const intervals = {
+  weekly: 'Weekly',
+  biweekly: 'Every 2 weeks',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+};
+
+export const holdingKinds = {
+  kinds: {
+    fund: 'Fund or ETF',
+    etc: 'ETC or ETP',
+    stock: 'Stock',
+    crypto: 'Crypto',
+    bond: 'Bond',
+    derivative: 'Derivative',
+    other: 'Other',
+  },
+  isin: 'ISIN',
+  isinOrTicker: 'ISIN or ticker',
+  tickerOrId: 'Ticker or ID',
+  assetClass: {
+    equity: 'Equity',
+    bond: 'Bond',
+    money_market: 'Money market',
+    reit: 'Real estate',
+    mixed: 'Mixed',
+    commodity: 'Commodity',
+    cash_like: 'Cash-like',
+    other: 'Other',
+  },
+  region: {
+    none: 'No region',
+    developed: 'Developed',
+    emerging: 'Emerging',
+    global: 'Global',
+    europe: 'Europe',
+    us: 'US',
+    other: 'Other',
+  },
+  underlying: {
+    precious_metals: 'Precious metals',
+    industrial_metals: 'Industrial metals',
+    energy: 'Energy',
+    agriculture: 'Agriculture',
+    other_commodity: 'Other commodity',
+    crypto: 'Crypto',
+  },
+  backing: { physical: 'Physical', synthetic: 'Synthetic' },
+  issuer: { government: 'Government', corporate: 'Corporate' },
+  product: {
+    knockout: 'Knock-out',
+    warrant: 'Warrant',
+    factor: 'Factor certificate',
+    option: 'Option',
+    future: 'Future',
+    other: 'Other',
+  },
+  direction: { long: 'Long', short: 'Short' },
+  fields: {
+    ter: 'TER',
+    region: 'Region',
+    assetClass: 'Asset class',
+    dividends: 'Dividends',
+    underlying: 'Underlying',
+    backing: 'Backing',
+    issuer: 'Issuer',
+    coupon: 'Coupon',
+    maturity: 'Maturity',
+    product: 'Product',
+    direction: 'Direction',
+    expiry: 'Expiry',
+  },
+  notSet: 'Not set',
+  terHint: 'What it charges per year, for example 0,20 for 0,20%.',
+  terPlaceholder: 'e.g. 0,20',
+  couponPlaceholder: 'e.g. 2,5',
+  underlyingPlaceholder: 'e.g. DAX',
+  perYear: '%/yr',
+  dividendsHint:
+    'Accumulating (Acc) funds reinvest dividends. Distributing (Dist) funds pay them to you.',
+  accumulating: 'Accumulating',
+  distributing: 'Distributing',
+  matured: (month: string) => `Matured ${month}. Close the position or fix the date.`,
+  expired: (month: string) => `Expired ${month}. Close the position or fix the date.`,
+  shortNameHint: 'Use 1-10 letters, digits, spaces, . - &',
+};
+
+const units = (count: string, one: string, other: string) =>
+  `${count} ${count === '1' ? one : other}`;
+
+export const autofill = {
+  noBuySince: (month: string) => `No buy since ${month}`,
+  shares: (count: string, crypto: boolean) =>
+    crypto ? units(count, 'unit', 'units') : units(count, 'share', 'shares'),
+  bought: (amount: string, month: string) => `${amount}, bought ${month}`,
+  stale: (amount: string, month: string) => `${amount}, no buy since ${month}`,
+  soldOut: (month: string) => (month ? `Sold out ${month}` : 'Sold out'),
+  active: 'Active',
+  closed: 'Closed',
+  title: 'Add from transactions',
+  counts: (missing: number, listed: number) =>
+    `${missing} not listed · ${listed} listed, unchanged`,
+  selectAll: 'Select all',
+  clear: 'Clear',
+  hint: 'Select a status to switch it, or a row to rename it.',
+  name: 'Name',
+  shortName: 'Short name',
+  position: 'Position',
+  status: 'Status',
+  add: (name: string) => `Add ${name}`,
+  isActive: (name: string) => `${name} is active`,
+  shortNameFor: (isin: string) => `Short name for ${isin}`,
+  nameTaken: 'This short name is already used.',
+  selected: (count: number) => `${num(count)} selected`,
+  addToDraft: (count: number) => (count ? `Add ${count} to draft` : 'Add to draft'),
+};

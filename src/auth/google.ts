@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Google Identity Services token client. A new token needs a popup, which browsers only allow from
  * a click, so only signIn requests one and background callers get NeedsAuthError.
@@ -66,7 +67,7 @@ function _loadGis(): Promise<void> {
     s.async = true;
     s.defer = true;
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error('Failed to load Google Identity Services'));
+    s.onerror = () => reject(new Error(t.misc.googleLoadFailed));
     document.head.appendChild(s);
   }).then(() => {
     _tokenClient = window.google!.accounts.oauth2.initTokenClient({

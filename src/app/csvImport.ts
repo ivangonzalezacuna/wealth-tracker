@@ -1,6 +1,7 @@
 import { mergeTransactions, selectNewTransactions, saveImportMeta } from '../db';
 import { pushToCloud, markLocalChange } from '../sync/engine';
 import { detectProfile } from '../import/parse';
+import { t } from '../i18n';
 import { builtInProfiles } from '../import/profiles/index';
 import { nothingNewNotice, openCsvImportPreview, type CsvImportResult } from '../ui/csvImportPanel';
 import { setImportPanelOpen } from '../views/log';
@@ -58,18 +59,18 @@ export function initCSVDrop() {
       zone.classList.remove('over');
       const f = e.dataTransfer?.files[0];
       if (f?.name.toLowerCase().endsWith('.csv')) handleCSVFile(f);
-      else showMsg('import-msg', 'Please drop a .csv file', false);
+      else showMsg('import-msg', t.csv.dropCsv, false);
     });
   }
 }
 
 async function handleCSVFile(file: File) {
   if (!canEdit()) {
-    showMsg('import-msg', 'Please sign in before importing.', false);
+    showMsg('import-msg', t.csv.signInFirst, false);
     return;
   }
   if (isSyncBusy()) {
-    showMsg('import-msg', 'A sync is already in progress.', false);
+    showMsg('import-msg', t.csv.syncRunning, false);
     return;
   }
   const container = document.getElementById('import-preview');
@@ -78,7 +79,7 @@ async function handleCSVFile(file: File) {
   try {
     csvText = await file.text();
   } catch (err) {
-    showMsg('import-msg', `Could not read ${file.name}: ${(err as Error).message}`, false);
+    showMsg('import-msg', t.csv.readFailed(file.name, (err as Error).message), false);
     return;
   }
   showMsg('import-msg', '', true);
@@ -97,11 +98,7 @@ async function handleCSVFile(file: File) {
     profiles: builtInProfiles,
     existing: () => state.txs,
     blocked: () =>
-      isReadOnly()
-        ? 'Sign in to enable editing'
-        : isSyncBusy()
-          ? 'Sync in progress - try again in a moment'
-          : '',
+      isReadOnly() ? t.shell.write.signInToEdit : isSyncBusy() ? t.shell.write.syncInProgress : '',
     confirm: confirmCsvImport,
     onOpenChange: (open) => {
       // The review replaces the drop zone inside the same dialog; closing it closes the dialog.
@@ -115,23 +112,23 @@ async function handleCSVFile(file: File) {
       const input = document.getElementById('csv-file-input') as HTMLInputElement | null;
       if (input) input.value = '';
     },
-    onCancel: () => notify('Import cancelled. Nothing was saved.'),
+    onCancel: () => notify(t.csv.cancelled),
   });
 }
 
 /** Store the reviewed rows. Validates the merged ledger before writing anything. */
 async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
-  if (!(await ensureWriteAccess('import-msg', 'Importing your file next.'))) return false;
+  if (!(await ensureWriteAccess('import-msg', t.csv.importingNext))) return false;
   const newTxs = selectNewTransactions(state.txs, result.rows);
   if (!newTxs.length) {
-    notify('Nothing new to import.');
+    notify(t.csv.nothingToImport);
     return false;
   }
   let nextPd: PortfolioData | null;
   try {
     nextPd = computePdOrThrow([...state.txs, ...newTxs]);
   } catch (err) {
-    showMsg('import-msg', `Not imported: ${(err as Error).message}`, false);
+    showMsg('import-msg', t.csv.notImported((err as Error).message), false);
     return false;
   }
   const before = state.txs.length;
@@ -146,11 +143,9 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
     if (!metaCached) showCacheWriteWarning();
     renderAll();
     const added = state.txs.length - before;
-    const count = (n: number) => n.toLocaleString('de-DE');
-    const was = (n: number) => `${count(n)} ${n === 1 ? 'was' : 'were'}`;
-    const parts = [`${count(added)} transaction${added === 1 ? '' : 's'} imported.`];
-    if (result.duplicateCount) parts.push(`${was(result.duplicateCount)} already there.`);
-    if (result.excludedCount) parts.push(`${was(result.excludedCount)} left out.`);
+    const parts = [t.csv.imported(added)];
+    if (result.duplicateCount) parts.push(t.csv.alreadyThere(result.duplicateCount));
+    if (result.excludedCount) parts.push(t.csv.leftOut(result.excludedCount));
     notify(parts.join(' ') + syncNote(), { variant: 'success' });
     // Push now so a reload can't pull the older cloud DB over the new rows;
     // if that's not possible they go up on the next sync.
@@ -159,11 +154,11 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
       await pushToCloud();
     } catch (err) {
       if (!handleSyncConflict(err))
-        showMsg('import-msg', `Saved locally, but sync failed: ${(err as Error).message}`, false);
+        showMsg('import-msg', t.csv.savedSyncFailed((err as Error).message), false);
     }
     return true;
   } catch (err) {
-    showMsg('import-msg', 'Error: ' + (err as Error).message, false);
+    showMsg('import-msg', t.common.errorWith((err as Error).message), false);
     return false;
   } finally {
     setSyncing(false);

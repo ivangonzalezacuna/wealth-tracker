@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ChartOption } from './core';
 import { isHelperSeries } from './options';
 import { chartPalette, type ChartTokens } from './theme';
@@ -85,7 +86,7 @@ export function renderLegend(
   const el = prev?.parentElement === host ? prev : document.createElement('div');
   el.className = 'chart-legend';
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', 'Chart series');
+  el.setAttribute('aria-label', t.charts.series);
   el.style.top = `${o.top}px`;
   el.style.right = `${o.right}px`;
   el.replaceChildren(

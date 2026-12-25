@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Account } from '../types';
 import type { SnapshotStatement } from './snapshotStatement';
 import { getSnapshotParser } from './snapshotParsers';
@@ -18,14 +19,13 @@ export function validateStatementMonth(
   month: string,
   current: string,
 ): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'A verified valuation date is required.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return t.statementError.needDate;
   const [year, mm, day] = date.split('-').map(Number);
   if (mm < 1 || mm > 12 || day !== new Date(Date.UTC(year, mm, 0)).getUTCDate())
-    return 'Only month-end statement valuations can be imported.';
+    return t.statementError.monthEndOnly;
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month >= current)
-    return 'Choose a completed snapshot month.';
-  if (date.slice(0, 7) !== month)
-    return 'Statement date does not match the snapshot month. Select the document month explicitly.';
+    return t.statementError.completedMonth;
+  if (date.slice(0, 7) !== month) return t.statementError.monthMismatch;
   return null;
 }
 
@@ -38,9 +38,9 @@ export function proposeStatement(
 ): SnapshotProposal[] {
   const primary = accounts.find((a) => (a.id || a.key) === primaryKey);
   if (!primary || primary.moneyType?.toLowerCase() !== 'investment')
-    throw new Error('Select an investment account for holding values.');
+    throw new Error(t.statementError.selectInvestment);
   if (isAccountClosedInMonth(primary, statement.date.slice(0, 7)))
-    throw new Error('The securities account is closed in the statement month.');
+    throw new Error(t.statementError.securitiesClosed);
   const proposals: SnapshotProposal[] = statement.positions.map((p) => {
     const key = positionKey(primaryKey, p.isin);
     return {
@@ -53,11 +53,10 @@ export function proposeStatement(
   });
   if (mode === 'positions') return proposals;
   if (mode === 'combined') {
-    if (statement.total === undefined)
-      throw new Error('A verified combined total is unavailable. Choose positions only.');
+    if (statement.total === undefined) throw new Error(t.statementError.noCombined);
     proposals.unshift({
       key: primaryKey,
-      label: `${primary.label}: securities + cash`,
+      label: t.statement.securitiesAndCash(primary.label),
       value: statement.total,
     });
   } else {
@@ -68,14 +67,16 @@ export function proposeStatement(
       cashKey === primaryKey ||
       !['cash', 'savings'].includes((cash.moneyType || '').toLowerCase())
     )
-      throw new Error('Select a separate cash or savings account.');
+      throw new Error(t.statementError.selectCash);
     if (statement.securities === undefined || statement.cash === undefined)
-      throw new Error(
-        'Verified securities and cash totals are unavailable. Choose positions only.',
-      );
+      throw new Error(t.statementError.noTotals);
     proposals.unshift(
-      { key: primaryKey, label: `${primary.label}: securities only`, value: statement.securities },
-      { key: cashKey, label: `${cash.label}: cash only`, value: statement.cash },
+      {
+        key: primaryKey,
+        label: t.statement.securitiesOnly(primary.label),
+        value: statement.securities,
+      },
+      { key: cashKey, label: t.statement.cashOnly(cash.label), value: statement.cash },
     );
   }
 
@@ -107,11 +108,11 @@ export function proposeMappedStatement(
     );
   }
   const schema = getSnapshotParser(statement.documentType).mapping;
-  if (schema.kind !== 'balances') throw new Error('This report requires an investment mapping.');
+  if (schema.kind !== 'balances') throw new Error(t.statementError.needsInvestmentMapping);
   return schema.slots.map((slot) => {
     const value = statement.balances?.[slot.key];
     if (value === undefined || !Number.isFinite(value))
-      throw new Error(`A verified ${slot.label} balance is unavailable. No values filled.`);
+      throw new Error(t.statementError.noSlotBalance(slot.label));
     return { key: mapping.balanceAccounts[slot.key], label: slot.label, value };
   });
 }

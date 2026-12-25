@@ -29,6 +29,9 @@ import type {
 } from 'echarts/components';
 import { LabelLayout } from 'echarts/features';
 import { CanvasRenderer } from 'echarts/renderers';
+import localeDe from 'echarts/i18n/langDE-obj.js';
+import localeEs from 'echarts/i18n/langES-obj.js';
+import { lang } from '../../i18n';
 
 echarts.use([
   LineChart,
@@ -48,6 +51,19 @@ echarts.use([
   LabelLayout,
   CanvasRenderer,
 ]);
+
+// ECharts' own texts, such as the generated aria description; English is built in.
+if (lang !== 'en') {
+  const locale = structuredClone(lang === 'de' ? localeDe : localeEs) as unknown as {
+    aria: { series: { multiple: { prefix: string } } };
+  };
+  // ECharts' German series count reads as a literal mistranslation.
+  if (lang === 'de') locale.aria.series.multiple.prefix = '. Es enthält {seriesCount} Datenreihen.';
+  echarts.registerLocale(
+    lang.toUpperCase(),
+    locale as unknown as Parameters<typeof echarts.registerLocale>[1],
+  );
+}
 
 export type ChartOption = echarts.ComposeOption<
   | LineSeriesOption

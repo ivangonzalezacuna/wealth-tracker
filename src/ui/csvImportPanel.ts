@@ -10,11 +10,13 @@ import {
   findOversells,
   type PreviewRow,
 } from '../import/previewRows';
-import { esc, fmtDay, fmtShares, plural } from '../utils';
+import { t } from '../i18n';
+import { esc, fmtDay, fmtShares } from '../utils';
 import {
   TX_PAGE_SIZES,
   createTxDetail,
   fmtTxMoney,
+  ledgerCell,
   txDetailId,
   txMatcher,
   txTypeLabel,
@@ -77,13 +79,7 @@ export function nothingNewNotice(source: CsvImportSource, existing: Transaction[
   const rows = classifyPreviewRows(existing, parsed.transactions, parsed.numberErrorRows);
   if (!rows.length || rows.some((r) => r.status === 'new')) return null;
   const changed = rows.filter((r) => r.status === 'changed').length;
-  const all =
-    rows.length === 1 ? 'Its only row is' : `All ${rows.length.toLocaleString('de-DE')} rows are`;
-  return `Nothing new in ${source.fileName}. ${all} already in the ledger${
-    changed
-      ? `; ${plural(changed, 'row')} ${changed === 1 ? 'differs' : 'differ'} from the stored version, which is kept`
-      : ''
-  }.`;
+  return t.csv.nothingNew(source.fileName, rows.length, changed);
 }
 
 export function openCsvImportPreview(
@@ -109,13 +105,13 @@ export function openCsvImportPreview(
   container.innerHTML = `
     <div class="import-preview-head">
       <div class="import-preview-title">
-        <div class="section-label">Import preview</div>
+        <div class="section-label">${t.csv.previewTitle}</div>
         <div class="log-panel-meta" id="import-preview-meta"></div>
       </div>
       <label class="import-profile">
-        <span class="import-profile-label">Format</span>
-        <select id="import-profile-select" class="form-input form-input-sm" aria-label="CSV format">
-          ${profile ? '' : '<option value="" selected disabled>Choose format\u2026</option>'}
+        <span class="import-profile-label">${t.csv.format}</span>
+        <select id="import-profile-select" class="form-input form-input-sm" aria-label="${t.csv.formatLabel}">
+          ${profile ? '' : `<option value="" selected disabled>${t.csv.chooseFormat}</option>`}
           ${host.profiles
             .map(
               (p) =>
@@ -128,23 +124,23 @@ export function openCsvImportPreview(
     <div id="import-issues"></div>
     <div id="import-preview-body">
       <div class="filter-bar log-filter-bar" id="import-filter-bar">
-        ${searchHtml({ id: 'import-search', placeholder: 'Name, ISIN, date, amount…', ariaLabel: 'Search import rows' })}
+        ${searchHtml({ id: 'import-search', placeholder: t.log.searchPlaceholder, ariaLabel: t.csv.searchRows })}
         <div class="filter-bar-actions import-selection" id="import-selection">
           <span class="note" id="import-selection-count" aria-live="polite"></span>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-import-select"></button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-import-clear"></button>
         </div>
-        <div id="import-status-filter" class="range-toggle segmented filter-chips" role="group" aria-label="Filter import rows by status"></div>
+        <div id="import-status-filter" class="range-toggle segmented filter-chips" role="group" aria-label="${t.csv.filterRows}"></div>
       </div>
       <div class="tbl">
-        <div id="import-preview-wrap"><div id="import-preview-list" class="tx-ledger-grid" role="table" aria-label="Rows to import"></div></div>
+        <div id="import-preview-wrap"><div id="import-preview-list" class="tx-ledger-grid" role="table" aria-label="${t.csv.rowsToImport}"></div></div>
       </div>
       <div id="import-pagination" class="pagination"></div>
     </div>
     <div class="import-preview-actions">
       <span class="import-bar-text"><b class="import-bar-count" id="import-bar-count"></b><span class="note" id="import-preview-hint" role="status" aria-live="polite"></span></span>
-      <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-import">Cancel</button>
-      <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-import" disabled>Import</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-import">${t.common.cancel}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-import" disabled>${t.csv.import}</button>
     </div>`;
   container.hidden = false;
 
@@ -221,29 +217,30 @@ export function openCsvImportPreview(
     oversells: Set<Transaction>,
   ): { cls: string; label: string; title: string } {
     if (r.status === 'duplicate')
-      return { cls: 'status-empty', label: 'In ledger', title: 'Already stored; skipped' };
+      return {
+        cls: 'status-empty',
+        label: t.csv.status.inLedger,
+        title: t.csv.status.inLedgerTitle,
+      };
     if (r.status === 'changed')
       return {
         cls: 'status-warn',
-        label: 'In ledger \u00B7 differs',
-        title: 'Already stored with different values; the stored row is kept',
+        label: t.csv.status.differs,
+        title: t.csv.status.differsTitle,
       };
-    if (excluded.has(r.idx)) return { cls: 'status-empty', label: 'Excluded', title: '' };
+    if (excluded.has(r.idx))
+      return { cls: 'status-empty', label: t.csv.status.excluded, title: '' };
     if (oversells.has(r.tx))
-      return {
-        cls: 'status-err',
-        label: 'Exceeds holdings',
-        title: 'Sells more shares than held; exclude it to continue',
-      };
+      return { cls: 'status-err', label: t.csv.status.exceeds, title: t.csv.status.exceedsTitle };
     if (r.unmapped)
-      return { cls: 'status-warn', label: 'Unknown type', title: `Stored as "${r.tx.type}"` };
-    if (r.numberError)
       return {
         cls: 'status-warn',
-        label: 'Check values',
-        title: 'A number could not be read and was set to 0',
+        label: t.csv.status.unknown,
+        title: t.csv.status.unknownTitle(r.tx.type),
       };
-    return { cls: 'status-ok', label: 'New', title: '' };
+    if (r.numberError)
+      return { cls: 'status-warn', label: t.csv.status.check, title: t.csv.status.checkTitle };
+    return { cls: 'status-ok', label: t.csv.status.new, title: '' };
   }
 
   function statusBadge(r: PreviewRow, oversells: Set<Transaction>): string {
@@ -264,24 +261,24 @@ export function openCsvImportPreview(
     return [
       {
         key: 'date',
-        label: 'Date',
+        label: t.log.columns.date,
         sortValue: (r) => r.tx.date,
-        cellAttrs: () => 'data-ledger-label="Date"',
+        cellAttrs: () => ledgerCell('date'),
         cell: (r) => `<span class="snap-month">${fmtDay(r.tx.date)}</span>`,
       },
       {
         key: 'type',
-        label: 'Type',
+        label: t.log.columns.type,
         sortValue: (r) => r.tx.type,
-        cellAttrs: () => 'data-ledger-label="Type"',
+        cellAttrs: () => ledgerCell('type'),
         cell: (r) =>
           `<span class="tx-ledger-chip${r.unmapped ? ' tx-ledger-chip-unknown' : ''}">${esc(txTypeLabel(r.tx.type || '-'))}</span>`,
       },
       {
         key: 'name',
-        label: 'Name',
+        label: t.log.columns.name,
         sortValue: (r) => r.tx.name || '',
-        cellAttrs: (r) => `data-ledger-label="Name"${!r.tx.name ? ' data-ledger-empty="1"' : ''}`,
+        cellAttrs: (r) => `${ledgerCell('name')}${!r.tx.name ? ' data-ledger-empty="1"' : ''}`,
         cell: (r) =>
           r.tx.name
             ? `<span class="tx-ledger-name" data-etf-isin="${esc(r.tx.isin || '')}" data-etf-name="${esc(r.tx.name)}">${esc(r.tx.name)}</span>${
@@ -293,22 +290,24 @@ export function openCsvImportPreview(
       },
       {
         key: 'amount',
-        label: 'Amount',
+        label: t.log.columns.amount,
         align: 'right',
         sortValue: (r) => r.tx.amount || 0,
-        cellAttrs: () => 'data-ledger-label="Amount"',
+        cellAttrs: () => ledgerCell('amount'),
         cell: (r) => {
-          const t = r.tx;
-          const amount = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
+          const { tx } = r;
+          const amount = `<span class="tx-ledger-amount ${(tx.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(tx.amount || 0, tx.currency)}</span>`;
           return (
             amount +
-            (t.shares ? `<span class="tx-ledger-meta">${fmtShares(t.shares)} shares</span>` : '')
+            (tx.shares
+              ? `<span class="tx-ledger-meta">${t.log.shares(fmtShares(tx.shares))}</span>`
+              : '')
           );
         },
       },
       {
         key: 'status',
-        label: 'Status',
+        label: t.log.columns.status,
         sortValue: (r) =>
           r.status !== 'new'
             ? 3
@@ -319,7 +318,7 @@ export function openCsvImportPreview(
                 : 1,
         raw: true,
         cell: (r) =>
-          `<div role="cell" class="tx-actions tx-actions-desktop import-status-cell" data-ledger-label="Status">${statusBadge(r, oversells)}</div>`,
+          `<div role="cell" class="tx-actions tx-actions-desktop import-status-cell" ${ledgerCell('status')}>${statusBadge(r, oversells)}</div>`,
       },
     ];
   }
@@ -333,9 +332,9 @@ export function openCsvImportPreview(
     const stored = rows.length - newCount;
     metaEl.textContent = [
       source.fileName,
-      plural(rows.length, 'row'),
-      `${newCount.toLocaleString('de-DE')} new`,
-      stored ? `${stored.toLocaleString('de-DE')} in ledger` : '',
+      t.csv.metaRows(rows.length),
+      t.csv.metaNew(newCount),
+      stored ? t.csv.metaStored(stored) : '',
     ]
       .filter(Boolean)
       .join(' \u00B7 ');
@@ -344,16 +343,14 @@ export function openCsvImportPreview(
   function renderIssues(oversells: Set<Transaction>): void {
     if (missing.length) {
       issuesEl.innerHTML = `<div class="status-bar status-err import-issues u-fs-6" role="alert">
-        <p><strong>Nothing was imported. Your data is unchanged.</strong></p>
-        <p>Missing ${missing.length === 1 ? 'column' : 'columns'}: <code>${esc(missing.join(', '))}</code></p>
-        <p>${esc(profile!.label)} may have changed its export. Download it again, or use Add transaction for now.</p>
+        <p><strong>${t.csv.nothingImported}</strong></p>
+        <p>${t.csv.missingColumns(missing.length)} <code>${esc(missing.join(', '))}</code></p>
+        <p>${t.csv.exportChanged(esc(profile!.label))}</p>
       </div>`;
       return;
     }
     if (!parsed) {
-      const reason = source.csvText.trim()
-        ? 'Couldn\u2019t detect the format of this file. Choose the matching export format above.'
-        : 'This file is empty.';
+      const reason = source.csvText.trim() ? t.csv.undetected : t.csv.emptyFile;
       issuesEl.innerHTML = `<div class="status-bar status-info import-issues">${reason}</div>`;
       return;
     }
@@ -365,32 +362,34 @@ export function openCsvImportPreview(
     const unmappedRows = rows.filter((r) => r.status === 'new' && r.unmapped).length;
     if (unmappedRows)
       items.push(
-        `<li>${plural(unmappedRows, 'row')} with unknown types ${codeList(
-          summary.unmapped.map((u) => ({ label: u.type, count: u.count })),
-        )} start excluded. Include them to store them under that type.</li>`,
+        `<li>${t.csv.unknownRows(
+          unmappedRows,
+          codeList(summary.unmapped.map((u) => ({ label: u.type, count: u.count }))),
+        )}</li>`,
       );
     const dateErrors = summary.dateErrors.reduce((s, d) => s + d.count, 0);
     if (dateErrors && !hideDateWarning)
       items.push(
-        `<li id="import-date-warn">${plural(dateErrors, 'row')} skipped: unreadable or impossible date ${codeList(
-          summary.dateErrors.map((d) => ({ label: d.raw, count: d.count })),
-        )}. <button type="button" class="btn-link" id="btn-dismiss-date-warn">Dismiss</button></li>`,
+        `<li id="import-date-warn">${t.csv.dateErrors(
+          dateErrors,
+          codeList(summary.dateErrors.map((d) => ({ label: d.raw, count: d.count }))),
+        )} <button type="button" class="btn-link" id="btn-dismiss-date-warn">${t.common.dismiss}</button></li>`,
       );
     const numberErrors = summary.numberErrors.reduce((s, e) => s + e.count, 0);
     if (numberErrors)
       items.push(
-        `<li>${plural(numberErrors, 'cell')} could not be read as numbers and were set to 0 ${codeList(
-          summary.numberErrors.map((e) => ({ label: `${e.field}: ${e.raw}`, count: e.count })),
-        )}. New rows with them are left out unless you tick them.</li>`,
+        `<li>${t.csv.numberErrors(
+          numberErrors,
+          codeList(
+            summary.numberErrors.map((e) => ({ label: `${e.field}: ${e.raw}`, count: e.count })),
+          ),
+        )}</li>`,
       );
     const changed = rows.filter((r) => r.status === 'changed').length;
-    if (changed)
-      items.push(
-        `<li>${plural(changed, 'row')} already in the ledger ${changed === 1 ? 'differs' : 'differ'} from this file. The stored ${changed === 1 ? 'version is' : 'versions are'} kept.</li>`,
-      );
+    if (changed) items.push(`<li>${t.csv.changedRows(changed)}</li>`);
     if (oversells.size)
       items.push(
-        `<li class="import-issue-block">${plural(oversells.size, 'sell')} ${oversells.size === 1 ? 'exceeds' : 'exceed'} the shares held. Exclude ${oversells.size === 1 ? 'it' : 'them'} to continue. <button type="button" class="btn-link" id="btn-exclude-oversells">Exclude ${oversells.size === 1 ? 'it' : 'them'}</button></li>`,
+        `<li class="import-issue-block">${t.csv.oversells(oversells.size)} <button type="button" class="btn-link" id="btn-exclude-oversells">${t.csv.excludeOversells(oversells.size)}</button></li>`,
       );
     const errorRows = dateErrors > 0 || numberErrors > 0;
     if (!items.length && !errorRows) {
@@ -399,7 +398,7 @@ export function openCsvImportPreview(
     }
     issuesEl.innerHTML = `<div class="status-bar ${oversells.size ? 'status-err' : 'status-warn'} import-issues" role="note">
       <ul>${items.join('')}</ul>
-      ${errorRows ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-dl-error-rows">Download problem rows (CSV)</button>' : ''}
+      ${errorRows ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-dl-error-rows">${t.csv.downloadProblems}</button>` : ''}
     </div>`;
   }
 
@@ -407,10 +406,10 @@ export function openCsvImportPreview(
     const context = rows.filter(matchesSearch);
     const count = (f: StatusFilter) => context.filter((r) => matchesStatus(r, f)).length;
     const chips: { value: StatusFilter; label: string; count: number }[] = [
-      { value: '', label: 'All', count: context.length },
-      { value: 'new', label: 'New', count: count('new') },
-      { value: 'review', label: 'Needs review', count: count('review') },
-      { value: 'stored', label: 'In ledger', count: count('stored') },
+      { value: '', label: t.csv.chips.all, count: context.length },
+      { value: 'new', label: t.csv.chips.new, count: count('new') },
+      { value: 'review', label: t.csv.chips.review, count: count('review') },
+      { value: 'stored', label: t.csv.chips.stored, count: count('stored') },
     ];
     const visible = chips.filter((c) => c.value === '' || c.count > 0 || c.value === statusFilter);
     chipsEl.hidden =
@@ -429,8 +428,8 @@ export function openCsvImportPreview(
     if (!shown.length) {
       listEl.innerHTML = tableEmptyStateHtml(
         rows.length
-          ? '<p class="note">No rows match. <button type="button" class="btn-link filter-clear-all" data-clear-filters>Clear filters</button></p>'
-          : '<p class="note">No transactions found in this file.</p>',
+          ? `<p class="note">${t.csv.noMatch} <button type="button" class="btn-link filter-clear-all" data-clear-filters>${t.common.clearFilters}</button></p>`
+          : `<p class="note">${t.csv.noTransactionsInFile}</p>`,
       );
       if (pagination) pagination.innerHTML = '';
       return;
@@ -453,7 +452,7 @@ export function openCsvImportPreview(
       <div class="tbl-row th tx-row" role="row" id="import-table-header">
         <div role="columnheader" class="import-include-cell">${
           newShown.length
-            ? `<input type="checkbox" class="js-import-include-page" aria-label="Select all shown new rows" ${checkedShown === newShown.length ? 'checked' : ''}>`
+            ? `<input type="checkbox" class="js-import-include-page" aria-label="${t.csv.selectAllNew}" ${checkedShown === newShown.length ? 'checked' : ''}>`
             : ''
         }</div>
         ${renderTableHeader([dateCol, typeCol, ...restCols, statusCol], table.sort)}
@@ -463,7 +462,7 @@ export function openCsvImportPreview(
           const key = `import-${r.idx}`;
           const include =
             r.status === 'new'
-              ? `<input type="checkbox" class="js-import-include" data-idx="${r.idx}" aria-label="Include ${esc(txTypeLabel(r.tx.type))} on ${fmtDay(r.tx.date)}" ${excluded.has(r.idx) ? '' : 'checked'}>`
+              ? `<input type="checkbox" class="js-import-include" data-idx="${r.idx}" aria-label="${t.csv.includeRow(esc(txTypeLabel(r.tx.type)), fmtDay(r.tx.date))}" ${excluded.has(r.idx) ? '' : 'checked'}>`
               : '';
           const rowCls = [
             'tbl-row tx-row',
@@ -474,7 +473,7 @@ export function openCsvImportPreview(
             .filter(Boolean)
             .join(' ');
           return `<div class="${rowCls}" role="row" tabindex="0" aria-expanded="false" aria-controls="${txDetailId(key)}" data-txkey="${esc(key)}" data-idx="${r.idx}">
-            <div class="tx-card-header"><div role="cell" class="import-include-cell" data-ledger-label="Include">${include}</div>${renderTableRow([dateCol, typeCol], r)}<div role="cell" class="tx-actions tx-actions-mobile" data-ledger-label="Status">${statusBadge(r, oversells)}</div></div>
+            <div class="tx-card-header"><div role="cell" class="import-include-cell" ${ledgerCell('include')}>${include}</div>${renderTableRow([dateCol, typeCol], r)}<div role="cell" class="tx-actions tx-actions-mobile" ${ledgerCell('status')}>${statusBadge(r, oversells)}</div></div>
             ${renderTableRow(restCols, r)}
             ${r.tx.name ? '' : `<span class="tx-row-title" role="cell">${esc(txTypeLabel(r.tx.type || '-'))}</span>`}
             ${subLine(r, oversells)}
@@ -524,11 +523,9 @@ export function openCsvImportPreview(
     const shownNew = shownRows().filter((r) => r.status === 'new');
     const narrowed = shownNew.length < allNew.length;
     const shownSelected = shownNew.filter(isIncluded).length;
-    selectionCountEl.textContent = `${selected.toLocaleString('de-DE')} of ${plural(allNew.length, 'new row')} selected`;
-    selectBtn.textContent = narrowed
-      ? `Select ${shownNew.length.toLocaleString('de-DE')} shown`
-      : 'Select all';
-    clearBtn.textContent = narrowed ? 'Clear shown' : 'Clear';
+    selectionCountEl.textContent = t.csv.selectionCount(selected, allNew.length);
+    selectBtn.textContent = narrowed ? t.csv.selectShown(shownNew.length) : t.log.selectAll;
+    clearBtn.textContent = narrowed ? t.csv.clearShown : t.csv.clear;
     selectBtn.disabled = saving || shownSelected === shownNew.length;
     clearBtn.disabled = saving || shownSelected === 0;
   }
@@ -540,13 +537,11 @@ export function openCsvImportPreview(
     const blockedReason = host.blocked();
     // Phones pin this bar and show the count beside it, so the label shrinks to "Import".
     confirmBtn.innerHTML = saving
-      ? 'Importing\u2026'
+      ? t.csv.importing
       : included
-        ? `Import<span class="import-btn-count"> ${esc(plural(included, 'transaction'))}</span>`
-        : 'Import';
-    barCountEl.textContent = saving
-      ? 'Importing\u2026'
-      : `${included.toLocaleString('de-DE')} selected`;
+        ? `${t.csv.import}<span class="import-btn-count"> ${esc(t.csv.importCount(included))}</span>`
+        : t.csv.import;
+    barCountEl.textContent = saving ? t.csv.importing : t.csv.selected(included);
     confirmBtn.disabled =
       saving || !parsed || included === 0 || oversells.size > 0 || !!blockedReason;
     confirmBtn.title = blockedReason;
@@ -554,17 +549,16 @@ export function openCsvImportPreview(
     profileSelect.disabled = saving;
     let hint: string;
     if (missing.length) hint = '';
-    else if (!parsed) hint = 'Choose a format to preview the rows.';
+    else if (!parsed) hint = t.csv.hintChoose;
     else if (blockedReason) hint = blockedReason;
-    else if (oversells.size) hint = 'Exclude the rows that exceed holdings to continue.';
-    else if (!rows.length) hint = 'Nothing to import.';
-    else if (!rows.some((r) => r.status === 'new'))
-      hint = 'Nothing new to import. Every row is already in the ledger.';
-    else if (!included) hint = 'All new rows are excluded.';
+    else if (oversells.size) hint = t.csv.hintOversells;
+    else if (!rows.length) hint = t.csv.hintNothing;
+    else if (!rows.some((r) => r.status === 'new')) hint = t.csv.hintNothingNew;
+    else if (!included) hint = t.csv.hintAllExcluded;
     else
       hint = [
-        stored ? `${stored.toLocaleString('de-DE')} already in ledger (skipped)` : '',
-        excludedCount ? `${excludedCount.toLocaleString('de-DE')} excluded` : '',
+        stored ? t.csv.hintStored(stored) : '',
+        excludedCount ? t.csv.hintExcluded(excludedCount) : '',
       ]
         .filter(Boolean)
         .join(' \u00B7 ');

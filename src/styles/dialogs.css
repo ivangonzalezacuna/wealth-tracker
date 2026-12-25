@@ -115,6 +115,15 @@
   line-height: 1.4;
   white-space: pre-line;
 }
+/* A long label moves its whole button to the next row instead of breaking inside it. */
+.dialog-actions,
+.confirm-actions {
+  flex-wrap: wrap;
+}
+.dialog-actions > .btn,
+.confirm-actions > .btn {
+  white-space: nowrap;
+}
 .confirm-actions {
   display: flex;
   justify-content: flex-end;
@@ -246,6 +255,10 @@
 }
 .dialog-row .dialog-field {
   flex: 1 1 120px;
+}
+/* A toggle cannot shrink below its labels, so its field takes a row of its own when narrow. */
+.dialog-row .dialog-field:has(> .segmented) {
+  flex-basis: 240px;
 }
 .dialog-row .dialog-field.dialog-field-wide {
   flex: 2 1 200px;

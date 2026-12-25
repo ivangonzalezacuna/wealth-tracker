@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ChangeArea } from '../model/configChanges';
 import { historyTableHtml, type HistoryItem } from '../views/settings/history';
 import { bindChipGroup, chipButtonsHtml, chipGroupHtml } from './filterBar';
@@ -16,19 +17,19 @@ export function historyDialog(items: HistoryItem[]): void {
   ];
   const chips = (value: string) => ({
     attr: 'area',
-    ariaLabel: 'Filter changes',
-    chips: filters.map((name) => ({ value: name, label: name })),
+    ariaLabel: t.settings.history.filterLabel,
+    chips: filters.map((name) => ({ value: name, label: t.settings.history.areas[name] })),
     value,
   });
   const overlay = document.createElement('div');
   overlay.className = 'dialog-overlay history-dialog-overlay';
   overlay.innerHTML = `
     <div class="dialog-card history-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
-      <div class="dialog-title" id="history-title">Change history</div>
+      <div class="dialog-title" id="history-title">${t.settings.history.title}</div>
       <div class="history-filters">${chipGroupHtml(chips('All'))}</div>
       <div class="js-history-rows"></div>
       <div class="dialog-actions">
-        <button type="button" class="btn btn-sm btn-ghost js-history-close">Close</button>
+        <button type="button" class="btn btn-sm btn-ghost js-history-close">${t.common.close}</button>
       </div>
     </div>`;
 
@@ -37,7 +38,7 @@ export function historyDialog(items: HistoryItem[]): void {
     const shown = area === 'All' ? items : items.filter((item) => item.area === area);
     rows.innerHTML = shown.length
       ? historyTableHtml(shown, true)
-      : '<p class="note">No changes in this area.</p>';
+      : `<p class="note">${t.settings.history.noneInArea}</p>`;
   };
   show('All');
 

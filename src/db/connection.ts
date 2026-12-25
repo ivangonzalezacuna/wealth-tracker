@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** sql.js SQLite singleton, saved to IndexedDB after every write. Migrates on open. */
 
 import initSqlJs, { type Database } from 'sql.js';
@@ -112,7 +113,7 @@ async function openDatabase(): Promise<Database> {
     if (existing) {
       const currentVersion = getDbVersion(db);
       if (currentVersion > SCHEMA_VERSION) {
-        throw new Error('This database needs a newer app version. Update before opening it.');
+        throw new Error(t.misc.newerToOpen);
       }
       if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
       validateFinancialData(readFinancialData(db));
@@ -211,13 +212,12 @@ export async function atomicFinancialWrite(action: (db: Database) => void): Prom
     }
     staged.close();
   }
-  throw new Error('The database kept changing while saving. Try again.');
+  throw new Error(t.misc.keptChanging);
 }
 
 function assertCurrentSchema(db: Database): void {
   const currentVersion = getDbVersion(db);
-  if (currentVersion > SCHEMA_VERSION)
-    throw new Error('This database needs a newer app version. Update before importing it.');
+  if (currentVersion > SCHEMA_VERSION) throw new Error(t.misc.newerToImport);
   if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
 }
 

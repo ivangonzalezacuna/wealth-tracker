@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { inputKey } from './numberInput';
 import { trackOverlay } from './overlayHistory';
 import { bindSheetGesture } from './sheetGesture';
@@ -168,7 +169,7 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'btn btn-sm btn-danger dialog-remove';
-    remove.textContent = 'Remove';
+    remove.textContent = t.misc.remove;
     remove.addEventListener('click', () => {
       (opts.onCancel ?? opts.onDismiss)();
       opts.onRemove!();

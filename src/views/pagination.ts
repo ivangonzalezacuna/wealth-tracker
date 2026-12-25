@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 
 interface PaginationExtras {
@@ -81,8 +82,8 @@ function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): str
     extras.totalItems - shown,
   );
   return next > 0
-    ? `<span class="page-more" data-next="${next}"><span>Showing ${shown} of ${extras.totalItems}</span></span>`
-    : `<span class="page-more"><span>End of list · ${shown} of ${extras.totalItems}</span></span>`;
+    ? `<span class="page-more" data-next="${next}" data-shown="${shown}" data-total="${extras.totalItems}"><span>${t.common.pagination.showing(shown, extras.totalItems)}</span></span>`
+    : `<span class="page-more"><span>${t.common.pagination.end(shown, extras.totalItems)}</span></span>`;
 }
 
 /** First, last and the neighbours of the current page; 0 marks a gap. */
@@ -112,7 +113,11 @@ function watchListEnd(containerId: string, el: HTMLElement, loadMore: () => void
       if (!entries.some((e) => e.isIntersecting)) return;
       observer.disconnect();
       const label = footer.querySelector('span')!;
-      label.textContent = `Loading ${footer.dataset.next} more · ${label.textContent!.replace('Showing ', '')}`;
+      label.textContent = t.common.pagination.loadingMore(
+        footer.dataset.next!,
+        Number(footer.dataset.shown),
+        Number(footer.dataset.total),
+      );
       footer.classList.add('is-loading');
       setTimeout(() => {
         // The list may have been filtered or re-rendered while waiting.
@@ -150,12 +155,12 @@ export function renderPagination(
   if (extras && extras.totalItems > 0) {
     const start = (page - 1) * extras.pageSize + 1;
     const end = Math.min(page * extras.pageSize, extras.totalItems);
-    rangeHtml = `<span class="page-range">${start}\u2013${end} of ${extras.totalItems}</span>`;
+    rangeHtml = `<span class="page-range">${t.common.pagination.range(start, end, extras.totalItems)}</span>`;
   }
   const sizeHtml = showSizes
-    ? `<label class="page-size"><span class="page-size-label">Rows</span><select class="form-input form-input-sm js-page-size" aria-label="Rows per page${
-        extras!.itemLabel ? ` (${extras!.itemLabel})` : ''
-      }">${sizes
+    ? `<label class="page-size"><span class="page-size-label">${t.common.pagination.rows}</span><select class="form-input form-input-sm js-page-size" aria-label="${t.common.pagination.rowsPerPage(
+        extras!.itemLabel ? (t.common.lists[extras!.itemLabel] ?? extras!.itemLabel) : '',
+      )}">${sizes
         .map(
           (s) => `<option value="${s}"${s === extras!.pageSize ? ' selected' : ''}>${s}</option>`,
         )
@@ -164,16 +169,16 @@ export function renderPagination(
   const navHtml =
     totalPages > 1
       ? `<span class="pagination-nav">
-    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="Previous page" ${page <= 1 ? 'disabled' : ''}>${ARROW_LEFT_ICON}</button>
+    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="${t.common.pagination.previous}" ${page <= 1 ? 'disabled' : ''}>${ARROW_LEFT_ICON}</button>
     <span class="page-info sr-only" aria-live="polite">${page} / ${totalPages}</span>
     ${pageNumbers(page, totalPages)
       .map((n) =>
         n
-          ? `<button type="button" class="btn btn-sm btn-ghost js-page-n${n === page ? ' active' : ''}" data-page="${n}" aria-label="Page ${n}"${n === page ? ' aria-current="page"' : ''}>${n}</button>`
+          ? `<button type="button" class="btn btn-sm btn-ghost js-page-n${n === page ? ' active' : ''}" data-page="${n}" aria-label="${t.common.pagination.page(n)}"${n === page ? ' aria-current="page"' : ''}>${n}</button>`
           : '<span class="page-gap" aria-hidden="true">…</span>',
       )
       .join('')}
-    <button class="btn btn-sm btn-ghost js-page-next" aria-label="Next page" ${page >= totalPages ? 'disabled' : ''}>${ARROW_RIGHT_ICON}</button>
+    <button class="btn btn-sm btn-ghost js-page-next" aria-label="${t.common.pagination.next}" ${page >= totalPages ? 'disabled' : ''}>${ARROW_RIGHT_ICON}</button>
   </span>`
       : '';
 

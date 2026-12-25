@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isValidISIN, normalizeISIN } from '../model/isin';
 
 import type {
@@ -29,12 +30,12 @@ function plain(text: string): string {
 export function parseStatementAmount(token: string, locale: 'de' | 'en'): number {
   const pattern =
     locale === 'de' ? /^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/ : /^(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{2}$/;
-  if (!pattern.test(token)) throw new Error('Invalid statement amount.');
+  if (!pattern.test(token)) throw new Error(t.statementError.invalidAmount);
   const value = Number(
     locale === 'de' ? token.replaceAll('.', '').replace(',', '.') : token.replaceAll(',', ''),
   );
   if (!Number.isSafeInteger(Math.round(value * 100)))
-    throw new Error('Statement amount is too large.');
+    throw new Error(t.statementError.amountTooLarge);
   return value;
 }
 
@@ -63,7 +64,7 @@ function validDate(token: string): string {
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   )
-    throw new Error('Invalid statement valuation date.');
+    throw new Error(t.statementError.invalidDate);
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
@@ -77,32 +78,27 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
   const lines = byPage.flat();
   const text = plain(lines.join(' '));
   const locale = statementLocales.de;
-  if (!matchesTradeRepublicStatement(pages))
-    throw new Error(
-      'Unsupported statement. Only verified German Trade Republic valuations are supported; English labels are not verified yet.',
-    );
+  if (!matchesTradeRepublicStatement(pages)) throw new Error(t.statementError.germanOnly);
   if (!text.includes(locale.marketValue) || !text.includes(locale.unitPrice))
-    throw new Error('The statement market-value columns could not be identified.');
+    throw new Error(t.statementError.noColumns);
   const dates = [...text.matchAll(/\bzum\s+(\d{2}\.\d{2}\.\d{4})\b/gi)].map((m) => validDate(m[1]));
-  if (!dates.length || new Set(dates).size !== 1)
-    throw new Error('Missing or inconsistent statement valuation date.');
+  if (!dates.length || new Set(dates).size !== 1) throw new Error(t.statementError.missingDate);
   const warnings: string[] = [];
   const expectedPages = new Set<number>();
   const pageNumbers = new Set<number>();
   for (const pageLines of byPage) {
     const matches = [...pageLines.join(' ').matchAll(new RegExp(locale.page.source, 'gi'))];
-    if (matches.length !== 1) throw new Error('Missing or ambiguous statement page numbers.');
+    if (matches.length !== 1) throw new Error(t.statementError.pageNumbers);
     const pageNumber = Number(matches[0][1]);
     const pageCount = Number(matches[0][2]);
     if (pageNumber < 1 || pageNumber > pageCount || pageNumbers.has(pageNumber))
-      throw new Error('Invalid or duplicate statement page.');
+      throw new Error(t.statementError.duplicatePage);
     expectedPages.add(pageCount);
     pageNumbers.add(pageNumber);
   }
-  if (expectedPages.size !== 1) throw new Error('Inconsistent statement page counts.');
+  if (expectedPages.size !== 1) throw new Error(t.statementError.pageCounts);
   const complete = [...expectedPages][0] === pages.length;
-  if (!complete)
-    warnings.push('Incomplete statement: some pages are missing. Account totals are not proposed.');
+  if (!complete) warnings.push(t.statementError.incompletePages);
 
   const positions: StatementPosition[] = [];
   const seen = new Set<string>();
@@ -114,7 +110,7 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
       if (/^(?:CASH|ANZAHL POSITIONEN:)/.test(line)) inBrokerage = false;
       if (!inBrokerage || !/^[\d.,]+\s+Stk\./i.test(line)) continue;
       const row = line.match(/^[\d.,]+\s+Stk\.\s+(.+?)\s+([\d.,]+)\s+([\d.,]+)(?:\s+EUR)?$/i);
-      if (!row) throw new Error(`Unrecognized position columns on page ${pageIndex + 1}.`);
+      if (!row) throw new Error(t.statementError.columnsOnPage(pageIndex + 1));
       const continuation: string[] = [];
       let isin = '';
       for (let j = i + 1; j < Math.min(i + 5, pageLines.length); j++) {
@@ -126,12 +122,8 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
         }
         continuation.push(pageLines[j].trim());
       }
-      if (!isValidISIN(isin))
-        throw new Error(`Missing or invalid position ISIN on page ${pageIndex + 1}.`);
-      if (seen.has(isin))
-        throw new Error(
-          'Duplicate position ISIN. Resolve duplicate rows manually; values were not added.',
-        );
+      if (!isValidISIN(isin)) throw new Error(t.statementError.isinOnPage(pageIndex + 1));
+      if (seen.has(isin)) throw new Error(t.statementError.duplicateIsin);
       seen.add(isin);
       parseStatementAmount(row[2], 'de');
       positions.push({
@@ -142,13 +134,10 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
       });
     }
   });
-  if (!positions.length)
-    throw new Error('No supported holding positions found. Enter this statement manually.');
+  if (!positions.length) throw new Error(t.statementError.noPositions);
   const countMatches = [...text.matchAll(new RegExp(locale.positionCount.source, 'g'))];
   if (countMatches.length !== 1 || Number(countMatches[0][1]) !== positions.length)
-    warnings.push(
-      'Position count is missing or does not match. Missing positions remain unknown; account totals are not proposed.',
-    );
+    warnings.push(t.statementError.positionCount);
 
   const readTotal = (label: string): number | undefined => {
     const values: number[] = [];
@@ -161,8 +150,7 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
         if (next) values.push(parseStatementAmount(next[1], 'de'));
       }
     }
-    if (new Set(values).size > 1)
-      throw new Error('Conflicting statement totals. No values were applied.');
+    if (new Set(values).size > 1) throw new Error(t.statementError.conflictingTotals);
     return values[0];
   };
   const securities = readTotal('Brokerage');
@@ -171,19 +159,19 @@ export function parseTradeRepublicStatement(pages: PdfTextPage[]): SnapshotState
   const total = readTotal('GESAMT');
   const cents = (n: number) => Math.round(n * 100);
   if (summaryCash !== undefined && cash !== undefined && cents(summaryCash) !== cents(cash))
-    throw new Error('Cash detail does not match the statement summary.');
+    throw new Error(t.statementError.cashMismatch);
   const sum = positions.reduce((s, p) => s + cents(p.value), 0);
   if (!warnings.length && securities !== undefined && sum !== cents(securities))
-    throw new Error('Holding market values do not reconcile to the securities subtotal.');
+    throw new Error(t.statementError.holdingsMismatch);
   if (
     securities !== undefined &&
     cash !== undefined &&
     total !== undefined &&
     cents(securities) + cents(cash) !== cents(total)
   )
-    throw new Error('Securities plus cash do not reconcile to the statement total.');
+    throw new Error(t.statementError.totalMismatch);
   if (securities === undefined || cash === undefined || total === undefined)
-    warnings.push('Some account totals could not be verified. Only positions are proposed.');
+    warnings.push(t.statementError.unverifiedTotals);
   const verified = !warnings.length;
   return {
     documentType: 'trade-republic:valuation',

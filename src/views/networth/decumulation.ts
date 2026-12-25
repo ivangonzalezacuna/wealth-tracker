@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { nw } from './state';
 import { fmtEur, fmtEur2, fmtMon, esc, currentMonth } from '../../utils';
@@ -44,8 +45,8 @@ function _renderDecumulationChart(
 ): void {
   const times = ddSeries.map((p) => monthToTime(p.month));
   const balanceName = ddRealSeries
-    ? `Portfolio balance (real, ${nw._inflationRate}% inflation)`
-    : 'Portfolio balance';
+    ? t.retirement.balanceReal(nw._inflationRate)
+    : t.retirement.balance;
   const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
   const depletion = endMonth ? monthToTime(endMonth) : null;
@@ -55,7 +56,7 @@ function _renderDecumulationChart(
 
   renderChart(
     'c-nw-decumulation',
-    ({ tokens: t }) => ({
+    ({ tokens: c }) => ({
       legend: {},
       tooltip: {
         trigger: 'axis',
@@ -82,26 +83,28 @@ function _renderDecumulationChart(
           data: balance,
           showSymbol: false,
           smooth: 0.3,
-          lineStyle: { width: 2, color: t.brand },
-          itemStyle: { color: t.brand },
-          areaStyle: { color: toRgba(t.brand, 0.08) },
+          lineStyle: { width: 2, color: c.brand },
+          itemStyle: { color: c.brand },
+          areaStyle: { color: toRgba(c.brand, 0.08) },
           markArea:
             depletion !== null && depletion < last
               ? {
                   silent: true,
-                  itemStyle: { color: toRgba(t.neg, 0.07) },
+                  itemStyle: { color: toRgba(c.neg, 0.07) },
                   // Centred in the empty zone: the top is taken by the starting-balance label.
-                  label: { show: true, position: 'inside', color: t.neg, fontSize: 10 },
-                  data: [[{ name: 'Depleted', xAxis: depletion }, { xAxis: depletedEnd }]],
+                  label: { show: true, position: 'inside', color: c.neg, fontSize: 10 },
+                  data: [
+                    [{ name: t.retirement.depleted, xAxis: depletion }, { xAxis: depletedEnd }],
+                  ],
                 }
               : undefined,
           markLine: {
             silent: true,
             symbol: 'none',
-            lineStyle: { type: [4, 4], color: t.ink3, width: 1 },
+            lineStyle: { type: [4, 4], color: c.ink3, width: 1 },
             label: {
-              formatter: `Starting balance ${fmtEurCompact(startingCorpus)}`,
-              color: t.ink3,
+              formatter: t.retirement.startingBalance(fmtEurCompact(startingCorpus)),
+              color: c.ink3,
               fontSize: 10,
               position: 'insideEndTop',
             },
@@ -111,25 +114,25 @@ function _renderDecumulationChart(
         ...(ddRealSeries
           ? [
               {
-                name: 'Portfolio balance (nominal)',
+                name: t.retirement.balanceNominal,
                 type: 'line' as const,
                 data: ddSeries.map((p, i) => [times[i], p.value] as Pt),
                 showSymbol: false,
                 smooth: 0.3,
-                lineStyle: { width: 1.25, type: [5, 3], color: t.ink3 },
-                itemStyle: { color: t.ink3 },
+                lineStyle: { width: 1.25, type: [5, 3], color: c.ink3 },
+                itemStyle: { color: c.ink3 },
               },
             ]
           : []),
         {
-          name: 'Monthly withdrawal',
+          name: t.retirement.monthlyWithdrawal,
           type: 'line',
           yAxisIndex: 1,
           data: ddSeries.map((p, i) => [times[i], p.withdrawal] as Pt),
           showSymbol: false,
           smooth: 0.3,
-          lineStyle: { width: 1.25, color: t.warn },
-          itemStyle: { color: t.warn },
+          lineStyle: { width: 1.25, color: c.warn },
+          itemStyle: { color: c.warn },
         },
       ],
     }),
@@ -293,22 +296,28 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       unlocks,
     );
     endMonth = decumulationDuration(ddSeries);
-    const lastsTip = infoTip(
-      'When the projected liquid balance reaches zero. "40+ years" means it does not run out within the 40-year model, which is not a guarantee that it never will.',
-    );
+    const lastsTip = infoTip(t.retirement.lastsTip);
     if (endMonth) {
       const [ey, em] = endMonth.split('-').map(Number);
       const [ry, rm] = (retired ? since : dd.retirementDate).split('-').map(Number);
       const totalMonths = (ey - ry) * 12 + (em - rm);
-      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">Runs out ${fmtMon(endMonth)}</span>
-          <span class="proj-answer-delta">${Math.floor(totalMonths / 12)}y ${totalMonths % 12}m ${retired ? `after retiring in ${fmtMon(since)}` : 'after retiring'}${lastsTip}</span></div>`;
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value neg">${t.retirement.runsOut(fmtMon(endMonth))}</span>
+          <span class="proj-answer-delta">${
+            retired
+              ? t.retirement.afterRetiringIn(
+                  Math.floor(totalMonths / 12),
+                  totalMonths % 12,
+                  fmtMon(since),
+                )
+              : t.retirement.afterRetiring(Math.floor(totalMonths / 12), totalMonths % 12)
+          }${lastsTip}</span></div>`;
       const later = unlocks.find((u) => u.month > endMonth!);
       if (later) {
-        answerHtml += `<p class="note">More money unlocks in ${fmtMon(later.month)}, after this gap.</p>`;
+        answerHtml += `<p class="note">${t.retirement.moreUnlocks(fmtMon(later.month))}</p>`;
       }
     } else {
-      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">Lasts 40+ years</span>
-          <span class="proj-answer-delta">${retired ? `retired since ${fmtMon(since)}` : `after retiring in ${fmtMon(dd.retirementDate)}`}${lastsTip}</span></div>`;
+      answerHtml = `<div class="proj-answer-row"><span class="proj-answer-value pos">${t.retirement.lasts}</span>
+          <span class="proj-answer-delta">${retired ? t.retirement.retiredSinceMonth(fmtMon(since)) : t.retirement.afterRetiringMonth(fmtMon(dd.retirementDate))}${lastsTip}</span></div>`;
     }
   }
 
@@ -316,13 +325,13 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const withdrawalCaption =
     dd.strategy === 'pct'
       ? retired
-        ? 'next 12 months; shrinks as balance falls'
-        : 'first year; shrinks as balance falls'
+        ? t.retirement.pctCaptionRetired
+        : t.retirement.pctCaption
       : dd.strategy === 'four-pct'
         ? nw._inflationRate > 0
-          ? `rises ${nw._inflationRate}% each year`
-          : 'set inflation above to index it'
-        : 'same amount every month';
+          ? t.retirement.rises(nw._inflationRate)
+          : t.retirement.setInflation
+        : t.retirement.sameAmount;
 
   // Inflation-adjusted (real) drawdown series
   const ddShowReal = nw._inflationRate > 0 && ddSeries.length > 0;
@@ -337,22 +346,20 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     Math.round(liquid * (Math.pow((1 + dd.returnPct / 100) / (1 + indexedBy / 100), 1 / 12) - 1)),
   );
 
-  const lockedTip = infoTip(
-    'Money still locked at retirement (e.g. pensions) joins the withdrawal simulation in January of its unlock year, grown at its own return and without further contributions.',
-  );
+  const lockedTip = infoTip(t.retirement.lockedTip);
   const lockedParts = corpus
     ? corpus.lockedGroups.map(
         (g, i, all) =>
-          `<span class="proj-balance-locked">${fmtEur(g.corpus)} locked until ${esc(g.unlockYear)}${i === all.length - 1 ? lockedTip : ''}</span>`,
+          `<span class="proj-balance-locked">${t.retirement.lockedUntil(fmtEur(g.corpus), esc(g.unlockYear))}${i === all.length - 1 ? lockedTip : ''}</span>`,
       )
     : [];
   const balanceLine = corpus
-    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> available ${retired && startMonth === latestMonth ? `today (${fmtMon(latestMonth)})` : `in ${fmtMon(startMonth)}`}</span>${lockedParts.join('')}</div>`
+    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> ${retired && startMonth === latestMonth ? t.retirement.availableToday(fmtMon(latestMonth)) : t.retirement.availableIn(fmtMon(startMonth))}</span>${lockedParts.join('')}</div>`
     : '';
 
   const isPct = dd.strategy === 'pct';
-  const withdrawalLabel = isPct ? 'Withdrawal rate' : 'Monthly withdrawal';
-  const withdrawalUnit = isPct ? '%/yr' : '€/mo';
+  const withdrawalLabel = isPct ? t.retirement.rate : t.retirement.monthlyWithdrawal;
+  const withdrawalUnit = isPct ? t.planning.perYear : t.planning.perMonth;
 
   // Warn when within ±20% of break-even, in this zone, €/month changes cause nonlinear outcomes.
   const nearBreakEven =
@@ -371,12 +378,12 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   _setPanelHtml(
     el,
     `
-      <div class="range-toggle segmented u-mb-4" id="dd-status-toggle" role="group" aria-label="Status">
-        ${statusBtn(false, 'Still working')}${statusBtn(true, 'Already retired')}
+      <div class="range-toggle segmented u-mb-4" id="dd-status-toggle" role="group" aria-label="${t.retirement.status}">
+        ${statusBtn(false, t.retirement.working)}${statusBtn(true, t.retirement.retired)}
       </div>
       ${
         plannedDateReached
-          ? `<p class="proj-warn" role="note">Your planned start, ${fmtMon(dd.retirementDate)}, has been reached. If you have retired, switch to Already retired. If not, choose a later start.</p>`
+          ? `<p class="proj-warn" role="note">${t.retirement.plannedReached(fmtMon(dd.retirementDate))}</p>`
           : ''
       }
       ${answerHtml ? `<div class="proj-answer" id="nw-dd-answer">${answerHtml}</div>` : ''}
@@ -384,16 +391,16 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         liquid > 0 && withdrawal > 0
           ? `<div class="proj-stats">
               <div class="proj-stat">
-                <span class="proj-stat-label">${retired ? 'Next withdrawal' : 'First withdrawal'}</span>
-                <span class="proj-stat-value">${fmtEur(firstMonthWithdrawal)}/mo</span>
+                <span class="proj-stat-label">${retired ? t.retirement.next : t.retirement.first}</span>
+                <span class="proj-stat-value">${t.planning.amountPerMonth(fmtEur(firstMonthWithdrawal))}</span>
                 <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
               </div>
               ${
                 liquid > 0 && dd.returnPct > 0 && !isPct
                   ? `<div class="proj-stat">
-                      <span class="proj-stat-label">Break-even${infoTip('Model estimate of the monthly amount where projected growth exactly offsets withdrawals. Above it the balance declines; below it, the balance grows. For an inflation-linked withdrawal it is the starting amount that growth can also raise every year. It is not a safe-spending limit, and results are very sensitive near this threshold.')}</span>
-                      <span class="proj-stat-value">${breakEvenMonthly > 0 ? `${fmtEur(breakEvenMonthly)}/mo` : 'None'}</span>
-                      <span class="proj-stat-sub">${breakEvenMonthly <= 0 ? 'return does not beat inflation' : withdrawal > breakEvenMonthly ? 'you withdraw more' : 'you withdraw less'}</span>
+                      <span class="proj-stat-label">${t.retirement.breakEven}${infoTip(t.retirement.breakEvenTip)}</span>
+                      <span class="proj-stat-value">${breakEvenMonthly > 0 ? t.planning.amountPerMonth(fmtEur(breakEvenMonthly)) : t.retirement.none}</span>
+                      <span class="proj-stat-sub">${breakEvenMonthly <= 0 ? t.retirement.belowInflation : withdrawal > breakEvenMonthly ? t.retirement.more : t.retirement.less}</span>
                     </div>`
                   : ''
               }
@@ -402,14 +409,14 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       }
       <div class="proj-controls">
         <div class="proj-field">
-          <label class="form-label" for="dd-retirement-date">${retired ? 'Retired since' : 'Start'}</label>
+          <label class="form-label" for="dd-retirement-date">${retired ? t.retirement.retiredSince : t.retirement.start}</label>
           <input id="dd-retirement-date" class="form-input" type="month"
                  value="${retired ? since : dd.retirementDate}"
                  ${retired ? `min="${earliestSince}" max="${currentMonth()}"` : `min="${shiftMonth(latestMonth, 1)}"`}
-                 aria-label="${retired ? 'Retired since' : 'Retirement start date'}">
+                 aria-label="${retired ? t.retirement.retiredSince : t.retirement.startDate}">
         </div>
         <div class="proj-field proj-field-wide">
-          <span class="form-label" id="dd-strategy-label">Strategy${infoTip('Fixed €: the same amount every month. Inflation-linked €: a starting amount raised each year by the inflation rate (the classic “4% rule”). % of balance: a fixed share of whatever is left, so income falls with the balance but never runs out.')}</span>
+          <span class="form-label" id="dd-strategy-label">${t.retirement.strategy}${infoTip(t.retirement.strategyTip)}</span>
           <div class="range-toggle segmented" id="dd-strategy-toggle" role="group" aria-labelledby="dd-strategy-label">
             ${strategyBtn('fixed')}${strategyBtn('four-pct')}${strategyBtn('pct')}
           </div>
@@ -418,47 +425,43 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           <label class="form-label" for="dd-withdrawal">${withdrawalLabel}</label>
           <div class="proj-input-row">
             ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
-            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? "Reset to your plan's rate" : 'Reset to suggested (4% of balance)') : ''}
+            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? t.retirement.resetPlan : t.retirement.resetSuggested) : ''}
           </div>
         </div>
         <div class="proj-field">
-          <label class="form-label" for="dd-return">Return in retirement</label>
+          <label class="form-label" for="dd-return">${t.retirement.returnLabel}</label>
           <div class="proj-input-row">
-            ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="Expected annual return in retirement (%/yr)">`, '%/yr')}
-            ${dd.returnPctManual ? resetBtn('dd-return-reset', 'Reset to the value-weighted return of your accounts') : ''}
+            ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="${t.retirement.returnAria}">`, t.planning.perYear)}
+            ${dd.returnPctManual ? resetBtn('dd-return-reset', t.retirement.resetReturn) : ''}
           </div>
-          ${dd.returnPctManual ? '' : '<span class="proj-hint">From your accounts</span>'}
+          ${dd.returnPctManual ? '' : `<span class="proj-hint">${t.retirement.fromAccounts}</span>`}
         </div>
       </div>
-      ${
-        nearBreakEven
-          ? `<p class="proj-warn" role="note">Close to break-even: small changes here make a big difference over 40 years.</p>`
-          : ''
-      }
+      ${nearBreakEven ? `<p class="proj-warn" role="note">${t.retirement.nearBreakEven}</p>` : ''}
       ${
         liquid > 0 && withdrawal > 0
           ? `${balanceLine}
-            <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-decumulation" class="chart-host" role="img" aria-label="Retirement drawdown chart"></div></div>`
+            <div class="chart-wrap chart-h-lg chart-zoomable"><div id="c-nw-decumulation" class="chart-host" role="img" aria-label="${t.retirement.chartLabel}"></div></div>`
           : `<p class="u-ink-3 note">
               ${
                 liquid <= 0
                   ? plannedDateReached
                     ? ''
                     : retired
-                      ? 'No money is available yet to withdraw from.'
-                      : 'Set a retirement date that is after your latest snapshot to project the starting balance.'
-                  : 'Enter a withdrawal amount to see the retirement withdrawal projection.'
+                      ? t.retirement.noMoney
+                      : t.retirement.laterDate
+                  : t.retirement.enterAmount
               }
              </p>`
       }
-      <p class="note planning-caveat">Pre-tax amounts with a fixed yearly return${nw._inflationRate > 0 ? `; balances in today's euros (${nw._inflationRate}% inflation)` : ''}.</p>
+      <p class="note planning-caveat">${nw._inflationRate > 0 ? t.retirement.preTaxReal(nw._inflationRate) : t.retirement.preTax}</p>
       <details class="inline-details">
-        <summary>Model limitations</summary>
+        <summary>${t.retirement.limitsTitle}</summary>
         <ul class="proj-limits">
-          <li>Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.</li>
-          <li>One fixed return every year: no sequence-of-returns risk. A market fall early in retirement would deplete the balance faster than shown.</li>
-          ${retired ? `<li>The monthly withdrawal is what you take out now. Update it when your spending changes.</li>` : ''}
-          <li>Locked accounts join in January of their unlock year; without an unlock year they never join. The return defaults to the value-weighted average of your configured account returns.</li>
+          <li>${t.retirement.limitPreTax}</li>
+          <li>${t.retirement.limitSequence}</li>
+          ${retired ? `<li>${t.retirement.limitRetired}</li>` : ''}
+          <li>${t.retirement.limitLocked}</li>
         </ul>
       </details>
     `,

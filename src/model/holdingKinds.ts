@@ -3,7 +3,8 @@
  * database and backup validation, so a kind cannot hold a field it does not declare.
  */
 
-import { formatEnglishMonth } from '../dateFormat';
+import { formatMonth } from '../dateFormat';
+import { t } from '../i18n';
 import type { Holding, HoldingKind } from '../types';
 
 interface Option {
@@ -12,39 +13,39 @@ interface Option {
 }
 
 export const ASSET_CLASSES: Option[] = [
-  { value: 'equity', label: 'Equity' },
-  { value: 'bond', label: 'Bond' },
-  { value: 'money_market', label: 'Money market' },
-  { value: 'reit', label: 'Real estate' },
-  { value: 'mixed', label: 'Mixed' },
-  { value: 'other', label: 'Other' },
+  { value: 'equity', label: t.holdingKinds.assetClass.equity },
+  { value: 'bond', label: t.holdingKinds.assetClass.bond },
+  { value: 'money_market', label: t.holdingKinds.assetClass.money_market },
+  { value: 'reit', label: t.holdingKinds.assetClass.reit },
+  { value: 'mixed', label: t.holdingKinds.assetClass.mixed },
+  { value: 'other', label: t.holdingKinds.assetClass.other },
 ];
 
 export const OTHER_ASSET_CLASSES: Option[] = [
-  { value: 'commodity', label: 'Commodity' },
-  { value: 'reit', label: 'Real estate' },
-  { value: 'cash_like', label: 'Cash-like' },
-  { value: 'other', label: 'Other' },
+  { value: 'commodity', label: t.holdingKinds.assetClass.commodity },
+  { value: 'reit', label: t.holdingKinds.assetClass.reit },
+  { value: 'cash_like', label: t.holdingKinds.assetClass.cash_like },
+  { value: 'other', label: t.holdingKinds.assetClass.other },
 ];
 
-export const NO_REGION: Option = { value: 'none', label: 'No region' };
+export const NO_REGION: Option = { value: 'none', label: t.holdingKinds.region.none };
 
 export const REGIONS: Option[] = [
-  { value: 'developed', label: 'Developed' },
-  { value: 'emerging', label: 'Emerging' },
-  { value: 'global', label: 'Global' },
-  { value: 'europe', label: 'Europe' },
-  { value: 'us', label: 'US' },
-  { value: 'other', label: 'Other' },
+  { value: 'developed', label: t.holdingKinds.region.developed },
+  { value: 'emerging', label: t.holdingKinds.region.emerging },
+  { value: 'global', label: t.holdingKinds.region.global },
+  { value: 'europe', label: t.holdingKinds.region.europe },
+  { value: 'us', label: t.holdingKinds.region.us },
+  { value: 'other', label: t.holdingKinds.region.other },
 ];
 
 const UNDERLYINGS: Option[] = [
-  { value: 'precious_metals', label: 'Precious metals' },
-  { value: 'industrial_metals', label: 'Industrial metals' },
-  { value: 'energy', label: 'Energy' },
-  { value: 'agriculture', label: 'Agriculture' },
-  { value: 'other_commodity', label: 'Other commodity' },
-  { value: 'crypto', label: 'Crypto' },
+  { value: 'precious_metals', label: t.holdingKinds.underlying.precious_metals },
+  { value: 'industrial_metals', label: t.holdingKinds.underlying.industrial_metals },
+  { value: 'energy', label: t.holdingKinds.underlying.energy },
+  { value: 'agriculture', label: t.holdingKinds.underlying.agriculture },
+  { value: 'other_commodity', label: t.holdingKinds.underlying.other_commodity },
+  { value: 'crypto', label: t.holdingKinds.underlying.crypto },
 ];
 
 type Field = { key: string; label: string; optional?: boolean; hint?: string } & (
@@ -58,23 +59,23 @@ type Field = { key: string; label: string; optional?: boolean; hint?: string } &
 
 const TER: Field = {
   key: 'ter',
-  label: 'TER',
+  label: t.holdingKinds.fields.ter,
   optional: true,
-  hint: 'What it charges per year, for example 0,20 for 0,20%.',
+  hint: t.holdingKinds.terHint,
   type: 'number',
   min: 0,
   max: 5,
-  placeholder: 'e.g. 0,20',
-  unit: '%/yr',
+  placeholder: t.holdingKinds.terPlaceholder,
+  unit: t.holdingKinds.perYear,
 };
 
 const regionField = (options: Option[], fallback?: string): Field => ({
   key: 'region',
-  label: 'Region',
+  label: t.holdingKinds.fields.region,
   optional: true,
   type: 'select',
   options,
-  blank: 'Not set',
+  blank: t.holdingKinds.notSet,
   default: fallback,
 });
 
@@ -86,12 +87,12 @@ interface KindDef {
 
 export const KINDS: Record<HoldingKind, KindDef> = {
   fund: {
-    label: 'Fund or ETF',
-    identifierLabel: 'ISIN',
+    label: t.holdingKinds.kinds.fund,
+    identifierLabel: t.holdingKinds.isin,
     fields: [
       {
         key: 'assetClass',
-        label: 'Asset class',
+        label: t.holdingKinds.fields.assetClass,
         type: 'select',
         options: ASSET_CLASSES,
         default: 'equity',
@@ -100,20 +101,20 @@ export const KINDS: Record<HoldingKind, KindDef> = {
       TER,
       {
         key: 'acc',
-        label: 'Dividends',
-        hint: 'Accumulating (Acc) funds reinvest dividends. Distributing (Dist) funds pay them to you.',
+        label: t.holdingKinds.fields.dividends,
+        hint: t.holdingKinds.dividendsHint,
         type: 'check',
-        toggle: ['Accumulating', 'Distributing'],
+        toggle: [t.holdingKinds.accumulating, t.holdingKinds.distributing],
       },
     ],
   },
   etc: {
-    label: 'ETC or ETP',
-    identifierLabel: 'ISIN',
+    label: t.holdingKinds.kinds.etc,
+    identifierLabel: t.holdingKinds.isin,
     fields: [
       {
         key: 'underlying',
-        label: 'Underlying',
+        label: t.holdingKinds.fields.underlying,
         type: 'select',
         options: UNDERLYINGS,
         default: 'precious_metals',
@@ -121,86 +122,95 @@ export const KINDS: Record<HoldingKind, KindDef> = {
       TER,
       {
         key: 'backing',
-        label: 'Backing',
+        label: t.holdingKinds.fields.backing,
         optional: true,
         type: 'select',
-        blank: 'Not set',
+        blank: t.holdingKinds.notSet,
         options: [
-          { value: 'physical', label: 'Physical' },
-          { value: 'synthetic', label: 'Synthetic' },
+          { value: 'physical', label: t.holdingKinds.backing.physical },
+          { value: 'synthetic', label: t.holdingKinds.backing.synthetic },
         ],
       },
     ],
   },
   stock: {
-    label: 'Stock',
-    identifierLabel: 'ISIN or ticker',
+    label: t.holdingKinds.kinds.stock,
+    identifierLabel: t.holdingKinds.isinOrTicker,
     fields: [regionField(REGIONS, 'developed')],
   },
-  crypto: { label: 'Crypto', identifierLabel: 'Ticker or ID', fields: [] },
+  crypto: {
+    label: t.holdingKinds.kinds.crypto,
+    identifierLabel: t.holdingKinds.tickerOrId,
+    fields: [],
+  },
   bond: {
-    label: 'Bond',
-    identifierLabel: 'ISIN',
+    label: t.holdingKinds.kinds.bond,
+    identifierLabel: t.holdingKinds.isin,
     fields: [
       {
         key: 'issuer',
-        label: 'Issuer',
+        label: t.holdingKinds.fields.issuer,
         type: 'select',
         options: [
-          { value: 'government', label: 'Government' },
-          { value: 'corporate', label: 'Corporate' },
+          { value: 'government', label: t.holdingKinds.issuer.government },
+          { value: 'corporate', label: t.holdingKinds.issuer.corporate },
         ],
       },
       {
         key: 'coupon',
-        label: 'Coupon',
+        label: t.holdingKinds.fields.coupon,
         type: 'number',
         min: 0,
         max: 100,
-        placeholder: 'e.g. 2,5',
-        unit: '%/yr',
+        placeholder: t.holdingKinds.couponPlaceholder,
+        unit: t.holdingKinds.perYear,
       },
-      { key: 'maturity', label: 'Maturity', type: 'month' },
+      { key: 'maturity', label: t.holdingKinds.fields.maturity, type: 'month' },
       regionField(REGIONS),
     ],
   },
   derivative: {
-    label: 'Derivative',
-    identifierLabel: 'ISIN',
+    label: t.holdingKinds.kinds.derivative,
+    identifierLabel: t.holdingKinds.isin,
     fields: [
       {
         key: 'product',
-        label: 'Product',
+        label: t.holdingKinds.fields.product,
         type: 'select',
         options: [
-          { value: 'knockout', label: 'Knock-out' },
-          { value: 'warrant', label: 'Warrant' },
-          { value: 'factor', label: 'Factor certificate' },
-          { value: 'option', label: 'Option' },
-          { value: 'future', label: 'Future' },
-          { value: 'other', label: 'Other' },
+          { value: 'knockout', label: t.holdingKinds.product.knockout },
+          { value: 'warrant', label: t.holdingKinds.product.warrant },
+          { value: 'factor', label: t.holdingKinds.product.factor },
+          { value: 'option', label: t.holdingKinds.product.option },
+          { value: 'future', label: t.holdingKinds.product.future },
+          { value: 'other', label: t.holdingKinds.product.other },
         ],
       },
-      { key: 'underlying', label: 'Underlying', type: 'text', placeholder: 'e.g. DAX' },
+      {
+        key: 'underlying',
+        label: t.holdingKinds.fields.underlying,
+        type: 'text',
+        placeholder: t.holdingKinds.underlyingPlaceholder,
+      },
       {
         key: 'direction',
-        label: 'Direction',
+        label: t.holdingKinds.fields.direction,
         type: 'select',
         options: [
-          { value: 'long', label: 'Long' },
-          { value: 'short', label: 'Short' },
+          { value: 'long', label: t.holdingKinds.direction.long },
+          { value: 'short', label: t.holdingKinds.direction.short },
         ],
       },
-      { key: 'expiry', label: 'Expiry', optional: true, type: 'month' },
+      { key: 'expiry', label: t.holdingKinds.fields.expiry, optional: true, type: 'month' },
     ],
   },
   other: {
-    label: 'Other',
-    identifierLabel: 'ISIN or ticker',
+    label: t.holdingKinds.kinds.other,
+    identifierLabel: t.holdingKinds.isinOrTicker,
     fields: [
       {
         key: 'assetClass',
-        label: 'Asset class',
+        label: t.holdingKinds.fields.assetClass,
         type: 'select',
         options: OTHER_ASSET_CLASSES,
         default: 'other',
@@ -320,15 +330,18 @@ export function legacyHolding(old: Holding): Holding {
   } as unknown as Holding;
 }
 
-const DUE_VERBS: Record<string, string> = { maturity: 'Matured', expiry: 'Expired' };
+const DUE_NOTES: Record<string, (month: string) => string> = {
+  maturity: t.holdingKinds.matured,
+  expiry: t.holdingKinds.expired,
+};
 
 /** The note for a maturity or expiry month that has passed, else `undefined`. */
 export function pastDueNote(key: string, month: string, now = new Date()): string | undefined {
-  const verb = DUE_VERBS[key];
-  if (!verb || !MONTH.test(month)) return undefined;
+  const note = DUE_NOTES[key];
+  if (!note || !MONTH.test(month)) return undefined;
   const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   if (month >= current) return undefined;
-  return `${verb} ${formatEnglishMonth(month)}. Close the position or fix the date.`;
+  return note(formatMonth(month));
 }
 
 /** The past-due note for an active holding, shown on its row. */

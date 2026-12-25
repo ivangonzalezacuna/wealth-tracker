@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** The Review step's list: totals, accounts by type and each depot's holdings. */
 import { parsePositionKey } from '../model/snapshotPositions';
 import { ACCOUNT_TYPES, shortAccountType } from '../model/accountTypes';
@@ -30,9 +31,9 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
   const month = snapshot.date;
   const change = (key: string): string => {
     if (!previous) return '';
-    if (typeof previous[key] !== 'number') return 'new';
+    if (typeof previous[key] !== 'number') return t.review.new;
     const diff = Math.round(num(key) - Number(previous[key]));
-    if (!diff) return 'no change';
+    if (!diff) return t.review.noChange;
     const amount = Math.abs(diff).toLocaleString('de-DE');
     return `<span class="${diff > 0 ? 'pos' : 'neg'}">${diff > 0 ? '+' : '−'}${amount} €</span>`;
   };
@@ -60,7 +61,7 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
     const holdings = keys
       .map((key) => row(esc(opts.holdingName(key)), fmtEur2(num(key)), change(key), key))
       .join('');
-    const count = `${keys.length} holding${keys.length === 1 ? '' : 's'}`;
+    const count = t.review.holdingCount(keys.length);
     return fold(
       row(
         `${esc(a.label)}<small>${count}${ROW_DISCLOSURE_ICON}</small>`,
@@ -70,7 +71,7 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
       ),
       holdings +
         row(
-          'Cash or other',
+          t.review.cashOrOther,
           rest < -0.005 ? `<span class="neg">${fmtEur2(rest)}</span>` : fmtEur2(rest),
         ),
       keys.length <= 10 && [a.key, ...keys].some((key) => opts.provenance(key)),
@@ -81,7 +82,7 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
   let versus = '';
   if (previous) {
     const diff = total - accounts.reduce((sum, a) => sum + (Number(previous[a.key]) || 0), 0);
-    versus = `${diff > 0 ? '+' : ''}${fmtEur2(diff)} vs ${esc(fmtMon(previous.date))}`;
+    versus = t.editor.versus(`${diff > 0 ? '+' : ''}${fmtEur2(diff)}`, esc(fmtMon(previous.date)));
   }
   const known = ACCOUNT_TYPES.map((t) => t.value);
   const groups = [...new Set([...known, ...listed.map((a) => a.type)])]
@@ -89,16 +90,16 @@ export function renderSnapshotReviewList(opts: SnapshotReviewList): string {
       const members = listed.filter((a) => a.type === type && !isClosed(a));
       if (!members.length) return '';
       const sum = members.reduce((acc, a) => acc + num(a.key), 0);
-      return `<div class="snapd-group"><div class="snapd-group-head"><span class="section-label">${esc(shortAccountType(type) || 'Other')}</span><span class="note">${fmtEur2(sum)}</span></div>${members.map(account).join('')}</div>`;
+      return `<div class="snapd-group"><div class="snapd-group-head"><span class="section-label">${esc(shortAccountType(type) || t.editor.other)}</span><span class="note">${fmtEur2(sum)}</span></div>${members.map(account).join('')}</div>`;
     })
     .join('');
   const gone = listed.filter(isClosed);
 
   return `<div class="snapd-list"><div class="snapd-total">
-      <span class="note">Net worth after saving</span><strong>${fmtEur2(total)}</strong>
-      <span class="note">${versus}</span><span class="note snapd-total-replace">${opts.replacing ? `Replaces saved ${esc(fmtMon(month).slice(0, 3))}` : ''}</span>
+      <span class="note">${t.review.netWorthAfter}</span><strong>${fmtEur2(total)}</strong>
+      <span class="note">${versus}</span><span class="note snapd-total-replace">${opts.replacing ? t.review.replaces(esc(fmtMon(month).slice(0, 3))) : ''}</span>
     </div>
-    ${previous ? `<div class="snapd-row snapd-row-head"><span></span><span class="snapd-row-change">vs ${esc(shortMonth(previous.date, month))}</span><span class="snapd-row-value">${esc(fmtMon(month))}</span></div>` : ''}
+    ${previous ? `<div class="snapd-row snapd-row-head"><span></span><span class="snapd-row-change">${t.review.versus(esc(shortMonth(previous.date, month)))}</span><span class="snapd-row-value">${esc(fmtMon(month))}</span></div>` : ''}
     ${groups}
-    ${gone.length ? fold(row(`Closed accounts · ${gone.length}${ROW_DISCLOSURE_ICON}`, 'saved as 0'), gone.map((a) => row(esc(a.label), fmtEur2(0))).join('')) : ''}</div>`;
+    ${gone.length ? fold(row(`${t.review.closedAccounts(gone.length)}${ROW_DISCLOSURE_ICON}`, t.review.savedAsZero), gone.map((a) => row(esc(a.label), fmtEur2(0))).join('')) : ''}</div>`;
 }

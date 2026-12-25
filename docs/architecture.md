@@ -34,6 +34,21 @@ layers and durations are tokens in `src/styles/tokens.css`; colours are `light-d
 light and dark are defined once. Charts read the live tokens through `src/views/charts/theme.ts`.
 The breakpoint set is documented at the top of `tokens.css` and enforced by a test.
 
+## Languages
+
+All visible text lives in `src/i18n/{en,de,es}/<area>.ts`. English is the source of truth; German
+and Spanish are typed `typeof en`, so a missing message fails the type check. The language is fixed
+for the life of a page (changing it reloads), so `t` may be read when a module loads.
+
+- Add a string: add it to the English area file and to both others, then use `t.<area>.<key>`.
+  Messages with values are functions; write whole sentences rather than joining fragments.
+- Add a language: copy `en/` to a new folder, translate it, and register it in `src/i18n/index.ts`
+  and `src/i18n/lang.ts`. Add its date locale in `src/dateFormat.ts` and its ECharts locale in
+  `src/views/charts/core.ts`.
+- `src/i18n/identical.test.ts` lists the German and Spanish words that equal the English ones; add
+  a word there only if it really is the same in that language.
+- Store data language-neutral and translate at display time (for example change-history rows).
+
 ## Testing
 
 - `yarn test`: Vitest for logic and DOM tests next to the code.

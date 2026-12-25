@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 /**
@@ -44,7 +45,7 @@ interface HoldingDialogOptions {
   onRemove?: () => void;
 }
 
-const _optionalTag = ' <span class="label-optional">(optional)</span>';
+const _optionalTag = ` <span class="label-optional">${t.dialogs.optional}</span>`;
 
 function _subtitle(name: string | undefined, kind: HoldingKind): string {
   return [name?.trim(), KINDS[kind].label].filter(Boolean).join(' · ');
@@ -77,7 +78,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
     );
     _activeSuggestionPairs = filterSecuritySuggestions(opts.suggestions, opts.existingIsins).pairs;
     const existing = opts.existing;
-    const title = existing ? 'Edit holding' : 'Add holding';
+    const title = existing ? t.dialogs.holding.editTitle : t.dialogs.holding.addTitle;
     const kind: HoldingKind = existing?.kind ?? 'fund';
     const kindOptions = HOLDING_KINDS.map(
       (k) =>
@@ -99,15 +100,15 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
           subtitle: _subtitle(existing?.name, kind),
           aside: statusBadgeHtml(
             active,
-            ['Active', 'Closed'],
-            'Active holdings take part in allocation targets and rebalancing suggestions. Click to switch.',
+            [t.dialogs.holding.active, t.dialogs.holding.closed],
+            t.dialogs.holding.statusTip,
           ),
         })}
         <input type="checkbox" id="holdd-active" hidden ${active ? 'checked' : ''}>
         ${dialogTabsHtml(
           [
-            { value: 'details', label: 'Details' },
-            { value: 'plan', label: 'Plan' },
+            { value: 'details', label: t.dialogs.holding.tabs.details },
+            { value: 'plan', label: t.dialogs.holding.tabs.plan },
           ],
           'details',
         )}
@@ -116,33 +117,33 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
                 <label class="form-label" for="holdd-isin">
-                  <span id="holdd-isin-label">${esc(KINDS[kind].identifierLabel)}</span>${infoTip('A 12-character ISIN such as IE00B4L5Y983, or a ticker for things without one.')}
+                  <span id="holdd-isin-label">${esc(KINDS[kind].identifierLabel)}</span>${infoTip(t.dialogs.holding.identifierTip)}
                 </label>
                 <input type="text" id="holdd-isin" class="form-input dialog-input-uppercase"
-                  value="${esc(existing?.isin || '')}" placeholder="e.g. IE00B4L5Y983"
+                  value="${esc(existing?.isin || '')}" placeholder="${t.dialogs.holding.identifierPlaceholder}"
                   autocomplete="off">
                 <span class="dialog-error" id="holdd-isin-err"></span>
               </div>
               <div class="dialog-field dialog-field-narrow">
                 <label class="form-label" for="holdd-short-name">
-                  Short name${infoTip('A short label (max 10 chars) used in charts and legends.')}
+                  ${t.dialogs.holding.shortName}${infoTip(t.dialogs.holding.shortNameTip)}
                 </label>
                 <input type="text" id="holdd-short-name" class="form-input"
-                  value="${esc(existing?.shortName || '')}" placeholder="e.g. IWDA" maxlength="10">
+                  value="${esc(existing?.shortName || '')}" placeholder="${t.dialogs.holding.shortNamePlaceholder}" maxlength="10">
                 <span class="dialog-error" id="holdd-short-name-err"></span>
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field dialog-field-wide">
-                <label class="form-label" for="holdd-name">Name</label>
+                <label class="form-label" for="holdd-name">${t.dialogs.holding.name}</label>
                 <input type="text" id="holdd-name" class="form-input"
-                  value="${esc(existing?.name || '')}" placeholder="e.g. iShares Core MSCI World UCITS ETF"
+                  value="${esc(existing?.name || '')}" placeholder="${t.dialogs.holding.namePlaceholder}"
                   autocomplete="off">
               </div>
             </div>
             <div class="dialog-row">
               <div class="dialog-field">
-                <label class="form-label" for="holdd-kind">Type</label>
+                <label class="form-label" for="holdd-kind">${t.dialogs.holding.type}</label>
                 <select id="holdd-kind" class="form-input">${kindOptions}</select>
               </div>
             </div>
@@ -152,20 +153,20 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
             <div class="dialog-row">
               <div class="dialog-field">
                 <label class="form-label" for="holdd-target-pct">
-                  Target${infoTip('Strategic allocation target for this holding as a percentage of the total portfolio.')}
+                  ${t.dialogs.holding.target}${infoTip(t.dialogs.holding.targetTip)}
                 </label>
                 ${suffixed(
                   `<input type="text" inputmode="decimal" id="holdd-target-pct" data-number="decimal" class="form-input"
-                  value="${esc(formatNumberInput(existing?.targetPct, 'decimal'))}" placeholder="e.g. 60">`,
+                  value="${esc(formatNumberInput(existing?.targetPct, 'decimal'))}" placeholder="${t.dialogs.holding.targetPlaceholder}">`,
                   '%',
                 )}
                 <span class="dialog-error" id="holdd-target-pct-err"></span>
               </div>
               <div class="dialog-field dialog-field-compact">
-                <label class="form-label" for="holdd-color-hex">Color</label>
+                <label class="form-label" for="holdd-color-hex">${t.dialogs.color}</label>
                 <div class="color-picker-wrap">
                   <input type="color" id="holdd-color" class="color-picker-swatch"
-                    value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="Color picker">
+                    value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" aria-label="${t.dialogs.colorPicker}">
                   <input type="text" id="holdd-color-hex" class="form-input color-picker-hex"
                     value="${esc(existing?.color || opts.color || DEFAULT_ITEM_COLOR)}" placeholder="${DEFAULT_ITEM_COLOR}" maxlength="7">
                 </div>
@@ -173,16 +174,16 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
             </div>
             <div class="dialog-field">
               <label class="form-label" for="holdd-notes">
-                Notes${_optionalTag}${infoTip('Free-text notes: index changes, mergers, reminders, or any context about this holding.')}
+                ${t.dialogs.holding.notes}${_optionalTag}${infoTip(t.dialogs.holding.notesTip)}
               </label>
               <textarea id="holdd-notes" class="form-input" rows="3"
-                placeholder="e.g. Switched index from MSCI World to FTSE All-World in Oct 2024">${esc(existing?.notes || '')}</textarea>
+                placeholder="${t.dialogs.holding.notesPlaceholder}">${esc(existing?.notes || '')}</textarea>
             </div>
           </div>
         </div>
         <div class="dialog-actions">
-          <button class="btn btn-sm btn-ghost js-holdd-cancel">Cancel</button>
-          <button class="btn btn-sm btn-primary js-holdd-submit">${existing ? 'Update draft' : 'Add to draft'}</button>
+          <button class="btn btn-sm btn-ghost js-holdd-cancel">${t.common.cancel}</button>
+          <button class="btn btn-sm btn-primary js-holdd-submit">${existing ? t.dialogs.updateDraft : t.dialogs.addToDraft}</button>
         </div>
       </div>`;
 
@@ -207,7 +208,7 @@ export function holdingDialog(opts: HoldingDialogOptions = {}): Promise<Holding 
     bindDialogTabs(overlay);
     bindStatusBadge(
       overlay,
-      ['Active', 'Closed'],
+      [t.dialogs.holding.active, t.dialogs.holding.closed],
       (on) => {
         overlay.querySelector<HTMLInputElement>('#holdd-active')!.checked = on;
       },
@@ -249,17 +250,17 @@ function _submit(): void {
   let valid = true;
 
   if (!isinVal) {
-    setErr('holdd-isin', `${KINDS[kind].identifierLabel} is required.`);
+    setErr('holdd-isin', t.dialogs.holding.required(KINDS[kind].identifierLabel));
     valid = false;
   } else if (!isValidIdentifier(isinVal)) {
     setErr('holdd-isin', IDENTIFIER_HINT);
     valid = false;
   } else if (_activeExistingIsins.has(isinVal)) {
-    setErr('holdd-isin', 'This ISIN is already defined in another holding.');
+    setErr('holdd-isin', t.dialogs.holding.isinTaken);
     valid = false;
   }
   if (!shortNameVal) {
-    setErr('holdd-short-name', 'Short name is required.');
+    setErr('holdd-short-name', t.dialogs.holding.shortNameRequired);
     valid = false;
   } else if (!isValidShortName(shortNameVal)) {
     setErr('holdd-short-name', SHORT_NAME_HINT);
@@ -318,7 +319,7 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
   const validate = (mode: 'input' | 'blur'): void => {
     const isin = normalizeISIN(isinInput.value);
     if (!isin) {
-      if (mode === 'blur') setErr('holdd-isin', 'ISIN is required.');
+      if (mode === 'blur') setErr('holdd-isin', t.dialogs.holding.isinRequired);
       else setErr('holdd-isin', '');
       return;
     }
@@ -327,7 +328,7 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
       return;
     }
     if (_activeExistingIsins.has(isin)) {
-      setErr('holdd-isin', 'This ISIN is already defined in another holding.');
+      setErr('holdd-isin', t.dialogs.holding.isinTaken);
       return;
     }
     setErr('holdd-isin', '');
@@ -386,7 +387,7 @@ function _fieldHtml(field: Field, value: string | boolean | undefined): string {
       return `<div class="dialog-field">${label()}${input}${error}</div>`;
     }
     const blank = field.optional
-      ? `<option value="">${esc(field.blank ?? 'Not set')}</option>`
+      ? `<option value="">${esc(field.blank ?? t.dialogs.holding.notSet)}</option>`
       : '';
     const options = field.options
       .map(
@@ -437,7 +438,7 @@ function _readField(overlay: HTMLElement, field: Field): { value?: unknown; erro
   if (!el) return { error: '' };
   if (field.type === 'check') return { value: el.checked, error: '' };
   const raw = el.value.trim();
-  if (raw === '') return { error: field.optional ? '' : `${field.label} is required.` };
+  if (raw === '') return { error: field.optional ? '' : t.dialogs.holding.required(field.label) };
   if (field.type === 'number') {
     const error = numberFieldError(raw, 'decimal', field.min, field.max);
     return { value: error ? undefined : parseNumberInput(raw, 'decimal') || 0, error };

@@ -1,8 +1,10 @@
+import { t } from '../i18n';
+
 export type ToastVariant = 'success' | 'error' | 'info';
 
 const TITLES: Record<ToastVariant, string> = {
-  success: 'Done',
-  error: 'Something went wrong',
+  success: t.common.done,
+  error: t.common.somethingWrong,
   info: '',
 };
 
@@ -45,8 +47,8 @@ export function notify(
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'btn btn-ghost btn-sm toast-close';
-  close.setAttribute('aria-label', 'Close notification');
-  close.textContent = 'Close';
+  close.setAttribute('aria-label', t.common.closeNotification);
+  close.textContent = t.common.close;
 
   let timer: ReturnType<typeof setTimeout>;
   const dismiss = () => {

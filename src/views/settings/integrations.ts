@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { forceFullResync, hasSyncConflict, openSyncConflictResolver } from '../../app/bridge';
 import {
   getAccounts,
@@ -17,9 +18,9 @@ import { importerDialog } from '../../ui/importerDialog';
 import { builtInProfiles } from '../../import/profiles';
 import { listHeaderHtml, listRowHtml } from './listRow';
 import { getFxTelemetry, getFxTelemetryMonthly, loadAllFxRates, restoreAllFxRates } from '../../db';
-import { showMsg } from '../../utils';
+import { esc, showMsg } from '../../utils';
 import type { FxTelemetry, FxTelemetryMonthly, Settings } from '../../types';
-import { formatEnglishDateTime } from '../../dateFormat';
+import { formatDateTime } from '../../dateFormat';
 import { infoTip } from '../../ui/infoTip';
 import { confirmDialog } from '../../ui/confirmDialog';
 import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
@@ -28,29 +29,29 @@ export function renderFxIntegrationsCard(settings: Settings): string {
   const enabled = settings.fx_integration_enabled !== '0';
   return `
     <div class="card card-collapsible" id="settings-card-integrations" data-card-key="integrations">
-      ${settingsCardHeader('integrations', 'Integrations', 'Statement imports and exchange rates')}
+      ${settingsCardHeader('integrations', t.settings.integrations.title, t.settings.integrations.summary)}
       <div class="card-body">
         ${renderStatementImports(settings)}
         <div class="u-mt-7 card-section-head">FRANKFURTER</div>
         <label class="settings-row form-label">
-          <span>Fetch exchange rates${infoTip('On-demand FX rates for mixed-currency accounts. When off, no lookups are made and entered values stay unchanged.')}</span>
-          <input type="checkbox" id="fx-integration-enabled" aria-label="Fetch exchange rates" ${enabled ? 'checked' : ''}>
+          <span>${t.settings.integrations.fetchRates}${infoTip(t.settings.integrations.fetchRatesTip)}</span>
+          <input type="checkbox" id="fx-integration-enabled" aria-label="${t.settings.integrations.fetchRates}" ${enabled ? 'checked' : ''}>
         </label>
         <span id="fx-int-msg" class="form-msg" role="status"></span>
         <div class="settings-items settings-items-compact" id="fx-status-items">
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Cached rates</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last successful fetch</span><span id="fx-status-last-fetch" class="settings-item-value">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.cachedRates}</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.lastFetch}</span><span id="fx-status-last-fetch" class="settings-item-value">-</span></div></div>
         </div>
         <details class="settings-details">
-          <summary>Cache and diagnostics</summary>
+          <summary>${t.settings.integrations.diagnostics}</summary>
           <div class="settings-items settings-items-compact" id="fx-diagnostics-items">
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Last error</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">This month</span><span id="fx-status-month-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Prefetch</span><span id="fx-status-prefetch-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
-          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">Normalize</span><span id="fx-status-normalize-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.lastError}</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.thisMonth}</span><span id="fx-status-month-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.prefetch}</span><span id="fx-status-prefetch-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
+          <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.normalize}</span><span id="fx-status-normalize-summary" class="settings-item-value fx-stat-inline">-</span></div></div>
           </div>
           <div class="form-actions">
-            <button class="btn btn-danger btn-sm" id="btn-fx-clear-cache">Clear FX cache</button>
+            <button class="btn btn-danger btn-sm" id="btn-fx-clear-cache">${t.settings.integrations.clearCache}</button>
           </div>
         </details>
       </div>
@@ -60,9 +61,17 @@ export function renderFxIntegrationsCard(settings: Settings): string {
 function importerState(settings: Settings, type: string) {
   try {
     const mapping = getSnapshotMapping(settings[SNAPSHOT_MAPPINGS_KEY], type, getAccounts());
-    return { mapping, issue: '', status: mapping ? 'Remembered' : 'Not set up' };
+    return {
+      mapping,
+      issue: '',
+      status: mapping ? t.settings.integrations.remembered : t.settings.integrations.notSetUp,
+    };
   } catch (error) {
-    return { mapping: undefined, issue: (error as Error).message, status: 'Unreadable' };
+    return {
+      mapping: undefined,
+      issue: (error as Error).message,
+      status: t.settings.integrations.unreadable,
+    };
   }
 }
 
@@ -72,13 +81,15 @@ function mappingSummary(mapping: SnapshotMapping): string {
     return Object.values(mapping.balanceAccounts).map(label).join(' · ');
   const securities = label(mapping.securitiesAccount);
   if (mapping.mode === 'split')
-    return `${securities}: securities · ${label(mapping.cashAccount)}: cash`;
-  return `${securities} · ${mapping.mode === 'combined' ? 'Combined' : 'Positions only'}`;
+    return t.settings.integrations.split(securities, label(mapping.cashAccount));
+  return mapping.mode === 'combined'
+    ? t.settings.integrations.combined(securities)
+    : t.settings.integrations.positionsOnly(securities);
 }
 
 function importerRows(settings: Settings): string {
   return (
-    listHeaderHtml(['Importer', 'Status', '', '', '']) +
+    listHeaderHtml([t.settings.columns.importer, t.settings.columns.status, '', '', '']) +
     snapshotParsers
       .map((parser, idx) => {
         const { mapping, status, issue } = importerState(settings, parser.id);
@@ -103,14 +114,14 @@ function importerRows(settings: Settings): string {
 
 function csvFormatRows(): string {
   return (
-    listHeaderHtml(['Format', 'Imports', '', '', '']) +
+    listHeaderHtml([t.settings.columns.format, t.settings.columns.imports, '', '', '']) +
     builtInProfiles
       .map((profile, idx) =>
         listRowHtml(
           {
             name: profile.label,
-            sub: profile.description,
-            cols: [profile.description ?? '', '', ''],
+            sub: t.csv.profiles[profile.id] ?? profile.description,
+            cols: [t.csv.profiles[profile.id] ?? profile.description ?? '', '', ''],
             readOnly: true,
           },
           profile,
@@ -126,11 +137,11 @@ function csvFormatRows(): string {
 
 function renderStatementImports(settings: Settings): string {
   return `<section>
-    <div class="card-section-head">TRANSACTIONS (CSV)${infoTip('Recognised from the file when you import it under Log data.')}</div>
+    <div class="card-section-head">${t.settings.integrations.transactionsHead}${infoTip(t.settings.integrations.transactionsTip)}</div>
     <div id="settings-csv-tbl" class="settings-items settings-list settings-grid">${csvFormatRows()}</div>
   </section>
   <section id="statement-mapping" class="u-mt-7">
-    <div class="card-section-head">SNAPSHOTS (PDF)${infoTip('Set up on first import or here. Preferences follow backups and sync; PDF contents and draft values do not.')}</div>
+    <div class="card-section-head">${t.settings.integrations.snapshotsHead}${infoTip(t.settings.integrations.snapshotsTip)}</div>
     <div id="settings-importers-tbl" class="settings-items settings-list settings-grid">${importerRows(settings)}</div>
   </section>`;
 }
@@ -148,7 +159,7 @@ async function guardedImporterWrite(
     await write();
     return true;
   });
-  if (!done) throw new Error('A sync or save is in progress. Try again in a moment.');
+  if (!done) throw new Error(t.settings.busyRetry);
 }
 
 async function resetImporter(type: string, button: HTMLButtonElement): Promise<boolean> {
@@ -162,11 +173,13 @@ async function resetImporter(type: string, button: HTMLButtonElement): Promise<b
     resetAll = true;
   }
   const ok = await confirmDialog({
-    title: resetAll ? 'Reset unreadable import preferences?' : `Reset ${label} mapping?`,
+    title: resetAll
+      ? t.settings.integrations.resetAllTitle
+      : t.settings.integrations.resetTitle(label),
     body: resetAll
-      ? 'The preferences cannot be read. This explicitly removes ALL statement mappings, including other providers. Your snapshots and accounts are unchanged.'
-      : `The next ${label} import will ask for a mapping again. Other providers and snapshots are unchanged.`,
-    confirmLabel: 'Reset mapping',
+      ? t.settings.integrations.resetAllBody
+      : t.settings.integrations.resetBody(label),
+    confirmLabel: t.settings.integrations.resetConfirm,
     danger: true,
   });
   if (!ok) return false;
@@ -193,11 +206,11 @@ function editImporter(root: HTMLElement, idx: number): void {
     issue,
     onSave: async (next, button) => {
       await guardedImporterWrite(button, () => saveSnapshotMapping(parser.id, next));
-      done('Mapping saved. Future imports fill the draft automatically.');
+      done(t.settings.integrations.mappingSaved);
     },
     onReset: async (button) => {
       const reset = await resetImporter(parser.id, button);
-      if (reset) done('Mapping reset. Set up your next import again.');
+      if (reset) done(t.settings.integrations.mappingReset);
       return reset;
     },
   }).then(() => {
@@ -227,17 +240,19 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
     .sort();
   const lastCacheAt = cachedTimes.length > 0 ? cachedTimes[cachedTimes.length - 1] : '';
   if (cacheEntries) {
-    cacheEntries.textContent = `${rates.length} entr${rates.length === 1 ? 'y' : 'ies'}${lastCacheAt ? ` (last updated ${formatEnglishDateTime(new Date(lastCacheAt))})` : ''}`;
+    cacheEntries.textContent = lastCacheAt
+      ? t.settings.integrations.entriesUpdated(rates.length, formatDateTime(new Date(lastCacheAt)))
+      : t.settings.integrations.entries(rates.length);
   }
   if (lastFetch) {
     lastFetch.textContent = telemetry.lastFetchAt
-      ? formatEnglishDateTime(new Date(telemetry.lastFetchAt))
+      ? formatDateTime(new Date(telemetry.lastFetchAt))
       : '-';
   }
   if (lastError) {
     const hasError = !!(telemetry.lastErrorAt && telemetry.lastError);
     lastError.textContent = hasError
-      ? `${formatEnglishDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
+      ? `${formatDateTime(new Date(telemetry.lastErrorAt))}, ${telemetry.lastError}`
       : '-';
     lastError.classList.toggle('settings-item-value-error--active', hasError);
     // An error stays in view; without one the row is only diagnostics.
@@ -246,13 +261,23 @@ export async function refreshFxIntegrationStatus(root: HTMLElement): Promise<voi
     else root.querySelector('#fx-diagnostics-items')?.prepend(row);
   }
   if (monthSummary) {
-    monthSummary.textContent = `${monthly.fetchCount} req / ${monthly.cacheHitCount} hits / ${monthly.errorCount} err`;
+    monthSummary.textContent = t.settings.integrations.monthStats(
+      monthly.fetchCount,
+      monthly.cacheHitCount,
+      monthly.errorCount,
+    );
   }
   if (prefetchSummary) {
-    prefetchSummary.textContent = `${telemetry.prefetchSuccessCount} ok / ${telemetry.prefetchFailureCount} failed`;
+    prefetchSummary.textContent = t.settings.integrations.okFailed(
+      telemetry.prefetchSuccessCount,
+      telemetry.prefetchFailureCount,
+    );
   }
   if (normalizeSummary) {
-    normalizeSummary.textContent = `${telemetry.normalizeSuccessCount} ok / ${telemetry.normalizeFailureCount} failed`;
+    normalizeSummary.textContent = t.settings.integrations.okFailed(
+      telemetry.normalizeSuccessCount,
+      telemetry.normalizeFailureCount,
+    );
   }
 }
 
@@ -295,7 +320,7 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
   });
   const showStatus = () =>
     void refreshFxIntegrationStatus(root).catch((err) => {
-      showMsg('fx-int-msg', 'Status load failed: ' + (err as Error).message, false);
+      showMsg('fx-int-msg', t.settings.integrations.statusFailed((err as Error).message), false);
     });
   showStatus();
 
@@ -307,36 +332,36 @@ export function attachFxIntegrationListeners(root: HTMLElement): void {
         await setSetting('fx_integration_enabled', enabled ? '1' : '0');
         return true;
       });
-      if (!saved) throw new Error('A sync or save is in progress. Try again in a moment.');
+      if (!saved) throw new Error(t.settings.busyRetry);
     } catch (err) {
       fxToggle.checked = !enabled;
-      toastResult('fx-int-msg', 'Could not save FX preference: ' + errorText(err), 'error');
+      toastResult('fx-int-msg', t.settings.integrations.preferenceFailed(errorText(err)), 'error');
       return;
     } finally {
       // Disabling the box while saving drops keyboard focus.
       if (document.activeElement === document.body) fxToggle.focus({ preventScroll: true });
     }
-    toastResult('fx-int-msg', 'FX preference saved', 'success');
+    toastResult('fx-int-msg', t.settings.integrations.preferenceSaved, 'success');
     showStatus();
   });
 
   root.querySelector('#btn-fx-clear-cache')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-fx-clear-cache') as HTMLButtonElement;
     const ok = await confirmDialog({
-      title: 'Clear cached FX rates?',
-      body: 'This removes cached rates. Future mixed-currency snapshots may need a new fetch.',
-      confirmLabel: 'Clear cache',
+      title: t.settings.integrations.clearTitle,
+      body: t.settings.integrations.clearBody,
+      confirmLabel: t.settings.integrations.clearConfirm,
       danger: true,
     });
     if (!ok) return;
     try {
       await withCardGuard('integrations', btn, () => restoreAllFxRates([]), {
-        busyText: 'Clearing...',
+        busyText: t.settings.integrations.clearing,
       });
       await refreshFxIntegrationStatus(root);
-      toastResult('fx-int-msg', 'FX cache cleared', 'success');
+      toastResult('fx-int-msg', t.settings.integrations.cleared, 'success');
     } catch (err) {
-      toastResult('fx-int-msg', 'Could not clear FX cache: ' + errorText(err), 'error');
+      toastResult('fx-int-msg', t.settings.integrations.clearFailed(errorText(err)), 'error');
     }
   });
 }
@@ -345,13 +370,13 @@ export function renderCacheCard(): string {
   const hasConflict = hasSyncConflict();
   return `
     <div class="card card-collapsible" id="settings-card-cache" data-card-key="cache">
-      ${settingsCardHeader('cache', 'Cache &amp; sync', hasConflict ? 'Sync conflict needs attention' : 'Sync recovery and local cache')}
+      ${settingsCardHeader('cache', esc(t.settings.cache.title), hasConflict ? t.settings.cache.conflictSummary : t.settings.cache.summary)}
       <div class="card-body">
-        <p class="note u-mb-4">Re-checks Google Drive and rebuilds cached views.</p>
-        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>Sync is paused: this device and Drive both changed. Resolve before saving.</p>
+        <p class="note u-mb-4">${t.settings.cache.intro}</p>
+        <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>${t.settings.cache.paused}</p>
         <div class="form-actions">
-          <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>Resolve sync conflict</button>
-          <button class="btn btn-outline btn-sm" id="btn-force-resync">Force full resync</button>
+          <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>${t.settings.cache.resolve}</button>
+          <button class="btn btn-outline btn-sm" id="btn-force-resync">${t.settings.cache.resync}</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
       </div>
@@ -371,22 +396,22 @@ export function attachCacheListeners(root: HTMLElement): void {
     try {
       await openSyncConflictResolver();
     } catch (err) {
-      toastResult('resync-msg', 'Could not open the conflict resolver: ' + errorText(err), 'error');
+      toastResult('resync-msg', t.settings.cache.resolverFailed(errorText(err)), 'error');
     }
   });
   root.querySelector('#btn-force-resync')?.addEventListener('click', async () => {
     if (!navigator.onLine) {
-      toastResult('resync-msg', 'Unavailable offline. Connect to the internet first.', 'error');
+      toastResult('resync-msg', t.settings.cache.offline, 'error');
       return;
     }
     const btn = root.querySelector('#btn-force-resync') as HTMLButtonElement;
     try {
       await withCardGuard('cache', btn, () => forceFullResync(), {
-        busyText: 'Resyncing...',
+        busyText: t.settings.cache.resyncing,
       });
-      toastResult('resync-msg', 'Full resync complete', 'success');
+      toastResult('resync-msg', t.settings.cache.resynced, 'success');
     } catch (err) {
-      toastResult('resync-msg', 'Resync failed: ' + errorText(err), 'error');
+      toastResult('resync-msg', t.settings.cache.resyncFailed(errorText(err)), 'error');
     }
   });
 }

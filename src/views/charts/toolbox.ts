@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { trackOverlay } from '../../ui/overlayHistory';
 import { fmtEur, fmtEur2, fmtMon } from '../../utils';
 import type { ToolboxComponentOption } from 'echarts/components';
@@ -33,20 +34,20 @@ export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; 
   if (o.zoom && !o.compact) {
     feature.dataZoom = {
       yAxisIndex: 'none',
-      title: { zoom: 'Box zoom', back: 'Undo zoom' },
+      title: { zoom: t.charts.boxZoom, back: t.charts.undoZoom },
     };
   }
-  if (o.zoom) feature.restore = { title: 'Reset view' };
+  if (o.zoom) feature.restore = { title: t.charts.resetView };
   feature.myDataTable = {
     show: true,
-    title: 'Data table',
+    title: t.charts.dataTable,
     icon: ICON_TABLE,
     onclick: (_ecModel: unknown, api: { getDom: () => HTMLElement; getOption: () => unknown }) =>
       openDataTable(api.getDom(), api.getOption(), o.valueFormatter),
   };
   if (!o.compact) {
     feature.saveAsImage = {
-      title: 'Save image',
+      title: t.charts.saveImage,
       name: o.id,
       backgroundColor: o.surface,
       pixelRatio: 2,
@@ -54,7 +55,7 @@ export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; 
   }
   feature.myFullscreen = {
     show: true,
-    title: 'Expand',
+    title: t.charts.expand,
     icon: ICON_FULLSCREEN,
     onclick: (_ecModel: unknown, api: { getDom: () => HTMLElement }) =>
       toggleExpanded(api.getDom()),
@@ -92,10 +93,10 @@ export function addToolboxKeys(
   const api = { getDom: () => host, getOption };
   const run = (name: string) => () => (feature[name] as { onclick: Click }).onclick(null, api);
   const actions: [string, () => void][] = [
-    ['Data table', run('myDataTable')],
-    ['Full screen', run('myFullscreen')],
+    [t.charts.dataTable, run('myDataTable')],
+    [t.charts.fullScreen, run('myFullscreen')],
   ];
-  if (feature.restore) actions.push(['Reset view', reset]);
+  if (feature.restore) actions.push([t.charts.resetView, reset]);
   const bar = document.createElement('div');
   bar.className = 'chart-keys';
   for (const [label, action] of actions) {
@@ -103,7 +104,10 @@ export function addToolboxKeys(
     button.type = 'button';
     button.className = 'btn btn-sm btn-outline';
     button.textContent = label;
-    button.setAttribute('aria-label', `${label}: ${host.dataset.chartLabel || 'chart'}`);
+    button.setAttribute(
+      'aria-label',
+      t.charts.actionFor(label, host.dataset.chartLabel || t.charts.chart.toLowerCase()),
+    );
     button.addEventListener('click', action);
     bar.append(button);
   }
@@ -171,11 +175,11 @@ function ensureExpandedBar(target: HTMLElement, dom: HTMLElement): void {
   title.textContent =
     target.closest('.card')?.querySelector('.card-title')?.textContent?.trim() ||
     dom.dataset.chartLabel ||
-    'Chart';
+    t.charts.chart;
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'chart-dataview-close';
-  close.setAttribute('aria-label', 'Close full screen');
+  close.setAttribute('aria-label', t.charts.closeFullScreen);
   close.textContent = '\u00d7';
   close.addEventListener('click', () => toggleExpanded(dom));
   bar.append(title, close);
@@ -184,8 +188,8 @@ function ensureExpandedBar(target: HTMLElement, dom: HTMLElement): void {
 
 export function fullscreenIcons(expanded: boolean): { icon: string; title: string } {
   return expanded
-    ? { icon: ICON_FULLSCREEN_EXIT, title: 'Exit full screen' }
-    : { icon: ICON_FULLSCREEN, title: 'Expand' };
+    ? { icon: ICON_FULLSCREEN_EXIT, title: t.charts.exitFullScreen }
+    : { icon: ICON_FULLSCREEN, title: t.charts.expand };
 }
 
 /**
@@ -197,12 +201,12 @@ export function openDataTable(host: HTMLElement, option: unknown, valueFormatter
   const panel = document.createElement('div');
   panel.className = 'chart-dataview';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', `${host.dataset.chartLabel || 'Chart'} data`);
+  panel.setAttribute('aria-label', t.charts.dataFor(host.dataset.chartLabel || t.charts.chart));
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'chart-dataview-close';
-  close.setAttribute('aria-label', 'Close data table');
-  close.title = 'Close';
+  close.setAttribute('aria-label', t.charts.closeTable);
+  close.title = t.common.close;
   close.textContent = '\u00d7';
   const opener = document.activeElement as HTMLElement | null;
   const dismiss = (): void => {
@@ -267,7 +271,7 @@ export function dataViewTable(raw: unknown, valueFormatter: Fmt = fmtEur2): HTML
     v == null || v === '' || Number.isNaN(Number(v)) ? '–' : fmtValue(Number(v));
 
   if (series.length > 0 && series.every((s) => s.type === 'pie')) {
-    addCells(thead, ['Name', 'Value']);
+    addCells(thead, [t.charts.name, t.charts.value]);
     for (const s of series) {
       for (const d of s.data ?? []) {
         const item = d as { name?: string; value?: number };
@@ -282,7 +286,7 @@ export function dataViewTable(raw: unknown, valueFormatter: Fmt = fmtEur2): HTML
   const horizontal = yAxis?.type === 'category' && xAxis?.type !== 'category';
   const catAxis = horizontal ? yAxis : xAxis;
   const isTime = catAxis?.type === 'time';
-  addCells(thead, [isTime ? 'Month' : '', ...series.map((s) => String(s.name ?? ''))]);
+  addCells(thead, [isTime ? t.charts.month : '', ...series.map((s) => String(s.name ?? ''))]);
 
   const keys: Array<string | number> = [];
   const byKey = new Map<string | number, unknown[]>();

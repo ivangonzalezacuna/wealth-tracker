@@ -616,7 +616,7 @@
     padding: var(--space-1) 0;
   }
   :is(#tx-ledger-list, #import-preview-list) .tx-row > [role='cell']::before {
-    content: attr(data-ledger-label);
+    content: attr(data-ledger-text);
     color: var(--ink-3);
     font-size: var(--fs-9);
     text-transform: uppercase;

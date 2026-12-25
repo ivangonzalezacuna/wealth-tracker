@@ -1,0 +1,53 @@
+import type { common as en } from '../en/common';
+
+export const common: typeof en = {
+  language: 'Idioma',
+  discardToSwitch: {
+    title: '¿Descartar los cambios sin guardar?',
+    body: 'Al cambiar de idioma, la app se vuelve a cargar.',
+    confirm: 'Descartar y cambiar',
+  },
+  cancel: 'Cancelar',
+  confirm: 'Confirmar',
+  close: 'Cerrar',
+  delete: 'Eliminar',
+  save: 'Guardar',
+  edit: 'Editar',
+  saveAll: 'Guardar todo',
+  discard: 'Descartar',
+  dismiss: 'Ocultar',
+  done: 'Listo',
+  somethingWrong: 'Algo ha fallado',
+  closeNotification: 'Cerrar notificación',
+  clearSearch: 'Borrar búsqueda',
+  discardChanges: {
+    title: '¿Descartar los cambios?',
+    body: 'Lo que has introducido no se ha guardado.',
+    confirm: 'Descartar',
+    keep: 'Seguir editando',
+  },
+  clearFilters: 'Quitar filtros',
+  filterStatus: (shown: string, total: string, list: string) => `${shown} de ${total} ${list}`,
+  pagination: {
+    rows: 'Filas',
+    rowsPerPage: (list: string) => (list ? `Filas por página (${list})` : 'Filas por página'),
+    range: (start: number, end: number, total: number) => `${start}–${end} de ${total}`,
+    showing: (shown: number, total: number) => `${shown} de ${total}`,
+    end: (shown: number, total: number) => `Fin de la lista · ${shown} de ${total}`,
+    loadingMore: (next: string, shown: number, total: number) =>
+      `Cargando ${next} más · ${shown} de ${total}`,
+    previous: 'Página anterior',
+    next: 'Página siguiente',
+    page: (n: number) => `Página ${n}`,
+  },
+  lists: {
+    transactions: 'transacciones',
+    snapshots: 'registros mensuales',
+    rows: 'filas',
+    years: 'años',
+    payments: 'pagos',
+    holdings: 'posiciones',
+  },
+  overdrawn: 'En descubierto',
+  errorWith: (message: string) => `Error: ${message}`,
+};

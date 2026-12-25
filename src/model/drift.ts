@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Drift helpers - compare actual allocation vs target and produce rebalance signals.
  */
@@ -131,11 +132,7 @@ interface DriftStatus {
   highThreshold: number;
 }
 
-const DRIFT_LABEL: Record<DriftLevel, string> = {
-  ok: 'On target',
-  moderate: 'Moderate drift',
-  high: 'High drift',
-};
+const DRIFT_LABEL: Record<DriftLevel, string> = t.drift.status;
 const DRIFT_COLOR: Record<DriftLevel, string> = {
   ok: 'var(--pos)',
   moderate: 'var(--warn)',

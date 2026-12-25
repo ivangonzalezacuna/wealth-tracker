@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Editable dropdown (WAI-ARIA combobox) for free text with known values. Options can carry a hint
  * and `fills` for linked fields, which only replace fields the user has not typed into.
@@ -101,7 +102,7 @@ export function attachCombobox(
   toggle.type = 'button';
   toggle.className = 'combo-toggle';
   toggle.tabIndex = 0;
-  toggle.setAttribute('aria-label', 'Show options');
+  toggle.setAttribute('aria-label', t.dialogs.showOptions);
   toggle.innerHTML =
     '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   wrap.appendChild(toggle);

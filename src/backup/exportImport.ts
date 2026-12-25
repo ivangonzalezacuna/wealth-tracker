@@ -1,6 +1,7 @@
+import { t } from '../i18n';
 import type { Account, FxRateRecord, Holding, Settings, Snapshot, Transaction } from '../types';
 import { isRecord } from '../model/guards';
-import { formatEnglishDate } from '../dateFormat';
+import { formatDate } from '../dateFormat';
 import { validateClosedPeriods, validateAccountLifecycle } from '../model/accounts';
 import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapshotPositions';
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
@@ -172,10 +173,7 @@ export function validateBackup(raw: unknown): BackupFile | null {
   const repeated = d.snapshots.find(
     (s, i, all) => all.findIndex((x) => x.date === s.date) !== i,
   )?.date;
-  if (repeated)
-    throw new Error(
-      `This backup has two snapshots for ${repeated}. Remove one from the file and try again.`,
-    );
+  if (repeated) throw new Error(t.misc.duplicateSnapshots(repeated));
   for (const snapshot of d.snapshots) {
     if (
       Object.keys(snapshot).some(
@@ -184,9 +182,7 @@ export function validateBackup(raw: unknown): BackupFile | null {
           !d.accounts!.some((account) => account.id === key || account.key === key),
       )
     )
-      throw new Error(
-        'Legacy holding valuations are no longer supported. Restore an account-linked backup exported after migration in the previous release.',
-      );
+      throw new Error(t.misc.legacyValuations);
   }
   parseProperties(d.settings[PROPERTIES_KEY]);
   if (validateAccountLifecycle(d.accounts, d.snapshots)) return null;
@@ -222,7 +218,7 @@ export function summarizeData(
     transactions: data.transactions.length,
     properties: parseProperties(data.settings[PROPERTIES_KEY]).length,
     latestSnapshot: latest
-      ? formatEnglishDate(new Date(latest.length <= 7 ? `${latest}-01` : latest), {
+      ? formatDate(new Date(latest.length <= 7 ? `${latest}-01` : latest), {
           month: 'short',
           year: 'numeric',
         })

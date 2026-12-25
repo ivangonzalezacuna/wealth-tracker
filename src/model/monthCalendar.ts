@@ -1,17 +1,16 @@
+import { t } from '../i18n';
 /** Month strip model: which months of a year are logged, open to add, or out of range. */
-import { formatEnglishMonth } from '../dateFormat';
+import { formatMonth, shortMonths } from '../dateFormat';
 
 type MonthCellState = 'logged' | 'next' | 'empty' | 'inactive';
 
 export interface MonthCell {
   /** 'YYYY-MM' */
   month: string;
-  /** Three-letter English month name. */
+  /** Short month name. */
   label: string;
   state: MonthCellState;
 }
-
-const LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Last month that may be logged: the calendar month before `now` (the dialog's own maximum). */
 export function lastLoggableMonth(now: Date = new Date()): string {
@@ -53,7 +52,7 @@ export function monthStrip(snapDates: string[], year: number, now: Date = new Da
   const first = sorted[0] ?? '';
   const last = lastLoggableMonth(now);
   const due = new Set(dueMonths(snapDates, now));
-  return LABELS.map((label, i) => {
+  return shortMonths().map((label, i) => {
     const month = `${year}-${String(i + 1).padStart(2, '0')}`;
     let state: MonthCellState = 'inactive';
     if (logged.has(month)) state = 'logged';
@@ -79,12 +78,10 @@ export function missingMonths(snapDates: string[]): string[] {
 
 /** "Aug to Oct 2025" for a run of months, "Apr 2026" for a single one. */
 export function monthRunLabel(first: string, last: string): string {
-  if (first === last) return formatEnglishMonth(first);
+  if (first === last) return formatMonth(first);
   const from =
-    first.slice(0, 4) === last.slice(0, 4)
-      ? formatEnglishMonth(first).slice(0, 3)
-      : formatEnglishMonth(first);
-  return `${from} to ${formatEnglishMonth(last)}`;
+    first.slice(0, 4) === last.slice(0, 4) ? formatMonth(first).slice(0, 3) : formatMonth(first);
+  return t.networth.monthSpan(from, formatMonth(last));
 }
 
 /** Every month from `from` to `to`, both included. */

@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { getAccounts, getHoldings, getCostBasisMethod, getSettings } from '../../store/config';
 import { combinedCashAccount, SNAPSHOT_MAPPINGS_KEY } from '../../import/snapshotMapping';
 import { loadTransactions, loadSnapshots } from '../../db';
@@ -20,23 +21,23 @@ import {
 export function _getEligibleYears(txs: Transaction[], snaps: Snapshot[]): number[] {
   const years = new Set<number>();
   for (const s of snaps) years.add(parseInt(s.date.substring(0, 4), 10));
-  for (const t of txs) years.add(parseInt(t.date.substring(0, 4), 10));
+  for (const tx of txs) years.add(parseInt(tx.date.substring(0, 4), 10));
   return Array.from(years).sort((a, b) => b - a);
 }
 
 export function renderReportCard(): string {
   return `
     <div class="card card-collapsible" id="settings-card-reports" data-card-key="reports">
-      ${settingsCardHeader('reports', 'Annual portfolio report', 'Download a yearly summary')}
+      ${settingsCardHeader('reports', t.settings.report.title, t.settings.report.summary)}
       <div class="card-body">
-        <p class="u-mb-4 note">Net worth, holdings, income and gains for one year, as HTML.</p>
+        <p class="u-mb-4 note">${t.settings.report.intro}</p>
         <div class="form-group field-row">
-          <label class="form-label" for="report-year-select">Year</label>
-          <select id="report-year-select" class="form-input" disabled><option value="">Loading…</option></select>
+          <label class="form-label" for="report-year-select">${t.settings.report.year}</label>
+          <select id="report-year-select" class="form-input" disabled><option value="">${t.settings.report.loadingOption}</option></select>
         </div>
         <div class="form-actions">
-          <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>Download HTML report</button>
-          <button class="btn btn-outline btn-sm" id="btn-retry-report" hidden>Retry loading years</button>
+          <button class="btn btn-outline btn-sm" id="btn-download-report" disabled>${t.settings.report.download}</button>
+          <button class="btn btn-outline btn-sm" id="btn-retry-report" hidden>${t.settings.report.retry}</button>
           <span id="report-msg" class="form-msg" role="status"></span>
         </div>
       </div>
@@ -63,19 +64,15 @@ export function attachReportListeners(root: HTMLElement): void {
     btn.disabled = true;
     btn.dataset.reportReady = 'false';
     // Not showMsg: it repeats its text on the next frame, after a fast load has cleared it.
-    root.querySelector('#report-msg')!.textContent = 'Loading report years...';
+    root.querySelector('#report-msg')!.textContent = t.settings.report.loadingYears;
     loading = (async () => {
       try {
         const [txs, snaps] = await Promise.all([loadTransactions(), loadSnapshots()]);
         const years = _getEligibleYears(txs, snaps);
         yearsLoaded = true;
         if (!years.length) {
-          yearEl.innerHTML = '<option value="">No years available</option>';
-          showMsg(
-            'report-msg',
-            'No data found. Add snapshots or transactions to generate a report.',
-            false,
-          );
+          yearEl.innerHTML = `<option value="">${t.settings.report.noYears}</option>`;
+          showMsg('report-msg', t.settings.report.noData, false);
           return;
         }
         yearEl.innerHTML = years.map((year) => `<option value="${year}">${year}</option>`).join('');
@@ -86,13 +83,9 @@ export function attachReportListeners(root: HTMLElement): void {
         if (isBusy()) btn.title = SYNC_BUSY_TITLE;
         clearInlineMsg('report-msg');
       } catch (error) {
-        yearEl.innerHTML = '<option value="">Unable to load years</option>';
+        yearEl.innerHTML = `<option value="">${t.settings.report.unableToLoad}</option>`;
         retry.hidden = false;
-        showMsg(
-          'report-msg',
-          'Report years could not be loaded: ' + (error as Error).message,
-          false,
-        );
+        showMsg('report-msg', t.settings.report.yearsFailed((error as Error).message), false);
       } finally {
         loading = undefined;
       }
@@ -113,7 +106,7 @@ export function attachReportListeners(root: HTMLElement): void {
     const yearEl = root.querySelector('#report-year-select') as HTMLSelectElement | null;
     try {
       btn.disabled = true;
-      btn.textContent = 'Generating…';
+      btn.textContent = t.settings.report.generating;
 
       // Ensure year options are loaded (covers keyboard-only or programmatic clicks).
       await ensureYearsLoaded();
@@ -125,7 +118,7 @@ export function attachReportListeners(root: HTMLElement): void {
       if (isNaN(year) || !_getEligibleYears(txs, snaps).includes(year)) {
         showMsg(
           'report-msg',
-          `No data found for ${isNaN(year) ? 'the selected year' : year}. Please select a valid year.`,
+          isNaN(year) ? t.settings.report.noDataSelected : t.settings.report.noDataFor(year),
           false,
         );
         return;
@@ -153,12 +146,12 @@ export function attachReportListeners(root: HTMLElement): void {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toastResult('report-msg', `Report for ${year} downloaded.`, 'success');
+      toastResult('report-msg', t.settings.report.downloaded(year), 'success');
     } catch (err) {
-      toastResult('report-msg', 'Report generation failed: ' + errorText(err), 'error');
+      toastResult('report-msg', t.settings.report.failed(errorText(err)), 'error');
     } finally {
       btn.disabled = isBusy() || btn.dataset.reportReady !== 'true';
-      btn.textContent = 'Download HTML report';
+      btn.textContent = t.settings.report.download;
     }
   });
 }

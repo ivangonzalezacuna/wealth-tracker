@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { shortMonths } from '../dateFormat';
 import { esc, fmtMon } from '../utils';
 
 export interface MonthGridField {
@@ -7,8 +9,6 @@ export interface MonthGridField {
   /** Picking the selected month again clears it. */
   optional?: boolean;
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** One year of month cells writing into hidden inputs; several fields share the grid. */
 export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [number, number]) {
@@ -25,20 +25,22 @@ export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [n
           `<button type="button" class="btn btn-sm ${field === active ? 'btn-primary' : 'btn-outline'}" data-field="${i}" aria-pressed="${field === active}"><span>${esc(field.label)}</span><strong>${field.input.value ? fmtMon(field.input.value) : 'None'}</strong></button>`,
       )
       .join('');
-    const cells = MONTHS.map((name, i) => {
-      const month = `${year}-${String(i + 1).padStart(2, '0')}`;
-      const enabled = active.allowed(month);
-      return `<button type="button" class="month-cell ${enabled ? 'is-logged' : 'is-inactive'}" data-month="${month}" aria-label="${fmtMon(month)}" aria-pressed="${month === active.input.value}" ${enabled ? '' : 'disabled'}>${name}</button>`;
-    }).join('');
+    const cells = shortMonths()
+      .map((name, i) => {
+        const month = `${year}-${String(i + 1).padStart(2, '0')}`;
+        const enabled = active.allowed(month);
+        return `<button type="button" class="month-cell ${enabled ? 'is-logged' : 'is-inactive'}" data-month="${month}" aria-label="${fmtMon(month)}" aria-pressed="${month === active.input.value}" ${enabled ? '' : 'disabled'}>${name}</button>`;
+      })
+      .join('');
     host.innerHTML = `${
       fields.length > 1
         ? `<div class="month-grid-fields">${tabs}</div>`
         : `<div class="form-label">${esc(active.label)}</div>`
     }
       <div class="month-strip-head">
-        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="-1" aria-label="Previous year" ${year <= years[0] ? 'disabled' : ''}>‹</button>
+        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="-1" aria-label="${t.dialogs.previousYear}" ${year <= years[0] ? 'disabled' : ''}>‹</button>
         <span class="month-strip-year">${year}</span>
-        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="1" aria-label="Next year" ${year >= years[1] ? 'disabled' : ''}>›</button>
+        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="1" aria-label="${t.dialogs.nextYear}" ${year >= years[1] ? 'disabled' : ''}>›</button>
       </div>
       <div class="month-strip-grid" role="group" aria-label="${esc(active.label)}">${cells}</div>`;
     if (focus) host.querySelector<HTMLElement>(focus)?.focus();

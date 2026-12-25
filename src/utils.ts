@@ -1,9 +1,10 @@
+import { t } from './i18n';
 import { getACCTS } from './store/config';
 import { DEFAULT_ITEM_COLOR } from './colors';
 import { readSeriesPalette } from './theme';
 import { APP_CURRENCY } from './fx';
 import type { Snapshot } from './types';
-export { formatEnglishMonth as fmtMon, formatEnglishDay as fmtDay } from './dateFormat';
+export { formatMonth as fmtMon, formatDay as fmtDay } from './dateFormat';
 
 export function snapTotal(
   s: Snapshot,
@@ -250,13 +251,4 @@ export function showNote(id: string, text: string): void {
   el.hidden = !text;
 }
 
-export const OVERDRAWN_BADGE = '<span class="badge b-overdrawn">Overdrawn</span>';
-
-/** "2 months have no snapshot (Aug to Oct 2025), so the line skips them. Add them in Log data, under Snapshots." */
-export function missingMonthsNote(count: number, names: string, effect: string): string {
-  const [verb, them] = count === 1 ? ['has', 'it'] : ['have', 'them'];
-  return `${plural(count, 'month')} ${verb} no snapshot${names}, so ${effect.replace('{them}', them)}. Add ${them} in Log data, under Snapshots.`;
-}
-
-export const plural = (n: number, one: string, many = `${one}s`): string =>
-  `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
+export const OVERDRAWN_BADGE = `<span class="badge b-overdrawn">${t.common.overdrawn}</span>`;

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /** Building blocks shared by the add/edit dialogs: tabs, header with status badge, unit suffix. */
 import { esc } from '../utils';
 import { chipButtonsHtml } from './filterBar';
@@ -47,7 +48,7 @@ export function bindStatusBadge(
 
 /** Segmented tabs above the fields; pair with `.dialog-panel[data-panel]` blocks. */
 export function dialogTabsHtml(tabs: DialogTab[], active: string): string {
-  return `<div class="range-toggle segmented dialog-tabs" role="tablist" aria-label="Sections">${chipButtonsHtml(
+  return `<div class="range-toggle segmented dialog-tabs" role="tablist" aria-label="${t.dialogs.sections}">${chipButtonsHtml(
     { attr: 'dtab', chips: tabs, value: active },
   ).replaceAll('aria-pressed', 'role="tab" aria-selected')}</div>`;
 }

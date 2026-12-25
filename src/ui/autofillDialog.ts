@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { esc } from '../utils';
 import { isValidShortName, SHORT_NAME_HINT } from '../model/holdings';
 import type { Proposal } from '../model/holdingsAutofill';
@@ -16,7 +17,7 @@ const _dialog = createDialogController<AutofillRow[] | null>(null, {
 });
 
 const badge = (active: boolean) =>
-  `<span class="badge ${active ? 'b-active' : 'b-closed'}">${active ? 'Active' : 'Closed'}</span>`;
+  `<span class="badge ${active ? 'b-active' : 'b-closed'}">${active ? t.autofill.active : t.autofill.closed}</span>`;
 
 export function autofillDialog(rows: AutofillRow[], names: string[]) {
   const existing = names.map((n) => n.toLowerCase());
@@ -29,30 +30,30 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
     overlay.setAttribute('aria-labelledby', 'af-title');
     overlay.innerHTML = `
       <div class="dialog-card af-card" tabindex="-1">
-        <div class="dialog-title" id="af-title">Add from transactions</div>
+        <div class="dialog-title" id="af-title">${t.autofill.title}</div>
         <div class="af-toolbar">
-          <span class="log-panel-meta">${rows.length} not listed · ${existing.length} listed, unchanged</span>
-          <button type="button" class="btn btn-ghost btn-sm js-af-all">Select all</button>
-          <button type="button" class="btn btn-ghost btn-sm js-af-none">Clear</button>
+          <span class="log-panel-meta">${t.autofill.counts(rows.length, existing.length)}</span>
+          <button type="button" class="btn btn-ghost btn-sm js-af-all">${t.autofill.selectAll}</button>
+          <button type="button" class="btn btn-ghost btn-sm js-af-none">${t.autofill.clear}</button>
         </div>
-        <p class="note af-hint">Select a status to switch it, or a row to rename it.</p>
-        <div class="af-head" aria-hidden="true"><span></span><span>Name</span><span>Short name</span><span>Position</span><span>Status</span></div>
+        <p class="note af-hint">${t.autofill.hint}</p>
+        <div class="af-head" aria-hidden="true"><span></span><span>${t.autofill.name}</span><span>${t.autofill.shortName}</span><span>${t.autofill.position}</span><span>${t.autofill.status}</span></div>
         <ul class="af-list">${rows
           .map(
             (r, i) => `
           <li class="af-row" data-i="${i}">
-            <input type="checkbox" class="af-check" ${r.selected ? 'checked' : ''} aria-label="Add ${esc(r.name || r.isin)}">
+            <input type="checkbox" class="af-check" ${r.selected ? 'checked' : ''} aria-label="${t.autofill.add(esc(r.name || r.isin))}">
             <button type="button" class="af-summary" aria-expanded="false" aria-controls="af-edit-${i}">
               <span class="af-name">${esc(r.name || r.isin)}<small>${esc(r.isin)} · ${esc(KINDS[r.details.kind].label)}</small></span>
               <span class="af-short-text">${esc(r.shortName)}</span>
               <span class="af-reason">${esc(r.reason)}</span>
             </button>
             <label class="af-status">
-              <input type="checkbox" class="af-active" ${r.active ? 'checked' : ''} aria-label="${esc(r.name || r.isin)} is active">
+              <input type="checkbox" class="af-active" ${r.active ? 'checked' : ''} aria-label="${t.autofill.isActive(esc(r.name || r.isin))}">
               ${badge(r.active)}
             </label>
             <div class="af-edit" id="af-edit-${i}" hidden>
-              <input type="text" class="form-input form-input-sm af-short" maxlength="10" value="${esc(r.shortName)}" aria-label="Short name for ${esc(r.isin)}">
+              <input type="text" class="form-input form-input-sm af-short" maxlength="10" value="${esc(r.shortName)}" aria-label="${t.autofill.shortNameFor(esc(r.isin))}">
               <span class="dialog-error dialog-error-compact af-err" role="status"></span>
             </div>
           </li>`,
@@ -60,7 +61,7 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
           .join('')}</ul>
         <div class="dialog-actions af-actions">
           <b class="af-count"></b>
-          <button type="button" class="btn btn-sm btn-ghost js-af-cancel">Cancel</button>
+          <button type="button" class="btn btn-sm btn-ghost js-af-cancel">${t.common.cancel}</button>
           <button type="button" class="btn btn-sm btn-primary js-af-ok"></button>
         </div>
       </div>`;
@@ -81,7 +82,7 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
         const name = q<HTMLInputElement>(li, '.af-short').value.trim();
         let error = '';
         if (on && !isValidShortName(name)) error = SHORT_NAME_HINT;
-        else if (on && seen.has(name.toLowerCase())) error = 'This short name is already used.';
+        else if (on && seen.has(name.toLowerCase())) error = t.autofill.nameTaken;
         if (on) seen.add(name.toLowerCase());
         q(li, '.af-err').textContent = error;
         q(li, '.af-short-text').textContent = name;
@@ -90,19 +91,19 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
         if (on) count++;
         if (error) bad++;
       }
-      overlay.querySelector('.af-count')!.textContent = `${count} selected`;
-      ok.textContent = count ? `Add ${count} to draft` : 'Add to draft';
+      overlay.querySelector('.af-count')!.textContent = t.autofill.selected(count);
+      ok.textContent = t.autofill.addToDraft(count);
       ok.disabled = !count || !!bad;
     };
     overlay.addEventListener('input', check);
     overlay.addEventListener('click', (e) => {
-      const t = e.target as Element;
-      const li = t.closest<HTMLElement>('.af-row');
-      const all = t.closest('.js-af-all');
-      if (all || t.closest('.js-af-none')) {
+      const target = e.target as Element;
+      const li = target.closest<HTMLElement>('.af-row');
+      const all = target.closest('.js-af-all');
+      if (all || target.closest('.js-af-none')) {
         for (const item of items) q<HTMLInputElement>(item, '.af-check').checked = !!all;
         check();
-      } else if (li && t.closest('.af-summary')) {
+      } else if (li && target.closest('.af-summary')) {
         const show = !!q(li, '.af-edit').hidden;
         for (const item of items) if (!q(item, '.af-err').textContent) open(item, false);
         open(li, show || !!q(li, '.af-err').textContent);

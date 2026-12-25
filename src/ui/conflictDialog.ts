@@ -1,6 +1,7 @@
-import { formatEnglishDateTime, formatEnglishMonth } from '../dateFormat';
+import { formatDateTime, formatMonth } from '../dateFormat';
 import type { DbSummary } from '../db';
-import { fmtEur2, plural } from '../utils';
+import { fmtEur2 } from '../utils';
+import { t } from '../i18n';
 import { bindExportButton } from './exportButton';
 import { createDialogController, openDialogShell } from './modalShell';
 
@@ -17,20 +18,20 @@ interface ConflictDialogOptions {
 }
 
 const KEEP_LABELS: Record<ConflictChoice, string> = {
-  'keep-local': 'Keep this device',
-  'keep-cloud': 'Keep Drive copy',
+  'keep-local': t.dialogs.conflict.keepLocal,
+  'keep-cloud': t.dialogs.conflict.keepCloud,
 };
 
 const _dialog = createDialogController<ConflictChoice | 'cancel'>('cancel', {
   overlaySelector: '.conflict-overlay',
 });
 
-const when = (iso: string | null): string => (iso ? formatEnglishDateTime(new Date(iso)) : '');
+const when = (iso: string | null): string => (iso ? formatDateTime(new Date(iso)) : '');
 
 function summaryHtml({ month, netWorth, snapshots, transactions }: DbSummary): string {
-  const counts = `${plural(snapshots, 'snapshot')} · ${plural(transactions, 'transaction')}`;
+  const counts = t.dialogs.conflict.counts(snapshots, transactions);
   const total = month
-    ? `<b>${fmtEur2(netWorth)}</b><span>Net worth ${formatEnglishMonth(month)}</span>`
+    ? `<b>${fmtEur2(netWorth)}</b><span>${t.dialogs.conflict.netWorth(formatMonth(month))}</span>`
     : '';
   return `${total}<span>${counts}</span>`;
 }
@@ -45,33 +46,38 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
   return new Promise((resolve) => {
     _dialog.begin(resolve);
 
-    const since = opts.lastSyncedAt ? ` since the last sync (${when(opts.lastSyncedAt)})` : '';
-    const changed = (iso: string | null) => (iso ? `Changed ${when(iso)}` : 'Change time unknown');
+    const body = opts.lastSyncedAt
+      ? t.dialogs.conflict.bothSince(when(opts.lastSyncedAt))
+      : t.dialogs.conflict.both;
+    const changed = (iso: string | null) =>
+      iso ? t.dialogs.conflict.changed(when(iso)) : t.dialogs.conflict.unknownTime;
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay conflict-overlay';
     overlay.innerHTML = `
       <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
-        <div class="dialog-title" id="conflict-title">Which copy do you want to keep?</div>
-        <p class="conflict-body" id="conflict-body">This device and Google Drive both changed${since}. Sync is paused until you choose.</p>
+        <div class="dialog-title" id="conflict-title">${t.dialogs.conflict.title}</div>
+        <p class="conflict-body" id="conflict-body">${body}</p>
         <div class="conflict-choices">
           ${choiceCard(
             'keep-local',
-            'This device',
+            t.dialogs.conflict.thisDevice,
             [
               changed(opts.lastLocalChangeAt),
-              opts.localIsEmpty ? 'Nothing to upload: no data here' : 'Overwrites the Drive copy',
+              opts.localIsEmpty
+                ? t.dialogs.conflict.nothingToUpload
+                : t.dialogs.conflict.overwrites,
             ],
             opts.localIsEmpty,
           )}
-          ${choiceCard('keep-cloud', 'Google Drive', [changed(opts.cloudModifiedTime), 'Replaces data on this device'])}
+          ${choiceCard('keep-cloud', 'Google Drive', [changed(opts.cloudModifiedTime), t.dialogs.conflict.replaces])}
         </div>
         <div class="choice-export">
-          <button type="button" class="btn btn-sm btn-outline js-export">Export backup</button>
-          <span class="js-export-status" role="status">Keep a safety copy of this device first.</span>
+          <button type="button" class="btn btn-sm btn-outline js-export">${t.dialogs.conflict.export}</button>
+          <span class="js-export-status" role="status">${t.dialogs.conflict.safety}</span>
         </div>
         <div class="dialog-actions choice-actions">
-          <button type="button" class="btn btn-sm btn-ghost js-conflict-cancel">Decide later</button>
-          <button type="button" class="btn btn-sm btn-primary js-conflict-ok" disabled>Choose a copy</button>
+          <button type="button" class="btn btn-sm btn-ghost js-conflict-cancel">${t.dialogs.conflict.later}</button>
+          <button type="button" class="btn btn-sm btn-primary js-conflict-ok" disabled>${t.dialogs.conflict.choose}</button>
         </div>
       </div>`;
 
@@ -95,7 +101,7 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
       const data = await summary;
       const slot = overlay.querySelector(`.js-conflict-${choice} .conflict-summary`)!;
       if (data) slot.innerHTML = summaryHtml(data);
-      else if (choice === 'keep-cloud') slot.textContent = 'Could not read this copy';
+      else if (choice === 'keep-cloud') slot.textContent = t.dialogs.conflict.unreadable;
     };
     void show('keep-local', opts.summaries.local);
     void show('keep-cloud', opts.summaries.cloud);

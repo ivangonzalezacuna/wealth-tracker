@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput, parseNumberInput } from '../number';
 import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
@@ -14,7 +15,6 @@ import {
   safeColor,
   currentMonth,
   showNote,
-  missingMonthsNote,
   OVERDRAWN_BADGE,
 } from '../utils';
 import {
@@ -112,13 +112,13 @@ function _defaultForecastScenarios(): ForecastScenario[] {
   return [
     {
       id: 'optimistic',
-      label: 'Optimistic',
+      label: t.networth.optimistic,
       returnDeltaPct: opt.returnDeltaPct,
       contribDeltaAmt: opt.contribDeltaAmt,
     },
     {
       id: 'pessimistic',
-      label: 'Pessimistic',
+      label: t.networth.pessimistic,
       returnDeltaPct: pes.returnDeltaPct,
       contribDeltaAmt: pes.contribDeltaAmt,
     },
@@ -262,7 +262,7 @@ export function _buildAccountForecastInputs(
 }
 
 function _accountGroupLabel(a: Account): string {
-  return (a.group || '').trim() || 'Unspecified';
+  return (a.group || '').trim() || t.analytics.unspecified;
 }
 
 export function _buildForecastGroupSummary(
@@ -339,15 +339,17 @@ export function _monthDiff(from: string, to: string): number {
   return (ty - fy) * 12 + (tm - fm);
 }
 
-function _monthsLabel(months: number, suffix = ''): string {
+function _monthsLabel(months: number, suffix?: (duration: string) => string): string {
   const m = Math.max(0, Math.round(months));
   const y = Math.floor(m / 12);
   const rest = m % 12;
   const text =
     m === 0
-      ? 'on the month'
-      : [y ? `${y} yr` : '', rest ? `${rest} mo` : ''].filter(Boolean).join(' ');
-  return suffix && m > 0 ? `${text} ${suffix}` : text;
+      ? t.networth.onTheMonth
+      : [y ? t.networth.years(y) : '', rest ? t.networth.months(rest) : '']
+          .filter(Boolean)
+          .join(' ');
+  return suffix && m > 0 ? suffix(text) : text;
 }
 
 /** Renders milestones section for a goal progress card using infoTip for note icons. */
@@ -377,7 +379,7 @@ function _renderMilestonesSection(
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
       let status: string;
       if (reached) {
-        status = `<span class="pos">Reached</span>`;
+        status = `<span class="pos">${t.networth.reached}</span>`;
       } else {
         const etaMonths = forecastMonthsToTargetMulti(accountInputs, msAmt);
         if (etaMonths !== null) {
@@ -388,13 +390,13 @@ function _renderMilestonesSection(
             const diff = _monthDiff(validDate, etaStr);
             status =
               diff <= 0
-                ? `<span class="pos">${fmtMon(etaStr)} · ${_monthsLabel(-diff, 'early')}</span>`
-                : `<span class="neg">${fmtMon(etaStr)} · ${_monthsLabel(diff, 'late')}</span>`;
+                ? `<span class="pos">${fmtMon(etaStr)} · ${_monthsLabel(-diff, t.networth.early)}</span>`
+                : `<span class="neg">${fmtMon(etaStr)} · ${_monthsLabel(diff, t.networth.late)}</span>`;
           } else {
-            status = `ETA ${fmtMon(etaStr)} · in ${_monthsLabel(etaMonths)}`;
+            status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths));
           }
         } else {
-          status = `<span class="note">No ETA</span>`;
+          status = `<span class="note">${t.networth.noEta}</span>`;
         }
       }
       const metIn = reached ? firstMet(msAmt) : null;
@@ -405,7 +407,7 @@ function _renderMilestonesSection(
       </li>`;
     })
     .join('');
-  return `<ul class="goal-ms-list" aria-label="Milestones">${items}</ul>`;
+  return `<ul class="goal-ms-list" aria-label="${t.networth.milestones}">${items}</ul>`;
 }
 
 /** Re-renders only the goal progress cards using latest cached state. */
@@ -448,9 +450,9 @@ function _renderGoalCards(): void {
     if (liquidTotal >= target) {
       const met = firstMet(target);
       panels.push(`<section class="goal-block">
-        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : 'Goal'}</h3><strong class="pos">Reached</strong></div>
+        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : t.networth.goal}</h3><strong class="pos">${t.networth.reached}</strong></div>
         <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
-        <p class="note">${fmtEur(target)} goal${met ? ` · first met ${fmtMon(met)}` : ''} · now ${fmtEur(liquidTotal)}</p>
+        <p class="note">${t.networth.goalReached(fmtEur(target), met ? fmtMon(met) : '', fmtEur(liquidTotal))}</p>
       </section>`);
       continue;
     }
@@ -473,21 +475,21 @@ function _renderGoalCards(): void {
       if (validTargetDate) {
         isOnTrack = etaDateStr <= validTargetDate;
         etaText = isOnTrack
-          ? `<span class="pos">On track for ${fmtMon(validTargetDate)}</span> (ETA ${etaFormatted}, ${etaDateFmt})`
-          : `<span class="neg">Behind schedule</span> (ETA ${etaFormatted}, ${etaDateFmt}; target ${validTargetDate < currentMonth() ? 'was ' : ''}${fmtMon(validTargetDate)})`;
+          ? `<span class="pos">${t.networth.onTrack(fmtMon(validTargetDate))}</span> ${t.networth.etaBoth(etaFormatted, etaDateFmt)}`
+          : `<span class="neg">${t.networth.behind}</span> ${t.networth.behindDetail(etaFormatted, etaDateFmt, fmtMon(validTargetDate), validTargetDate < currentMonth())}`;
       } else {
-        etaText = `ETA ${etaFormatted} (${etaDateFmt})`;
+        etaText = t.networth.etaText(etaFormatted, etaDateFmt);
       }
     } else {
       const hasGrowthPotential = accountInputs.some(
         (a) => a.annualContrib > 0 || a.annualReturnPct > 0,
       );
       etaText = hasGrowthPotential
-        ? '<span class="neg">Target not reachable within the 100-year forecast horizon. Consider increasing contributions or return rate.</span>'
-        : 'Unable to estimate (set contributions or return rate)';
+        ? `<span class="neg">${t.networth.unreachable}</span>`
+        : t.networth.unableToEstimate;
     }
 
-    const title = goal.label ? esc(goal.label) : 'Goal';
+    const title = goal.label ? esc(goal.label) : t.networth.goal;
     const etaLine = `<p class="note goal-eta">${etaText}</p>`;
     const pct = fmtPctVal(ratio);
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
@@ -500,11 +502,11 @@ function _renderGoalCards(): void {
       })
       .join('');
     panels.push(`<section class="goal-block">
-      <div class="goal-head"><h3>${title}</h3><strong>${pct}<span class="sr-only"> complete</span></strong></div>
+      <div class="goal-head"><h3>${title}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
       <div class="goal-progress" aria-hidden="true">
         <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>
       </div>
-      <p class="note">${fmtEur(liquidTotal)} of ${fmtEur(target)} · ${fmtEur(remaining)} to go</p>
+      <p class="note">${t.networth.progress(fmtEur(liquidTotal), fmtEur(target), fmtEur(remaining))}</p>
       ${etaLine}
       ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs, firstMet)}
     </section>`);
@@ -517,21 +519,17 @@ function _renderGoalCards(): void {
 
   const monthly = Math.round(accountInputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
   const assumption =
-    monthly > 0
-      ? `your planned ${fmtEur(monthly)} a month and expected returns`
-      : 'your expected returns and no monthly contributions';
-  const nominal = nw._inflationRate > 0 ? ' Dates ignore inflation.' : '';
+    monthly > 0 ? t.networth.assumePlanned(fmtEur(monthly)) : t.networth.assumeNone;
+  const nominal = nw._inflationRate > 0 ? ` ${t.networth.ignoreInflation}` : '';
   const foot = [
     goals.some((g) => parseGoalAmount(g.targetNetWorth) > liquidTotal)
-      ? `Estimates assume ${assumption}.${nominal}`
+      ? `${assumption}${nominal}`
       : '',
-    lockedTotal > 0
-      ? `Locked accounts (${fmtEur(lockedTotal)}) are not counted until their unlock year.`
-      : '',
+    lockedTotal > 0 ? t.networth.lockedNotCounted(fmtEur(lockedTotal)) : '',
   ]
     .filter(Boolean)
     .join(' ');
-  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">Goals</div>${panels.join('')}${foot ? `<p class="note goal-foot">${foot}</p>` : ''}</div>`;
+  goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">${t.networth.goals}</div>${panels.join('')}${foot ? `<p class="note goal-foot">${foot}</p>` : ''}</div>`;
   attachInfoTips(goalEl);
 }
 
@@ -545,13 +543,13 @@ export function resetPlanningTabForTests(): void {
   nw._scenarios = [
     {
       id: 'optimistic',
-      label: 'Optimistic',
+      label: t.networth.optimistic,
       returnDeltaPct: 2,
       contribDeltaAmt: 200,
     },
     {
       id: 'pessimistic',
-      label: 'Pessimistic',
+      label: t.networth.pessimistic,
       returnDeltaPct: -2,
       contribDeltaAmt: -200,
     },
@@ -604,14 +602,14 @@ export function renderNW(snaps: Snapshot[]): void {
 
   document.getElementById('nw-kpis')!.innerHTML = `
     <div class="kpi kpi-lead">
-      <div class="kpi-label">Net worth</div>
+      <div class="kpi-label">${t.networth.netWorth}</div>
       <div class="kpi-val">${fmtEur2(total)}</div>
       <div class="kpi-sub">${
         chg !== null
-          ? fmtEurSigned(chg, 2) +
-            (chgPct !== null ? ' (' + fmtPctSigned(chgPct) + ')' : '') +
-            ' vs ' +
-            fmtMon(prev!.date)
+          ? t.networth.versus(
+              fmtEurSigned(chg, 2) + (chgPct !== null ? ' (' + fmtPctSigned(chgPct) + ')' : ''),
+              fmtMon(prev!.date),
+            )
           : fmtMon(s.date)
       }</div>
     </div>
@@ -631,17 +629,17 @@ export function renderNW(snaps: Snapshot[]): void {
       const lastUnlock = lockedYears[lockedYears.length - 1];
       const lockedSub = firstUnlock
         ? firstUnlock === lastUnlock
-          ? `unlocks ${firstUnlock}`
-          : `unlocks ${firstUnlock}-${lastUnlock}`
-        : `${fmtPctVal(total > 0 ? (locked / total) * 100 : 0)} of total`;
+          ? t.networth.unlocks(firstUnlock)
+          : t.networth.unlocks(`${firstUnlock}-${lastUnlock}`)
+        : t.networth.ofTotal(fmtPctVal(total > 0 ? (locked / total) * 100 : 0));
       return `
       <div class="kpi">
-        <div class="kpi-label">Liquid${infoTip('Accounts not marked as locked in Settings → Accounts. Investments can still take time to sell and their value can change, so this is not the same as cash ready to spend.')}</div>
+        <div class="kpi-label">${t.networth.liquid}${infoTip(t.networth.liquidTip)}</div>
         <div class="kpi-val">${fmtEur2(liquid)}</div>
-        <div class="kpi-sub">${fmtPctVal(total > 0 ? (liquid / total) * 100 : 0)} of total</div>
+        <div class="kpi-sub">${t.networth.ofTotal(fmtPctVal(total > 0 ? (liquid / total) * 100 : 0))}</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Locked${infoTip('Accounts marked as locked in Settings → Accounts, such as pensions. Goals start counting them after their configured unlock year.')}</div>
+        <div class="kpi-label">${t.networth.locked}${infoTip(t.networth.lockedTip)}</div>
         <div class="kpi-val">${fmtEur2(locked)}</div>
         <div class="kpi-sub">${lockedSub}</div>
       </div>`;
@@ -659,11 +657,7 @@ export function renderNW(snaps: Snapshot[]): void {
 
   // Chart title + history chart
   document.getElementById('nw-chart-title')!.textContent =
-    snaps.length === 1
-      ? 'Account breakdown: ' +
-        fmtMon(snaps[0].date) +
-        ' (add more snapshots to see growth over time)'
-      : 'Net worth over time';
+    snaps.length === 1 ? t.networth.breakdownTitle(fmtMon(snaps[0].date)) : t.networth.overTime;
 
   showNote('nw-gap-warn', gapWarning(snaps));
   if (snaps.length === 1) _renderNWBreakdownChart(s, chartA);
@@ -684,15 +678,19 @@ export function renderNW(snaps: Snapshot[]): void {
       const account = accountById.get(a.key);
       const pct = val > 0 ? (val / positive) * 100 : 0;
       const meta = account?.locked
-        ? [`Locked${account.lockedUntil ? ` to ${esc(account.lockedUntil)}` : ''}`]
+        ? [
+            account.lockedUntil
+              ? t.networth.lockedUntil(esc(account.lockedUntil))
+              : t.networth.locked,
+          ]
         : [account?.moneyType && shortAccountType(account.moneyType), account?.institution]
             .filter(Boolean)
             .map((v) => esc(v!));
-      if (currency !== 'EUR') meta.push(`in ${esc(currency)}`);
+      if (currency !== 'EUR') meta.push(t.networth.inCurrency(esc(currency)));
       const before = (yearBefore?.[a.key] as number) || 0;
       const change = val - before;
       const changeHtml = before
-        ? `<span class="${change >= 0 ? 'pos' : 'neg'}">${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))} in 12 mo</span>`
+        ? `<span class="${change >= 0 ? 'pos' : 'neg'}">${t.networth.change12(`${change >= 0 ? '+' : '-'}${fmtEur2(Math.abs(change))}`)}</span>`
         : '';
       return `<div class="row nw-acct-row">
         <div class="row-label"><span class="nw-acct-text"><span><span class="nw-acct-name">${esc(a.label)}${val < 0 ? OVERDRAWN_BADGE : ''}</span><span class="nw-acct-meta nw-acct-pct">${val > 0 ? fmtPctVal(pct) : ''}</span></span><span class="nw-acct-meta">${meta.join(' · ')}</span></span></div>
@@ -704,7 +702,7 @@ export function renderNW(snaps: Snapshot[]): void {
   document.getElementById('nw-detail')!.innerHTML = det;
   const detailTitle = document.getElementById('nw-detail-title');
   if (detailTitle)
-    detailTitle.innerHTML = `Accounts · ${fmtMon(s.date)} snapshot${infoTip('Change in each balance since the same month a year earlier. It includes money you added or took out, so it is not your investment return.')}`;
+    detailTitle.innerHTML = `${t.networth.detailTitle(fmtMon(s.date))}${infoTip(t.networth.detailTip)}`;
 
   // Goal progress cards (one per named goal)
   _renderGoalCards();
@@ -729,7 +727,7 @@ function gapWarning(snaps: Snapshot[]): string {
     runs.length <= 3
       ? ` (${runs.map((r) => monthRunLabel(r[0]!, r[r.length - 1]!)).join(', ')})`
       : '';
-  return missingMonthsNote(missing.length, names, 'the line skips {them}');
+  return t.networth.gapNote(missing.length, names);
 }
 
 // ── History chart (total + per-account lines) ──
@@ -739,7 +737,7 @@ type ChartAccount = { key: string; label: string; color: string };
 function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
   renderChart(
     'c-nw-hist',
-    ({ tokens: t, width }) => ({
+    ({ tokens: c, width }) => ({
       tooltip: {
         trigger: 'axis',
         confine: true,
@@ -754,7 +752,7 @@ function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
         data: chartA.map((a) => a.label),
         axisTick: { show: false },
         axisLabel: {
-          color: t.ink2,
+          color: c.ink2,
           fontSize: 12,
           // Long account names would otherwise squeeze the bars on narrow screens.
           width: width > 0 ? Math.max(90, Math.round(width * 0.38)) : 180,
@@ -763,11 +761,11 @@ function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
       },
       series: [
         {
-          name: 'Value',
+          name: t.networth.value,
           label: {
             show: true,
             position: 'right',
-            color: t.ink2,
+            color: c.ink2,
             fontSize: 11,
             formatter: (p: { value: unknown }) => fmtEurCompact(Number(p.value)),
           },
@@ -788,7 +786,7 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
   const notes = new Map(
     snaps.map((sn) => [monthToTime(sn.date), String(sn.notes || '').trim()] as [number, string]),
   );
-  const totalName = 'Total net worth';
+  const totalName = t.networth.total;
   const byMonth = new Map(snaps.map((sn) => [sn.date.slice(0, 7), sn]));
   const calendar = monthRange(snaps[0]!.date, snaps[snaps.length - 1]!.date);
   const line = (value: (sn: Snapshot) => number) =>
@@ -799,7 +797,7 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
 
   renderChart(
     'c-nw-hist',
-    ({ tokens: t, touch }) => ({
+    ({ tokens: c, touch }) => ({
       legend: {
         data: [totalName, ...(chartA.length > 1 ? chartA : []).map((a) => a.label)],
         // Total stays visible: it is the reference line for every account.
@@ -814,7 +812,7 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
           sort: (a, b) => b - a,
           note: (axisValue) => notes.get(Number(axisValue)),
           footnote: (axisValue) => _quietAccounts(snaps, chartA, Number(axisValue)),
-          hint: drillHint({ touch }, 'open this snapshot'),
+          hint: drillHint({ touch }, t.networth.openSnapshot),
         }),
       },
       xAxis: monthTimeAxis(),
@@ -831,8 +829,8 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
           showSymbol: false,
           ...line(snapTotal),
           smooth: 0.3,
-          lineStyle: { width: 2.5, color: t.brand },
-          itemStyle: { color: t.brand },
+          lineStyle: { width: 2.5, color: c.brand },
+          itemStyle: { color: c.brand },
           emphasis: { focus: 'series' },
         },
         ...(chartA.length > 1 ? chartA : []).map((a) => ({
@@ -876,9 +874,13 @@ function _quietAccounts(snaps: Snapshot[], chartA: ChartAccount[], time: number)
     }
   }
   const parts: string[] = [];
-  if (closed.length) parts.push(`Closed this month: ${closed.join(', ')}`);
+  if (closed.length) parts.push(t.networth.closedThisMonth(closed.join(', ')));
   if (empty.length) {
-    parts.push(`${empty.length > 2 ? `${empty.length} accounts` : empty.join(', ')} at 0 €`);
+    parts.push(
+      empty.length > 2
+        ? t.networth.atZeroCount(empty.length)
+        : t.networth.atZeroNamed(empty.join(', ')),
+    );
   }
   return parts.join(' · ') || null;
 }
@@ -894,28 +896,25 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     return;
   }
 
-  const inflHint =
-    nw._inflationRate > 0
-      ? 'Inflation-adjusted projection shown as dashed line on charts.'
-      : 'Set above 0 to overlay an inflation-adjusted projection on all charts.';
-  const inflTip = `${inflHint} Applies to Forecast and Retirement withdrawals.`;
+  const inflHint = nw._inflationRate > 0 ? t.planning.inflationShown : t.planning.inflationHint;
+  const inflTip = `${inflHint} ${t.planning.appliesTo}`;
 
   // Built once, then updated in place so the active chart host survives re-renders.
   if (!el.querySelector('#nw-planning-card')) {
     el.innerHTML = `
     <div class="card" id="nw-planning-card">
       <div class="proj-head">
-        <div class="card-title">Projection</div>
-        <div class="range-toggle segmented" id="nw-planning-tabs" role="tablist" aria-label="Projections">
-          <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-fc-panel" data-planning-tab="forecast">Forecast</button>
-          <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-dd-panel" data-planning-tab="drawdown">Retirement</button>
+        <div class="card-title">${t.planning.title}</div>
+        <div class="range-toggle segmented" id="nw-planning-tabs" role="tablist" aria-label="${t.planning.tabsLabel}">
+          <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-fc-panel" data-planning-tab="forecast">${t.planning.forecast}</button>
+          <button class="btn btn-sm btn-ghost" role="tab" aria-controls="nw-dd-panel" data-planning-tab="drawdown">${t.planning.retirement}</button>
         </div>
       </div>
       <div id="nw-fc-panel" role="tabpanel"></div>
       <div id="nw-dd-panel" role="tabpanel"></div>
       <div class="proj-inflation">
-        <label for="nw-forecast-inflation">Inflation adjustment</label>
-        ${suffixed(`<input id="nw-forecast-inflation" data-number="decimal" class="form-input form-input-sm" type="text" inputmode="decimal" aria-label="Annual inflation rate for real-return projection">`, '%/yr')}${infoTip(inflTip)}
+        <label for="nw-forecast-inflation">${t.planning.inflation}</label>
+        ${suffixed(`<input id="nw-forecast-inflation" data-number="decimal" class="form-input form-input-sm" type="text" inputmode="decimal" aria-label="${t.planning.inflationLabel}">`, t.planning.perYear)}${infoTip(inflTip)}
       </div>
     </div>`;
     attachInfoTips(el);

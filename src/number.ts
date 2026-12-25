@@ -1,7 +1,8 @@
+import { t } from './i18n';
 /** Money fields read "12.345" as a grouped thousand. Shares, rates and percentages never group. */
 export type NumberKind = 'money' | 'decimal';
 
-export const UNCLEAR_NUMBER = 'Not clear. Use a comma only for cents, e.g. 1234,56.';
+export const UNCLEAR_NUMBER = t.dialogs.number.unclear;
 
 /** One to three digits, a separator and exactly three more: could be grouping or decimals. */
 const LOOKS_GROUPED = /^[1-9]\d{0,2}[.,]\d{3}$/;
@@ -89,7 +90,7 @@ export function formatNumberInput(value: number | undefined | null, kind: Number
 export function numberError(raw: string): string {
   return /^[-+−]?[\d.,\s€]*\d[\d.,\s€]*$/.test(raw.trim())
     ? UNCLEAR_NUMBER
-    : 'Enter a number, for example 1234,56.';
+    : t.dialogs.number.enter;
 }
 
 /** Message for a text field that holds a number, or '' when it is empty or acceptable. */
@@ -102,6 +103,6 @@ export function numberFieldError(
   if (!raw.trim()) return '';
   const value = parseNumberInput(raw, kind);
   if (Number.isNaN(value)) return numberError(raw);
-  if (value < min) return `Must be at least ${formatNumberInput(min, 'decimal')}.`;
-  return value > max ? `Must be at most ${formatNumberInput(max, 'decimal')}.` : '';
+  if (value < min) return t.dialogs.number.atLeast(formatNumberInput(min, 'decimal'));
+  return value > max ? t.dialogs.number.atMost(formatNumberInput(max, 'decimal')) : '';
 }

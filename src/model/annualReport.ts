@@ -8,17 +8,11 @@ import { ACCOUNT_TYPES } from './accountTypes';
 import { aggregatePositionValues } from './snapshotPositions';
 import { allInvestmentAccountsValue } from './accounts';
 import { buildInvestmentPerformanceData, monthsBetween, xirr } from './insights';
-import { formatEnglishDay, formatEnglishMonth } from '../dateFormat';
-import { esc, plural } from '../utils';
+import { formatDay, formatMonth } from '../dateFormat';
+import { esc } from '../utils';
+import { lang, t } from '../i18n';
 
 type Method = 'avgco' | 'fifo' | 'lifo' | 'hifo';
-
-const METHOD_LABEL: Record<Method, string> = {
-  avgco: 'average cost',
-  fifo: 'first in, first out',
-  lifo: 'last in, first out',
-  hifo: 'highest cost first',
-};
 
 interface Income {
   gross: number;
@@ -52,26 +46,26 @@ function yearFigures(
   const running = new Date().toISOString().slice(0, 4) === String(year);
   const cut = running ? asOf : `${year}-12`;
   const txs = transactions.filter(
-    (t) => t.date >= `${year}-01` && t.date.slice(0, 7) > after && t.date.slice(0, 7) <= cut,
+    (x) => x.date >= `${year}-01` && x.date.slice(0, 7) > after && x.date.slice(0, 7) <= cut,
   );
-  const base = (t: Transaction, v: number) => toBase(v || 0, t.currency, t.fxRate);
-  const missingRate = txs.filter((t) => (t.currency || 'EUR') !== 'EUR' && !t.fxRate);
-  const usable = txs.filter((t) => !missingRate.includes(t));
+  const base = (tx: Transaction, v: number) => toBase(v || 0, tx.currency, tx.fxRate);
+  const missingRate = txs.filter((x) => (x.currency || 'EUR') !== 'EUR' && !x.fxRate);
+  const usable = txs.filter((x) => !missingRate.includes(x));
 
-  const income = (type: string, key: (t: Transaction) => string) => {
+  const income = (type: string, key: (tx: Transaction) => string) => {
     const out: Record<string, Income> = {};
-    for (const t of usable.filter((x) => x.type === type)) {
-      const row = (out[key(t)] ??= { gross: 0, tax: 0, net: 0 });
-      const net = base(t, t.amount);
-      const tax = -base(t, t.tax);
+    for (const tx of usable.filter((x) => x.type === type)) {
+      const row = (out[key(tx)] ??= { gross: 0, tax: 0, net: 0 });
+      const net = base(tx, tx.amount);
+      const tax = -base(tx, tx.tax);
       row.net += net;
       row.tax += tax;
       row.gross += net + tax;
     }
     return out;
   };
-  const dividends = income(TxType.DIVIDEND, (t) => t.isin);
-  const interest = income(TxType.INTEREST, (t) => t.source || 'Unknown');
+  const dividends = income(TxType.DIVIDEND, (tx) => tx.isin);
+  const interest = income(TxType.INTEREST, (tx) => tx.source || t.annualReport.unknownSource);
   const total = (rows: Record<string, Income>) =>
     Object.values(rows).reduce(
       (a, r) => ({ gross: a.gross + r.gross, tax: a.tax + r.tax, net: a.net + r.net }),
@@ -86,33 +80,33 @@ function yearFigures(
   let otherFees = 0;
   let deposits = 0;
   let withdrawals = 0;
-  for (const t of usable) {
-    if (t.type === TxType.TAX) {
-      const paid = -base(t, t.tax !== 0 ? t.tax : t.amount);
+  for (const tx of usable) {
+    if (tx.type === TxType.TAX) {
+      const paid = -base(tx, tx.tax !== 0 ? tx.tax : tx.amount);
       if (paid > 0) otherTaxPaid += paid;
       else otherTaxRefund -= paid;
-    } else if (t.type === TxType.BUY || t.type === TxType.SELL) {
-      tradeTax += -base(t, t.tax);
-      tradeFees += Math.abs(base(t, t.fee));
-    } else if (t.type === TxType.FEE) {
-      otherFees += Math.abs(base(t, t.amount)) + Math.abs(base(t, t.fee));
-    } else if (t.type === TxType.DEPOSIT) deposits += Math.abs(base(t, t.amount));
-    else if (t.type === TxType.WITHDRAWAL) withdrawals += Math.abs(base(t, t.amount));
+    } else if (tx.type === TxType.BUY || tx.type === TxType.SELL) {
+      tradeTax += -base(tx, tx.tax);
+      tradeFees += Math.abs(base(tx, tx.fee));
+    } else if (tx.type === TxType.FEE) {
+      otherFees += Math.abs(base(tx, tx.amount)) + Math.abs(base(tx, tx.fee));
+    } else if (tx.type === TxType.DEPOSIT) deposits += Math.abs(base(tx, tx.amount));
+    else if (tx.type === TxType.WITHDRAWAL) withdrawals += Math.abs(base(tx, tx.amount));
   }
 
-  const through = transactions.filter((t) => t.date.slice(0, 7) <= cut);
+  const through = transactions.filter((x) => x.date.slice(0, 7) <= cut);
   const basis = computeCostBasis(through, method);
   const before = computeCostBasis(
-    transactions.filter((t) => t.date < `${year}-01`),
+    transactions.filter((x) => x.date < `${year}-01`),
     method,
   );
   const sales: Sale[] = [];
   for (const [isin, cb] of Object.entries(basis)) {
-    const sells = usable.filter((t) => t.type === TxType.SELL && t.isin === isin);
+    const sells = usable.filter((x) => x.type === TxType.SELL && x.isin === isin);
     if (!sells.length) continue;
-    const proceeds = sells.reduce((a, t) => a + Math.abs(base(t, t.amount)), 0);
-    const fee = sells.reduce((a, t) => a + Math.abs(base(t, t.fee)), 0);
-    const tax = sells.reduce((a, t) => a - base(t, t.tax), 0);
+    const proceeds = sells.reduce((a, x) => a + Math.abs(base(x, x.amount)), 0);
+    const fee = sells.reduce((a, x) => a + Math.abs(base(x, x.fee)), 0);
+    const tax = sells.reduce((a, x) => a - base(x, x.tax), 0);
     const gain = cb.realizedPnL - (before[isin]?.realizedPnL ?? 0);
     sales.push({ isin, proceeds, fee, tax, gain, cost: proceeds - fee - gain });
   }
@@ -142,8 +136,6 @@ function yearFigures(
     realised: sales.reduce((a, x) => a + x.gain, 0),
   };
 }
-
-const endOf = (month: string) => `end of ${formatEnglishMonth(month)}`;
 
 const monthEnd = (month: string) => {
   const [y, m] = month.split('-').map(Number);
@@ -176,23 +168,19 @@ export function buildAnnualReport(
   // Entries up to the start are already part of the opening value.
   const bridge = yearFigures(year, txs, snaps, method, startMonth);
   const value = (s: Snapshot | null, a: Account) => (s ? (s[a.id || ''] as number) || 0 : 0);
-  const sum = (s: Snapshot | null) => accounts.reduce((t, a) => t + value(s, a), 0);
+  const sum = (s: Snapshot | null) => accounts.reduce((n, a) => n + value(s, a), 0);
 
   const today = new Date().toISOString().slice(0, 7);
   const issues: string[] = [];
-  if (!closing) issues.push(`no monthly snapshot in ${year}`);
-  if (!opening) issues.push('no opening balance');
+  if (!closing) issues.push(t.annualReport.noSnapshot(year));
+  if (!opening) issues.push(t.annualReport.noOpening);
   else if (startMonth !== december)
-    issues.push(
-      `no December ${year - 1} value, so the change and returns count from the ${endOf(startMonth)}`,
-    );
+    issues.push(t.annualReport.noDecemberValue(year - 1, formatMonth(startMonth)));
   const yearOver = today > `${year}-12`;
-  if (closing && yearOver && now.asOf !== `${year}-12`) issues.push('no December snapshot');
-  if (now.missingRate)
-    issues.push(
-      `${plural(now.missingRate, 'entry', 'entries')} without exchange rate ${now.missingRate === 1 ? 'is' : 'are'} left out`,
-    );
-  const status = issues.length ? 'Incomplete' : yearOver ? 'Final' : 'Year to date';
+  if (closing && yearOver && now.asOf !== `${year}-12`) issues.push(t.annualReport.noDecember);
+  if (now.missingRate) issues.push(t.annualReport.missingRate(now.missingRate));
+  const { incomplete, final, yearToDate } = t.annualReport.status;
+  const status = issues.length ? incomplete : yearOver ? final : yearToDate;
 
   const map = Object.fromEntries(holdings.map((h) => [h.isin, h]));
   const name = (isin: string) => map[isin]?.name || isin;
@@ -208,7 +196,7 @@ export function buildAnnualReport(
     }))
     .sort((a, b) => (b.value ?? b.cost) - (a.value ?? a.cost));
 
-  const known = new Set(ACCOUNT_TYPES.map((t) => t.value));
+  const known = new Set(ACCOUNT_TYPES.map((type) => type.value));
   const typeOf = (a: Account) => {
     const type = (a.moneyType || '').toLowerCase();
     return known.has(type) ? type : 'cash';
@@ -224,8 +212,8 @@ export function buildAnnualReport(
         opening: opening ? value(opening, a) : null,
         closing: closing ? value(closing, a) : null,
       })),
-      opening: opening ? list.reduce((t, a) => t + value(opening, a), 0) : null,
-      closing: closing ? list.reduce((t, a) => t + value(closing, a), 0) : null,
+      opening: opening ? list.reduce((n, a) => n + value(opening, a), 0) : null,
+      closing: closing ? list.reduce((n, a) => n + value(closing, a), 0) : null,
     };
   }).filter((g) => g.accounts.length);
 
@@ -272,10 +260,10 @@ export function buildAnnualReport(
   if (complete && months.every((m) => m.basis === 'trades')) {
     priceChange = 0;
     const lastMeasured = months.at(-1)!.date;
-    for (const t of txs) {
-      const month = t.date.slice(0, 7);
-      if (t.type !== TxType.DIVIDEND || month <= countFrom || month > lastMeasured) continue;
-      priceChange -= toBase(t.amount, t.currency, t.fxRate) || 0;
+    for (const tx of txs) {
+      const month = tx.date.slice(0, 7);
+      if (tx.type !== TxType.DIVIDEND || month <= countFrom || month > lastMeasured) continue;
+      priceChange -= toBase(tx.amount, tx.currency, tx.fxRate) || 0;
     }
     for (const m of months) priceChange += m.endValue - m.startValue - m.externalFlow;
   }
@@ -332,16 +320,17 @@ const SHOWN_HOLDINGS = 5;
 
 // HTML render
 
-const num = (v: number) =>
+const amount = (v: number) =>
   (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('de-DE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-const money = (v: number | null) => (v === null ? 'n/a' : num(v));
-const signed = (v: number | null) => (v === null ? 'n/a' : `${v > 0.005 ? '+' : ''}${num(v)}`);
+const money = (v: number | null) => (v === null ? t.annualReport.notAvailable : amount(v));
+const signed = (v: number | null) =>
+  v === null ? t.annualReport.notAvailable : `${v > 0.005 ? '+' : ''}${amount(v)}`;
 const pct = (v: number | null) =>
   v === null
-    ? 'n/a'
+    ? t.annualReport.notAvailable
     : `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
 
 /** First column is text, the rest are figures. */
@@ -373,58 +362,55 @@ export const REPORT_PALETTE = {
 /** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year, now, prior } = report;
+  const text = t.annualReport;
   const december = `${year - 1}-12`;
   const { openingMonth } = report;
   // Set only when the change starts inside the year.
-  const lateStart = openingMonth && openingMonth !== december ? endOf(openingMonth) : '';
+  const lateStart = openingMonth && openingMonth !== december ? formatMonth(openingMonth) : '';
   const returnsSince =
-    report.twr !== null && report.returnsFrom !== december
-      ? `, since ${endOf(report.returnsFrom)}`
-      : '';
-  const priceLabel = `Investment price changes${returnsSince}`;
-  const asOf = formatEnglishMonth(report.asOf);
-  const generated = formatEnglishDay(report.generatedAt.slice(0, 10));
-  const period = report.hasClosing ? `January to ${asOf}` : `${year}`;
+    report.twr !== null && report.returnsFrom !== december ? formatMonth(report.returnsFrom) : '';
+  const priceLabel = returnsSince ? text.priceChangesSince(returnsSince) : text.priceChanges;
+  const asOf = formatMonth(report.asOf);
+  const generated = formatDay(report.generatedAt.slice(0, 10));
+  const period = report.hasClosing ? text.period(asOf) : `${year}`;
   const stat = (label: string, value: string, main = false) =>
     `<div class="stat${main ? ' main' : ''}"><span>${label}</span><b>${value}</b></div>`;
 
   const glance = `<div class="stats">
-${stat(`Net worth, ${report.hasClosing ? asOf : year}`, money(report.closingTotal), true)}
-${stat(lateStart ? `Change since ${lateStart}` : 'Change', signed(report.change))}
+${stat(text.netWorthAt(report.hasClosing ? asOf : String(year)), money(report.closingTotal), true)}
+${stat(lateStart ? text.changeSince(lateStart) : text.change, signed(report.change))}
 ${report.priceChange === null ? '' : stat(priceLabel, signed(report.priceChange))}
-${stat(`Return, time-weighted${returnsSince}`, pct(report.twr))}
-${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
+${stat(returnsSince ? text.twrSince(returnsSince) : text.twr, pct(report.twr))}
+${stat(returnsSince ? text.mwrSince(returnsSince) : text.mwr, pct(report.mwr))}
 </div>`;
 
   const bridge = table(
-    ['Step', currency],
+    [text.step, currency],
     [
-      [`Opening net worth${lateStart && `, ${lateStart}`}`, money(report.openingTotal)],
-      ...(report.priceChange === null ? [] : [[priceLabel, signed(report.priceChange)]]),
-      ['Dividends, net', signed(report.bridge.div.net)],
-      ['Interest, net', signed(report.bridge.int.net)],
-      ['Separate tax entries', signed(-report.otherTax)],
-      ['Separate fees', signed(-report.bridge.otherFees)],
       [
-        report.priceChange === null
-          ? 'Saving, spending, price changes and other'
-          : 'Saving, spending and other changes',
-        signed(report.rest),
+        lateStart ? text.openingNetWorthAt(lateStart) : text.openingNetWorth,
+        money(report.openingTotal),
       ],
+      ...(report.priceChange === null ? [] : [[priceLabel, signed(report.priceChange)]]),
+      [text.dividendsNet, signed(report.bridge.div.net)],
+      [text.interestNet, signed(report.bridge.int.net)],
+      [text.taxEntries, signed(-report.otherTax)],
+      [text.separateFees, signed(-report.bridge.otherFees)],
+      [report.priceChange === null ? text.restWithPrices : text.rest, signed(report.rest)],
     ],
-    ['Closing net worth', money(report.closingTotal)],
+    [text.closingNetWorth, money(report.closingTotal)],
     'plain',
   );
 
   const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : b - a);
   const share = (v: number | null, total: number | null) =>
     v === null || !total
-      ? 'n/a'
+      ? text.notAvailable
       : `${((v / total) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
-  const held = report.holdings.reduce((t, h) => t + (h.value ?? 0), 0);
+  const held = report.holdings.reduce((n, h) => n + (h.value ?? 0), 0);
   const incomeRows = [
     ...Object.entries(now.dividends).map(([isin, d]) => [esc(report.name(isin)), d]),
-    ...Object.entries(now.interest).map(([src, d]) => [`Interest, ${esc(src)}`, d]),
+    ...Object.entries(now.interest).map(([src, d]) => [text.interestFrom(esc(src)), d]),
   ] as [string, Income][];
   // Two-line rows: text on the left, figures on the right. Same data as the wide tables.
   const list = (rows: [string, string, string, string][]) =>
@@ -432,14 +418,19 @@ ${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
   const more = (summary: string, body: string) =>
     `<details><summary>${summary}</summary>${body}</details>`;
 
-  const accountCount = report.types.reduce((t, g) => t + g.accounts.length, 0);
+  const accountCount = report.types.reduce((n, g) => n + g.accounts.length, 0);
   const typeRow = (g: (typeof report.types)[number]) => [
-    `<b>${esc(g.label)}</b><span class="sub">${share(g.closing, report.closingTotal)}, was ${share(g.opening, report.openingTotal)}</span>`,
+    `<b>${esc(g.label)}</b><span class="sub">${text.shareWas(share(g.closing, report.closingTotal), share(g.opening, report.openingTotal))}</span>`,
     money(g.opening),
     money(g.closing),
     signed(diff(g.opening, g.closing)),
   ];
-  const accountHead = ['Account', `Opening${lateStart && `, ${lateStart}`}`, 'Closing', 'Change'];
+  const accountHead = [
+    text.account,
+    lateStart ? text.openingAt(lateStart) : text.opening,
+    text.closing,
+    text.change,
+  ];
   const allAccounts = table(
     accountHead,
     report.types.flatMap((g) => [
@@ -454,97 +445,101 @@ ${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
   );
   const accounts =
     table(accountHead, report.types.map(typeRow)) +
-    more(`All ${accountCount} accounts`, allAccounts);
+    more(text.allAccounts(accountCount), allAccounts);
 
   const holdingItem = (h: (typeof report.holdings)[number]): [string, string, string, string] => [
     esc(h.name),
-    `${esc(h.isin)} · ${h.shares.toLocaleString('de-DE', { maximumFractionDigits: 4 })} shares · cost ${money(h.cost)}`,
+    text.holdingLine(
+      esc(h.isin),
+      h.shares.toLocaleString('de-DE', { maximumFractionDigits: 4 }),
+      money(h.cost),
+    ),
     money(h.value),
     `${signed(h.value === null ? null : h.value - h.cost)} · ${share(h.value, held)}`,
   ];
-  const holdingTotal = `<div class="item total"><div><b>${plural(report.holdings.length, 'holding')}</b><span>cost ${money(report.holdings.reduce((t, h) => t + h.cost, 0))}</span></div><div class="num"><b>${money(held || null)}</b><span>${signed(held ? report.holdings.reduce((t, h) => t + (h.value === null ? 0 : h.value - h.cost), 0) : null)}</span></div></div>`;
+  const holdingTotal = `<div class="item total"><div><b>${text.holdingCount(report.holdings.length)}</b><span>${text.cost(money(report.holdings.reduce((n, h) => n + h.cost, 0)))}</span></div><div class="num"><b>${money(held || null)}</b><span>${signed(held ? report.holdings.reduce((n, h) => n + (h.value === null ? 0 : h.value - h.cost), 0) : null)}</span></div></div>`;
   const shown = report.holdings.slice(0, SHOWN_HOLDINGS);
   const folded = report.holdings.slice(SHOWN_HOLDINGS);
   const holdings = report.holdings.length
     ? list(shown.map(holdingItem)) +
-      (folded.length ? more(`${folded.length} more holdings`, list(folded.map(holdingItem))) : '') +
+      (folded.length ? more(text.moreHoldings(folded.length), list(folded.map(holdingItem))) : '') +
       holdingTotal
-    : '<p class="note">No holdings at the end of this period.</p>';
+    : `<p class="note">${text.noHoldings}</p>`;
 
   const sales = now.sales.length
     ? list(
         now.sales.map((x) => [
           esc(report.name(x.isin)),
-          `${esc(x.isin)} · proceeds ${money(x.proceeds)} · cost ${money(x.cost)} · fee ${money(x.fee)} · tax ${money(x.tax)}`,
+          text.saleLine(esc(x.isin), money(x.proceeds), money(x.cost), money(x.fee), money(x.tax)),
           signed(x.gain),
           '',
         ]),
       )
-    : '<p class="note">No sales in this period.</p>';
+    : `<p class="note">${text.noSales}</p>`;
 
   const incomeTotals = table(
-    ['Totals', 'Gross', 'Tax', `Net`, `Net ${year - 1}`],
+    [text.totals, text.gross, text.tax, text.net, text.netYear(year - 1)],
     [
       [
-        'Dividends',
+        text.dividends,
         money(now.div.gross),
         money(now.div.tax),
         money(now.div.net),
         money(prior.div.net),
       ],
       [
-        'Interest',
+        text.interest,
         money(now.int.gross),
         money(now.int.tax),
         money(now.int.net),
         money(prior.int.net),
       ],
-      ['Realised gain or loss', '', '', signed(now.realised), signed(prior.realised)],
+      [text.realised, '', '', signed(now.realised), signed(prior.realised)],
     ],
   );
   const income =
     incomeTotals +
     (incomeRows.length
       ? more(
-          `By source (${incomeRows.length})`,
+          text.bySource(incomeRows.length),
           table(
-            ['Source', 'Gross', 'Tax', 'Net'],
+            [text.source, text.gross, text.tax, text.net],
             incomeRows.map(([label, d]) => [label, money(d.gross), money(d.tax), money(d.net)]),
           ),
         )
       : '');
 
   const costs = table(
-    ['Item', 'Paid', 'Refunded'],
+    [text.item, text.paid, text.refunded],
     (
       [
-        ['Tax on dividends', Math.max(now.div.tax, 0), Math.max(-now.div.tax, 0)],
-        ['Tax on interest', Math.max(now.int.tax, 0), Math.max(-now.int.tax, 0)],
-        ['Tax on buys and sales', Math.max(now.tradeTax, 0), Math.max(-now.tradeTax, 0)],
-        ['Separate tax entries', now.otherTaxPaid, now.otherTaxRefund],
-        ['Fees on buys and sales', now.tradeFees, 0],
-        ['Separate fees', now.otherFees, 0],
+        [text.taxOnDividends, Math.max(now.div.tax, 0), Math.max(-now.div.tax, 0)],
+        [text.taxOnInterest, Math.max(now.int.tax, 0), Math.max(-now.int.tax, 0)],
+        [text.taxOnTrades, Math.max(now.tradeTax, 0), Math.max(-now.tradeTax, 0)],
+        [text.taxEntries, now.otherTaxPaid, now.otherTaxRefund],
+        [text.feesOnTrades, now.tradeFees, 0],
+        [text.separateFees, now.otherFees, 0],
       ] as [string, number, number][]
     )
       .filter(([, paid, back]) => paid || back)
       .map(([label, paid, back]) => [label, money(paid), money(back)]),
-    ['Total', money(now.taxPaid + now.tradeFees + now.otherFees), money(now.taxRefund)],
+    [text.total, money(now.taxPaid + now.tradeFees + now.otherFees), money(now.taxRefund)],
   );
   const tone = (v: number) => (v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : '');
   const summary =
     openingMonth && report.hasClosing
-      ? `<div class="stats three">${stat(`Start, ${endOf(openingMonth)}`, money(report.openingTotal))}${stat(
-          lateStart ? `Change since ${lateStart}` : `Change in ${year}`,
+      ? `<div class="stats three">${stat(text.startAt(formatMonth(openingMonth)), money(report.openingTotal))}${stat(
+          lateStart ? text.changeSince(lateStart) : text.changeIn(year),
           `<i class="${tone(report.change!)}">${signed(report.change)}</i>`,
-        )}${stat(`End, ${endOf(report.asOf)}`, money(report.closingTotal))}</div>`
+        )}${stat(text.endAt(formatMonth(report.asOf)), money(report.closingTotal))}</div>`
       : '';
   // All twelve months, so a month without a recorded value shows as a gap.
   const tiles = Array.from({ length: 12 }, (_, i) => {
     const key = shiftMonth(`${year}-01`, i);
-    const name = `<span>${formatEnglishMonth(key).split(' ')[0]}</span>`;
+    const name = `<span>${formatMonth(key).split(' ')[0]}</span>`;
     const m = report.monthly.find((x) => x.month === key);
     if (!m) return `<div>${name}</div>`;
-    const since = m.since ? `<span>since ${formatEnglishMonth(m.since)}</span>` : '';
+    const since = m.since ? `<span>${text.since(formatMonth(m.since))}</span>` : '';
     const change =
       m.change === null
         ? ''
@@ -554,11 +549,11 @@ ${stat(`Return, money-weighted${returnsSince}`, pct(report.mwr))}
   const months = `${summary}<div class="months">${tiles.join('')}</div>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Annual Portfolio Report ${year}</title>
+<title>${text.title(year)}</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -621,19 +616,19 @@ summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 8.5
 </head>
 <body>
 <header>
-  <h1>Annual Portfolio Report ${year}</h1>
-  <p class="meta"><span class="badge">${report.status}</span>${period} · Amounts in ${currency} · Generated ${generated}</p>
-  ${report.issues.length ? `<p class="meta">Incomplete because: ${esc(report.issues.join('; '))}.</p>` : ''}
+  <h1>${text.title(year)}</h1>
+  <p class="meta"><span class="badge">${report.status}</span>${period} · ${text.amountsIn(currency)} · ${text.generated(generated)}</p>
+  ${report.issues.length ? `<p class="meta">${esc(text.incompleteBecause(report.issues.join('; ')))}</p>` : ''}
 </header>
 ${glance}
-${section('From opening to closing', bridge)}
-${section('Accounts and allocation', accounts)}
-${section(`Holdings${report.hasClosing ? `, ${asOf}` : ''}`, holdings)}
-${section('Sales', sales)}
-${section('Dividends and interest', income)}
-${section('Taxes and fees', costs)}
-${report.monthly.length ? section('Net worth at month end', months) : ''}
-<footer>Cost is calculated by ${METHOD_LABEL[report.method]}. Returns cover investment accounts and are not annualised. Money in and out counts from its date: purchases, sales and dividends where all investment accounts hold only securities, otherwise deposits and withdrawals. Month values are read as month-end values.${report.priceChange === null ? ' Price changes are not shown separately unless every month was measured from purchases.' : ''} Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.</footer>
+${section(text.bridgeSection, bridge)}
+${section(text.accountsSection, accounts)}
+${section(report.hasClosing ? text.holdingsSectionAt(asOf) : text.holdingsSection, holdings)}
+${section(text.salesSection, sales)}
+${section(text.incomeSection, income)}
+${section(text.costSection, costs)}
+${report.monthly.length ? section(text.monthSection, months) : ''}
+<footer>${text.footerMethod(text.method[report.method])}${report.priceChange === null ? ` ${text.footerPrices}` : ''} ${text.footerDisclaimer}</footer>
 <script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));</script>
 </body>
 </html>`;

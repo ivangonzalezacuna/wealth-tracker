@@ -35,6 +35,7 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
     // or the click toggles would cancel each other out.
     if (_boundTips.has(el)) return;
     _boundTips.add(el);
+    _keepWithLastWord(el as HTMLElement);
     if ((el as HTMLElement).dataset.tipHover === 'parent' && el.parentElement) {
       _bindParentHover(el.parentElement);
     }
@@ -64,6 +65,21 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
     el.addEventListener('focus', () => _showPopover(el as HTMLElement, 'focus'));
     el.addEventListener('blur', () => _hidePopover(el as HTMLElement));
   });
+}
+
+/** Keeps the icon on the same line as the last word of its label when the label wraps. */
+function _keepWithLastWord(tip: HTMLElement): void {
+  const text = tip.previousSibling;
+  const parent = tip.parentElement;
+  if (!parent || !(text instanceof Text) || tip.dataset.tipHover === 'parent') return;
+  // Flex and grid labels lay out each child themselves.
+  if (/flex|grid/.test(getComputedStyle(parent).display)) return;
+  const word = /\S+\s*$/.exec(text.data);
+  if (!word) return;
+  const group = document.createElement('span');
+  group.style.whiteSpace = 'nowrap';
+  tip.before(group);
+  group.append(text.splitText(word.index), tip);
 }
 
 /** Closes the popover of one trigger, e.g. before the trigger is removed. */

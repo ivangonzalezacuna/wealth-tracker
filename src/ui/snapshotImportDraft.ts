@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { formatNumberInput } from '../number';
 import type { SnapshotProposal } from '../import/snapshotDraft';
 import type { SnapshotStatement } from '../import/snapshotStatement';
@@ -76,7 +77,7 @@ export function createSnapshotImportDraft(
               `.js-snapd-extra[data-acct-key="${value.accountId || primaryKey}"]`,
             ))
         )
-          throw new Error('The mapped account is no longer available.');
+          throw new Error(t.statement.accountUnavailable);
       }
       previousReview = importReviews.get(overlay);
       undoFields = [];
@@ -94,9 +95,7 @@ export function createSnapshotImportDraft(
         getSnapshotParser(statement.documentType).mapping.kind === 'investment' &&
         (statement.total === undefined || mapping.mode === 'positions')
       )
-        review.warnings.push(
-          'Account balances were retained, not verified by this statement. Check or complete them manually.',
-        );
+        review.warnings.push(t.statement.balancesRetained);
       const appliedKeys = new Set(values.map((value) => value.key));
       if (
         [...inputs].some(
@@ -104,9 +103,7 @@ export function createSnapshotImportDraft(
             input.matches('[data-etf-isin]') && input.value.trim() && !appliedKeys.has(key),
         )
       )
-        review.warnings.push(
-          'Other holding values were retained, not verified by this statement. Check the breakdown against your records.',
-        );
+        review.warnings.push(t.statement.holdingsRetained);
       const additions = new Map<string, DocumentFragment>();
       for (const value of values) {
         let input = inputs.get(value.key);
@@ -124,7 +121,7 @@ export function createSnapshotImportDraft(
           inputs.set(value.key, input);
           created = true;
         }
-        if (!input) throw new Error('The mapped field is unavailable.');
+        if (!input) throw new Error(t.statement.fieldUnavailable);
         undoFields.push({
           input,
           before: input.value,
@@ -145,10 +142,7 @@ export function createSnapshotImportDraft(
         input.value = formatNumberInput(value.value, 'money');
         input.dataset.pdfCurrency = 'EUR';
         input.dataset.pdfDate = statement.date;
-        input.setAttribute(
-          'aria-description',
-          `Imported EUR value as of ${statement.date}. This field remains explicitly EUR.`,
-        );
+        input.setAttribute('aria-description', t.statement.importedValue(statement.date));
       }
       for (const [accountId, fragment] of additions)
         overlay.querySelector(`[data-other-etfs][data-acct-key="${accountId}"]`)!.append(fragment);
@@ -185,7 +179,7 @@ export function createSnapshotImportDraft(
       else importReviews.delete(overlay);
       undoFields = [];
       refresh();
-      return `Import undone.${kept ? ` ${kept} later edited or removed fields were kept.` : ''} Nothing saved.`;
+      return t.statement.undone(kept);
     },
   };
 }
@@ -194,7 +188,7 @@ export function importReviewSummary(review: ImportReview, retained: number): str
   const added = [...review.fields.values()].filter((field) => !field.before.trim()).length;
   return `<div class="snapd-review-summary" role="status">
     <strong>${esc(review.label)} · ${esc(review.date)}</strong>
-    <p class="note">${esc(review.destination)} · ${review.fields.size} imported fields (${added} added, ${review.fields.size - added} replaced) · ${retained} retained fields (not verified by this statement).</p>
+    <p class="note">${t.statement.summary(esc(review.destination), review.fields.size, added, retained)}</p>
     ${review.warnings.map((warning) => `<p class="snapd-review-warning">${esc(warning)}</p>`).join('')}
   </div>`;
 }

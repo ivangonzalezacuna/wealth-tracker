@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Snapshot FX normalization converts non-EUR account balances to the
  * reporting currency (EUR) at the month-end rate for the snapshot month.
@@ -28,7 +29,7 @@ export async function normalizeSnapshotReview(
     for (const [key, currency] of Object.entries(currencies)) {
       const value = snap[key];
       if (typeof value !== 'number' || !Number.isFinite(value)) {
-        return { error: 'Every entered balance must be a finite number.' };
+        return { error: t.validation.finiteBalance };
       }
       if (currency === APP_CURRENCY) continue;
       attempted += 1;
@@ -42,18 +43,18 @@ export async function normalizeSnapshotReview(
       if (rate === null) {
         failed += 1;
         return {
-          error: `FX unavailable for ${currency}. Retry Review or choose explicit EUR entry and enter converted values.`,
+          error: t.validation.fxUnavailable(currency),
         };
       }
       resolved += 1;
       rates[currency] = rate;
       const converted = value * rate;
-      if (!Number.isFinite(converted)) return { error: 'Converted amount is too large.' };
+      if (!Number.isFinite(converted)) return { error: t.validation.tooLarge };
       normalized[key] = converted;
     }
     return { snapshot: normalized, rates };
   } catch {
-    return { error: 'FX rate fetch failed. Retry Review or choose explicit EUR entry.' };
+    return { error: t.validation.fxFetchFailed };
   } finally {
     // Telemetry is best effort and must not fail the snapshot.
     if (attempted) void recordFxNormalize(attempted, resolved, failed).catch(() => {});

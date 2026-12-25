@@ -1,4 +1,5 @@
 /** The search box above every list: markup, events and matching. */
+import { t } from '../i18n';
 import { esc } from '../utils';
 
 export function searchHtml(o: {
@@ -7,7 +8,7 @@ export function searchHtml(o: {
   ariaLabel: string;
   value?: string;
 }): string {
-  return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value ?? '')}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="Clear search">&times;</button></span>`;
+  return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value ?? '')}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="${t.common.clearSearch}">&times;</button></span>`;
 }
 
 /** Every word of the query must appear in the fields, in any order. */

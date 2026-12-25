@@ -1,5 +1,6 @@
 import type { EtfPosition, Holding } from '../types';
 import { isValidIdentifier } from './isin';
+import { t } from '../i18n';
 
 /** Floating-point tolerance for treating shares as zero (-> exited). */
 export const ZERO_THRESHOLD = 1e-6;
@@ -77,7 +78,7 @@ export function computeFeeDrag(
 
 /** A short name is a brief label for charts and legends. */
 const SHORT_NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} .&-]{0,9}$/u;
-export const SHORT_NAME_HINT = 'Use 1-10 letters, digits, spaces, . - &';
+export const SHORT_NAME_HINT = t.holdingKinds.shortNameHint;
 export const isValidShortName = (value: string) => SHORT_NAME_RE.test(value);
 
 interface HoldingValidationError {
@@ -98,7 +99,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'isin',
-        message: `"${h.isin}" is not a valid ISIN or ticker.`,
+        message: t.misc.invalidIsin(h.isin),
       });
     } else {
       // Duplicate check (only if format is valid)
@@ -107,7 +108,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
         errors.push({
           index: i,
           field: 'isin',
-          message: `Duplicate ISIN "${h.isin}". Another holding already uses it.`,
+          message: t.misc.duplicateIsin(h.isin),
         });
       } else {
         seenIsin.set(h.isin, i);
@@ -119,7 +120,7 @@ export function validateHoldings(holdings: Holding[]): HoldingValidationError[] 
       errors.push({
         index: i,
         field: 'shortName',
-        message: `Short name "${h.shortName}" is not valid. ${SHORT_NAME_HINT}.`,
+        message: t.misc.invalidShortName(h.shortName, SHORT_NAME_HINT),
       });
     }
   }

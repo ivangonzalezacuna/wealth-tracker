@@ -11,10 +11,10 @@ import {
   fmtShares,
   esc,
   safeColor,
-  plural,
   OVERDRAWN_BADGE,
 } from '../utils';
 import { monthsBetween } from '../model/insights';
+import { t } from '../i18n';
 import { sourceLabel } from '../import/profiles/index';
 import { accountPositionValues } from '../model/snapshotPositions';
 import { getACCTS, getHoldings } from '../store/config';
@@ -98,10 +98,22 @@ let _txFromChart = false;
 const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
-/** "DIVIDEND" → "Dividend", "SAVINGS_PLAN" → "Savings plan". */
+/** "DIVIDEND" → "Dividend"; an unknown type such as "SAVINGS_PLAN" → "Savings plan". */
 export function txTypeLabel(type: string): string {
+  const known = (t.log.typeNames as Record<string, string>)[type];
+  if (known) return known;
   const s = type.replace(/_/g, ' ').toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** The type as shown in chips: the stored code in English, the translated name otherwise. */
+export const txTypeCode = (type: string): string =>
+  (t.log.typeCodes as Record<string, string>)[type] ?? type;
+
+/** `data-ledger-label` is the stable key the styles select on; the text is what phones show. */
+export function ledgerCell(column: keyof typeof t.log.columns): string {
+  const key = column.charAt(0).toUpperCase() + column.slice(1);
+  return `data-ledger-label="${key}" data-ledger-text="${t.log.columns[column]}"`;
 }
 const _openTxDetails = new Set<string>();
 
@@ -169,28 +181,33 @@ export function fmtCountBadge(n: number): string {
   return `${(Math.floor(n / 100_000) / 10).toLocaleString('de-DE')}M`;
 }
 
-function setTabCount(id: string, tabId: string, label: string, n: number): void {
+function setTabCount(
+  id: string,
+  tabId: string,
+  list: 'transactions' | 'snapshots',
+  n: number,
+): void {
   const el = document.getElementById(id);
   if (el) {
     el.textContent = fmtCountBadge(n);
-    if (n > 0) el.title = `${n.toLocaleString('de-DE')} ${label.toLowerCase()}`;
+    if (n > 0) el.title = t.log.tabCountTitle(n, list);
     else el.removeAttribute('title');
   }
   const tab = document.getElementById(tabId);
   if (tab) {
-    if (n > 0) tab.setAttribute('aria-label', `${label} (${n.toLocaleString('de-DE')})`);
+    if (n > 0) tab.setAttribute('aria-label', `${t.log[list]} (${n.toLocaleString('de-DE')})`);
     else tab.removeAttribute('aria-label');
   }
 }
 
 function updateLogSummary(txs: Transaction[], snaps: Snapshot[]): void {
-  setTabCount('log-count-transactions', 'log-tab-transactions', 'Transactions', txs.length);
-  setTabCount('log-count-snapshots', 'log-tab-snapshots', 'Snapshots', snaps.length);
+  setTabCount('log-count-transactions', 'log-tab-transactions', 'transactions', txs.length);
+  setTabCount('log-count-snapshots', 'log-tab-snapshots', 'snapshots', snaps.length);
   const latestEl = document.getElementById('snap-latest-meta');
   if (latestEl) {
     const latest = snaps[snaps.length - 1];
     latestEl.textContent = latest
-      ? `Latest ${fmtMon(latest.date)} \u00B7 ${fmtEur2(snapTotal(latest))}`
+      ? t.log.latestMeta(fmtMon(latest.date), fmtEur2(snapTotal(latest)))
       : '';
   }
 }
@@ -308,6 +325,7 @@ export function txMatcher(query: string): (t: Transaction) => boolean {
         t.source,
         sourceLabel(sourceOf(t)),
         t.type,
+        txTypeLabel(t.type),
         fmtEur2(t.amount),
         String(t.amount).replace('.', ','),
       ].join(' ');
@@ -433,14 +451,14 @@ function _updateBulkControls(kind: 'tx' | 'snap'): void {
 
   const total = isTx ? _txs.length : _snaps.length;
   startBtn.hidden = _readOnly || !hasBulkHandler() || (total === 0 && !isActive);
-  startBtn.textContent = isActive ? 'Cancel' : 'Select';
+  startBtn.textContent = isActive ? t.common.cancel : t.log.select;
   startBtn.setAttribute('aria-pressed', String(isActive));
   actionsEl.hidden = !isActive || _readOnly || !hasBulkHandler();
   if (addBtn) addBtn.hidden = isActive;
   if (addSnapBtn) addSnapBtn.disabled = _readOnly || isActive;
   selectAllBtn.disabled = _readOnly || !isActive || filteredCount === 0;
   clearAllBtn.disabled = _readOnly || !isActive || count === 0;
-  deleteBtn.textContent = count > 0 ? `Delete (${count})` : 'Delete';
+  deleteBtn.textContent = count > 0 ? t.log.deleteCount(count) : t.common.delete;
   deleteBtn.disabled = _readOnly || !isActive || !hasBulkHandler() || count === 0;
 
   type BoundEl = HTMLButtonElement & { _bulkBound?: boolean };
@@ -529,14 +547,14 @@ function snapColumns(): ColumnDef<Snapshot>[] {
   );
   const gapNote = (date: string) =>
     skipped.get(date)
-      ? `<span class="snap-gap">${plural(skipped.get(date)!, 'month')} missing before</span>`
+      ? `<span class="snap-gap">${t.log.monthsMissing(skipped.get(date)!)}</span>`
       : '';
   const snapSub = (s: Snapshot) => {
     const delta = change.get(s.date);
     const tone = delta && delta > 0 ? 'pos' : delta && delta < 0 ? 'neg' : '';
     const text =
-      delta === undefined ? 'First snapshot' : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
-    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ' · Note' : ''}${gapNote(s.date)}</span>`;
+      delta === undefined ? t.log.firstSnapshot : `${delta > 0 ? '+' : ''}${fmtEur2(delta)}`;
+    return `<span class="snap-sub" aria-hidden="true"><span class="${tone}">${text}</span>${s.notes ? ` · ${t.log.hasNote}` : ''}${gapNote(s.date)}</span>`;
   };
   if (_snapBulkMode && !_readOnly && !!_lastOnBulkDel) {
     columns.push({
@@ -544,7 +562,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
       label: '',
       cellClass: () => 'snap-select-cell',
       cell: (s) =>
-        `<input type="checkbox" class="snap-select-input js-snap-select" aria-label="Select ${fmtMon(s.date)}" data-date="${s.date}" ${
+        `<input type="checkbox" class="snap-select-input js-snap-select" aria-label="${t.log.selectMonth(fmtMon(s.date))}" data-date="${s.date}" ${
           _selectedSnapDates.has(s.date) ? 'checked' : ''
         }>`,
     });
@@ -552,21 +570,21 @@ function snapColumns(): ColumnDef<Snapshot>[] {
   columns.push(
     {
       key: 'month',
-      label: 'Month',
+      label: t.log.columns.month,
       sortValue: (s) => isoDateSortValue(s.date),
       cell: (s) => `<span class="snap-month">${fmtMon(s.date)}</span>${snapSub(s)}`,
       cellClass: () => 'snap-month-cell',
     },
     {
       key: 'total',
-      label: 'Net worth',
+      label: t.log.columns.netWorth,
       align: 'right',
       sortValue: (s) => snapTotal(s),
       cell: (s) => `<span class="snap-total">${fmtEur2(snapTotal(s))}</span>`,
     },
     {
       key: 'segbar',
-      label: 'Accounts',
+      label: t.log.columns.accounts,
       cellClass: () => 'snap-segbar',
       cellAttrs: (s) => {
         const shares = snapShares(s);
@@ -574,7 +592,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
         const label = shares
           .map(({ a, share }) => `${a.label} ${fmtPctVal(share * 100, 'auto')}`)
           .join(', ');
-        return `aria-label="Account mix: ${esc(label)}" title="${esc(label)}"`;
+        return `aria-label="${esc(t.log.accountMix(label))}" title="${esc(label)}"`;
       },
       cell: (s) => {
         return snapShares(s)
@@ -587,7 +605,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
     },
     {
       key: 'change',
-      label: 'Change',
+      label: t.log.columns.change,
       mobileHidden: true,
       cellClass: (s) => {
         const delta = change.get(s.date) ?? 0;
@@ -600,7 +618,7 @@ function snapColumns(): ColumnDef<Snapshot>[] {
     },
     {
       key: 'note',
-      label: 'Note',
+      label: t.log.columns.note,
       mobileHidden: true,
       cellClass: () => 'snap-note',
       cell: (s) => gapNote(s.date) + esc(String(s.notes || '')),
@@ -619,9 +637,7 @@ function renderSnapList(
     _selectedSnapDates.clear();
     _snapFromChart = false;
     setTablePage(_snapTableState, 1);
-    el.innerHTML = tableEmptyStateHtml(
-      '<p class="note">No snapshots yet. Add your first one above.</p>',
-    );
+    el.innerHTML = tableEmptyStateHtml(`<p class="note">${t.log.noSnapshots}</p>`);
     renderFilterStatus(document.getElementById('snap-filter-status'), {
       shown: 0,
       total: 0,
@@ -639,12 +655,12 @@ function renderSnapList(
     total: snaps.length,
     noun: 'snapshots',
     active: !!getTableFilter(_snapTableState, 'search'),
-    note: _snapFromChart ? 'From chart' : undefined,
+    note: _snapFromChart ? t.log.fromChart : undefined,
   });
 
   if (filtered.length === 0) {
     el.innerHTML = tableEmptyStateHtml(
-      '<p class="note">No matching snapshots. <button type="button" class="btn-link filter-clear-all js-clear-snap-filters">Clear filters</button></p>',
+      `<p class="note">${t.log.noMatchingSnapshots} <button type="button" class="btn-link filter-clear-all js-clear-snap-filters">${t.common.clearFilters}</button></p>`,
     );
     hidePagination();
     el.querySelector('.js-clear-snap-filters')?.addEventListener('click', clearSnapFilters);
@@ -701,8 +717,8 @@ function renderSnapList(
     const date = row.dataset.date;
     if (!date || _readOnly || _snapBulkMode) return [];
     return [
-      { label: 'Edit', run: () => _lastOnEdit?.(date) },
-      { label: 'Delete', run: () => _lastOnDel?.(date) },
+      { label: t.log.edit, run: () => _lastOnEdit?.(date) },
+      { label: t.common.delete, run: () => _lastOnDel?.(date) },
     ];
   });
   bindExpandableRows({
@@ -800,7 +816,7 @@ function _createSnapDetail(
     .sort((x, y) => balance(y.key) - balance(x.key))
     .map((a) => {
       const share = shares.get(a.key);
-      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}${balance(a.key) < 0 ? OVERDRAWN_BADGE : ''}</span><span class="hold-detail-value${balance(a.key) < 0 ? ' neg' : ''}">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="Share of positive account balances">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
+      return `<div class="snap-detail-account"><span class="hold-detail-label"><span class="hold-dot" style="background:${safeColor(a.color)}" aria-hidden="true"></span>${esc(a.label)}${balance(a.key) < 0 ? OVERDRAWN_BADGE : ''}</span><span class="hold-detail-value${balance(a.key) < 0 ? ' neg' : ''}">${fmtEur2(balance(a.key))}<span class="snap-detail-share" title="${t.log.shareOfPositive}">${share ? fmtPctVal(share * 100, 'auto') : ''}</span></span></div>`;
     })
     .join('');
   const holdingNames = new Map(
@@ -812,8 +828,10 @@ function _createSnapDetail(
   const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7));
   const interval = previous ? monthIndex(snap.date) - monthIndex(previous.date) : 0;
   const comparisonLabel = previous
-    ? `change vs ${fmtMon(previous.date)}${interval > 1 ? ` (${interval}-month gap)` : ''}`
-    : 'no prior snapshot';
+    ? interval > 1
+      ? t.log.changeVsGap(fmtMon(previous.date), interval)
+      : t.log.changeVs(fmtMon(previous.date))
+    : t.log.noPrior;
   const positionGroups = getACCTS()
     .map((account) => ({
       account,
@@ -828,13 +846,13 @@ function _createSnapDetail(
   const positionCount = positionGroups.reduce((sum, group) => sum + group.positions.length, 0);
   const changeCell = (value: number, priorValue: number | undefined): string => {
     if (priorValue === undefined)
-      return '<td class="snap-position-change" title="No saved value in the comparison month">Not recorded</td>';
+      return `<td class="snap-position-change" title="${t.log.noSavedValue}">${t.log.notRecorded}</td>`;
     const delta = value - priorValue;
     const sign = delta > 0 ? '+' : '';
     const tone = delta > 0 ? ' pos' : delta < 0 ? ' neg' : '';
     const pct =
       priorValue === 0
-        ? '<span class="snap-position-pct" title="Percentage unavailable: the comparison value was zero">n/a</span>'
+        ? `<span class="snap-position-pct" title="${t.log.pctUnavailable}">${t.log.notAvailable}</span>`
         : `<span class="snap-position-pct">${sign}${fmtPctVal((delta / priorValue) * 100, 2)}</span>`;
     return `<td class="snap-position-change${tone}">${sign}${fmtEur2(delta)}${pct}</td>`;
   };
@@ -853,10 +871,9 @@ function _createSnapDetail(
       return `<tbody>${group}${rows}</tbody>`;
     })
     .join('');
-  const positionAccountLabel =
-    positionGroups.length === 1 ? ` · ${esc(positionGroups[0].account.label)}` : '';
+  const positionAccount = positionGroups.length === 1 ? esc(positionGroups[0].account.label) : '';
   const positionTable = positionCount
-    ? `<details class="hold-detail-accounts snap-detail-positions"><summary>${ROW_DISCLOSURE_ICON}Positions${positionAccountLabel} · ${positionCount} · ${esc(comparisonLabel)}</summary><table class="snap-position-table" aria-label="Holding valuations by account, ${esc(fmtMon(snap.date))}"><thead><tr><th scope="col">holding</th><th scope="col">Value</th>${previous ? '<th scope="col">Change</th>' : ''}</tr></thead>${positionBody}</table>${previous ? '<p class="note snap-position-note">Valuation movement, not investment returns. Trades and transfers also affect it.</p>' : ''}</details>`
+    ? `<details class="hold-detail-accounts snap-detail-positions"><summary>${ROW_DISCLOSURE_ICON}${t.log.positions(positionCount, positionAccount, esc(comparisonLabel))}</summary><table class="snap-position-table" aria-label="${t.log.positionsLabel(esc(fmtMon(snap.date)))}"><thead><tr><th scope="col">${t.log.holdingColumn}</th><th scope="col">${t.log.value}</th>${previous ? `<th scope="col">${t.log.columns.change}</th>` : ''}</tr></thead>${positionBody}</table>${previous ? `<p class="note snap-position-note">${t.log.valuationNote}</p>` : ''}</details>`
     : '';
   const panel = document.createElement('div');
   panel.className = 'hold-detail snap-detail';
@@ -866,13 +883,13 @@ function _createSnapDetail(
   panel.innerHTML = `
     <div class="snap-account-grid">${detailRows}</div>
     ${positionTable}
-    ${snap.notes ? `<div class="snap-detail-note"><span class="hold-detail-label">Note</span><span class="hold-detail-value">${esc(snap.notes)}</span></div>` : ''}
+    ${snap.notes ? `<div class="snap-detail-note"><span class="hold-detail-label">${t.log.columns.note}</span><span class="hold-detail-value">${esc(snap.notes)}</span></div>` : ''}
     ${
       _readOnly
         ? ''
         : `<div class="snap-detail-actions">
-      <button class="btn btn-sm btn-outline js-edit-snap" data-date="${date}">Edit</button>
-      <button class="btn btn-sm btn-danger js-del-snap" data-date="${date}">Delete</button>
+      <button class="btn btn-sm btn-outline js-edit-snap" data-date="${date}">${t.log.edit}</button>
+      <button class="btn btn-sm btn-danger js-del-snap" data-date="${date}">${t.common.delete}</button>
     </div>`
     }`;
   panel.querySelector('.js-edit-snap')?.addEventListener('click', (ev) => {
@@ -906,36 +923,40 @@ export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   const field = (label: string, value: string, cls = '') =>
     `<div><span class="hold-detail-label">${label}</span><span class="hold-detail-value${cls ? ' ' + cls : ''}">${value}</span></div>`;
   const parts: string[] = [];
-  if (tx.name) parts.push(field('Name', esc(tx.name)));
-  if (tx.isin) parts.push(field('ISIN', esc(tx.isin), 'hold-detail-isin'));
+  if (tx.name) parts.push(field(t.log.columns.name, esc(tx.name)));
+  if (tx.isin) parts.push(field(t.log.detail.isin, esc(tx.isin), 'hold-detail-isin'));
   parts.push(
-    field('Amount', fmtTxMoney(tx.amount || 0, tx.currency), (tx.amount || 0) < 0 ? 'neg' : 'pos'),
+    field(
+      t.log.columns.amount,
+      fmtTxMoney(tx.amount || 0, tx.currency),
+      (tx.amount || 0) < 0 ? 'neg' : 'pos',
+    ),
   );
-  if (tx.shares) parts.push(field('Shares', fmtShares(tx.shares)));
-  if (tx.price) parts.push(field('Price', fmtTxMoney(tx.price, tx.currency)));
-  if (tx.fee) parts.push(field('Fee', fmtTxMoney(tx.fee, tx.currency)));
-  if (tx.tax) parts.push(field('Tax', fmtTxMoney(tx.tax, tx.currency)));
-  if (tx.currency) parts.push(field('Currency', esc(tx.currency.toUpperCase())));
-  if (tx.fxRate && tx.fxRate !== 1) parts.push(field('FX rate', esc(String(tx.fxRate))));
-  if (tx.source) parts.push(field('Source', esc(sourceLabel(tx.source))));
-  if (tx.category) parts.push(field('Category', esc(tx.category)));
+  if (tx.shares) parts.push(field(t.log.detail.shares, fmtShares(tx.shares)));
+  if (tx.price) parts.push(field(t.log.detail.price, fmtTxMoney(tx.price, tx.currency)));
+  if (tx.fee) parts.push(field(t.log.detail.fee, fmtTxMoney(tx.fee, tx.currency)));
+  if (tx.tax) parts.push(field(t.log.detail.tax, fmtTxMoney(tx.tax, tx.currency)));
+  if (tx.currency) parts.push(field(t.log.detail.currency, esc(tx.currency.toUpperCase())));
+  if (tx.fxRate && tx.fxRate !== 1) parts.push(field(t.log.detail.fxRate, esc(String(tx.fxRate))));
+  if (tx.source) parts.push(field(t.log.columns.source, esc(sourceLabel(tx.source))));
+  if (tx.category) parts.push(field(t.log.detail.category, esc(tx.category)));
   if (tx.note)
     parts.push(
-      `<div class="snap-detail-note"><span class="hold-detail-label">Note</span><span class="hold-detail-value">${esc(tx.note)}</span></div>`,
+      `<div class="snap-detail-note"><span class="hold-detail-label">${t.log.columns.note}</span><span class="hold-detail-value">${esc(tx.note)}</span></div>`,
     );
   const panel = document.createElement('div');
   panel.className = 'hold-detail tx-detail';
   panel.id = txDetailId(key);
   panel.dataset.txkey = key;
   panel.setAttribute('role', 'region');
-  panel.setAttribute('aria-label', `Transaction details, ${fmtDay(tx.date)}`);
+  panel.setAttribute('aria-label', t.log.detail.label(fmtDay(tx.date)));
   panel.innerHTML =
     parts.join('') +
     (_readOnly || _txBulkMode || tx.rowId == null
       ? ''
       : `<div class="snap-detail-actions tx-detail-actions">
-      <button class="btn btn-sm btn-outline js-edit-tx" data-rowid="${tx.rowId}">Edit</button>
-      <button class="btn btn-sm btn-danger js-del-tx" data-rowid="${tx.rowId}">Delete</button>
+      <button class="btn btn-sm btn-outline js-edit-tx" data-rowid="${tx.rowId}">${t.log.edit}</button>
+      <button class="btn btn-sm btn-danger js-del-tx" data-rowid="${tx.rowId}">${t.common.delete}</button>
     </div>`);
   return panel;
 }
@@ -963,23 +984,23 @@ function txColumns(): ColumnDef<Transaction>[] {
   return [
     {
       key: 'date',
-      label: 'Date',
+      label: t.log.columns.date,
       sortValue: (t) => isoDateSortValue(t.date),
-      cellAttrs: () => 'data-ledger-label="Date"',
-      cell: (t) => `<span class="snap-month">${fmtDay(t.date)}</span>`,
+      cellAttrs: () => ledgerCell('date'),
+      cell: (tx) => `<span class="snap-month">${fmtDay(tx.date)}</span>`,
     },
     {
       key: 'type',
-      label: 'Type',
-      sortValue: (t) => t.type,
-      cellAttrs: () => 'data-ledger-label="Type"',
-      cell: (t) => `<span class="tx-ledger-chip">${esc(t.type || '-')}</span>`,
+      label: t.log.columns.type,
+      sortValue: (tx) => txTypeCode(tx.type || '-'),
+      cellAttrs: () => ledgerCell('type'),
+      cell: (tx) => `<span class="tx-ledger-chip">${esc(txTypeCode(tx.type || '-'))}</span>`,
     },
     {
       key: 'source',
-      label: 'Source',
+      label: t.log.columns.source,
       sortValue: (t) => t.source || '',
-      cellAttrs: (t) => `data-ledger-label="Source"${!t.source ? ' data-ledger-empty="1"' : ''}`,
+      cellAttrs: (tx) => `${ledgerCell('source')}${!tx.source ? ' data-ledger-empty="1"' : ''}`,
       cell: (t) =>
         t.source
           ? `<span class="tx-ledger-source tx-ledger-chip-trim" title="${esc(sourceLabel(t.source))}">${esc(sourceLabel(t.source))}</span>`
@@ -987,9 +1008,9 @@ function txColumns(): ColumnDef<Transaction>[] {
     },
     {
       key: 'name',
-      label: 'Name',
+      label: t.log.columns.name,
       sortValue: (t) => t.name || '',
-      cellAttrs: (t) => `data-ledger-label="Name"${!t.name ? ' data-ledger-empty="1"' : ''}`,
+      cellAttrs: (tx) => `${ledgerCell('name')}${!tx.name ? ' data-ledger-empty="1"' : ''}`,
       cell: (t) =>
         t.name
           ? `<span class="tx-ledger-name" data-etf-isin="${esc(t.isin || '')}" data-etf-name="${esc(t.name)}">${esc(t.name)}</span>${
@@ -999,18 +1020,18 @@ function txColumns(): ColumnDef<Transaction>[] {
     },
     {
       key: 'amount',
-      label: 'Amount',
+      label: t.log.columns.amount,
       align: 'right',
-      sortValue: (t) => t.amount || 0,
-      cellAttrs: () => 'data-ledger-label="Amount"',
-      cell: (t) => {
-        const amountHtml = `<span class="tx-ledger-amount ${(t.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(t.amount || 0, t.currency)}</span>`;
-        const sharesHtml = t.shares
-          ? `<span class="tx-ledger-meta">${fmtShares(t.shares)} shares</span>`
+      sortValue: (tx) => tx.amount || 0,
+      cellAttrs: () => ledgerCell('amount'),
+      cell: (tx) => {
+        const amountHtml = `<span class="tx-ledger-amount ${(tx.amount || 0) < 0 ? 'neg' : 'pos'}">${fmtTxMoney(tx.amount || 0, tx.currency)}</span>`;
+        const sharesHtml = tx.shares
+          ? `<span class="tx-ledger-meta">${t.log.shares(fmtShares(tx.shares))}</span>`
           : '';
         const taxHtml =
-          t.type === 'INTEREST' && t.tax
-            ? `<span class="tx-ledger-meta">Tax ${fmtTxMoney(t.tax, t.currency)}</span>`
+          tx.type === 'INTEREST' && tx.tax
+            ? `<span class="tx-ledger-meta">${t.log.taxAmount(fmtTxMoney(tx.tax, tx.currency))}</span>`
             : '';
         return amountHtml + sharesHtml + taxHtml;
       },
@@ -1148,8 +1169,8 @@ function renderTxList(txs: Transaction[]): void {
     if (!tx?.rowId || _readOnly || _txBulkMode) return [];
     const id = tx.rowId;
     return [
-      ...(_lastOnEditTx ? [{ label: 'Edit', run: () => _lastOnEditTx?.(id) }] : []),
-      ...(_lastOnDelTx ? [{ label: 'Delete', run: () => _lastOnDelTx?.(id) }] : []),
+      ...(_lastOnEditTx ? [{ label: t.common.edit, run: () => _lastOnEditTx?.(id) }] : []),
+      ...(_lastOnDelTx ? [{ label: t.common.delete, run: () => _lastOnDelTx?.(id) }] : []),
     ];
   });
   if (addBtn) addBtn.disabled = _readOnly;
@@ -1178,7 +1199,7 @@ function renderTxList(txs: Transaction[]): void {
             attr: 'tx-type',
             value: currentType,
             chips: [
-              { value: '', label: 'All', count: scan.typeTotal },
+              { value: '', label: t.csv.chips.all, count: scan.typeTotal },
               ...types.map((type) => ({
                 value: type,
                 label: txTypeLabel(type),
@@ -1204,7 +1225,7 @@ function renderTxList(txs: Transaction[]): void {
           attr: 'tx-source',
           value: currentSource,
           chips: [
-            { value: '', label: 'All', count: scan.sourceTotal },
+            { value: '', label: t.csv.chips.all, count: scan.sourceTotal },
             ...sources.map((source) => ({
               value: source,
               label: sourceLabel(source),
@@ -1218,9 +1239,7 @@ function renderTxList(txs: Transaction[]): void {
 
   if (!txs.length) {
     _selectedTxRowIds.clear();
-    listEl.innerHTML = tableEmptyStateHtml(
-      '<p class="note">No transactions yet. Import a CSV export from your broker or add one manually.</p>',
-    );
+    listEl.innerHTML = tableEmptyStateHtml(`<p class="note">${t.log.noTransactions}</p>`);
     if (paginationEl) paginationEl.innerHTML = '';
     renderFilterStatus(statusEl, { shown: 0, total: 0, noun: 'transactions', active: false });
     _updateBulkControls('tx');
@@ -1233,12 +1252,12 @@ function renderTxList(txs: Transaction[]): void {
     total: txs.length,
     noun: 'transactions',
     active: !!(currentType || currentSource || getTableFilter(_txTableState, 'search')),
-    note: _txFromChart ? 'From chart' : undefined,
+    note: _txFromChart ? t.log.fromChart : undefined,
   });
 
   if (!filtered.length) {
     listEl.innerHTML = tableEmptyStateHtml(
-      '<p class="note">No matching transactions. <button type="button" class="btn-link filter-clear-all" data-clear-filters>Clear filters</button></p>',
+      `<p class="note">${t.log.noMatchingTransactions} <button type="button" class="btn-link filter-clear-all" data-clear-filters>${t.common.clearFilters}</button></p>`,
     );
     if (paginationEl) paginationEl.innerHTML = '';
     _updateBulkControls('tx');
@@ -1267,7 +1286,7 @@ function renderTxList(txs: Transaction[]): void {
       ${renderTableHeader(columns, _txTableState.sort)}
       ${
         showActions
-          ? `<div class="u-right" role="columnheader">${showSelection ? 'Select' : 'Actions'}</div>`
+          ? `<div class="u-right" role="columnheader">${showSelection ? t.log.columns.select : t.log.columns.actions}</div>`
           : ''
       }
     </div>
@@ -1277,14 +1296,14 @@ function renderTxList(txs: Transaction[]): void {
         _txByKey.set(key, tx);
         const actionBtns = showSelection
           ? tx.rowId
-            ? `<input type="checkbox" class="js-tx-select" data-rowid="${tx.rowId}" aria-label="Select transaction on ${fmtDay(tx.date)}" ${
+            ? `<input type="checkbox" class="js-tx-select" data-rowid="${tx.rowId}" aria-label="${t.log.selectTransaction(fmtDay(tx.date))}" ${
                 _selectedTxRowIds.has(tx.rowId.toString()) ? 'checked' : ''
               }>`
             : ''
           : !showActions || !tx.rowId
             ? ''
-            : `<button class="btn btn-sm btn-outline btn-icon js-edit-tx" data-rowid="${tx.rowId}" aria-label="Edit transaction" title="Edit transaction">${EDIT_ICON}</button>
-            <button class="btn btn-sm btn-danger btn-icon js-del-tx" data-rowid="${tx.rowId}" aria-label="Delete transaction" title="Delete transaction">${DELETE_ICON}</button>`;
+            : `<button class="btn btn-sm btn-outline btn-icon js-edit-tx" data-rowid="${tx.rowId}" aria-label="${t.log.editTransaction}" title="${t.log.editTransaction}">${EDIT_ICON}</button>
+            <button class="btn btn-sm btn-danger btn-icon js-del-tx" data-rowid="${tx.rowId}" aria-label="${t.log.deleteTransaction}" title="${t.log.deleteTransaction}">${DELETE_ICON}</button>`;
         const [dateCol, typeCol, ...restCols] = columns;
         const headerCells = renderTableRow([dateCol, typeCol], tx);
         const sourceChip = tx.source
@@ -1293,17 +1312,13 @@ function renderTxList(txs: Transaction[]): void {
         const mobileActionsCell =
           !showActions || !tx.rowId
             ? ''
-            : `<div role="cell" class="tx-actions tx-actions-mobile" data-ledger-label="${
-                showSelection ? 'Select' : 'Actions'
-              }">
+            : `<div role="cell" class="tx-actions tx-actions-mobile" ${ledgerCell(showSelection ? 'select' : 'actions')}>
             ${actionBtns}
           </div>`;
         const desktopActionsCell =
           !showActions || !tx.rowId
             ? ''
-            : `<div role="cell" class="tx-actions tx-actions-desktop" data-ledger-label="${
-                showSelection ? 'Select' : 'Actions'
-              }">
+            : `<div role="cell" class="tx-actions tx-actions-desktop" ${ledgerCell(showSelection ? 'select' : 'actions')}>
             ${actionBtns}
           </div>`;
         const bodyCells = renderTableRow(restCols, tx);

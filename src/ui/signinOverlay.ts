@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { activateModalShell } from './modalShell';
 
 /** Card shown from sign-in until the app is ready. Dismissed on cancel or via hideSigninOverlay(). */
@@ -22,15 +23,14 @@ export function showSigninOverlay(onCancel: () => void, next?: string): void {
   overlay.id = 'signin-overlay';
   overlay.innerHTML = `
     <div class="dialog-card choice-card" role="dialog" aria-modal="true" aria-labelledby="signin-overlay-title">
-      <div class="dialog-title" id="signin-overlay-title">Connecting to Google</div>
+      <div class="dialog-title" id="signin-overlay-title">${t.shell.signin.title}</div>
       <p class="confirm-body signin-next"></p>
-      <p class="confirm-body signin-wait" role="status"><span class="spinner"></span><span class="signin-stage">Waiting for Google…</span></p>
+      <p class="confirm-body signin-wait" role="status"><span class="spinner"></span><span class="signin-stage">${t.shell.signin.waiting}</span></p>
       <div class="dialog-actions">
-        <button type="button" class="btn btn-sm btn-ghost js-signin-cancel">Cancel</button>
+        <button type="button" class="btn btn-sm btn-ghost js-signin-cancel">${t.common.cancel}</button>
       </div>
     </div>`;
-  overlay.querySelector('.signin-next')!.textContent =
-    next || 'Finish signing in in the Google window. This closes by itself.';
+  overlay.querySelector('.signin-next')!.textContent = next || t.shell.signin.next;
   document.body.appendChild(overlay);
   _el = overlay;
 
@@ -44,9 +44,8 @@ export function setSigninStage(text: string): void {
   _el.querySelector('.signin-stage')!.textContent = text;
   _slow ??= setTimeout(() => {
     if (!_el) return;
-    _el.querySelector('.signin-next')!.textContent =
-      'This is taking longer than usual. Stop to try again later.';
-    _el.querySelector('.js-signin-cancel')!.textContent = 'Stop';
+    _el.querySelector('.signin-next')!.textContent = t.shell.signin.slow;
+    _el.querySelector('.js-signin-cancel')!.textContent = t.shell.signin.stop;
   }, SIGNIN_SLOW_MS);
 }
 
