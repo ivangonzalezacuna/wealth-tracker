@@ -256,6 +256,10 @@
 .dialog-row .dialog-field {
   flex: 1 1 120px;
 }
+/* A toggle cannot shrink below its labels, so its field takes a row of its own when narrow. */
+.dialog-row .dialog-field:has(> .segmented) {
+  flex-basis: 240px;
+}
 .dialog-row .dialog-field.dialog-field-wide {
   flex: 2 1 200px;
 }

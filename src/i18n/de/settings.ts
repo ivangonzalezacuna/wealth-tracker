@@ -13,7 +13,7 @@ export const settings: typeof En.settings = {
   tabs: {
     portfolio: { label: 'Portfolio', desc: 'Konten, Positionen, Immobilien' },
     planning: { label: 'Planung', desc: 'Pläne, Annahmen und Ziele' },
-    advanced: { label: 'Erweitert', desc: 'Verhalten, Sync, Sicherung, Berichte' },
+    advanced: { label: 'Erweitert', desc: 'Sync, Sicherung, Berichte' },
   },
   saving: 'Wird gespeichert...',
   loading: 'Wird geladen...',

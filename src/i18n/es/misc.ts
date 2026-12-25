@@ -170,6 +170,8 @@ export const misc: typeof En.misc = {
     equityTip: 'Tu parte menos la hipoteca pendiente, antes de gastos de venta e impuestos.',
     notCalculated: 'Aún sin calcular',
     underwater: 'La deuda pendiente supera el valor de tu parte.',
+    fieldRequired: 'Rellena este campo.',
+    fieldInvalid: 'Revisa este valor.',
     nameRequired: 'Escribe un nombre para el inmueble, no solo espacios.',
     applyFailed: (error) => `No se ha podido aplicar el inmueble: ${error}`,
   },

@@ -13,7 +13,7 @@ export const portfolio: typeof En.portfolio = {
   totalReturnCard: 'Cómo se calcula la ganancia total',
   allocation: 'Distribución',
   allocationView: 'Vista de la distribución',
-  marketVsTarget: 'Valor de mercado vs. objetivo',
+  marketVsTarget: 'Mercado vs. objetivo',
   costVsTarget: 'Coste vs. objetivo',
   purchaseCost: 'Coste de adquisición',
   costChartLabel: 'Gráfico de distribución por coste de adquisición',

@@ -165,6 +165,8 @@ export const misc = {
     equityTip: 'Your share minus your remaining mortgage, before selling costs and taxes.',
     notCalculated: 'Not calculated yet',
     underwater: 'Your remaining debt is higher than the value of your share.',
+    fieldRequired: 'Fill in this field.',
+    fieldInvalid: 'Check this value.',
     nameRequired: 'Enter a property name, not just spaces.',
     applyFailed: (error: string) => `Could not apply property: ${error}`,
   },

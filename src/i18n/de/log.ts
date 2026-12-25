@@ -151,7 +151,7 @@ export const txForm: typeof enTxForm = {
 
 export const csv: typeof enCsv = {
   profiles: {
-    trade_republic: 'Trades, Dividenden, Zinsen und Überweisungen',
+    trade_republic: 'Trades, Erträge und Überweisungen',
     n26: 'Sparzinsen und Steuern',
   },
   nothingNew: (file, rows, changed) => {

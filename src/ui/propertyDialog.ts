@@ -218,7 +218,15 @@ export function propertyDialog(options: {
       let valid = true;
       checkNumbers();
       form.querySelectorAll('input').forEach((field) => {
-        const message = field.disabled || field.checkValidity() ? '' : field.validationMessage;
+        // The browser words its own messages in its language, not the app's.
+        const message =
+          field.disabled || field.checkValidity()
+            ? ''
+            : field.validity.customError
+              ? field.validationMessage
+              : field.validity.valueMissing
+                ? t.misc.propertyDialog.fieldRequired
+                : t.misc.propertyDialog.fieldInvalid;
         setErr(field.id, message);
         if (message) valid = false;
       });

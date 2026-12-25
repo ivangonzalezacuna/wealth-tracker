@@ -172,6 +172,8 @@ export const misc: typeof En.misc = {
     equityTip: 'Dein Anteil abzüglich Restschuld, vor Verkaufskosten und Steuern.',
     notCalculated: 'Noch nicht berechnet',
     underwater: 'Deine Restschuld ist höher als der Wert deines Anteils.',
+    fieldRequired: 'Fülle dieses Feld aus.',
+    fieldInvalid: 'Prüfe diesen Wert.',
     nameRequired: 'Gib einen Namen für die Immobilie ein, nicht nur Leerzeichen.',
     applyFailed: (error) => `Immobilie konnte nicht übernommen werden: ${error}`,
   },

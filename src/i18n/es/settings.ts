@@ -13,7 +13,7 @@ export const settings: typeof En.settings = {
   tabs: {
     portfolio: { label: 'Cartera', desc: 'Cuentas, posiciones, inmuebles' },
     planning: { label: 'Planificación', desc: 'Planes, supuestos y objetivos' },
-    advanced: { label: 'Avanzado', desc: 'Comportamiento, sincronización, copias, informes' },
+    advanced: { label: 'Avanzado', desc: 'Sync, copias, informes' },
   },
   saving: 'Guardando...',
   loading: 'Cargando...',
@@ -301,7 +301,7 @@ export const settings: typeof En.settings = {
     fetchRatesTip:
       'Tipos de cambio bajo demanda para cuentas en otras divisas. Si está desactivado, no se consulta nada y los valores introducidos no cambian.',
     cachedRates: 'Tipos guardados',
-    lastFetch: 'Última consulta correcta',
+    lastFetch: 'Última consulta',
     diagnostics: 'Caché y diagnóstico',
     lastError: 'Último error',
     thisMonth: 'Este mes',
