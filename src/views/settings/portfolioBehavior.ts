@@ -66,6 +66,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
     }
 
     const alertSettings = { driftThresholdPct: value };
+    const saved = alertsDirty.read();
     try {
       await withCardGuard(
         'portfolio-behavior',
@@ -78,7 +79,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
           busyText: t.settings.saving,
         },
       );
-      alertsDirty.commit();
+      alertsDirty.commit(saved);
       setCardSummary('portfolio-behavior', summary());
       toastResult('alerts-msg', t.settings.behaviourCard.saved, 'success');
       refreshAttention();

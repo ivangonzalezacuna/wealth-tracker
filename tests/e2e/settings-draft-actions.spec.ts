@@ -10,6 +10,7 @@ import {
   saveSettings,
   waitForSyncIdle,
   chooseTheme,
+  expectToast,
 } from './helpers';
 
 async function capture(page: Page, info: TestInfo, card: string, name: string) {
@@ -166,6 +167,28 @@ test('a missing backup shows as a chip on its card, not as a dot on Settings', a
   await expect(page.locator('#settings-heading-backup .attn-badge')).toHaveText('No backup');
   await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
   await expect(page.locator('#settings-tab-advanced .attn-dot')).toHaveCount(0);
+});
+
+test('a value typed while saving stays a draft', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-calc-assumptions');
+  const input = page.locator('#analytics-risk-free-rate');
+  await input.fill('3');
+  // In one task, so the value changes before the save resolves.
+  await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>('#btn-save-analytics')!.click();
+    const field = document.querySelector<HTMLInputElement>('#analytics-risk-free-rate')!;
+    field.value = '4';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  await expectToast(page, 'analytics-msg', 'Analytics saved');
+  await expect(page.locator('#btn-save-analytics')).toBeVisible();
+  await page.click('[data-discard-for="btn-save-analytics"]');
+  await expect(input).toHaveValue('3');
 });
 
 test('the draft bar waits with the card buttons while Drive uploads', async ({ page }) => {

@@ -142,6 +142,7 @@ export function attachContributionsListeners(root: HTMLElement): void {
     const interval =
       (root.querySelector('#set-calibration-interval') as HTMLSelectElement | null)?.value ||
       'monthly';
+    const saved = contributionsDirty.read();
     try {
       await withCardGuard(
         'contributions',
@@ -155,7 +156,7 @@ export function attachContributionsListeners(root: HTMLElement): void {
         },
         { busyText: t.settings.saving },
       );
-      contributionsDirty.commit();
+      contributionsDirty.commit(saved);
       setCardSummary('contributions', contributionsSummary());
       toastResult('contributions-msg', t.settings.contributions.saved, 'success');
     } catch (err) {
@@ -219,11 +220,12 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
     const btn = root.querySelector('#btn-save-cost-basis') as HTMLButtonElement;
     const method =
       (root.querySelector('#set-cost-basis-method') as HTMLSelectElement | null)?.value || 'avgco';
+    const saved = costBasisDirty.read();
     try {
       await withCardGuard('calc-assumptions', btn, () => setSetting('costBasisMethod', method), {
         busyText: 'Saving...',
       });
-      costBasisDirty.commit();
+      costBasisDirty.commit(saved);
       setCardSummary('calc-assumptions', calcAssumptionsSummary());
       toastResult('costbasis-msg', t.settings.assumptions.costBasisSaved, 'success');
     } catch (err) {
@@ -241,6 +243,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
       return;
     }
 
+    const saved = analyticsDirty.read();
     try {
       await withCardGuard(
         'calc-assumptions',
@@ -248,7 +251,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
         () => setSettings({ riskFreeRate: String(rfrValue) }),
         { busyText: t.settings.saving },
       );
-      analyticsDirty.commit();
+      analyticsDirty.commit(saved);
       setCardSummary('calc-assumptions', calcAssumptionsSummary());
       toastResult('analytics-msg', t.settings.assumptions.analyticsSaved, 'success');
     } catch (err) {
