@@ -110,9 +110,16 @@ function btnCardKey(btn: HTMLElement): CardKey {
   return (btn.closest<HTMLElement>('[data-card-key]')?.dataset.cardKey ?? '') as CardKey;
 }
 
+interface FormValues {
+  baseline: string;
+  fields: { value: string; checked: boolean }[];
+}
+
 interface FormDirtyTracker {
   refresh(): void;
-  commit(): void;
+  read(): FormValues;
+  /** Pass what was read before saving, so later typing stays a draft. */
+  commit(saved?: FormValues): void;
 }
 
 export const _formDirty = new Map<string, FormDirtyTracker>();
@@ -138,6 +145,7 @@ export function trackFormDirty(
       checked: field instanceof HTMLInputElement ? field.checked : false,
     }));
   let savedFields = capture();
+  const read = (): FormValues => ({ baseline: snapshot(), fields: capture() });
   const refresh = () => {
     const btn = root.querySelector<HTMLButtonElement>(`#btn-save-${button}`);
     const changed = snapshot() !== baseline;
@@ -172,9 +180,9 @@ export function trackFormDirty(
   refresh();
   return {
     refresh,
-    commit() {
-      baseline = snapshot();
-      savedFields = capture();
+    read,
+    commit(saved = read()) {
+      ({ baseline, fields: savedFields } = saved);
       bindActions();
       refresh();
     },
