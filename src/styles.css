@@ -1,5 +1,3 @@
-/* Layers fix only what must hold regardless of selector weight: tokens first, utilities last (so
-   they need no !important). Everything else keeps plain source order and specificity. */
 @layer tokens, app, utilities;
 
 @import './styles/fonts.css';

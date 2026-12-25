@@ -3,7 +3,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   build: {
-    // echarts (about 730 kB) is the deliberate large chunk; the app chunk stays below this.
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       input: ['index.html', 'privacy.html'],
@@ -23,7 +22,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      manifest: false, // public/manifest.json already exists
+      manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,mjs,wasm,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
@@ -35,7 +34,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     exclude: ['tests/e2e/**'],
-    // The token tests read the real stylesheets as text; Vitest would otherwise blank them.
+    // Otherwise Vitest blanks the stylesheets the token tests read.
     css: { include: [/\.css(\?raw)?$/] },
     coverage: {
       provider: 'v8',

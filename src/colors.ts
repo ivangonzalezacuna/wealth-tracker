@@ -1,7 +1,5 @@
-/** Colour literals needed in TypeScript (chart options and colour inputs cannot read CSS tokens). */
 export const DEFAULT_ITEM_COLOR = '#888888';
 
-/** OKLCH at a fixed lightness and chroma, readable on the light and the dark theme. */
 function seriesHex(hue: number): string {
   const L = 0.62;
   const a = 0.13 * Math.cos((hue * Math.PI) / 180);
@@ -38,7 +36,6 @@ function lab(hex: string): [number, number, number] {
   ];
 }
 
-/** The colour a new account or holding gets: of 24 candidates, the one furthest from every colour in use. */
 export function nextColor(used: (string | undefined)[]): string {
   const taken = used.filter((c): c is string => /^#[0-9a-f]{6}$/i.test(c ?? '')).map(lab);
   let best = '';

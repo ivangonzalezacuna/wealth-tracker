@@ -2,20 +2,14 @@ import { t } from '../i18n';
 import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
 
 interface PaginationExtras {
-  /** Total number of items across all pages (enables the "x–y of n" range). */
   totalItems: number;
-  /** Current page size. */
   pageSize: number;
-  /** Selectable page sizes; renders a "Rows" selector when provided. */
   pageSizeOptions?: readonly number[];
   onPageSizeChange?: (size: number) => void;
-  /** Accessible noun for the page-size selector, e.g. "transactions". */
   itemLabel?: string;
 }
 
-/** Page sizes for month-based tables (one, two or four years of rows). */
 export const MONTH_PAGE_SIZES = [12, 24, 48] as const;
-/** Page sizes for general tables. */
 export const DEFAULT_PAGE_SIZES = [10, 25, 50] as const;
 
 export function loadPageSize(key: string, allowed: readonly number[], fallback: number): number {
@@ -30,16 +24,12 @@ export function loadPageSize(key: string, allowed: readonly number[], fallback: 
 export function savePageSize(key: string, size: number): void {
   try {
     globalThis.localStorage?.setItem(key, String(size));
-  } catch {
-    // Storage may be unavailable (private mode); the size still applies for this session.
-  }
+  } catch {}
 }
 
-/** A remembered rows-per-page choice for one table. */
 interface PageSizePref {
   readonly options: readonly number[];
   size: number;
-  /** Store a new size (persisted in localStorage). */
   set(size: number): void;
 }
 
@@ -55,10 +45,8 @@ export function createPageSizePref(key: string, options: readonly number[]): Pag
   return pref;
 }
 
-/** Phone growth per list, dropped once its item count changes. */
 const shownMore = new Map<string, { size: number; total: number }>();
 
-/** Rows to render for a list: its page size, or the larger size reached by scrolling on phones. */
 export function rowsFor(containerId: string, pageSize: number, totalItems: number): number {
   const more = shownMore.get(containerId);
   if (more?.total === totalItems) return Math.max(pageSize, more.size);
@@ -66,14 +54,12 @@ export function rowsFor(containerId: string, pageSize: number, totalItems: numbe
   return pageSize;
 }
 
-/** Collapse every grown list back to its page size; true when any list was grown. */
 export function resetShowMore(): boolean {
   const had = shownMore.size > 0;
   shownMore.clear();
   return had;
 }
 
-/** Phone footer: the list grows in place instead of paging. */
 function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): string {
   if (!enabled) return '';
   const shown = Math.min(page * extras.pageSize, extras.totalItems);
@@ -86,7 +72,6 @@ function moreHtml(page: number, extras: PaginationExtras, enabled: boolean): str
     : `<span class="page-more"><span>${t.common.pagination.end(shown, extras.totalItems)}</span></span>`;
 }
 
-/** First, last and the neighbours of the current page; 0 marks a gap. */
 export function pageNumbers(page: number, totalPages: number): number[] {
   const wanted = [...new Set([1, page - 1, page, page + 1, totalPages])]
     .filter((n) => n >= 1 && n <= totalPages)
@@ -97,10 +82,8 @@ export function pageNumbers(page: number, totalPages: number): number[] {
   });
 }
 
-/** Long enough to read "Loading N more" before the rows appear. */
 const AUTO_LOAD_DELAY_MS = 600;
 
-/** Load the next rows when the end of a list is in view. The footer only shows on phones. */
 const autoLoad = new Map<string, IntersectionObserver>();
 
 function watchListEnd(containerId: string, el: HTMLElement, loadMore: () => void): void {
@@ -120,7 +103,6 @@ function watchListEnd(containerId: string, el: HTMLElement, loadMore: () => void
       );
       footer.classList.add('is-loading');
       setTimeout(() => {
-        // The list may have been filtered or re-rendered while waiting.
         if (footer.isConnected) loadMore();
       }, AUTO_LOAD_DELAY_MS);
     },
@@ -130,7 +112,6 @@ function watchListEnd(containerId: string, el: HTMLElement, loadMore: () => void
   autoLoad.set(containerId, observer);
 }
 
-/** Prev/next controls. Hidden at one page, unless a page-size selector is asked for and items exceed the smallest size. */
 export function renderPagination(
   containerId: string,
   page: number,

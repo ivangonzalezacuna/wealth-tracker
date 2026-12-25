@@ -1,8 +1,3 @@
-/**
- * Countries with their usual currency, keyed by ISO 3166 code. Names resolve through Intl.DisplayNames,
- * so English, browser-language and a few common European names all match.
- */
-
 const EURO = 'AD AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MC ME MT NL PT SI SK SM VA XK';
 
 const OTHER =
@@ -21,7 +16,6 @@ const CURRENCY_BY_CODE: Record<string, string> = Object.fromEntries([
   ...OTHER.split(' ').map((pair) => pair.split(':')),
 ]);
 
-/** Short forms and older names that Intl.DisplayNames doesn't produce. */
 const ALIASES: Record<string, string> = {
   uk: 'GB',
   'great britain': 'GB',
@@ -52,7 +46,6 @@ const ALIASES: Record<string, string> = {
   macedonia: 'MK',
 };
 
-/** Display names for codes whose CLDR name is long-winded. */
 const DISPLAY_OVERRIDES: Record<string, string> = {
   HK: 'Hong Kong',
   MO: 'Macao',
@@ -105,14 +98,12 @@ function codeByName(): Map<string, string> {
   return map;
 }
 
-/** ISO region code for a typed country name, in any recognised language. */
 export function countryCode(country: string): string | undefined {
   const key = normalizeCountry(country);
   if (!key) return undefined;
   return codeByName().get(key);
 }
 
-/** Usual currency of a country typed in any recognised language, if known. */
 export function defaultCurrencyForCountry(country: string): string | undefined {
   const code = countryCode(country);
   return code ? CURRENCY_BY_CODE[code] : undefined;
@@ -126,7 +117,6 @@ interface BuiltInCountry {
 
 let _builtIns: BuiltInCountry[] | null = null;
 
-/** Every built-in country with its English name, sorted by name. */
 export function builtInCountries(): BuiltInCountry[] {
   if (_builtIns) return _builtIns;
   const names = displayNames('en');

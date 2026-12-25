@@ -1,4 +1,3 @@
-/* One outline family for every icon: 24 grid, 1.7 stroke, round caps and joins. */
 const outline24 = (cls: string, body: string) =>
   `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
@@ -25,7 +24,6 @@ export const UNDO_ICON = outline24(
   '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
 );
 
-/* Inline symbols that used to be font glyphs. Sized by the text around them. */
 const symbol = (body: string) => outline24('ui-icon', body);
 export const X_ICON = symbol('<path d="M18 6L6 18M6 6l12 12"/>');
 export const CHECK_ICON = symbol('<path d="M5 12l5 5L20 7"/>');
@@ -36,7 +34,6 @@ export const ARROW_CIRCLE_ICON = symbol(
   '<circle cx="12" cy="12" r="8"/><path d="M8.5 12h7M13 9l3 3-3 3"/>',
 );
 
-/* Header icons. */
 const CLOUD = '<path d="M7 18h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5 1.3A3.5 3.5 0 0 0 7 18Z"/>';
 
 export type SyncIconName = 'check' | 'upload' | 'failed' | 'cloud-off' | 'offline' | 'conflict';

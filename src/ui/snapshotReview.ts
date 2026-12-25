@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** The Review step's list: totals, accounts by type and each depot's holdings. */
 import { parsePositionKey } from '../model/snapshotPositions';
 import { ACCOUNT_TYPES, shortAccountType } from '../model/accountTypes';
 import { ROW_DISCLOSURE_ICON } from '../views/icons';
@@ -8,19 +7,15 @@ import type { Snapshot } from '../types';
 
 export interface SnapshotReviewList {
   snapshot: Snapshot;
-  /** The saved month before this one; without it there is no change column. */
   previous?: Snapshot;
   accounts: Array<{ key: string; label: string; type: string }>;
   closed: Set<string>;
   replacing: boolean;
   holdingName: (key: string) => string;
-  /** Where an imported value came from, or ''. */
   provenance: (key: string) => string;
-  /** The amount as entered in its own currency, or ''. */
   original: (key: string) => string;
 }
 
-/** "Oct", or "Dec 2025" when the other month is in another year. */
 function shortMonth(month: string, current: string): string {
   return month.slice(0, 4) === current.slice(0, 4) ? fmtMon(month).slice(0, 3) : fmtMon(month);
 }

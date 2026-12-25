@@ -284,7 +284,6 @@ describe('sync engine conflict handling', () => {
     expect(meta.setDriveVersion as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
     );
-    // The downloaded file's own sync state never counts as a change here.
     expect(meta.setLastLocalChangeTimestamp as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
     );
@@ -316,7 +315,6 @@ describe('sync engine conflict handling', () => {
       { preserveLocalConfig: false },
     );
     expect(getPendingSyncConflict()).toBeNull();
-    // Its local-only snapshots/transactions were merged in and still need uploading.
     expect(hasPendingChanges()).toBe(true);
     cancelPendingUpload();
     vi.useRealTimers();
@@ -395,23 +393,17 @@ describe('sync engine conflict handling', () => {
   });
 
   it('does not raise a false conflict when adding a second transaction after the first synced successfully', async () => {
-    // Reproduces the latent bug: uploadDbFile previously fell back to new Date().toISOString()
-    // when Drive omitted modifiedTime from the upload response (Drive v3 returns only basic
-    // fields by default). The stored driveVersion then differed from what getCloudModifiedTime()
-    // returned on the next push, causing storedVersion !== cloudTime and a spurious conflict.
-    const DRIVE_ACTUAL_TIME = '2026-01-01T00:00:05.000Z'; // server-assigned time
+    // Regression: a client-time fallback caused spurious conflicts.
+    const DRIVE_ACTUAL_TIME = '2026-01-01T00:00:05.000Z';
     const meta = await import('../db/repositories/meta');
     const drive = await import('./drive');
     vi.mocked(drive.findDbFile).mockResolvedValue(driveFile(DRIVE_ACTUAL_TIME));
 
-    // State after first successful push: everything stamped with Drive's actual time
     (meta.getLastSyncTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(DRIVE_ACTUAL_TIME);
     (meta.getDriveVersion as ReturnType<typeof vi.fn>).mockResolvedValue(DRIVE_ACTUAL_TIME);
-    // scheduleUpload() set a newer local change for the second transaction
     (meta.getLastLocalChangeTimestamp as ReturnType<typeof vi.fn>).mockResolvedValue(
       '2026-01-01T00:00:10.000Z',
     );
-    // Cloud still at the time of our last upload (no external changes)
 
     const { pushToCloud } = await import('./engine');
 
@@ -469,7 +461,6 @@ describe('sync engine conflict handling', () => {
 
     await expect(pushToCloud()).rejects.toBeInstanceOf(SyncConflictError);
     expect(drive.uploadDbFile as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
-    // Restoring a backup overwrites Drive explicitly.
     await expect(overwriteCloudWithLocal()).resolves.toBe(true);
     expect(drive.uploadDbFile as ReturnType<typeof vi.fn>).toHaveBeenCalledTimes(1);
   });

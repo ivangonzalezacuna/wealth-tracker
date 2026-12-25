@@ -2,7 +2,6 @@ import { isCollapsed, toggleCollapsed } from '../../ui/collapseState';
 import { detectKind } from '../../model/holdingsAutofill';
 import type { HoldingDetails } from '../../types';
 
-/** Attach two-way sync between color swatch and hex text inputs. */
 export function attachColorPickerSync(root: HTMLElement): void {
   root.querySelectorAll('.color-picker-wrap').forEach((wrap) => {
     const swatch = wrap.querySelector('.color-picker-swatch') as HTMLInputElement | null;
@@ -18,7 +17,6 @@ export function attachColorPickerSync(root: HTMLElement): void {
   });
 }
 
-/** Attach click listeners to card headers for collapsing/expanding. */
 export function attachCardCollapseListeners(root: HTMLElement): void {
   root.querySelectorAll<HTMLButtonElement>('.js-card-toggle').forEach((header) => {
     const card = header.closest<HTMLElement>('.card-collapsible');
@@ -52,23 +50,19 @@ export function attachCardCollapseListeners(root: HTMLElement): void {
   attachItemCollapseListeners(root);
 }
 
-/** Attach click listeners to individual item headers for collapsing/expanding. */
 function attachItemCollapseListeners(root: HTMLElement): void {
   root.querySelectorAll('.js-item-toggle').forEach((header) => {
     header.addEventListener('click', (e) => {
-      // Don't toggle when clicking the delete button
       if ((e.target as HTMLElement | null)?.closest('.btn-danger')) return;
       const item = header.closest('.item-collapsible') as HTMLElement | null;
       if (!item) return;
       item.classList.toggle('item-collapsed');
-      // Persist via stable key if available
       const stableKey = _itemStableKey(item);
       if (stableKey) {
         toggleCollapsed(stableKey);
       }
     });
   });
-  // Reapply persisted item collapse state
   root.querySelectorAll('.item-collapsible').forEach((item) => {
     const stableKey = _itemStableKey(item as HTMLElement);
     if (stableKey && isCollapsed(stableKey)) {
@@ -77,19 +71,15 @@ function attachItemCollapseListeners(root: HTMLElement): void {
   });
 }
 
-/** Derive a stable persistence key for a settings item row. */
 function _itemStableKey(item: HTMLElement): string | null {
-  // Account rows: use the hidden id field
   if (item.classList.contains('settings-acct-row')) {
     const id = (item.querySelector('[data-field="id"]') as HTMLInputElement | null)?.value;
     return id ? 'item:acct:' + id : null;
   }
-  // Holding rows: use the ISIN field
   if (item.classList.contains('settings-hold-row')) {
     const isin = (item.querySelector('[data-field="isin"]') as HTMLInputElement | null)?.value;
     return isin ? 'item:hold:' + isin : null;
   }
-  // Goal rows: use label, falling back to targetNetWorth
   if (item.classList.contains('settings-goal-row')) {
     const label = (
       item.querySelector('[data-field="label"]') as HTMLInputElement | null
@@ -103,7 +93,6 @@ function _itemStableKey(item: HTMLElement): string | null {
   return null;
 }
 
-/** Generate a stable snake_case slug from a label. */
 function slugify(label: string): string {
   const result = label
     .toLowerCase()
@@ -113,7 +102,6 @@ function slugify(label: string): string {
   return result || 'account';
 }
 
-/** Generate a collision-free ID from a label, avoiding any id in `taken`. */
 export function generateId(label: string, taken: Set<string>): string {
   const rawBase = slugify(label);
   const base = rawBase.startsWith('etf_') ? rawBase.slice(4) || 'account' : rawBase;
@@ -123,7 +111,6 @@ export function generateId(label: string, taken: Set<string>): string {
   return `${base}_${n}`;
 }
 
-/** What a name suggests about a holding: its kind and the fields that kind needs, plus a short name. */
 export function parseHoldingName(
   name: string,
   isin: string,
@@ -145,20 +132,16 @@ function underlyingFrom(name: string): string {
   return 'other_commodity';
 }
 
-/** Accumulating or distributing, asset class and region of a fund, from its name. */
 function fundFields(name: string): { acc: boolean; assetClass: string; region: string } {
   const upper = (name || '').toUpperCase();
 
-  // Acc vs Dist
-  // Check for explicit (Acc)/(Dist) or Accumulating/Distributing keywords
-  let acc = true; // default to accumulating
+  let acc = true;
   if (/\(DIST\)|DISTRIBUTING/i.test(name)) {
     acc = false;
   } else if (/\(ACC\)|ACCUMULATING/i.test(name)) {
     acc = true;
   }
 
-  // Asset class
   let assetClass = 'equity';
   if (/BOND|AGGREGATE|FIXED.?INCOME|TREASURY|GOVT/i.test(name)) {
     assetClass = 'bond';
@@ -168,7 +151,6 @@ function fundFields(name: string): { acc: boolean; assetClass: string; region: s
     assetClass = 'money_market';
   }
 
-  // Region
   let region = 'developed';
   if (/EMERGING|EM IMI/i.test(name) || /\bEM\b/.test(upper)) {
     region = 'emerging';
@@ -188,7 +170,6 @@ function fundFields(name: string): { acc: boolean; assetClass: string; region: s
 const FILLER =
   /\([^)]*\)|(?<![\w&-])(iShares|Vanguard|Xtrackers|Amundi|SPDR|Invesco|Lyxor|WisdomTree|UBS|HSBC|BNP|VanEck|Franklin|JPMorgan|L&G|Core|Prime|MSCI|FTSE|UCITS|ETF|ETC|Global|Acc|Dist|Accumulating|Distributing|USD|EUR|Inc\.?|SE|AG|Class|\d[CD])(?![\w&-])/gi;
 
-/** The leading words of the name, without provider and fund wording, that fit 10 characters. */
 function shortNameFrom(name: string, isin: string): string {
   const words = name.replace(FILLER, ' ').split(/\s+/).filter(Boolean);
   let short = '';

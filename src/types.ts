@@ -48,13 +48,13 @@ export interface Account {
   color?: string;
   isPrimaryInvestment?: boolean;
   order?: number;
-  annualReturnPct?: number; // per-account forecast growth assumption, default 0
-  contribAmount?: number; // recurring contribution amount per execution, default 0
-  contribInterval?: ContribInterval; // default 'monthly'; ignored for the primary investment account
-  locked?: boolean; // true = funds not accessible until retirement (pension, AVD)
-  lockedUntil?: string; // year when funds become accessible, e.g. "2055"
-  extraContrib?: number; // additional contribution per execution (employer match, state subsidy, etc.)
-  currency?: string; // account denomination currency, e.g. "USD"; defaults to "EUR"
+  annualReturnPct?: number;
+  contribAmount?: number;
+  contribInterval?: ContribInterval;
+  locked?: boolean; // not accessible until retirement
+  lockedUntil?: string;
+  extraContrib?: number;
+  currency?: string;
   closedPeriods?: AccountClosedPeriod[];
 }
 
@@ -62,20 +62,18 @@ export type ContribInterval = 'weekly' | 'biweekly' | 'monthly' | 'quarterly';
 
 export type HoldingKind = 'fund' | 'etc' | 'stock' | 'crypto' | 'bond' | 'derivative' | 'other';
 
-/** The fields every holding has, whatever its kind. */
 interface HoldingBase {
-  isin: string; // ISIN, broker ID or ticker: the key everywhere
+  isin: string; // ISIN, broker ID or ticker
   name: string;
-  shortName: string; // max 10 chars, used in charts/legends
+  shortName: string;
   color: string;
   active: boolean;
-  targetPct?: number; // strategic allocation target in %, optional
+  targetPct?: number;
   foldInto: string;
   order: number;
-  notes?: string; // optional free-text notes about this holding
+  notes?: string;
 }
 
-/** What each kind adds. The kind decides which of these a holding can carry. */
 export type HoldingDetails =
   | { kind: 'fund'; ter?: number; acc: boolean; assetClass: string; region?: string }
   | { kind: 'etc'; ter?: number; underlying: string; backing?: string }
@@ -94,27 +92,18 @@ export interface Snapshot {
 }
 
 export interface Settings {
-  /** Versioned informational property register. Never part of financial-account calculations. */
+  /** Informational only, never used in account calculations. */
   property_register?: string;
-  /** Versioned provider/document-type mappings; contains only internal account IDs and modes. */
   snapshot_import_mappings?: string;
-  /** Cost-basis calculation method. */
   costBasisMethod?: 'avgco' | 'fifo' | 'lifo' | 'hifo';
-  /** Global contribution cadence (snake_case key used in the DB). */
   contribution_interval?: ContribInterval;
-  /** Rebalance-plan display cadence (snake_case key used in the DB). */
   calibration_interval?: ContribInterval;
-  /** Global contribution budget in EUR per interval (snake_case key used in the DB). */
   monthly_contrib_budget?: string;
-  /** JSON-serialised NamedGoal[]. */
   goals?: string;
-  /** JSON-serialised AlertSettings. */
   alerts?: string;
-  /** JSON-serialised string[] of retired account IDs. */
   retired_account_ids?: string;
-  /** When '0', the Frankfurter FX integration is disabled app-wide; all other values (including absent) mean enabled. */
+  /** Only '0' disables. */
   fx_integration_enabled?: string;
-  /** Forward-compatible escape hatch for unknown / future keys. */
   [key: string]: string | null | undefined;
 }
 
@@ -131,7 +120,6 @@ export interface NamedGoal {
   milestones?: GoalMilestone[];
 }
 
-/** A cached rate. `effectiveDate` is the provider's actual date when `date` fell on a non-trading day. */
 export interface FxRateRecord {
   base: string;
   target: string;
@@ -141,54 +129,30 @@ export interface FxRateRecord {
   fetchedAt: string;
 }
 
-/**
- * Lightweight operational status for the Frankfurter FX integration.
- * Stored as a single row in the `fx_telemetry` table (id=1).
- */
 export interface FxTelemetry {
-  /** ISO timestamp of the last successful live fetch from Frankfurter, or '' if none yet. */
   lastFetchAt: string;
-  /** URL of the last attempted live request to Frankfurter, or '' if none yet. */
   lastRequestUrl: string;
-  /** ISO timestamp of the last provider/network error, or '' if none yet. */
   lastErrorAt: string;
-  /** Message of the last error, or '' if none yet. */
   lastError: string;
-  /** Total number of live fetches performed (cache misses that reached the provider). */
   fetchCount: number;
-  /** Total number of cache hits served without a live fetch. */
   cacheHitCount: number;
-  /** Total number of month-end prefetch requests attempted for non-base currencies. */
   prefetchAttemptCount: number;
-  /** Total number of month-end prefetch lookups that resolved a rate. */
   prefetchSuccessCount: number;
-  /** Total number of month-end prefetch lookups that returned no rate. */
   prefetchFailureCount: number;
-  /** Total number of snapshot normalization rate lookups attempted. */
   normalizeAttemptCount: number;
-  /** Total number of snapshot normalization rate lookups that resolved a rate. */
   normalizeSuccessCount: number;
-  /** Total number of snapshot normalization rate lookups that returned no rate. */
   normalizeFailureCount: number;
 }
 
-/**
- * Per-month operational counters for the Frankfurter FX integration.
- * Stored in `fx_telemetry_monthly`, one row per YYYY-MM.
- */
 export interface FxTelemetryMonthly {
-  /** Calendar month in YYYY-MM format. */
   month: string;
-  /** Live network fetches performed this month. */
   fetchCount: number;
-  /** Cache hits served without a live fetch this month. */
   cacheHitCount: number;
-  /** Network/provider errors this month. */
   errorCount: number;
 }
 
 export interface AlertSettings {
-  driftThresholdPct?: number; // percentage points, e.g. 5 for 5pp drift alert badge
+  driftThresholdPct?: number;
 }
 
 interface ImportProfileColumns {
@@ -218,7 +182,7 @@ type DateFormat = 'YYYY-MM-DD' | 'DD.MM.YYYY' | 'DD/MM/YYYY' | 'MM/DD/YYYY';
 export interface ImportProfile {
   id: string;
   label: string;
-  description?: string; // what the file brings in, shown in Settings
+  description?: string;
   delimiter?: string;
   decimal: DecimalMode;
   dateFormat: DateFormat;
@@ -226,11 +190,11 @@ export interface ImportProfile {
   columns: ImportProfileColumns;
   typeMap: Record<string, string>;
   match?: ImportProfileMatch;
-  requiredColumns?: string[]; // headers without which nothing is imported
-  skipUnmapped?: boolean; // when true, rows whose type is not in typeMap are excluded
-  idColumns?: string[]; // CSV column names used to build a deterministic ID when no id column exists
-  taxNotInAmount?: boolean; // when true, DIVIDEND and INTEREST amounts are before tax
-  mergeTaxIntoInterest?: boolean; // when true, same-month TAX rows are merged into INTEREST rows
+  requiredColumns?: string[];
+  skipUnmapped?: boolean;
+  idColumns?: string[];
+  taxNotInAmount?: boolean; // DIVIDEND and INTEREST amounts are before tax
+  mergeTaxIntoInterest?: boolean;
 }
 
 export interface CostBasisResult {
@@ -276,7 +240,7 @@ export interface IntHistEntry {
   gross: number;
   tax: number;
   net: number;
-  amount: number; // alias for net (backward compat)
+  amount: number;
 }
 
 export interface PortfolioData {
@@ -290,12 +254,12 @@ export interface PortfolioData {
   totalDivNet: number;
   totalTax: number;
   totalFees: number;
-  /** Fees not tied to a position; trade fees are already in cost and realized gain. */
+  /** Trade fees are already in cost and realized gain. */
   standaloneFees: number;
   totalInterest: number;
   totalIntGross: number;
   totalIntTax: number;
-  /** Tax on trades and separate tax entries, positive when paid. Not in realized gain. */
+  /** Positive when paid; not in realized gain. */
   otherTax: number;
   realizedPnL: number;
   interestBySource: Record<string, number>;
@@ -314,8 +278,8 @@ interface DateErrorRow {
 }
 
 interface NumberErrorRow {
-  field: string; // e.g. 'amount', 'shares'
-  raw: string; // original cell value that failed to parse
+  field: string;
+  raw: string;
   count: number;
 }
 
@@ -324,11 +288,8 @@ export interface ParseResult {
   unmapped: UnmappedType[];
   dateErrors: DateErrorRow[];
   numberErrors: NumberErrorRow[];
-  /** Raw CSV lines (no header) that were skipped or had number parse errors. */
   errorLines: string[];
-  /** The raw header line from the source CSV, for reconstructing a downloadable error file. */
   headerLine: string;
-  /** Parsed rows that had at least one number cell coerced to 0. */
   numberErrorRows?: ReadonlySet<Transaction>;
 }
 
@@ -339,8 +300,6 @@ export interface PreviewSummary {
   unmapped: UnmappedType[];
   dateErrors: DateErrorRow[];
   numberErrors: NumberErrorRow[];
-  /** Raw CSV lines (no header) that were skipped or had number parse errors. */
   errorLines: string[];
-  /** The raw header line from the source CSV. */
   headerLine: string;
 }

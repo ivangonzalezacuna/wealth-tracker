@@ -11,7 +11,6 @@ function uniqueSorted(accounts: Account[], pick: (a: Account) => string): string
   return [...new Set(accounts.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
-/** Currencies in use (accounts plus any extra codes, e.g. from transactions); EUR is always offered. */
 export function accountCurrencyList(accounts: Account[], extra: readonly string[] = []): string[] {
   const used = [...accounts.map((a) => a.currency || 'EUR'), ...extra]
     .map((c) => c.trim().toUpperCase())
@@ -33,7 +32,6 @@ function mostCommon(values: string[]): string | undefined {
   return best;
 }
 
-/** Currency most used by the user's accounts in each country. */
 export function accountCountryLinks(accounts: Account[]): Record<string, string> {
   const byCountry = new Map<string, string[]>();
   for (const a of accounts) {
@@ -50,10 +48,6 @@ export function accountCountryLinks(accounts: Account[]): Record<string, string>
   return links;
 }
 
-/**
- * Currency for a country: the user's own accounts first (matched by name or by the same
- * country in another language), then the country's usual currency.
- */
 export function currencyForCountry(
   country: string,
   links: Record<string, string> = {},
@@ -72,10 +66,6 @@ export function currencyForCountry(
   return defaultCurrencyForCountry(country);
 }
 
-/**
- * Country picker options: the user's own countries first, then every built-in country not
- * already covered by one of them. Each option shows the currency it suggests.
- */
 export function countryOptions(
   stored: string[],
   links: Record<string, string> = {},
@@ -96,7 +86,6 @@ interface AccountSuggestions {
   currencySuggestions: string[];
 }
 
-/** Values offered by the account dialog, derived from the accounts that currently exist. */
 export function accountSuggestions(accounts: Account[]): AccountSuggestions {
   return {
     institutionSuggestions: uniqueSorted(accounts, (a) =>

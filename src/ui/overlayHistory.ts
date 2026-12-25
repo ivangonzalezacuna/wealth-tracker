@@ -12,7 +12,6 @@ export function replaceRoute(url: string): void {
   routeURL = location.href;
   routeState = history.state;
 }
-/** A new history entry, so Back returns to the route before it. */
 export function pushRoute(url: string): void {
   history.pushState(history.state, '', url);
   routeURL = location.href;
@@ -59,12 +58,11 @@ window.addEventListener('popstate', () => {
   } else {
     const top = entries.at(-1);
     if (!top) return;
-    // Restore before dismissal: an unsaved editor can synchronously open a confirmation.
     history.pushState(routeState, '', routeURL);
     top.dismiss();
   }
   const focused = consumed ? traversalFocus : (document.activeElement as HTMLElement | null);
-  // Browsers reset focus around popstate; finish reconciliation after native traversal.
+  // Browsers reset focus around popstate.
   setTimeout(() => {
     if (typeof document === 'undefined') return;
     if (

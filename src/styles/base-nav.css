@@ -93,14 +93,12 @@ header #app-sub {
   padding: 5px 0;
 }
 
-/* Monospace for code-like identifiers */
 code,
 .isin {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
 
-/* Auth bar */
 #auth-bar {
   grid-area: 1 / 2;
   display: flex;
@@ -132,7 +130,6 @@ code,
   animation: spin 0.7s linear infinite;
 }
 
-/* Nav */
 .nav {
   display: flex;
   gap: 0;
@@ -147,7 +144,6 @@ code,
 .nav::-webkit-scrollbar {
   display: none;
 }
-/* Fade edges where more tabs or filters are hidden (src/ui/scrollHint.ts). */
 :is(.nav, .filter-chips, .dialog-field .range-toggle.segmented).can-scroll-right {
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
@@ -190,7 +186,6 @@ code,
 .nav .log-btn {
   color: var(--ink-2);
 }
-/* Attention trail: dot on the tab and sub-tab chip, warning state on the affected card. */
 .attn-dot {
   display: inline-block;
   flex-shrink: 0;
@@ -201,8 +196,6 @@ code,
   background: var(--warn);
   vertical-align: middle;
 }
-/* Touch: a finger-sized tap area around the dot opens its note instead of switching tabs.
-   It reaches less to the left so the label itself still navigates. */
 @media (pointer: coarse) {
   .attn-dot {
     position: relative;
@@ -233,7 +226,6 @@ code,
 .attn-card--alert {
   border-color: var(--neg);
 }
-/* Sections */
 .section {
   display: none;
 }
@@ -241,7 +233,6 @@ code,
   display: block;
 }
 
-/* Portfolio sub-navigation */
 .subnav {
   margin-bottom: var(--space-4);
 }
@@ -249,7 +240,6 @@ code,
   display: none;
 }
 
-/* KPIs */
 .kpi-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -318,7 +308,6 @@ code,
 .kpi-row.kpi-row-groups {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
-/* A lead figure beside its group on wide screens; stacked above it on phones. */
 .kpi-row.kpi-row-groups > .kpi-lead {
   grid-column: auto;
 }
@@ -360,7 +349,6 @@ code,
   font-weight: 600;
 }
 
-/* Analytics uses the same compact summaries and locally scrolling tables. */
 .analytics-scope-note {
   margin: var(--space-2) 0 var(--space-4);
 }
@@ -379,7 +367,6 @@ code,
   padding-top: 10px;
   min-width: 0;
 }
-/* Allocation: two matching cards; side by side from laptop width, stacked below. */
 .alloc-panel {
   display: flex;
   flex-direction: column;
@@ -432,7 +419,6 @@ code,
   min-height: 24px;
   min-width: 24px;
 }
-/* Shrinks text to its box: --len characters, --glyph em each. */
 .ret-cell,
 .ret-tile,
 .ret-total,
@@ -620,7 +606,6 @@ code,
   }
 }
 
-/* Cards */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -670,7 +655,6 @@ code,
   border-top: 1px solid var(--line-2);
 }
 
-/* Collapsible cards */
 .card-collapsible .card-header {
   display: flex;
   justify-content: space-between;
@@ -727,7 +711,6 @@ code,
   transform: rotate(-90deg);
 }
 
-/* Explainer <details> chevron: closed by default, arrow points right; open rotates down */
 details:not([open]) > summary .card-chevron {
   transform: rotate(-90deg);
 }
@@ -735,7 +718,6 @@ details[open] > summary .card-chevron {
   transform: rotate(0deg);
 }
 
-/* Rows */
 .row {
   display: flex;
   justify-content: space-between;
@@ -765,7 +747,6 @@ details[open] > summary .card-chevron {
   color: var(--neg);
 }
 
-/* Milestone rows inside goal cards */
 .ms-row {
   display: flex;
   gap: var(--space-2);
@@ -780,7 +761,6 @@ details[open] > summary .card-chevron {
   text-overflow: ellipsis;
 }
 
-/* Tables */
 .tbl {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

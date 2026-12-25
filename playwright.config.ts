@@ -10,7 +10,6 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // CI shards each browser across jobs; three workers per shard use the runner's four cores.
   workers: process.env.CI ? 3 : undefined,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
@@ -34,13 +33,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // A minified production-mode build plus test-only handles (src/e2e/hooks.ts). Every source
-    // module also becomes lazily loadable there, so chunking differs from the real bundle, which
-    // the production PDF job covers.
     command: 'corepack yarn build:e2e && corepack yarn preview:e2e',
     url: 'http://127.0.0.1:4173',
-    // A dev server on this port lacks the e2e hooks, so reuse is opt-in: PW_REUSE_SERVER=1 with
-    // `yarn build:e2e && yarn preview:e2e` running.
+    // Reuse is opt-in: a dev server lacks the e2e hooks.
     reuseExistingServer: !!process.env.PW_REUSE_SERVER,
     timeout: 120_000,
   },

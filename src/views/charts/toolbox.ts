@@ -14,7 +14,6 @@ const ICON_FULLSCREEN_EXIT =
 const ICON_TABLE =
   'path://M5,4H19A2,2 0 0 1 21,6V18A2,2 0 0 1 19,20H5A2,2 0 0 1 3,18V6A2,2 0 0 1 5,4ZM3,10H21M3,15H21M9,10V20';
 
-/** Width (px) the toolbox occupies for a given icon count (itemSize 14 + itemGap 12, plus slack). */
 function toolboxWidth(count: number): number {
   return count > 0 ? count * 28 : 0;
 }
@@ -24,11 +23,9 @@ interface ToolboxOpts {
   compact: boolean;
   zoom: boolean;
   valueFormatter: Fmt;
-  /** Background for saved images. */
   surface: string;
 }
 
-/** Built-in toolbox: box zoom/back, restore, data table, save image, fullscreen. */
 export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; width: number } {
   const feature: Record<string, unknown> = {};
   if (o.zoom && !o.compact) {
@@ -60,8 +57,7 @@ export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; 
     onclick: (_ecModel: unknown, api: { getDom: () => HTMLElement }) =>
       toggleExpanded(api.getDom()),
   };
-  const count =
-    Object.keys(feature).length + (feature.dataZoom ? 1 : 0); /* dataZoom has zoom + back icons */
+  const count = Object.keys(feature).length + (feature.dataZoom ? 1 : 0);
   return {
     width: toolboxWidth(count),
     option: {
@@ -78,10 +74,6 @@ export function buildToolbox(o: ToolboxOpts): { option: ToolboxComponentOption; 
   };
 }
 
-/**
- * The toolbox is drawn on the canvas, out of reach of the keyboard. These buttons sit beside the
- * chart, stay invisible until tabbed to, and run the same actions.
- */
 export function addToolboxKeys(
   host: HTMLElement,
   feature: Record<string, unknown>,
@@ -114,7 +106,7 @@ export function addToolboxKeys(
   host.after(bar);
 }
 
-/** Fullscreen API on the chart card wrapper, falling back to a fixed overlay (e.g. iPhone Safari). */
+/** Fallback for iPhone Safari. */
 function toggleExpanded(dom: HTMLElement): void {
   const target = (dom.closest('.chart-wrap') as HTMLElement | null) ?? dom;
   const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -166,7 +158,6 @@ function trackExpanded(target: HTMLElement): void {
   document.addEventListener('fullscreenchange', check);
 }
 
-/** Title bar with a visible close, shown only while the chart is expanded. */
 function ensureExpandedBar(target: HTMLElement, dom: HTMLElement): void {
   if (target.querySelector(':scope > .chart-expanded-bar')) return;
   const bar = document.createElement('div');
@@ -192,10 +183,6 @@ export function fullscreenIcons(expanded: boolean): { icon: string; title: strin
     : { icon: ICON_FULLSCREEN, title: t.charts.expand };
 }
 
-/**
- * Data table overlay inside the chart host: compact rows, a small close button, Escape to
- * close. Replaces ECharts' dataView (fixed title bar, textarea styling, footer button).
- */
 export function openDataTable(host: HTMLElement, option: unknown, valueFormatter: Fmt): void {
   closeDataTable(host);
   const panel = document.createElement('div');
@@ -216,7 +203,6 @@ export function openDataTable(host: HTMLElement, option: unknown, valueFormatter
   close.addEventListener('click', dismiss);
   panel.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    // Keep the expanded overlay open: Escape only dismisses the table.
     e.stopPropagation();
     dismiss();
   });
@@ -242,7 +228,7 @@ function cellValue(d: unknown): unknown {
   return d;
 }
 
-/** Data view content: a real `<table>` built with textContent (no HTML injection from user labels). */
+/** textContent only: user labels must not inject HTML. */
 export function dataViewTable(raw: unknown, valueFormatter: Fmt = fmtEur2): HTMLElement {
   const opt = raw as UnitOption;
   const wrap = document.createElement('div');
@@ -261,7 +247,6 @@ export function dataViewTable(raw: unknown, valueFormatter: Fmt = fmtEur2): HTML
       row.appendChild(cell);
     });
   };
-  // Whole-euro data reads easier without ",00" on every cell.
   const values = series.flatMap((s) => (s.data ?? []).map(cellValue)).flat();
   const whole =
     valueFormatter === fmtEur2 &&

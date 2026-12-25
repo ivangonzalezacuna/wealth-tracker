@@ -9,7 +9,6 @@ test.beforeEach(async ({ page }) => {
 test('portfolio and analytics surfaces core data points from holdings, transactions and snapshots', async ({
   page,
 }) => {
-  // Seeded: broker, holding, BUY transaction and two snapshots are in place.
   await seedAppDatabase(page, 'portfolio');
   await gotoApp(page);
 
@@ -29,17 +28,14 @@ test('portfolio and analytics surfaces core data points from holdings, transacti
 test('account allocation donut shows correct labels when switching to By country', async ({
   page,
 }) => {
-  // Seeded: accounts and two snapshots (required for the allocation section) are in place.
   await seedAppDatabase(page);
   await gotoApp(page);
 
   await openTab(page, 'tab-analytics');
   await expect(page.locator('#an-content')).toBeVisible();
 
-  // Default "By account" shows account names
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /German Account/);
 
-  // Switch to "By country", chart data should show country names instead
   await page.locator('#an-alloc-acct-toggle-wrap [data-acct-group="country"]').click();
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Germany/);
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Ireland/);
@@ -52,14 +48,12 @@ test('account allocation donut shows correct labels when switching to By country
 test('account allocation donut shows correct labels when switching to By group', async ({
   page,
 }) => {
-  // Seeded: accounts and two snapshots (required for the allocation section) are in place.
   await seedAppDatabase(page);
   await gotoApp(page);
 
   await openTab(page, 'tab-analytics');
   await expect(page.locator('#an-content')).toBeVisible();
 
-  // Switch to "By group", chart data should show group names
   await page.locator('#an-alloc-acct-toggle-wrap [data-acct-group="group"]').click();
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Retirement/);
   await expect(page.locator('#c-an-alloc-acct')).toHaveAttribute('aria-label', /Active/);

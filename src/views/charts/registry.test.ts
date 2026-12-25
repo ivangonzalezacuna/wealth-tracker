@@ -31,7 +31,6 @@ import { toRgba } from './theme';
 
 type AnyRec = Record<string, any>;
 
-/** Long enough (over two years) to get a range slider. */
 const longLine = (): ChartOption => ({
   ...line(),
   series: [
@@ -252,7 +251,6 @@ describe('renderChart', () => {
       chart.option = { ...opt, dataZoom: [{ startValue: 5, endValue: 9 }] };
       flush();
       expect(onZoom).toHaveBeenCalledTimes(1);
-      // Drags fire many events per frame; the callback runs once per frame.
       chart.option = { ...opt, dataZoom: [{ startValue: 6, endValue: 9 }] };
       chart.trigger('datazoom', {});
       chart.trigger('datazoom', {});
@@ -335,7 +333,6 @@ describe('renderChart', () => {
     items[0].dispatchEvent(new FocusEvent('focus'));
     expect(chart.actions.at(-1)).toEqual({ type: 'highlight', seriesName: 'A' });
 
-    // Re-render reuses the same legend element.
     renderChart('c-test', build);
     expect(document.querySelectorAll('#c-test .chart-legend')).toHaveLength(1);
   });
@@ -405,7 +402,6 @@ describe('chart groups', () => {
     a.option = { ...(a.option as AnyRec), dataZoom: [{ startValue: start, endValue: last }] };
     a.trigger('datazoom', {});
     expect(b.actions.at(-1)).toEqual({ type: 'dataZoom', startValue: start, endValue: last });
-    // The peer's own datazoom event must not echo back to the source.
     expect(a.actions).toHaveLength(0);
   });
 
@@ -494,7 +490,6 @@ describe('chart drill-down', () => {
     host.querySelector<HTMLButtonElement>('[data-chart-drill]')!.click();
     expect(select).toHaveBeenCalledWith('b');
 
-    // A tap outside the data clears the pending target.
     select.mockClear();
     press(chart, 9, 0);
     host.querySelector<HTMLButtonElement>('[data-chart-drill]')!.click();
@@ -556,7 +551,6 @@ describe('chart drill-down', () => {
           pointerType: 'touch',
         }),
       );
-    // A wobble past the slop does nothing.
     pointer('pointerdown', 0);
     pointer('pointerup', 40);
     expect(select).not.toHaveBeenCalled();

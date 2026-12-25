@@ -106,7 +106,6 @@ export function validateSnapshotMapping(
   return { mode, securitiesAccount: value.securitiesAccount, cashAccount: cashId };
 }
 
-/** The investment account the saved mapping also puts the statement's cash into, if any. */
 export function combinedCashAccount(raw: string | null | undefined): string | undefined {
   try {
     const mapping = decode(raw).mappings['trade-republic:valuation'] as Partial<SnapshotMapping>;
@@ -137,7 +136,7 @@ export function updateSnapshotMapping(
   mapping: SnapshotMapping | null,
   accounts: Account[],
 ): string {
-  // A corrupt root cannot safely preserve other entries: require an explicit reset.
+  // A corrupt root requires an explicit reset.
   const settings = decode(raw);
   if (mapping) settings.mappings[type] = validateSnapshotMapping(mapping, accounts, type);
   else delete settings.mappings[type];

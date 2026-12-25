@@ -8,7 +8,6 @@ import {
 
 const BASE_URL = FRANKFURTER_BASE_URL;
 
-/** V2 /rate/{base}/{quote} response: a single Rate object. */
 function mockFetch(body: unknown, status = 200) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(JSON.stringify(body), {
@@ -55,17 +54,15 @@ describe('fetchRate', () => {
   it('sets date to effectiveDate for "latest" requests', async () => {
     mockFetch({ date: '2024-01-19', base: 'USD', quote: 'EUR', rate: 0.91 });
     const result = await fetchRate('USD', 'EUR', 'latest');
-    // date should mirror the provider's effective date
     expect(result.date).toBe('2024-01-19');
     expect(result.effectiveDate).toBe('2024-01-19');
   });
 
   it('handles business-day fallback: effectiveDate differs from requested date', async () => {
-    // Saturday 2024-01-20 → provider returns Friday 2024-01-19
     mockFetch({ date: '2024-01-19', base: 'USD', quote: 'EUR', rate: 0.91 });
     const result = await fetchRate('USD', 'EUR', '2024-01-20');
-    expect(result.date).toBe('2024-01-20'); // requested date preserved
-    expect(result.effectiveDate).toBe('2024-01-19'); // provider's actual date
+    expect(result.date).toBe('2024-01-20');
+    expect(result.effectiveDate).toBe('2024-01-19');
     expect(result.rate).toBe(0.91);
   });
 
@@ -94,7 +91,7 @@ describe('fetchRate', () => {
   });
 
   it('throws FrankfurterError when response is missing required fields', async () => {
-    mockFetch({ base: 'USD', quote: 'EUR' }); // no date or rate
+    mockFetch({ base: 'USD', quote: 'EUR' });
     await expect(fetchRate('USD', 'EUR', '2024-01-15')).rejects.toThrow(FrankfurterError);
   });
 

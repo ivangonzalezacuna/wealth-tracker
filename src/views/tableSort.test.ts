@@ -40,7 +40,7 @@ describe('applySort', () => {
     const state: SortState = { key: null, dir: null };
     const result = applySort(items, state, getters);
     expect(result).toEqual(items);
-    expect(result).not.toBe(items); // new array reference
+    expect(result).not.toBe(items);
   });
 
   it('does not mutate the original array', () => {
@@ -79,7 +79,7 @@ describe('sortableHeader', () => {
   it('renders visible arrow when state.key matches the cell key', () => {
     const active: SortState = { key: 'name', dir: 'asc' };
     const html = sortableHeader('Name', 'name', active);
-    expect(html).toContain('\u25b2'); // up arrow
+    expect(html).toContain('\u25b2');
     expect(html).not.toContain('visibility:hidden');
 
     const inactive: SortState = { key: 'cost', dir: 'asc' };

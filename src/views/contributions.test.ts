@@ -13,7 +13,6 @@ import { addMonths, loadCharts } from './charts';
 
 type AnyRec = any;
 
-// ── Mock dependencies ──────────────────────────────────────────────
 const MOCK_ACCOUNTS: import('../types').Account[] = [
   {
     id: 'acct1',
@@ -147,7 +146,6 @@ describe('renderDCA', () => {
     const kpis = document.getElementById('dca-kpis')!.textContent!;
     expect(kpis).toContain('Purchase cost');
     expect(kpis).toContain('Latest month');
-    // Total = 450, n = 3, avg = 150, latest = 200
   });
 
   it('creates DCA bar chart with one stacked series per ETF', () => {
@@ -157,12 +155,10 @@ describe('renderDCA', () => {
     expect(opt.series).toHaveLength(1);
     expect(opt.series[0]).toMatchObject({ name: 'IWDA', type: 'bar', stack: 'dca' });
     expect(opt.series[0].data.map((d: AnyRec) => d.value)).toEqual([100, 150, 200]);
-    // Only the top segment of each stack is rounded.
     expect(opt.series[0].data[0].itemStyle.borderRadius).toEqual([3, 3, 0, 0]);
   });
 
   it('keeps cumulative contributions after shares were sold', () => {
-    // Bought 450 in total, only 100 of it still held.
     renderDCA(makePD({ totalInv: 100 }));
     const { series } = chartFor('c-dca-proj')!.option as AnyRec;
     expect(series[0].data.at(-1)[1]).toBe(450);
@@ -234,7 +230,6 @@ describe('renderDCA', () => {
     const opt = chartFor('c-dca-proj')!.option as AnyRec;
     expect(opt.series.map((x: AnyRec) => x.name)).toEqual(['Actual', 'Projected']);
     expect(opt.series[0].data).toHaveLength(3);
-    // Projection always covers 30 years (plus the joining point); the zoom picks the view.
     expect(opt.series[1].data).toHaveLength(361);
     expect(opt.series[1].data[0][1]).toBe(450);
     expect(opt.series[1].markArea.data[0][0].name).toBe('Projected');

@@ -1,14 +1,3 @@
-/**
- * Pre-built app databases for tests that need financial data already in place.
- *
- * Each profile is one dataset. The bytes are produced with the app's own schema, account
- * encoding and validators, so a profile cannot drift from what the app reads. The app then
- * loads it from IndexedDB on boot, the same way it loads a database saved by a user.
- *
- * Use one profile per set of tests with compatible expectations. Exact totals differ between
- * profiles, so a test whose assertions need one account set must not share a profile with
- * tests that need another. Use UI setup only where the setup itself is what a test verifies.
- */
 import initSqlJs from 'sql.js';
 import type { Page } from '@playwright/test';
 import type { Account } from '../../../src/types';
@@ -25,7 +14,6 @@ import { monthOffsetValue } from '../helpers';
 type SeedAccount = Partial<Account> & { id: string; label: string };
 
 interface SeedSnapshot {
-  /** Months before today: -1 is last month. */
   monthOffset: number;
   values: Record<string, number>;
   notes?: string;
@@ -58,15 +46,10 @@ interface SeedDataset {
   snapshots: SeedSnapshot[];
   holdings?: SeedHolding[];
   transactions?: SeedTransaction[];
-  /** Named goals, stored in the `goals` setting exactly as the app writes them. */
   goals?: { label: string; targetNetWorth: string; targetDate?: string }[];
 }
 
 export const SEED_PROFILES = {
-  /**
-   * Four accounts with country and group values, two months of snapshots.
-   * Used by the allocation donut tests and any test that needs a varied household.
-   */
   household: {
     accounts: [
       {
@@ -125,10 +108,6 @@ export const SEED_PROFILES = {
     ],
   },
 
-  /**
-   * One account with a single snapshot and a named goal, for net worth planning tests.
-   * The net worth total is exactly 10 000.
-   */
   planning: {
     accounts: [
       {
@@ -150,10 +129,6 @@ export const SEED_PROFILES = {
     goals: [{ label: 'FIRE', targetNetWorth: '20000', targetDate: '2035-12' }],
   },
 
-  /**
-   * One primary broker with an ETF holding, one BUY transaction (the CSV fixture's content),
-   * and two snapshots. Used by portfolio, analytics and navigation tests.
-   */
   portfolio: {
     accounts: [
       {
@@ -200,7 +175,6 @@ export type SeedProfile = keyof typeof SEED_PROFILES;
 
 const cache = new Map<SeedProfile, Promise<Uint8Array>>();
 
-/** Builds a profile's database once per worker process. */
 export function seededDatabase(profile: SeedProfile = 'household'): Promise<Uint8Array> {
   let built = cache.get(profile);
   if (!built) {
@@ -282,7 +256,6 @@ async function buildSeedDatabase(dataset: SeedDataset): Promise<Uint8Array> {
       ]);
     }
 
-    // Fail here, not in the browser, if the seed would not load.
     validateFinancialData(readFinancialData(db));
     return db.export();
   } finally {
@@ -290,10 +263,7 @@ async function buildSeedDatabase(dataset: SeedDataset): Promise<Uint8Array> {
   }
 }
 
-/**
- * Installs a profile into the app's IndexedDB before the app boots.
- * Call before gotoApp(). Uses a bare same-origin page so no app code runs during the write.
- */
+/** Bare page, so no app code runs during the write. */
 export async function seedAppDatabase(
   page: Page,
   profile: SeedProfile = 'household',

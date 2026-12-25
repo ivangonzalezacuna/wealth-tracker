@@ -27,7 +27,6 @@ const TX_TYPE_NAMES = {
 };
 
 export const log = {
-  /** The type as stored, for chips and the type dropdown. */
   typeCodes: TX_TYPE_CODES,
   typeNames: TX_TYPE_NAMES,
   subnavLabel: 'Log data views',
@@ -158,7 +157,6 @@ export const txForm = {
 };
 
 export const csv = {
-  /** Keyed by import profile id; the bank names stay as they are. */
   profiles: {
     trade_republic: 'Trades, dividends, interest and transfers',
     n26: 'Savings interest and tax',

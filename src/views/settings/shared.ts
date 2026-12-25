@@ -40,7 +40,6 @@ export function setListDraftState(msgId: string, dirty: boolean): void {
   if (save) setSaveDirty(save, dirty);
 }
 
-/** Puts a reason the list cannot be saved where the unsaved note stands. */
 export function setListDraftError(msgId: string, text: string): void {
   const card = document.getElementById(msgId)?.closest<HTMLElement>('.card');
   const status = card?.querySelector<HTMLElement>('.settings-draft-status');
@@ -52,7 +51,6 @@ export function setListDraftError(msgId: string, text: string): void {
 
 const NO_CHANGES_TITLE = t.settings.noChangesTitle;
 
-// Reapply data-dirty after card guards and sync locks release their buttons.
 function setSaveDirty(btn: HTMLButtonElement, dirty: boolean, draftDirty = dirty): void {
   btn.dataset.dirty = String(dirty);
   btn.dataset.draftDirty = String(draftDirty);
@@ -117,7 +115,6 @@ interface FormDirtyTracker {
   commit(): void;
 }
 
-/** Trackers whose section can be re-rendered from the store outside its own listeners. */
 export const _formDirty = new Map<string, FormDirtyTracker>();
 
 export function trackFormDirty(
@@ -215,19 +212,13 @@ export function errorText(err: unknown): string {
   return (err as Error)?.message || t.settings.unknownError;
 }
 
-/**
- * One busy flag per card. Every action in a card goes through withCardGuard so two of them never
- * race, while an unrelated card stays usable.
- */
 const _cardBusy = new Set<CardKey>();
 
 export function isCardBusy(key: CardKey): boolean {
   return _cardBusy.has(key);
 }
 
-/** Wraps withButtonGuard with the card-level lock. This is the single
- *  required entry point for every write handler added or touched in 57b
- *  and 57c; no handler should call withButtonGuard directly. */
+/** Every card write goes through this, never withButtonGuard directly. */
 export async function withCardGuard<T>(
   cardKey: CardKey,
   btn: HTMLButtonElement | HTMLInputElement,
@@ -237,14 +228,12 @@ export async function withCardGuard<T>(
   if (!opts.allowDuringConflict && !allowSyncWrite()) {
     throw new Error(t.settings.resolveFirst);
   }
-  // isBusy() is the lock main.ts holds during background writes. Checking it stops a save racing an
-  // auto-resync, and holding it for this card's write stops the reverse.
+  // Also hold the background write lock so saves and auto-resync never overlap.
   if (isCardBusy(cardKey) || isBusy() || isSyncing()) return undefined;
   _cardBusy.add(cardKey);
   setBusy(true);
-  applySyncBusyState(); // grey out every OTHER card's buttons too, not just this one's
+  applySyncBusyState();
 
-  // Disable all buttons in this card so none are clickable while busy
   const cardEl = document.getElementById(`settings-card-${cardKey}`);
   const siblingBtns: HTMLButtonElement[] = [];
   if (cardEl) {
@@ -261,14 +250,12 @@ export async function withCardGuard<T>(
   } finally {
     _cardBusy.delete(cardKey);
     setBusy(false);
-    applySyncBusyState(); // re-enable the other cards' buttons
-    // Re-enable sibling buttons that we disabled
+    applySyncBusyState();
     for (const b of siblingBtns) b.disabled = false;
     cardEl?.querySelectorAll<HTMLButtonElement>('button[data-dirty]').forEach(applySaveDirtyState);
   }
 }
 
-/** Draft-only actions remain available while another card is saving or syncing. */
 export const SYNC_LOCK_EXEMPT_IDS = new Set([
   'btn-add-acct',
   'btn-add-hold',
@@ -291,7 +278,6 @@ const SETTINGS_DEFAULT_COLLAPSED_CARDS: ReadonlySet<CardKey> = new Set([
 export const SETTINGS_TABS: ReadonlyArray<{
   view: SettingsView;
   label: string;
-  /** Shown under the label where the tabs form a side rail. */
   desc: string;
   panel: string;
 }> = [
@@ -320,12 +306,6 @@ export function applySettingsDefaultCollapseState(): void {
   setCollapsed(SETTINGS_DEFAULT_COLLAPSE_MARKER, true);
 }
 
-/**
- * Disable every write-triggering Settings button while a sync/write is in
- * flight anywhere in the app. Idempotent; no-ops if Settings isn't mounted.
- */
-
-/** Card key: identifies which settings card an action belongs to. */
 export type CardKey =
   | 'accounts'
   | 'properties'

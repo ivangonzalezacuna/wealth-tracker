@@ -1,7 +1,4 @@
 import { t } from '../i18n';
-/**
- * Drift helpers - compare actual allocation vs target and produce rebalance signals.
- */
 import type { Holding, EtfPosition, ContribInterval } from '../types';
 import { INTERVAL_PER_YEAR } from './contributions';
 
@@ -12,17 +9,14 @@ export interface DriftEntry {
   color: string;
   targetPct: number;
   actualPct: number;
-  driftPct: number; // actual - target (positive = overweight)
+  driftPct: number;
   actualValue: number;
   targetValue: number;
-  deltaValue: number; // actual - target value (positive = sell to rebalance)
+  deltaValue: number;
   valuationMode: 'cost' | 'market';
 }
 
-/**
- * Per-holding drift between target and actual allocation, from market value where the snapshot
- * has it and cost otherwise. Held positions with no target show as legacy rows at 0%.
- */
+/** Held positions without a target show at 0%. */
 export function computeDrift(
   holdings: Holding[],
   positions: Record<string, EtfPosition>,
@@ -44,7 +38,6 @@ export function computeDrift(
     handledIsins.add(h.isin);
     const targetPct = ((h.targetPct ?? 0) / totalTargetPct) * 100;
 
-    // Prefer snapshot market value when available; fall back to cost basis.
     const pos = positions[h.isin];
     const snapVal = snapEtfValues?.[h.isin];
     const actualValue = snapVal !== undefined ? snapVal : pos ? pos.cost : 0;
@@ -69,8 +62,6 @@ export function computeDrift(
     });
   }
 
-  // Second pass: inactive-but-held positions (target = 0%, not already covered above).
-  // These consume portfolio allocation even though they are not part of the target strategy.
   for (const [isin, pos] of Object.entries(positions)) {
     if (handledIsins.has(isin)) continue;
     if (pos.exited || pos.shares < 1e-6) continue;
@@ -96,9 +87,6 @@ export function computeDrift(
     });
   }
 
-  // Sort: non-legacy first, then legacy.
-  // Non-legacy: targetPct descending so the table follows configured allocation weights; name ascending as tiebreaker.
-  // Legacy: actualPct descending (all have targetPct 0); name ascending as tiebreaker.
   result.sort((a, b) => {
     const aLegacy = a.targetPct === 0 ? 1 : 0;
     const bLegacy = b.targetPct === 0 ? 1 : 0;
@@ -113,9 +101,6 @@ export function computeDrift(
   return result;
 }
 
-/**
- * Maximum absolute drift across all entries.
- */
 export function maxDrift(entries: DriftEntry[]): number {
   if (entries.length === 0) return 0;
   return Math.max(...entries.map((e) => Math.abs(e.driftPct)));
@@ -126,7 +111,6 @@ type DriftLevel = 'ok' | 'moderate' | 'high';
 interface DriftStatus {
   level: DriftLevel;
   label: string;
-  /** CSS colour variable for the level. */
   color: string;
   threshold: number;
   highThreshold: number;
@@ -139,7 +123,6 @@ const DRIFT_COLOR: Record<DriftLevel, string> = {
   high: 'var(--neg)',
 };
 
-/** Drift level: above the threshold is moderate, above twice it is high. Shared by badge, header and bars. */
 export function driftStatus(drift: number, thresholdPct: number | undefined): DriftStatus {
   const threshold = thresholdPct && thresholdPct > 0 ? thresholdPct : 5;
   const highThreshold = threshold * 2;
@@ -148,32 +131,21 @@ export function driftStatus(drift: number, thresholdPct: number | undefined): Dr
   return { level, label: DRIFT_LABEL[level], color: DRIFT_COLOR[level], threshold, highThreshold };
 }
 
-/**
- * Drift tolerance in percentage points. Holdings whose current drift falls
- * within this band are considered "on-target" and are not rebalanced.
- */
+/** Percentage points. */
 const ON_TARGET_DRIFT_EPS = 0.5;
 
 interface RebalancePlanEntry {
   isin: string;
   shortName: string;
   color: string;
-  /** Per-execution amount when contributions follow target weights at the selected cadence. */
   targetAmt: number;
-  /** Suggested share of total budget for this holding (0-100). */
   suggestedPct: number;
-  /** Suggested amount per execution in the global calibration cadence. */
   suggestedAmt: number;
-  /** Rebalance state based on current drift (positive driftPct = overweight). */
   state: 'overweight' | 'on-target' | 'underweight';
-  /** Estimated drift percentage remaining after following this plan for K months. */
   projectedDriftPct: number;
 }
 
-/**
- * Buy-only plan that returns allocations to target over `months`. Each holding is funded up to
- * its target gap, surplus is spread by target weight, and a short budget is split by gap share.
- */
+/** Buy-only plan. */
 export function computeRebalancePlan(
   driftEntries: DriftEntry[],
   totalMonthlyBudget: number,
@@ -187,11 +159,9 @@ export function computeRebalancePlan(
   if (activeDrift.length === 0) return [];
 
   const totalBudget = months * totalMonthlyBudget;
-  // Projected portfolio value after K months (no market-growth assumption).
   const projectedTotal = totalValue + totalBudget;
   const totalTargetPct = activeDrift.reduce((s, d) => s + d.targetPct, 0);
 
-  // Convert global budget to per-execution amount in the calibration cadence.
   const execsPerYearRaw = INTERVAL_PER_YEAR[calibrationInterval];
   const execsPerYear =
     Number.isFinite(execsPerYearRaw) && execsPerYearRaw > 0
@@ -205,7 +175,6 @@ export function computeRebalancePlan(
   const monthlyFromAmt = (amt: number) => (amt * execsPerYear) / 12;
   const amtFromMonthly = (monthly: number) => (monthly * 12) / execsPerYear;
 
-  // Classify each holding by current drift (badge label only; does not affect amounts).
   const stateOf = (d: DriftEntry): RebalancePlanEntry['state'] =>
     d.driftPct > ON_TARGET_DRIFT_EPS
       ? 'overweight'
@@ -213,26 +182,18 @@ export function computeRebalancePlan(
         ? 'underweight'
         : 'on-target';
 
-  // Buy-only optimal allocation: minimum amount each holding needs to reach its
-  // target at the end of the horizon, clamped to 0 for overweight holdings.
   const needToBuy = activeDrift.map((d) =>
     Math.max(0, projectedTotal * (d.targetPct / 100) - d.actualValue),
   );
   const totalNeed = needToBuy.reduce((s, n) => s + n, 0);
 
-  // Compute total contributions[i] over the K-month window.
   const kContrib: number[] = [];
   if (totalNeed <= totalBudget + 1e-6) {
-    // Budget covers all underweight gaps. Fund each holding to its target, then
-    // distribute the surplus proportionally by target weight so that even
-    // overweight holdings receive some contributions (at a reduced rate).
     const excess = Math.max(0, totalBudget - totalNeed);
     for (let i = 0; i < activeDrift.length; i++) {
       kContrib.push(needToBuy[i] + excess * (activeDrift[i].targetPct / totalTargetPct));
     }
   } else {
-    // Budget is insufficient to close all underweight gaps. Allocate proportionally
-    // by each holding's share of the total need; overweight holdings receive 0.
     for (let i = 0; i < activeDrift.length; i++) {
       kContrib.push(totalBudget * (needToBuy[i] / totalNeed));
     }
@@ -263,7 +224,6 @@ export function computeRebalancePlan(
     });
   }
 
-  // Normalize to ensure total monthly ≈ budget (guard against rounding).
   const normalizedTotal = result.reduce((sum, e) => sum + monthlyFromAmt(e.suggestedAmt), 0);
   const diffMonthly = totalMonthlyBudget - normalizedTotal;
   if (Math.abs(diffMonthly) > 1e-6 && result.length > 0) {
@@ -279,7 +239,6 @@ export function computeRebalancePlan(
       Math.round((monthlyFromAmt(preferred.suggestedAmt) / totalMonthlyBudget) * 1000) / 10;
   }
 
-  // Sort to mirror drift table order (targetPct desc, shortName asc).
   result.sort((a, b) => {
     const da = driftEntries.find((d) => d.isin === a.isin);
     const db = driftEntries.find((d) => d.isin === b.isin);

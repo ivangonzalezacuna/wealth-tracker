@@ -4,10 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { checkStorageQuota } from './storage';
 
-// jsdom does not implement navigator.storage, so we stub it ourselves.
-
 beforeEach(() => {
-  // Clean up any injected banner between tests
   document.getElementById('storage-warn-banner')?.remove();
   sessionStorage.removeItem('wt_storage_warn_dismissed');
 });
@@ -29,19 +26,19 @@ function mockEstimate(usage: number, quota: number): void {
 
 describe('checkStorageQuota', () => {
   it('injects the warning banner when usage is above threshold', async () => {
-    mockEstimate(90 * 1024 * 1024, 100 * 1024 * 1024); // 90% used
+    mockEstimate(90 * 1024 * 1024, 100 * 1024 * 1024);
     await checkStorageQuota();
     expect(document.getElementById('storage-warn-banner')).not.toBeNull();
   });
 
   it('injects the warning banner when quota is below minimum', async () => {
-    mockEstimate(5 * 1024 * 1024, 20 * 1024 * 1024); // quota < 50 MB
+    mockEstimate(5 * 1024 * 1024, 20 * 1024 * 1024);
     await checkStorageQuota();
     expect(document.getElementById('storage-warn-banner')).not.toBeNull();
   });
 
   it('does not inject a banner when usage is safely below threshold', async () => {
-    mockEstimate(10 * 1024 * 1024, 500 * 1024 * 1024); // 2% used
+    mockEstimate(10 * 1024 * 1024, 500 * 1024 * 1024);
     await checkStorageQuota();
     expect(document.getElementById('storage-warn-banner')).toBeNull();
   });

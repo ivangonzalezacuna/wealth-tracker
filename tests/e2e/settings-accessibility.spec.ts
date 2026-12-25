@@ -115,12 +115,10 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
           );
         return {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          // Side rail tabs are two lines by design.
           buttons: visible('.btn:not(.js-card-toggle, [data-settings-view])').every(
             (el) => el.getBoundingClientRect().height <= 28,
           ),
           inputs: visible('.form-input').every((el) => el.getBoundingClientRect().height <= 38),
-          // Rows keep one height, so a long name is cut with an ellipsis and stays in the title.
           identities: visible('.settings-item-title').every(
             (el) => el.scrollHeight <= el.clientHeight + 1 && el.title === el.textContent,
           ),
@@ -148,7 +146,6 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
         inputs: true,
         identities: true,
         actions: true,
-        // Section tabs scroll with the page; relative only anchors the sliding highlight.
         navPosition: 'relative',
       });
     }
@@ -169,7 +166,6 @@ test('compact Settings rows and dialogs fit mobile, tablet, desktop and short la
         await Promise.all(card.getAnimations().map((a) => a.finished));
         const box = card.getBoundingClientRect();
         const actions = card.querySelector('.dialog-actions')!.getBoundingClientRect();
-        // Phone sheets sit flush with the bottom edge, so allow sub-pixel rounding.
         return (
           box.left >= 0 &&
           box.right <= innerWidth + 1 &&

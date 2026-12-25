@@ -1,4 +1,3 @@
-/** Pure functions that build and render the year-end report. */
 import { shiftMonth } from './monthCalendar';
 import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
@@ -29,10 +28,7 @@ interface Sale {
   gain: number;
 }
 
-/**
- * Figures for one calendar year. The running year stops at the month of its latest snapshot.
- * Entries up to the month `after` are left out of the sums, but not out of the cost basis.
- */
+/** Entries up to `after` still count toward cost basis. */
 function yearFigures(
   year: number,
   transactions: Transaction[],
@@ -72,7 +68,7 @@ function yearFigures(
       { gross: 0, tax: 0, net: 0 },
     );
 
-  // Stored cash-flow sign: negative = paid, positive = refunded. The report shows paid as positive.
+  // Stored negative = paid; the report shows paid as positive.
   let otherTaxPaid = 0;
   let otherTaxRefund = 0;
   let tradeTax = 0;
@@ -156,8 +152,7 @@ export function buildAnnualReport(
   const now = yearFigures(year, txs, snaps, method);
   const prior = yearFigures(year - 1, txs, snaps, method);
   const closing = now.closing;
-  // The value at the end of the previous December, else the first one inside the year, so the
-  // change never includes anything from the year before.
+  // Falls back inside the year, never to earlier data.
   const december = `${year - 1}-12`;
   const first = snaps.find((s) => s.date.startsWith(`${year}-`));
   const opening =
@@ -165,7 +160,6 @@ export function buildAnnualReport(
     (first && first.date.slice(0, 7) < now.asOf ? first : null);
   const openingMonth = opening?.date.slice(0, 7) ?? null;
   const startMonth = openingMonth ?? december;
-  // Entries up to the start are already part of the opening value.
   const bridge = yearFigures(year, txs, snaps, method, startMonth);
   const value = (s: Snapshot | null, a: Account) => (s ? (s[a.id || ''] as number) || 0 : 0);
   const sum = (s: Snapshot | null) => accounts.reduce((n, a) => n + value(s, a), 0);
@@ -225,7 +219,6 @@ export function buildAnnualReport(
   const otherTax = bridge.otherTaxPaid - bridge.otherTaxRefund;
 
   const perf = buildInvestmentPerformanceData(snaps, txs, accounts, { combinedAccount });
-  // Returns cover the same months as the change, or start later when investing did.
   const invested = snaps.find(
     (s) =>
       s.date.slice(0, 7) >= startMonth &&
@@ -249,13 +242,11 @@ export function buildAnnualReport(
       ...flows.map((f) => ({ date: f.date, amount: f.amount })),
       { date: monthEnd(now.asOf), amount: months.at(-1)!.endValue },
     ]);
-    // Shown for the period, like the time-weighted figure, not annualised.
+    // Not annualised.
     const days = (Date.parse(monthEnd(now.asOf)) - Date.parse(monthEnd(countFrom))) / 86_400_000;
     mwr = rate === null ? null : Math.pow(1 + rate, days / 365) - 1;
   }
 
-  // Only trades show what was put in, so only then is the remaining gain a price change.
-  // Dividends paid inside those months have their own row.
   let priceChange: number | null = null;
   if (complete && months.every((m) => m.basis === 'trades')) {
     priceChange = 0;
@@ -270,11 +261,9 @@ export function buildAnnualReport(
   const rest =
     change === null ? null : change - (priceChange ?? 0) - income + otherTax + bridge.otherFees;
 
-  // Each month's change counts from the value recorded before it, named when months are missing.
   const monthly = snaps.flatMap((s, i) => {
     if (!s.date.startsWith(`${year}-`)) return [];
     const month = s.date.slice(0, 7);
-    // The first month of the year only has a change against the previous December.
     const before = s === first && !opening?.date.startsWith(december) ? undefined : snaps[i - 1];
     const since = before?.date.slice(0, 7);
     return {
@@ -318,8 +307,6 @@ type AnnualReport = ReturnType<typeof buildAnnualReport>;
 
 const SHOWN_HOLDINGS = 5;
 
-// HTML render
-
 const amount = (v: number) =>
   (Math.abs(v) < 0.005 ? 0 : v).toLocaleString('de-DE', {
     minimumFractionDigits: 2,
@@ -333,7 +320,6 @@ const pct = (v: number | null) =>
     ? t.annualReport.notAvailable
     : `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
 
-/** First column is text, the rest are figures. */
 function table(headers: string[], rows: string[][], total?: string[], cls = ''): string {
   const row = (cells: string[], kind = '') =>
     `<tr${kind}>${cells.map((c, i) => `<td${i ? ` class="num" data-label="${esc(headers[i])}"` : ''}>${c}</td>`).join('')}</tr>`;
@@ -344,7 +330,7 @@ function table(headers: string[], rows: string[][], total?: string[], cls = ''):
 const section = (title: string, body: string, note = '') =>
   `<section><h2>${title}</h2>${note ? `<p class="note">${note}</p>` : ''}${body}</section>`;
 
-/** Light-theme colours for the standalone report; annualReport.test.ts keeps them equal to the light values in tokens.css. */
+/** A test keeps these equal to tokens.css. */
 export const REPORT_PALETTE = {
   bg: '#f7f4ec',
   surface: '#fdfcf8',
@@ -359,13 +345,11 @@ export const REPORT_PALETTE = {
   neg: '#a32d2d',
 } as const;
 
-/** Self-contained print-ready A4 HTML for a report, frozen to the light palette. */
 export function renderAnnualReportHtml(report: AnnualReport, currency: string): string {
   const { year, now, prior } = report;
   const text = t.annualReport;
   const december = `${year - 1}-12`;
   const { openingMonth } = report;
-  // Set only when the change starts inside the year.
   const lateStart = openingMonth && openingMonth !== december ? formatMonth(openingMonth) : '';
   const returnsSince =
     report.twr !== null && report.returnsFrom !== december ? formatMonth(report.returnsFrom) : '';
@@ -412,7 +396,6 @@ ${stat(returnsSince ? text.mwrSince(returnsSince) : text.mwr, pct(report.mwr))}
     ...Object.entries(now.dividends).map(([isin, d]) => [esc(report.name(isin)), d]),
     ...Object.entries(now.interest).map(([src, d]) => [text.interestFrom(esc(src)), d]),
   ] as [string, Income][];
-  // Two-line rows: text on the left, figures on the right. Same data as the wide tables.
   const list = (rows: [string, string, string, string][]) =>
     `<div class="list">${rows.map(([a, b, c, d]) => `<div class="item"><div><b>${a}</b><span>${b}</span></div><div class="num"><b>${c}</b><span>${d}</span></div></div>`).join('')}</div>`;
   const more = (summary: string, body: string) =>
@@ -533,7 +516,6 @@ ${stat(returnsSince ? text.mwrSince(returnsSince) : text.mwr, pct(report.mwr))}
           `<i class="${tone(report.change!)}">${signed(report.change)}</i>`,
         )}${stat(text.endAt(formatMonth(report.asOf)), money(report.closingTotal))}</div>`
       : '';
-  // All twelve months, so a month without a recorded value shows as a gap.
   const tiles = Array.from({ length: 12 }, (_, i) => {
     const key = shiftMonth(`${year}-01`, i);
     const name = `<span>${formatMonth(key).split(' ')[0]}</span>`;

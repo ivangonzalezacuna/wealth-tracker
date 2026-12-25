@@ -1,8 +1,3 @@
-/**
- * Promise-based add/edit transaction modal. All fields visible at once with inline validation.
- * Resolves with the Transaction draft on submit, or null on cancel/dismiss.
- */
-
 import { isRecordableDate } from '../import/parse';
 import { allowSyncWrite } from '../app/bridge';
 import { esc, localToday, fmtFixed } from '../utils';
@@ -50,7 +45,6 @@ const SHARES_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.SELL,
   TxType.SPLIT,
 ]);
-/** A tax or fee need not belong to a security: Trade Republic's tax rows carry none. */
 const NAME_TYPES: ReadonlySet<Transaction['type']> = new Set([...SHARES_TYPES, TxType.DIVIDEND]);
 const FEE_TYPES: ReadonlySet<Transaction['type']> = new Set([TxType.BUY, TxType.SELL]);
 const TAX_TYPES: ReadonlySet<Transaction['type']> = new Set([
@@ -69,7 +63,6 @@ const FX_TYPES: ReadonlySet<Transaction['type']> = new Set([
   TxType.TAX,
 ]);
 
-/** Typed without a sign; the type gives the stored one, as imported rows have it. */
 const AMOUNT_SIGN: Partial<Record<string, 1 | -1>> = {
   [TxType.BUY]: -1,
   [TxType.SELL]: 1,
@@ -82,7 +75,6 @@ interface TransactionDialogOptions {
   existing?: Transaction;
   suggestions?: SecuritySuggestions;
   currencySuggestions?: string[];
-  /** Why the draft cannot be saved; keeps the dialog open. */
   check?: (draft: Transaction) => string | null;
 }
 
@@ -268,7 +260,6 @@ function _submit(): void {
 
   const { get, setErr } = makeDialogHelpers(overlay);
 
-  // Clear errors
   [
     'txd-date',
     'txd-type',
@@ -319,7 +310,7 @@ function _submit(): void {
     valid = false;
   }
   if (!isinVal && SHARES_TYPES.has(typeVal as Transaction['type'])) {
-    // Holdings are keyed by ISIN: a trade without one would never show in Portfolio.
+    // A trade without an ISIN never shows in Portfolio.
     setErr('txd-isin', t.txForm.isinRequired);
     valid = false;
   } else if (securityVisible && isinVal && !isValidIdentifier(isinVal)) {
@@ -347,7 +338,7 @@ function _submit(): void {
     ['shares', sharesVisible && POSITIVE_SHARES.has(typeVal), sharesRaw, 'decimal'],
   ] as const) {
     const value = _parseNum(raw, kind);
-    // Imported rows may store negative values, so an untouched one stays editable.
+    // Imported rows may be negative; untouched values stay valid.
     const untouched = field === 'shares' && value !== 0 && value === _activeExisting?.shares;
     if (required && !Number.isNaN(value) && !(value > 0) && !untouched) {
       setErr(`txd-${field}`, t.txForm.aboveZero);
@@ -355,7 +346,6 @@ function _submit(): void {
     }
   }
 
-  // Imported rows may store a negative fee, so an untouched one stays editable.
   const feeValue = _parseNum(feeRaw, 'money');
   if (feeVisible && feeValue < 0 && feeValue !== _activeExisting?.fee) {
     setErr('txd-fee', t.txForm.negativeFee);
@@ -372,7 +362,7 @@ function _submit(): void {
   const generatedId = `manual|${Date.now()}|${Math.random().toString(36).slice(2, 8)}`;
   const parsedAmount = amountVisible ? _parseNum(amountRaw, 'money') : 0;
   const parsedTax = taxVisible ? _parseNum(taxRaw, 'money') : 0;
-  // A typed tax is a charge, stored negative. A refund being edited keeps the sign as typed.
+  // Typed tax is stored negative; an edited refund keeps its sign.
   const chargedTax = (existing?.tax ?? 0) > 0 ? parsedTax : -Math.abs(parsedTax) || 0;
   const canonicalTax =
     typeVal === TxType.TAX ? (parsedTax !== 0 ? parsedTax : parsedAmount) : chargedTax;
@@ -412,7 +402,6 @@ function _dismiss(result: Transaction | null): void {
   _dialog.dismiss(result);
 }
 
-/** An empty field counts as zero; anything unreadable stays NaN. */
 function _parseNum(s: string, kind: NumberKind): number {
   return s.trim() ? parseNumberInput(s, kind) : 0;
 }
@@ -514,7 +503,6 @@ function _bindFxHintLookup(overlay: HTMLElement): void {
       return;
     }
     void resolveRate(currency, date).then((record) => {
-      // Guard: ensure dialog is still open and inputs haven't changed
       if (!_dialog.overlay()) return;
       if (currencyInput.value.toUpperCase().trim() !== currency || dateInput.value.trim() !== date)
         return;
@@ -525,7 +513,6 @@ function _bindFxHintLookup(overlay: HTMLElement): void {
   currencyInput.addEventListener('input', trigger);
   dateInput.addEventListener('input', trigger);
   dateInput.addEventListener('change', trigger);
-  // Trigger on open so editing an existing tx with non-EUR currency shows a hint immediately
   trigger();
 }
 
@@ -542,7 +529,6 @@ function _updateFxHint(overlay: HTMLElement, record: FxRateRecord | null): void 
     return;
   }
   const rateInput = overlay.querySelector('#txd-fxrate') as HTMLInputElement | null;
-  // Auto-populate only when the field is empty
   if (rateInput && !rateInput.value.trim()) {
     rateInput.value = formatNumberInput(record.rate, 'decimal');
   }

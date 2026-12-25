@@ -31,7 +31,6 @@ afterEach(() => {
 
 describe('cagr', () => {
   it('returns the correct CAGR for a known case', () => {
-    // 10000 -> 12100 over 24 months = (12100/10000)^(12/24) - 1 = 0.1 = 10%
     const result = cagr(10000, 12100, 24);
     expect(result).toBeCloseTo(0.1, 5);
   });
@@ -47,13 +46,11 @@ describe('cagr', () => {
   });
 
   it('handles exactly 12 months', () => {
-    // 10000 -> 11000 over 12 months = (11000/10000)^(12/12) - 1 = 0.1
     const result = cagr(10000, 11000, 12);
     expect(result).toBeCloseTo(0.1, 5);
   });
 
   it('handles negative growth', () => {
-    // 10000 -> 9000 over 12 months
     const result = cagr(10000, 9000, 12);
     expect(result).toBeCloseTo(-0.1, 5);
   });
@@ -79,7 +76,6 @@ describe('findYoYSnapshot', () => {
     ];
     const result = findYoYSnapshot(snaps);
     expect(result).not.toBeNull();
-    // Nearest to 2025-06 (12 months before 2026-06) is the snap at 2025-06
     expect(result!.snap.date).toBe('2025-06');
   });
 
@@ -92,8 +88,6 @@ describe('findYoYSnapshot', () => {
     ];
     const result = findYoYSnapshot(snaps);
     expect(result).not.toBeNull();
-    // 12 months before 2026-06 = 2025-06, nearest available is 2025-04 (dist=2) or 2025-08 (dist=2)
-    // Both equidistant; first found wins = 2025-04
     expect(['2025-04', '2025-08']).toContain(result!.snap.date);
   });
 
@@ -106,7 +100,6 @@ describe('findYoYSnapshot', () => {
     ];
     const result = findYoYSnapshot(snaps);
     expect(result).not.toBeNull();
-    // 12 months before 2026-01 = 2025-01
     expect(result!.snap.date).toBe('2025-01');
   });
 });
@@ -313,7 +306,6 @@ describe('investment performance', () => {
 
       expect(monthlyReturns).toHaveLength(1);
       expect(monthlyReturns[0]).toMatchObject({ date: '2024-03', months: 2, externalFlow: 100 });
-      // The deposit was invested for 31 of the 60 days.
       expect(monthlyReturns[0].return).toBeCloseTo(210 / (1000 + (100 * 31) / 60), 6);
 
       const steps = toMonthlySteps(monthlyReturns);
@@ -427,7 +419,6 @@ describe('annualizedVolatility', () => {
   });
 
   it('computes correct annualized volatility for known returns', () => {
-    // Monthly returns: +5%, -3%, +2% (4 snapshots needed for 3 returns)
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(10000)
       .mockReturnValueOnce(10500)
@@ -468,8 +459,6 @@ describe('maxDrawdown', () => {
   });
 
   it('computes the correct drawdown for a simple peak-trough sequence', () => {
-    // 1000 -> 1200 (peak) -> 900 (trough) -> 1100
-    // drawdown = (900 - 1200) / 1200 = -0.25
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(1000)
       .mockReturnValueOnce(1200)
@@ -485,7 +474,6 @@ describe('maxDrawdown', () => {
   });
 
   it('picks the worst drawdown when there are multiple troughs', () => {
-    // peak 1200, trough 900 (-25%), then peak 1400, trough 1050 (-25%)
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(1000)
       .mockReturnValueOnce(1200)
@@ -556,35 +544,30 @@ describe('monthsBetween', () => {
 
 describe('annualizedVolatility, skipped month handling', () => {
   it('excludes multi-month gaps from the monthly return series', () => {
-    // 4 snapshots but with a 2-month gap between index 1 and 2
-    // Dates: Jan, Feb, Apr (gap!), May, only Jan→Feb and Apr→May are single-month pairs
     vi.spyOn(utils, 'snapTotal')
-      .mockReturnValueOnce(10000) // Jan prev
-      .mockReturnValueOnce(10500) // Feb cur  → Jan→Feb included (1 month gap)
-      .mockReturnValueOnce(10500) // Feb prev (for next pair check, gap=2, skipped)
-      .mockReturnValueOnce(10000) // Apr prev
-      .mockReturnValueOnce(10100) // May cur  → Apr→May included (1 month gap)
-      .mockReturnValueOnce(10100); // extra call guard
+      .mockReturnValueOnce(10000)
+      .mockReturnValueOnce(10500)
+      .mockReturnValueOnce(10500)
+      .mockReturnValueOnce(10000)
+      .mockReturnValueOnce(10100)
+      .mockReturnValueOnce(10100);
 
     const snaps: Snapshot[] = [
       { date: '2026-01' },
       { date: '2026-02' },
-      { date: '2026-04' }, // skipped March
+      { date: '2026-04' },
       { date: '2026-05' },
     ];
     const result = annualizedVolatility(snaps);
-    // Only 2 monthly return points should survive (Jan→Feb and Apr→May)
     expect(result.monthlyReturns.length).toBe(2);
   });
 
   it('returns annualized: null when too few consecutive pairs survive after gap filtering', () => {
-    // Only a single consecutive pair remains, not enough for variance
     vi.spyOn(utils, 'snapTotal')
       .mockReturnValueOnce(10000)
       .mockReturnValueOnce(10500)
       .mockReturnValue(10500);
 
-    // 3 snapshots but only 1 is a consecutive pair (Jan→Feb); Feb→Apr is a gap
     const snaps: Snapshot[] = [{ date: '2026-01' }, { date: '2026-02' }, { date: '2026-04' }];
     const result = annualizedVolatility(snaps);
     expect(result.annualized).toBeNull();
@@ -690,7 +673,6 @@ describe('money flows from trades', () => {
       source: 'trade_republic',
       ...extra,
     }) as Transaction;
-  /** A month-end snapshot whose investment account holds only the security X, plus any cash. */
   const snap = (date: string, held: number, cash = 0): Snapshot => ({
     date,
     etfs: held + cash,

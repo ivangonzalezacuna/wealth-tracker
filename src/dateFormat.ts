@@ -18,7 +18,7 @@ const MONTHS_EN = [
   'Dec',
 ];
 
-// English keeps its own table: Intl writes "Sept".
+// Intl writes "Sept".
 const SHORT_MONTHS =
   lang === 'en'
     ? MONTHS_EN
@@ -36,7 +36,6 @@ export function formatMonth(month: string): string {
   return `${SHORT_MONTHS[monthIdx]} ${year}`;
 }
 
-// Built once: lists format a date per row.
 const DAY_FORMAT = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
   month: 'short',

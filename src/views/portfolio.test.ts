@@ -15,7 +15,6 @@ type AnyRec = any;
 const costOption = () => chartFor('c-port-donut')!.option as AnyRec;
 const driftOption = () => chartFor('c-port-drift')!.option as AnyRec;
 
-// ── Mock store/config ──────────────────────────────────────────────
 const MOCK_ACCOUNTS: import('../types').Account[] = [
   {
     id: 'acct1',
@@ -159,7 +158,6 @@ function makeRebalancePd(overrides: Partial<PortfolioData> = {}): PortfolioData 
   });
 }
 
-/** Snapshot that provides market values matching the default makeRebalancePd ETF costs. */
 function makeRebalanceSnap(overrides: Record<string, number> = {}): Snapshot {
   return {
     date: '2026-06-01',
@@ -207,7 +205,6 @@ describe('renderPortfolio', () => {
       foldInto: '',
       order: 1,
     } as any);
-    // jsdom does not implement matchMedia; stub it for resolvedT()
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
       value: vi.fn().mockImplementation((query: string) => ({
@@ -288,7 +285,6 @@ describe('renderPortfolio', () => {
     const first = document
       .querySelector<HTMLElement>('.hold-row[data-etf-key]')!
       .querySelectorAll<HTMLElement>('[role="cell"]');
-    // Column order: ETF, Cost, Shares, Avg price, Realized, Div (net), Market value, Unrealized.
     expect(first[5].getAttribute('data-mobile-hidden')).toBe('1');
     expect(first[7].hasAttribute('data-mobile-hidden')).toBe(false);
 
@@ -530,9 +526,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
     const kpis = document.getElementById('port-kpis')!.textContent!;
     const kpisHtml = document.getElementById('port-kpis')!.innerHTML;
-    // Market value = 1200 (from snapshot for primary investment account)
     expect(kpis).toContain('1.200,00');
-    // Unrealized per-position requires ETF snapshot breakdown
     expect(kpisHtml).toContain('Unrealized gain');
     expect(kpisHtml).toContain('>-<');
   });
@@ -542,7 +536,6 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), [snap]);
 
     const kpis = document.getElementById('port-kpis')!.textContent!;
-    // Unrealized gain should use ETF position market value: 1200 - 1000 = 200
     expect(kpis).toContain('200,00');
 
     const summary = document.getElementById('port-summary')!.textContent!;
@@ -642,8 +635,6 @@ describe('renderPortfolio', () => {
 
   it('Total return equals unrealized plus realized plus dividends plus interest minus fees', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
-    // pd: totalInv=1000, gain=200, realizedPnL=0, totalDivNet=25, totalInterest=0, totalFees=2
-    // totalReturn = 200 + 0 + 25 + 0 - 2 = 223
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('223,00');
@@ -832,7 +823,6 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, []);
     const table = document.getElementById('port-table')!;
 
-    // Default "Held" filter shows only non-exited
     expect(table.textContent).toContain('IWDA');
     expect(table.textContent).not.toContain('EXITED');
     const chips = document.getElementById('port-filter-toggle')!;
@@ -840,7 +830,6 @@ describe('renderPortfolio', () => {
     expect(chips.textContent).toBe('All 2Held 1Closed 1');
     expect(chips.querySelector('[data-filter="held"]')!.getAttribute('aria-pressed')).toBe('true');
 
-    // Click "Closed" filter button
     const closedBtn = table.querySelector('[data-filter="closed"]') as HTMLElement;
     closedBtn.click();
     expect(table.textContent).toContain('EXITED');
@@ -849,7 +838,6 @@ describe('renderPortfolio', () => {
       'true',
     );
 
-    // Click "All" filter button
     const allBtn = table.querySelector('[data-filter="all"]') as HTMLElement;
     allBtn.click();
     expect(table.textContent).toContain('IWDA');
@@ -867,7 +855,6 @@ describe('renderPortfolio', () => {
     const pd = makePD();
     renderPortfolio(pd, []);
     const drift = document.getElementById('port-drift')!;
-    // With a single holding that has contribAmount, drift should render
     expect(drift.textContent).toContain('Allocation');
     expect(driftOption().yAxis.data).toEqual(['IWDA']);
   });
@@ -1040,7 +1027,6 @@ describe('renderPortfolio', () => {
     const detail = table.querySelector('.hold-detail') as HTMLElement;
     expect(detail).not.toBeNull();
     expect(detail.textContent).toContain('Market value');
-    // Unrealized gain lives in the collapsed row on every width, so the detail omits it.
     expect(detail.textContent).not.toContain('Unrealized gain');
     expect(detail.innerHTML).toContain('hold-detail-value pos');
   });
@@ -1084,7 +1070,6 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), []);
     const kpis = document.getElementById('port-kpis')!;
     expect(kpis.children.length).toBe(5);
-    // Only one set of data rows (non-header, non-total, non-filter)
     const rows = document.getElementById('port-table')!.querySelectorAll('.hold-row:not(.th)');
     expect(rows.length).toBe(1);
   });
@@ -1134,7 +1119,6 @@ describe('renderPortfolio', () => {
   });
 
   it('rebalance section is hidden when only one active holding', () => {
-    // MOCK_HOLDINGS has a single holding; plan.length < 2 so section should not appear.
     renderPortfolio(makePD(), []);
     const drift = document.getElementById('port-drift')!;
     expect(drift.innerHTML).not.toContain('Rebalance with contributions');
@@ -1143,7 +1127,6 @@ describe('renderPortfolio', () => {
   it('rebalance section is hidden when held positions have no ETF snapshot values', () => {
     setRebalanceHoldings();
     const pd = makeRebalancePd();
-    // No snapshot with holding values: all drift rows are cost-basis mode.
     renderPortfolio(pd, []);
     const drift = document.getElementById('port-drift')!;
     expect(drift.innerHTML).not.toContain('Rebalance with contributions');
@@ -1242,13 +1225,11 @@ describe('renderPortfolio', () => {
     renderPortfolio(pd, [makeRebalanceSnap()]);
     const drift = document.getElementById('port-drift')!;
 
-    // Click the "6 mo" button.
     const btn6 = drift.querySelector('[data-rebalance-months="6"]') as HTMLButtonElement;
     expect(btn6).not.toBeNull();
     btn6.click();
 
     expect(localStorage.getItem('drift-rebalance-months')).toBe('6');
-    // After click the section should still be present (re-rendered).
     expect(document.getElementById('port-drift')!.innerHTML).toContain(
       'Rebalance with contributions',
     );
@@ -1331,13 +1312,6 @@ describe('renderPortfolio', () => {
   });
 
   it('sell advisory mentions reviewing tax and fee impact', () => {
-    // Use a large portfolio where monthly contributions (500€/mo) cannot close
-    // the entire underweight gap in 12 months, IWDA remains overweight, so the
-    // sell advisory is triggered.
-    // IWDA: 80000 (80%, target 70%) → overweight +10%
-    // EM:   20000 (20%, target 30%) → underweight −10%
-    // projectedTotal at 12 months = 106000, needToBuy[EM] = 106000*0.3-20000=11800
-    // totalBudget = 6000 < 11800 → insufficient, IWDA stays overweight → sell warning.
     setRebalanceHoldings();
     const pd = makeRebalancePd({
       etfs: {
@@ -1359,10 +1333,6 @@ describe('renderPortfolio', () => {
   });
 
   it('renders an on-target state when projected gap is neutral', () => {
-    // 3 holdings so one can sit on-target while the others over/underweight drive redistribution.
-    // IWDA: 60% target, 62% actual (+2pp overweight)
-    // EM:   25% target, 25% actual ( 0pp on-target, locked)
-    // Bond: 15% target, 13% actual (-2pp underweight)
     MOCK_HOLDINGS.splice(
       0,
       MOCK_HOLDINGS.length,

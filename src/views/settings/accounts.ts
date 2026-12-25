@@ -49,17 +49,10 @@ import {
   createEditableListController,
 } from './editableList';
 
-// Accounts
-
-/** In-memory list of accounts kept in sync by add/edit/delete dialog operations. */
-
-/** Dialog suggestions from the accounts that stay (rows marked for removal don't count). */
 function accountDialogSuggestions(accounts: Account[]) {
   return accountSuggestions(keptItems(accounts));
 }
 
-// Unsaved list changes are tracked per item object, so they survive filtered
-// re-renders and nothing is persisted until the card's Save button is used.
 function accountTypeKey(a: Account): string {
   return a.moneyType || 'other';
 }
@@ -68,7 +61,6 @@ function accountTypeChipLabel(type: string): string {
   return type === 'other' ? t.settings.chips.other : shortAccountType(type);
 }
 
-/** Account types in use, in the canonical ACCOUNT_TYPES order (unknown types last). */
 function accountTypesInUse(all: Account[]): string[] {
   const used = new Set(all.map(accountTypeKey));
   const known = ACCOUNT_TYPES.map((t) => t.value).filter((v) => used.has(v));
@@ -123,7 +115,6 @@ function settingsAccountRows(all: Account[]): string {
   const filtered = filterSettingsAccounts(all);
   if (!filtered.length && all.length)
     return `<p class="note settings-acct-empty">${t.settings.accounts.noMatch}</p>`;
-  // Keep the original index so edit/remove operations target the right account.
   if (!filtered.length) return '';
   return (
     listHeaderHtml([
@@ -160,7 +151,6 @@ function settingsLifecycleChips(all: Account[]): string {
   });
 }
 
-/** Search and chips show on longer lists, or while filtering or with closed items. */
 const FILTER_MIN_ITEMS = 6;
 
 function accountFilterHidden(all: Account[]): boolean {
@@ -183,7 +173,6 @@ export function holdingFilterHidden(all: Holding[]): boolean {
   );
 }
 
-/** Type chips only show with 2+ types. */
 function syncAccountFilterBar(root: ParentNode, all: Account[]): void {
   const lifecycle = root.querySelector<HTMLElement>('#acct-lifecycle-toggle');
   if (lifecycle)
@@ -290,9 +279,6 @@ function renderAccountRow(a: Account, i: number): string {
   );
 }
 
-/** Mark an account for removal (or undo the mark). Nothing is persisted
- *  here; Save accounts commits the removal and retires its id. Accounts
- *  with stored snapshot balances cannot be marked at all. */
 async function toggleAccountRemoval(
   controller: EditableListController<Account>,
   idx: number,
@@ -333,7 +319,6 @@ interface FirstSetup {
 }
 let _firstSetup: FirstSetup | null = null;
 
-/** Opens the add dialog as step 1 of a new user's setup: the account is saved right away. */
 export function addFirstAccount(setup: FirstSetup): void {
   _firstSetup = setup;
   document.getElementById('btn-add-acct')?.click();
@@ -444,7 +429,7 @@ export function attachAccountListeners(root: HTMLElement): void {
         items: accounts,
         check,
         rerender: () => {
-          // The lifecycle filter survives edits and could hide the invalid rows.
+          // The filter could hide invalid rows.
           ss._accountsLifecycleFilter = 'all';
           rerenderAccountsTable(root, all);
         },
@@ -455,7 +440,6 @@ export function attachAccountListeners(root: HTMLElement): void {
       )
     )
       return;
-    // Auto-generate IDs for accounts that don't have one
     const taken = new Set([
       ...all.map((a) => (a.id || a.key || '').trim()).filter((id) => !!id),
       ...getRetiredAccountIds(),
@@ -478,9 +462,7 @@ export function attachAccountListeners(root: HTMLElement): void {
       return;
     try {
       let message = t.settings.accounts.saved;
-      // setAccounts runs before retireAccountIdsSafely so getAccounts() is
-      // correct before retirement's own settings write can trigger a refresh.
-      // Retirement never throws: a failed write is queued and retried on load.
+      // setAccounts first, so retirement's settings write sees current accounts.
       const saved = await withCardGuard(
         'accounts',
         btn,
@@ -520,7 +502,6 @@ export function rerenderAccountsTable(root: HTMLElement, accounts: Account[]): v
   ss._accounts = accounts.slice();
   const summary = root.querySelector('#settings-heading-accounts .settings-card-summary');
   if (summary) summary.textContent = t.settings.accounts.count(accounts.length);
-  // Edits reset the filter so a new or changed account is always visible.
   ss._accountsSettingsFilter = 'all';
   ss._accountsSettingsSearch = '';
   setSearch('settings-acct-search', '');

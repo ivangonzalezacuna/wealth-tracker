@@ -2,9 +2,6 @@ import { formatDate } from '../dateFormat';
 import { lang, t } from '../i18n';
 import { SYNC_ICONS, type SyncIconName } from '../views/icons';
 
-/** Header sync chip: one compact control that shows the sync state and,
- *  when it makes sense, acts on it (sync now, retry, resolve a conflict). */
-
 export type SyncStatus =
   | ''
   | 'loading'
@@ -27,38 +24,31 @@ interface SyncChipView {
   tone: 'ok' | 'info' | 'warn' | 'err';
   icon: 'spinner' | SyncIconName;
   label: string;
-  /** Word under the page title on phones, when it differs from the chip's label. */
   short?: string;
   title: string;
   action: SyncChipAction;
   busy: boolean;
-  /** Longer explanation shown in the account menu on phones. */
   card?: SyncCard;
 }
 
 interface SyncCard {
   heading: string;
   detail: string;
-  /** Label of the one action button, null when there is nothing to press. */
   button: string | null;
 }
 
 interface SyncChipInput {
   status: SyncStatus;
   msg?: string;
-  /** True while any sync or save holds the shared lock. */
   busy: boolean;
   lastOkAt: number | null;
   now: number;
-  /** True when this device has changes that are not in Google Drive yet. */
   pending?: boolean;
   conflict?: boolean;
   refreshRequired?: boolean;
-  /** False when no Google token is held right now, so syncing opens the Google sign-in first. */
   signedIn?: boolean;
 }
 
-/** "just now", "5 min ago", "3 h ago", "yesterday", or a short date. */
 export function relativeTime(at: number, now: number): string {
   const min = Math.floor(Math.max(0, now - at) / 60_000);
   if (min < 1) return t.sync.time.justNow;
@@ -67,13 +57,11 @@ export function relativeTime(at: number, now: number): string {
   if (h < 24) return t.sync.time.hours(h);
   if (h < 48) return t.sync.time.yesterday;
   const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
-  // English keeps the browser's own day/month order.
   return lang === 'en'
     ? new Date(at).toLocaleDateString(undefined, options)
     : formatDate(new Date(at), options);
 }
 
-/** Turn a raw sync error (which may embed a Drive JSON response) into one short line. */
 export function shortSyncError(msg: string | undefined): string {
   let text = (msg ?? '').split(/\r?\n/)[0];
   const brace = text.indexOf('{');
@@ -259,9 +247,6 @@ export function renderSyncChip(el: HTMLElement, view: SyncChipView | null): void
   }
 }
 
-/** Phone header: the chip is replaced by a badge on the account button, a status word after the
- *  page subtitle and an action card in the account menu. All three mirror the chip's view, and
- *  their buttons press the (hidden) chip so there is one place that decides what an action does. */
 function renderPhoneStatus(view: SyncChipView | null): void {
   const tone = view?.tone ?? '';
   const quiet = !view || view.tone === 'ok';

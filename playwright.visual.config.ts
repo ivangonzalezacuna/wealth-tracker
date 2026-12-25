@@ -1,9 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
-// Local screenshot check for refactors: capture on the base commit with --update-snapshots,
-// then run again on the branch. Images are platform-specific, so they stay out of git and CI.
-// Set PW_CHROME_PATH to use an installed Chrome instead of Playwright's download.
 export default defineConfig({
   testDir: './tests/visual',
   outputDir: './test-results/visual',

@@ -1,10 +1,6 @@
 import { t } from '../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../number';
 import { DEFAULT_ITEM_COLOR } from '../colors';
-/**
- * Promise-based add/edit account modal. All fields visible at once with inline validation.
- * Resolves with the Account draft on submit, or null on cancel/dismiss.
- */
 
 import { esc } from '../utils';
 import type { Account, ContribInterval } from '../types';
@@ -35,24 +31,15 @@ import { normalizeCountry } from '../model/countryCurrency';
 
 interface AccountDialogOptions {
   existing?: Account;
-  /** Preselected for a new item. */
   color?: string;
-  /** Suggestions for the institution autocomplete. */
   institutionSuggestions?: string[];
-  /** Country of each known institution (only when unambiguous), filled when one is picked. */
-  /** Currency used by the user's accounts per country; built-in defaults cover the rest. */
   countryLinks?: Record<string, string>;
-  /** Suggestions for the country autocomplete. */
   countrySuggestions?: string[];
-  /** Suggestions for the group autocomplete. */
   groupSuggestions?: string[];
-  /** Suggestions for the currency autocomplete (ISO 4217 codes). */
   currencySuggestions?: string[];
-  /** Existing account labels excluding the record being edited. */
   existingLabels?: string[];
   onLifecycle?: (mode: AccountLifecycleOptions['mode']) => void;
   onRemove?: () => void;
-  /** Set on a new user's first account; offers restoring a backup instead. */
   onRestore?: () => void;
 }
 
@@ -283,8 +270,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     combo('acctd-institution', toComboOptions(opts.institutionSuggestions ?? []));
     combo('acctd-currency', toComboOptions(opts.currencySuggestions ?? []));
     combo('acctd-country', countryOptions(opts.countrySuggestions ?? [], countryLinks));
-    // Country → currency, one way: the country sets the currency until the user types or
-    // picks a currency themselves; changing the currency never touches the country.
+    // Currency changes never change the country.
     const countryInput = overlay.querySelector<HTMLInputElement>('#acctd-country');
     const currencyInput = overlay.querySelector<HTMLInputElement>('#acctd-currency');
     if (countryInput && currencyInput) {
@@ -329,7 +315,6 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
         opts.onLifecycle!(mode);
       });
     });
-    // Closing or reopening is reviewed separately and would drop unsaved edits, so it waits for them.
     const lockLifecycle = (): void => {
       overlay.querySelectorAll<HTMLButtonElement>('.js-acctd-lifecycle').forEach((button) => {
         button.disabled = true;
@@ -358,7 +343,6 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     institutionInput.addEventListener('input', syncSubtitle);
     institutionInput.addEventListener('change', syncSubtitle);
 
-    // A primary investment gets its contribution from Holdings: the field turns read-only.
     const primaryCb = overlay.querySelector<HTMLInputElement>('#acctd-primary')!;
     const syncPrimary = (): void => {
       const primary = primaryCb.checked && typeSelect.value === 'investment';
@@ -372,7 +356,6 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
     primaryCb.addEventListener('change', syncPrimary);
     syncPrimary();
 
-    // Locked toggle, show/hide locked block
     const lockedCb = overlay.querySelector('#acctd-locked') as HTMLInputElement | null;
     const lockedBlock = overlay.querySelector('#acctd-locked-block') as HTMLElement | null;
     lockedCb?.addEventListener('change', () => {
@@ -465,7 +448,6 @@ function _submit(): void {
     contribAmount: isPrimary ? 0 : parseNumberInput(contribRaw, 'money') || 0,
     contribInterval: isPrimary ? 'monthly' : ((intervalVal || 'monthly') as ContribInterval),
     locked: isLocked,
-    // Kept when unlocked, so ticking Locked again brings the year back.
     lockedUntil: lockedUntilVal,
     extraContrib: parseNumberInput(extraContribRaw, 'money') || 0,
     currency: currencyVal,

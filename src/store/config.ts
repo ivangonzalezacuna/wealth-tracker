@@ -1,5 +1,3 @@
-/** Runtime config store - loads Accounts, Holdings, and Settings from local SQLite DB. */
-
 import {
   loadAccounts as dbLoadAccounts,
   saveAccounts as dbSaveAccounts,
@@ -76,15 +74,10 @@ export function getSettings(): Settings {
   return _settings;
 }
 
-/** Pushes the FX integration setting to the service; on by default when absent. */
 function applyFxServiceConfig(): void {
   configureFxService({ enabled: _settings.fx_integration_enabled !== '0' });
 }
 
-/**
- * Read a settings key as a finite number.
- * Returns `defaultVal` when the key is absent, empty, or non-numeric.
- */
 export function getNumberSetting(key: string, defaultVal: number): number {
   const n = parseFloat((_settings[key] ?? '').toString().trim());
   return Number.isFinite(n) ? n : defaultVal;
@@ -94,7 +87,6 @@ export function isConfigLoaded(): boolean {
   return _loaded;
 }
 
-/** Map accounts to the {key,label,color} shape used by chart legends. */
 export function getACCTS(): AccountEntry[] {
   return _accounts.map((a) => ({
     key: a.id || a.key || '',
@@ -103,12 +95,10 @@ export function getACCTS(): AccountEntry[] {
   }));
 }
 
-/** Get ISIN → shortName map from holdings. */
 export function getISINMap(): Record<string, string> {
   return Object.fromEntries(_holdings.map((h) => [h.isin, h.shortName]));
 }
 
-/** Get ISIN → metadata map from holdings. */
 export function getMETA(): Record<string, HoldingMeta> {
   return Object.fromEntries(
     _holdings.map((h) => [
@@ -122,19 +112,16 @@ export function getMETA(): Record<string, HoldingMeta> {
   );
 }
 
-/** Get ISINs in display order. */
 export function getISIN_ORDER(): string[] {
   return _holdings.map((h) => h.isin);
 }
 
-/** Computed: global monthly contribution budget from settings (in EUR). */
 export function getContributionBudgetAmount(): number {
   const raw = (_settings.monthly_contrib_budget || '').trim();
   const n = parseFloat(raw);
   return isNaN(n) || n <= 0 ? 0 : n;
 }
 
-/** Computed: global contribution cadence from settings (default 'monthly'). */
 export function getContributionInterval(): ContribInterval {
   const raw = (_settings.contribution_interval || '').toLowerCase().trim();
   if (raw === 'weekly' || raw === 'biweekly' || raw === 'monthly' || raw === 'quarterly') {
@@ -143,14 +130,12 @@ export function getContributionInterval(): ContribInterval {
   return 'monthly';
 }
 
-/** Computed: global contribution budget normalized to a monthly amount in EUR. */
 export function getMonthlyContribBudget(): number {
   const amount = getContributionBudgetAmount();
   const interval = getContributionInterval();
   return (amount * INTERVAL_PER_YEAR[interval]) / 12;
 }
 
-/** Computed: global calibration interval from settings (default 'monthly'). */
 export function getCalibrationInterval(): ContribInterval {
   const raw = (_settings.calibration_interval || '').toLowerCase().trim();
   if (raw === 'weekly' || raw === 'biweekly' || raw === 'monthly' || raw === 'quarterly') {
@@ -159,7 +144,6 @@ export function getCalibrationInterval(): ContribInterval {
   return 'monthly';
 }
 
-/** Computed: cost basis method from settings. */
 export function getCostBasisMethod(): 'fifo' | 'avgco' | 'lifo' | 'hifo' {
   const v = (_settings.costBasisMethod || '').toLowerCase();
   return v === 'fifo' || v === 'lifo' || v === 'hifo' ? v : 'avgco';
@@ -167,14 +151,12 @@ export function getCostBasisMethod(): 'fifo' | 'avgco' | 'lifo' | 'hifo' {
 
 const GOALS_KEY = 'goals';
 
-/** Get the list of named goals. */
 export function getGoals(): NamedGoal[] {
   return parseGoals(_settings[GOALS_KEY] || '');
 }
 
 const ALERTS_KEY = 'alerts';
 
-/** Get alert settings with defaults. */
 export function getAlertSettings(): AlertSettings {
   return parseAlertSettings(_settings[ALERTS_KEY] || '');
 }
@@ -183,7 +165,6 @@ export function onConfigChange(fn: (changed: ConfigChangeKind) => void | Promise
   _onChange = fn;
 }
 
-/** Populate the store from a cached IndexedDB snapshot (offline/read-only boot). */
 export function hydrateConfigFromCache(cfg: CachedConfig): void {
   _accounts = cfg.accounts || [];
   _holdings = cfg.holdings || [];
@@ -207,7 +188,6 @@ export async function loadConfig(): Promise<void> {
 
   applyFxServiceConfig();
 
-  // Flush any pending retired account IDs
   void flushPendingRetiredIds();
 }
 
@@ -215,7 +195,6 @@ export async function setAccounts(accounts: Account[]): Promise<void> {
   const previous = _accounts;
   _accounts = accounts;
   try {
-    // Read back from the database: the in-memory items may already carry the edits.
     const changes = diffAccounts(await dbLoadAccounts(), accounts);
     await dbSaveAccounts(accounts);
     await logConfigChanges(changes);
@@ -256,10 +235,7 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   }
 }
 
-/**
- * Net worth view inputs never ask to sign in. Changed while signed out, they are not marked as
- * unsent, so a newer Drive copy may replace them.
- */
+/** Device-only inputs: not marked unsent, so a newer Drive copy may replace them. */
 function staysOnDevice(keys: string[]): boolean {
   return !isSignedIn() && keys.every((k) => k.startsWith('dd_') || k === 'nw_inflation_rate');
 }
@@ -271,13 +247,11 @@ export async function setSetting(
 ): Promise<void> {
   const previous = { ..._settings };
   _settings[key] = value;
-  // UI-only keys (collapse state backup) change nothing on screen: no audit entry, re-render or upload.
   const uiOnly = UI_ONLY_SETTINGS.has(key);
   try {
     await dbSetSetting(key, value);
     if (log) await logConfigChanges(diffSettings(previous, { [key]: value }));
     if (key === 'fx_integration_enabled') applyFxServiceConfig();
-    // UI-only keys reach Drive with the next real change.
     if (!uiOnly) {
       if (!staysOnDevice([key])) scheduleUpload();
       _onChange?.('settings');
@@ -317,8 +291,7 @@ async function persistSettings(): Promise<void> {
 
 const RETIRED_IDS_KEY = 'retired_account_ids';
 
-// Retired ids whose DB write failed live in localStorage, outside the Settings store whose write
-// path may be what failed. getRetiredAccountIds() merges them so they count as taken at once.
+// localStorage, since the Settings write path may be what failed.
 const PENDING_RETIRED_IDS_KEY = 'wt_pending_retired_ids';
 
 function getPendingRetiredIds(): string[] {
@@ -332,9 +305,7 @@ function getPendingRetiredIds(): string[] {
 function setPendingRetiredIds(ids: string[]): void {
   try {
     localStorage.setItem(PENDING_RETIRED_IDS_KEY, JSON.stringify(ids));
-  } catch {
-    /* quota - best effort only, flushPendingRetiredIds retries next time */
-  }
+  } catch {}
 }
 
 export function getRetiredAccountIds(): string[] {
@@ -347,10 +318,7 @@ export function getRetiredAccountIds(): string[] {
   return [...new Set([...persisted, ...getPendingRetiredIds()])];
 }
 
-/** Called once per deleted account from Settings, so no future account can
- *  reuse (and inherit the Snapshots column of) a retired id. Throws on
- *  failure - callers that must never lose the id on a failed write should
- *  use retireAccountIdsSafely instead. */
+/** Retired ids are never reused: a new account would inherit old snapshot data. */
 export async function retireAccountIds(ids: string[]): Promise<void> {
   if (!ids.length) return;
   const existing = new Set(getRetiredAccountIds());
@@ -358,10 +326,7 @@ export async function retireAccountIds(ids: string[]): Promise<void> {
   await setSetting(RETIRED_IDS_KEY, JSON.stringify([...existing]));
 }
 
-/**
- * Retires ids without losing them to a failed write: on failure they queue in localStorage and
- * still count as taken. Returns false, never throws, when queued.
- */
+/** On failure the ids queue in localStorage and still count as taken. */
 export async function retireAccountIdsSafely(ids: string[]): Promise<boolean> {
   if (!ids.length) return true;
   try {
@@ -374,17 +339,11 @@ export async function retireAccountIdsSafely(ids: string[]): Promise<boolean> {
   }
 }
 
-/** Best-effort retry of any ids queued by retireAccountIdsSafely. Never
- *  throws. Safe to call opportunistically (on load, after any successful
- *  settings write) - a no-op when the queue is empty. */
 export async function flushPendingRetiredIds(): Promise<void> {
   const pending = getPendingRetiredIds();
   if (!pending.length) return;
   try {
     await retireAccountIds(pending);
     setPendingRetiredIds([]);
-  } catch {
-    // Still failing - leave queued, getRetiredAccountIds() still protects
-    // against reuse in the meantime.
-  }
+  } catch {}
 }

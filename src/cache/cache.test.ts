@@ -1,12 +1,7 @@
-/**
- * Tests for the cache layer: delta merge, aggregate caching,
- * cache invalidation on version bump, and cold-boot from cache.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TxType } from '../types';
 import type { Transaction, TxTypeValue } from '../types';
 
-// ── Mock idb-keyval (in-memory store) ────────────────────────────
 const mockStore = new Map<string, any>();
 
 vi.mock('idb-keyval', () => ({
@@ -26,7 +21,6 @@ vi.mock('idb-keyval', () => ({
   },
 }));
 
-// ── Import modules under test ────────────────────────────────────
 import {
   CACHE_VERSION,
   isCacheValid,
@@ -41,8 +35,6 @@ import {
   computeInputsHash,
   holdingsSignature,
 } from './db';
-
-// ── Helpers ──────────────────────────────────────────────────────
 
 function makeTx(id: string, date: string, type: TxTypeValue = TxType.BUY): Transaction {
   return {
@@ -62,8 +54,6 @@ function makeTx(id: string, date: string, type: TxTypeValue = TxType.BUY): Trans
     note: '',
   };
 }
-
-// ── Test suite ───────────────────────────────────────────────────
 
 describe('Cache: aggregate cache with inputsHash', () => {
   beforeEach(() => {
@@ -154,7 +144,6 @@ describe('Cache: aggregate cache with inputsHash', () => {
   });
 
   it('stores and retrieves aggregates from cache', async () => {
-    // Set schema version so cache is valid
     mockStore.set('meta:schemaVersion', CACHE_VERSION);
 
     const fakePd = { etfs: {}, totalInv: 1000, standaloneFees: 0, otherTax: 0 } as any;
@@ -185,7 +174,6 @@ describe('Cache: aggregate cache with inputsHash', () => {
     expect(result).toBe('test-hash-123');
   });
 
-  // Callers treat a falsy result as a failed write and show the cache warning.
   it('reports successful writes as true for every setter', async () => {
     mockStore.set('meta:schemaVersion', CACHE_VERSION);
     await expect(setCachedTransactions([makeTx('a', '2026-01-01')])).resolves.toBe(true);
@@ -237,12 +225,10 @@ describe('Cache: cold boot from cache (offline)', () => {
   });
 
   it('serves transactions from cache without network when valid', async () => {
-    // Simulate a populated cache
     mockStore.set('meta:schemaVersion', CACHE_VERSION);
     const txs = [makeTx('tx1', '2024-01-15'), makeTx('tx2', '2024-02-15')];
     mockStore.set('transactions', txs);
 
-    // Read from cache - no network calls needed
     const valid = await isCacheValid();
     expect(valid).toBe(true);
 

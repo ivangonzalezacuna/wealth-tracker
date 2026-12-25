@@ -1,7 +1,6 @@
 export {};
 
 declare global {
-  // Non-standard InputDeviceCapabilities API (Chrome/Android)
   interface InputDeviceCapabilities {
     firesTouchEvents: boolean;
   }

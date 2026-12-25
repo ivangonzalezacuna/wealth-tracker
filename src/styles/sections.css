@@ -1,6 +1,3 @@
-/* Shared pieces used across the sections. Font sizes stay those of the base styles. */
-
-/* KPIs: one flat strip with hairlines instead of tinted boxes. */
 .kpi-row {
   gap: 1px;
   background: var(--surface);
@@ -14,7 +11,6 @@
   border-radius: var(--radius-none);
   box-shadow: 0 0 0 1px var(--line);
 }
-/* The info trigger sits in the tile's top right corner. */
 .kpi-label {
   align-items: flex-start;
 }
@@ -22,12 +18,10 @@
   margin-left: auto;
 }
 
-/* Table headers stay on one line, so a trigger never changes their height. */
 .tbl [role='columnheader'] {
   white-space: nowrap;
 }
 
-/* Net worth */
 .nw-split {
   display: flex;
   gap: 2px;
@@ -70,7 +64,6 @@
   }
 }
 
-/* Portfolio */
 .kpi-row-groups .kpi-group {
   background: var(--surface);
   border-radius: var(--radius-none);
@@ -133,7 +126,6 @@
   }
 }
 
-/* Phone order: summary, holdings, then allocation. */
 @media (width <= 640px) {
   #port-content[style*='block'] {
     display: flex !important;
@@ -168,7 +160,6 @@
   }
 }
 
-/* Payments: dividends and interest in one list. */
 #div-filter {
   margin-bottom: var(--space-3);
 }
@@ -197,7 +188,6 @@
   }
 }
 @media (width <= 640px) {
-  /* The yearly summary sits above the paged list, so the list is last on the page. */
   .div-grid {
     display: flex;
     flex-direction: column;
@@ -222,7 +212,6 @@
   background: var(--surface);
 }
 
-/* Analytics */
 .range-toggle.an-tabs {
   display: none;
   margin-bottom: var(--space-4);
@@ -244,7 +233,6 @@
   display: block;
   border: 0;
 }
-/* Figures in a grid, so every ratio is visible at once. */
 #an-kpis-risk .kpi-group,
 #an-kpis-income .kpi-group,
 #an-kpis-l2 .kpi-group {
@@ -318,8 +306,6 @@
   margin-bottom: var(--space-5);
 }
 
-/* Log data */
-/* The page subtitle already carries the latest snapshot; the card does not repeat it. */
 #snap-latest-meta {
   display: none;
 }
@@ -343,7 +329,6 @@
   #snaps-list .snap-sub {
     display: none;
   }
-  /* DOM order is month, net worth, mix, change, note. */
   #snaps-list .snap-row-compact:not(.snap-row-selectable) > :nth-child(2),
   #snaps-list .snap-row-selectable > :nth-child(3) {
     order: 4;
@@ -407,7 +392,6 @@
     top: 0;
   }
 }
-/* Phones: the live summary takes two or three lines instead of five. */
 @media (width < 1000px), (max-height: 500px) {
   aside.snapd-live {
     flex-flow: row wrap;
@@ -452,12 +436,10 @@
     flex-basis: auto;
   }
 }
-/* Account columns stay readable on wide screens. */
 .snap-detail > .snap-account-grid {
   max-width: 1000px;
 }
 
-/* Long lists */
 .pagination-nav .js-page-n.active {
   border-color: var(--ink-2);
   color: var(--ink);
@@ -466,8 +448,6 @@
 .page-gap {
   padding: 0 var(--space-1);
 }
-/* Wider screens: the page bar stays in reach (range left, pages centre, rows right)
-   and column headers stay visible while a long table scrolls. */
 @media (width > 640px) and (min-height: 501px) {
   .pagination {
     position: sticky;
@@ -496,12 +476,10 @@
     z-index: 3;
     background: var(--surface);
   }
-  /* The import dialog ends in its own action row, so its page bar sits in the flow above it. */
   .csv-import-dialog .pagination {
     position: static;
   }
 }
-/* Sticky headers need no scroll container; from this width the columns fit. */
 @media (width >= 1000px) and (min-height: 501px) {
   .tbl:has(:is(#tx-ledger-list, #snaps-list, #div-history)),
   #tx-ledger-wrap {
@@ -509,8 +487,6 @@
   }
 }
 
-/* Settings */
-/* Status chips sit between a card's text and its arrow. */
 .settings-card-heading .attn-badge {
   margin-inline: auto var(--space-3);
   flex: none;
@@ -557,7 +533,6 @@
   }
 }
 
-/* Sign in and empty states */
 #signin-screen {
   display: none;
 }
@@ -608,7 +583,6 @@ body.signed-out :is(header, .nav, .section, #setup-banner) {
   justify-content: center;
   gap: var(--space-3);
 }
-/* The checklist is a plain card, not a tinted banner. */
 .setup-card {
   background: var(--surface);
   border-color: var(--line);
@@ -620,7 +594,6 @@ body.signed-out {
   padding-left: 0;
 }
 
-/* Shell: page subtitle and sidebar foot */
 .side-account {
   display: none;
 }
@@ -637,7 +610,6 @@ body.signed-out {
     grid-area: 2 / 1 / 3 / 5;
   }
 }
-/* The data line moves to the sidebar foot; narrower screens keep only the page line. */
 @media (width < 1000px), (max-height: 500px) {
   header #app-sub {
     display: none;
@@ -675,7 +647,6 @@ body.signed-out {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* One foot block: sync line, data line, theme, account; separated by one hairline */
   header #app-sub {
     position: fixed;
     bottom: calc(var(--space-4) + var(--foot-h, 102px) + var(--space-3));
@@ -712,7 +683,6 @@ body.signed-out {
   }
 }
 
-/* ── Net worth: one hero, a bottom row of goals, projection and property ── */
 #nw-kpis.kpi-row {
   display: flex;
   flex-wrap: wrap;
@@ -763,7 +733,6 @@ body.signed-out {
     top: -52px;
     right: 0;
   }
-  /* With the setup card above, the raised button would cover its actions. */
   #setup-banner:not([style*='none']) ~ #networth .nw-add {
     position: static;
     display: flex;
@@ -842,7 +811,6 @@ body.signed-out {
   }
 }
 
-/* Contributions, dividends, list loading */
 .div-disclaimer {
   margin: var(--space-3) 0 0;
 }
@@ -885,7 +853,6 @@ body.signed-out {
 .alloc-panel-head > .info-tip {
   margin-left: auto;
 }
-/* Each ratio reads label, figure, explanation, so figures line up across a row. */
 #an-kpis-risk .kpi-group-row .row-label,
 #an-kpis-income .kpi-group-row .row-label,
 #an-kpis-l2 .kpi-group-row .row-label {
@@ -905,7 +872,6 @@ body.signed-out {
   flex-basis: auto;
 }
 
-/* ── Settings: flat rows, plain rail, grouped advanced list ── */
 #settings-content .settings-list {
   border: 0;
   border-radius: var(--radius-none);
@@ -935,7 +901,6 @@ body.signed-out {
   }
 }
 
-/* Log data: actions sit beside the page title */
 @media (width >= 1000px) and (min-height: 501px) {
   #log-content {
     position: relative;
@@ -949,7 +914,6 @@ body.signed-out {
     flex: 1 1 0;
     max-width: none;
   }
-  /* The setup banner takes the space beside the title. */
   body:has(#setup-banner[style*='block']) #log-content .log-toolbar-actions {
     position: static;
     justify-content: flex-end;
@@ -957,9 +921,7 @@ body.signed-out {
   }
 }
 
-/* Mid widths: the rail takes room, so strips and tables give some back. */
 @media (width > 640px) and (width < 1000px) {
-  /* Lead tile on its own row; the others share the next row, none left over. */
   :is(#port-kpis, #div-kpis) {
     display: flex;
     flex-wrap: wrap;
@@ -1000,7 +962,6 @@ body.signed-out {
   }
 }
 
-/* Accounts card: tighter rows, share bar sits right under the text */
 #nw-detail-title {
   margin-bottom: var(--space-2);
 }
@@ -1011,7 +972,6 @@ body.signed-out {
   line-height: 1.35;
 }
 
-/* Goals: one flat block per goal, milestones always visible, one tight line each */
 .goal-block {
   padding-block: var(--space-2);
 }
@@ -1075,7 +1035,6 @@ body.signed-out {
   border-top: 1px solid var(--line-2);
 }
 
-/* Table headers: one quiet style everywhere (sentence case, no tracking) */
 .tbl-row.th,
 .th,
 .sortable-th,
@@ -1088,7 +1047,6 @@ body.signed-out {
   color: var(--ink-3);
 }
 
-/* Allocation charts: toolbar shares the legend line, rows never sit under it */
 #port-alloc-card .chart-wrap {
   margin-top: -26px;
 }
@@ -1097,7 +1055,6 @@ body.signed-out {
 }
 
 @media (width <= 640px) {
-  /* Market value reads as the page figure */
   #port-kpis > .kpi:first-child .kpi-val {
     font-size: var(--fs-15);
     letter-spacing: -0.02em;
@@ -1114,14 +1071,12 @@ body.signed-out {
 .port-two {
   align-items: start;
 }
-/* By-year rows: split under the year, no second table */
 @media (width > 640px) {
   .kpi-label {
     font-size: var(--fs-7);
   }
 }
 
-/* Analytics balance card: the KPI group inside is flat, not a second box */
 .analytics-balance-details .kpi-group {
   background: transparent;
   box-shadow: none;
@@ -1129,7 +1084,6 @@ body.signed-out {
   margin-top: var(--space-3);
 }
 
-/* CSV import dialog */
 .csv-import-dialog {
   max-width: 980px;
 }
@@ -1139,7 +1093,6 @@ body.signed-out {
   justify-content: space-between;
   gap: var(--space-3);
 }
-/* Phones: the action bar stays pinned to the foot of the sheet, with the count beside Import. */
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
   .csv-import-dialog .import-preview-actions {
     position: sticky;
@@ -1162,7 +1115,6 @@ body.signed-out {
   }
 }
 
-/* Log header actions: one height, no stray icons */
 .log-toolbar-actions .btn,
 .log-card-actions .btn {
   min-height: 26px;
@@ -1181,7 +1133,6 @@ body.signed-out {
   margin-bottom: var(--space-3);
 }
 
-/* Snapshot rows: quiet, like the transaction ledger */
 #snaps-list .snap-change {
   font-size: var(--fs-6);
   font-weight: 400;
@@ -1202,7 +1153,6 @@ body.signed-out {
   gap: 2px;
 }
 .tx-ledger-chip {
-  /* inline-block keeps ::first-letter working; the line height centres the label in the pill. */
   display: inline-block;
   line-height: 18px;
   vertical-align: middle;
@@ -1212,7 +1162,6 @@ body.signed-out {
   text-transform: uppercase;
 }
 
-/* Chip groups: hug their content, scroll sideways only */
 .segmented.filter-chips,
 .filter-bar .segmented {
   width: fit-content;
@@ -1225,7 +1174,6 @@ body.signed-out {
   display: none;
 }
 
-/* A chip row keeps its own line but only as wide as its chips */
 :is(.log-filter-bar, .filter-bar-stacked) > .filter-chips {
   flex: 0 1 100%;
   max-width: fit-content;
@@ -1236,7 +1184,6 @@ body.signed-out {
   }
 }
 
-/* Projection card */
 #nw-planning-card .proj-head {
   display: flex;
   align-items: center;
@@ -1262,7 +1209,6 @@ body.signed-out {
   border-top: 1px solid var(--line-2);
 }
 
-/* Allocation: the cost view has no legend line to share, so the chart must not ride up over the switch */
 #port-alloc-card[data-view='cost'] .chart-wrap {
   margin-top: 0;
 }
@@ -1270,7 +1216,6 @@ body.signed-out {
 :root {
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 2.5 3.5 3.5-3.5 3.5'/%3E%3C/svg%3E");
 }
-/* Rebalance: the same disclosure and type scale as the rest of the card, one small control row */
 .rebalance-collapsible {
   margin-top: var(--space-3);
   padding-top: var(--space-1);
@@ -1285,7 +1230,6 @@ body.signed-out {
 .rebalance-summary::after {
   display: none;
 }
-/* Every disclosure uses the same chevron as the row icons */
 .inline-details > summary::before,
 .rebalance-summary::before {
   content: '';
@@ -1376,7 +1320,6 @@ body.signed-out {
   }
 }
 
-/* Expandable detail panels (holdings, transactions, snapshots): one quiet key/value grid */
 .hold-detail {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
@@ -1420,7 +1363,6 @@ body.signed-out {
   }
 }
 
-/* Snapshot month strip: slim cells, same weight as the other small controls */
 .month-cell {
   height: 28px;
   border-radius: var(--radius-sm);
@@ -1430,7 +1372,6 @@ body.signed-out {
   gap: 4px;
 }
 
-/* KPI strips: figures read as the headline of each tile */
 @container (min-width: 200px) {
   :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val {
     font-size: var(--fs-14);
@@ -1439,7 +1380,6 @@ body.signed-out {
   }
 }
 
-/* By year: total on top, four labelled parts underneath */
 .annual-row {
   display: block;
   cursor: default;
@@ -1503,8 +1443,6 @@ body.signed-out {
   display: block;
 }
 
-/* Analytics figure groups: label, figure and note share rows across a line, whatever wraps.
-   Info tips sit in the corner of each figure, like the KPI strips. */
 :is(#an-kpis-risk, #an-kpis-income, #an-kpis-l2) .kpi-group {
   row-gap: var(--space-1);
 }
@@ -1532,7 +1470,6 @@ body.signed-out {
   padding-bottom: var(--space-3);
 }
 
-/* A card title's info trigger sits in the card's top right corner, after any status chip */
 .card-title:has(> .info-tip) {
   display: flex;
   align-items: center;
@@ -1567,7 +1504,6 @@ body.signed-out {
   flex: none;
 }
 
-/* Advanced settings: the same cards as the other tabs, with a quiet label per group */
 .settings-adv-label {
   margin: var(--space-4) 0 var(--space-2);
   font-size: var(--fs-7);
@@ -1578,7 +1514,6 @@ body.signed-out {
   margin-top: 0;
 }
 
-/* Disclosures and the snapshot detail: one quiet style */
 .hold-detail-accounts > summary,
 .snap-detail-positions > summary,
 .rebalance-zero-summary {
@@ -1659,7 +1594,6 @@ body.signed-out {
   }
 }
 
-/* Total return card: a figure strip like the analytics groups, a total, a quiet snapshot check */
 #port-summary {
   margin-top: var(--space-2);
 }
@@ -1723,8 +1657,6 @@ body.signed-out {
   }
 }
 
-/* One row system for holdings, transactions and snapshots: 13px medium primary, 11px muted
-   secondary, 13px value on the right, 44px rows on phone */
 #port-table .hold-row:not(.th) .hold-name,
 .tx-row:not(.th) [data-ledger-label='Name'],
 .tx-row:not(.th) .tx-row-title,
@@ -1756,9 +1688,6 @@ body.signed-out {
   }
 }
 
-/* Phone header: the sync state is a badge on the account button, a status word after the page
-   subtitle and an action card in the menu. The labelled chip stays for wide screens and the rail;
-   on phones it is hidden but still the one element the three phone controls press. */
 .sync-sub,
 .header-menu-badge,
 .header-menu-sync {
@@ -1957,7 +1886,6 @@ body.signed-out {
   margin-left: auto;
 }
 
-/* ── Language picker ── */
 #signin-screen .signin-lang {
   margin-top: var(--space-6);
 }

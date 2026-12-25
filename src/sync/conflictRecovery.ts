@@ -76,7 +76,6 @@ export function createConflictRecovery(options: RecoveryOptions) {
       }
       let selected: ConflictChoice | undefined;
       let conflict = getPendingSyncConflict();
-      // A figure that cannot be read only leaves its card without numbers.
       const summaries = conflict && {
         local: summarizeLocalCopy().catch(() => null),
         cloud: summarizeCloudCopy().catch(() => null),

@@ -1,4 +1,3 @@
-/* Buttons */
 .btn {
   font-family: inherit;
   padding: var(--space-3) var(--space-5);
@@ -54,7 +53,6 @@
   pointer-events: none;
 }
 
-/* Drop zone */
 .drop-zone {
   border: 2px dashed var(--line-2);
   border-radius: var(--radius-lg);
@@ -78,7 +76,6 @@
   width: 100%;
   height: 100%;
 }
-/* Show a focus ring on the drop zone when the hidden file input is keyboard-focused. */
 .drop-zone input[type='file']:focus-visible ~ * {
   outline: none;
 }
@@ -102,7 +99,6 @@
   color: var(--ink-3);
 }
 
-/* Misc */
 .note {
   font-size: var(--fs-8);
   color: var(--ink-3);
@@ -128,7 +124,6 @@ summary.section-label {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Shared inline disclosure for secondary details inside a card */
 .inline-details {
   margin-top: 0.5rem;
   border-top: 1px solid var(--line-2);
@@ -174,7 +169,6 @@ summary.section-label {
   border-radius: var(--radius-xs);
 }
 
-/* Net worth accounts card */
 .nw-acct-row .row-label {
   min-width: 0;
 }
@@ -198,7 +192,6 @@ summary.section-label {
   color: var(--neg);
 }
 
-/* Goal progress */
 .goal-progress {
   display: flex;
   align-items: center;
@@ -243,7 +236,6 @@ summary.section-label {
   color: var(--ink-2);
 }
 
-/* ETF breakdown section in snapshot form */
 .snap-etf-toggle {
   display: flex;
   align-items: center;
@@ -435,7 +427,6 @@ summary.section-label {
   color: var(--neg);
 }
 
-/* PWA update banner */
 .pwa-update-banner {
   position: fixed;
   left: 12px;
@@ -461,7 +452,6 @@ summary.section-label {
   flex-basis: 100%;
 }
 
-/* Spinner */
 .spinner {
   display: inline-block;
   width: 14px;
@@ -479,7 +469,6 @@ summary.section-label {
   }
 }
 
-/* Filtering, pagination, chart controls */
 .filter-bar {
   display: flex;
   align-items: center;
@@ -487,7 +476,6 @@ summary.section-label {
   margin-bottom: 0.75rem;
   flex-wrap: wrap;
 }
-/* Shared filter controls (src/ui/filterBar.ts). */
 .filter-chips {
   flex-wrap: nowrap;
   min-width: 0;
@@ -606,7 +594,6 @@ summary.section-label {
   white-space: nowrap;
 }
 
-/* Projections card (Forecast + Retirement withdrawals) */
 .proj-head {
   display: flex;
   align-items: center;

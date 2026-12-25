@@ -36,7 +36,6 @@ import { holdingFilterHidden } from './accounts';
 import { closedLast, listHeaderHtml, listRowHtml } from './listRow';
 import { parseHoldingName } from './helpers';
 
-/** "No buy since" hints by ISIN. */
 let _quiet = new Map<string, string>();
 
 function filterSettingsHoldings(all: Holding[], omit?: 'status' | 'type'): Holding[] {
@@ -63,13 +62,11 @@ function settingsHoldingChips(all: Holding[]): string {
   });
 }
 
-/** Kinds in use, in the order of the type picker. */
 function holdingKindsInUse(all: Holding[]): HoldingKind[] {
   const used = new Set(all.map((h) => h.kind));
   return (Object.keys(KINDS) as HoldingKind[]).filter((kind) => used.has(kind));
 }
 
-/** Only worth showing once the list mixes types (or while a type is picked). */
 function typeFilterHidden(all: Holding[]): boolean {
   return holdingKindsInUse(all).length < 2 && ss._holdingsTypeFilter === 'all';
 }
@@ -94,7 +91,6 @@ function settingsHoldingRows(all: Holding[]): string {
   const filtered = filterSettingsHoldings(all);
   if (!filtered.length && all.length)
     return `<p class="note settings-hold-empty">${t.settings.holdings.noMatch}</p>`;
-  // Keep the original index so delete/edit operations target the right holding.
   if (!filtered.length) return '';
   return (
     listHeaderHtml([
@@ -111,7 +107,6 @@ function settingsHoldingRows(all: Holding[]): string {
 }
 
 export function renderHoldingsCard(holdings: Holding[]): string {
-  // Cache the full list for merge-back when filter is active
   ss._holdings = holdings.slice();
   ss._allHoldings = holdings.slice();
   const activeCount = holdings.filter((h) => h.active).length;
@@ -146,7 +141,6 @@ export function renderHoldingsCard(holdings: Holding[]): string {
     </div>`;
 }
 
-/** What a row shows in its details column: the fields that tell holdings of one kind apart. */
 function holdingDetails(h: Holding): string {
   const ter = 'ter' in h && h.ter != null && isFinite(h.ter) ? `TER ${fmtPctNeg(h.ter, 2)}` : '';
   const parts =
@@ -174,7 +168,6 @@ function renderHoldingRow(h: Holding, i: number): string {
   const quiet = h.active ? _quiet.get(h.isin) : undefined;
   const maturity =
     h.kind === 'bond' && h.active ? t.settings.holdings.matures(formatMonth(h.maturity)) : '';
-  // The row keeps the first sentence of the note; the dialog shows the rest.
   const note = !h.active
     ? t.settings.holdings.closed
     : (pastDue?.split('. ')[0] ?? (maturity || quiet));
@@ -201,10 +194,6 @@ function renderHoldingRow(h: Holding, i: number): string {
   );
 }
 
-/**
- * Scoped repaint: rewrite only the holdings table rows and filter-button
- * active state. Does NOT touch sibling cards, so collapse state is preserved.
- */
 function applyHoldingsFilter(root: HTMLElement): void {
   const all = ss._allHoldings ?? getHoldings();
   const tbl = root.querySelector('#settings-holdings-tbl');
@@ -220,13 +209,11 @@ function applyHoldingsFilter(root: HTMLElement): void {
   if (bar) bar.hidden = holdingFilterHidden(all);
 }
 
-/** Mark a holding for removal (or undo the mark); Save holdings commits it. */
 function toggleHoldingRemoval(controller: EditableListController<Holding>, idx: number): void {
   if (isCardBusy('holdings')) return;
   controller.toggleRemoval(idx);
 }
 
-/** Updates the button and the row hints, which both come from the transactions. */
 function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
   const { proposals, quiet } = planAutofill(ss._suggestionTransactions, holdings);
   _quiet = quiet;
@@ -239,7 +226,6 @@ function applyTransactionPlan(root: HTMLElement, holdings: Holding[]): void {
     : t.settings.holdings.fromTransactions;
 }
 
-/** Previews the securities that are not holdings yet and adds the picked ones as drafts. */
 async function addFromTransactions(
   root: HTMLElement,
   controller: EditableListController<Holding>,
@@ -293,7 +279,6 @@ export function attachHoldingListeners(root: HTMLElement): void {
     })
     .catch(() => undefined);
 
-  // Filter toggle - scoped repaint, does NOT rebuild sibling cards
   bindChipGroup(root.querySelector('#hold-filter-toggle'), 'hfilter', (value) => {
     ss._holdingsSettingsFilter = value || 'all';
     applyHoldingsFilter(root);
@@ -397,7 +382,6 @@ export function attachHoldingListeners(root: HTMLElement): void {
 }
 
 export function rerenderHoldingsTable(root: HTMLElement, holdings: Holding[]): void {
-  // Update cache and reset filter to show all when modifying
   ss._holdings = holdings.slice();
   ss._allHoldings = holdings.slice();
   ss._holdingsSettingsFilter = 'all';

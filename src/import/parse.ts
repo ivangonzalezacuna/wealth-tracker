@@ -1,5 +1,3 @@
-/** Profile-driven CSV parser: an ImportProfile (plain data) turns any bank's export into Transactions. */
-
 import { shiftMonth } from '../model/monthCalendar';
 import { localToday } from '../utils';
 import { builtInProfiles } from './profiles/index';
@@ -13,12 +11,6 @@ import type {
   PreviewSummary,
 } from '../types';
 
-// Low-level CSV helpers
-
-/** Split a single CSV line respecting quoted fields.
- *  Handles RFC 4180 `""` escaping (a doubled quote inside a quoted field
- *  is a literal `"`), so a field like `"Say ""Hi"""` round-trips as
- *  `Say "Hi"` instead of silently dropping both quote characters. */
 function csvLine(line: string, sep = ','): string[] {
   const r: string[] = [];
   let cur = '',
@@ -26,7 +18,6 @@ function csvLine(line: string, sep = ','): string[] {
   for (let i = 0; i < line.length; i++) {
     if (line[i] === '"') {
       if (inQ && line[i + 1] === '"') {
-        // Escaped quote: emit one literal " and skip the pair
         cur += '"';
         i++;
       } else {
@@ -41,14 +32,11 @@ function csvLine(line: string, sep = ','): string[] {
   return r;
 }
 
-/** Detect whether the CSV uses semicolons or commas as delimiter. */
 function detectSeparator(headerLine: string): string {
   const bySemi = csvLine(headerLine, ';');
   const byComma = csvLine(headerLine, ',');
   return bySemi.length > byComma.length ? ';' : ',';
 }
-
-// Number parsing
 
 export function parseNumber(s: string | null | undefined, mode: DecimalMode = 'auto'): number {
   if (!s) return 0;
@@ -57,38 +45,29 @@ export function parseNumber(s: string | null | undefined, mode: DecimalMode = 'a
 
   if (mode === 'comma' || (mode === 'auto' && isGermanNumber(str))) {
     if (!/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/.test(str)) return NaN;
-    // German: dots are thousands, comma is decimal
     str = str.replace(/\./g, '').replace(',', '.');
   } else {
     if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(str)) return NaN;
-    // Standard: commas are thousands, dot is decimal
     str = str.replace(/,/g, '');
   }
   return Number(str);
 }
 
-/** Detect German number format: 1.234,56 or plain 12,34. */
 function isGermanNumber(s: string): boolean {
   return /^-?\d{1,3}(\.\d{3})*,\d+$/.test(s) || /^-?\d+,\d+$/.test(s);
 }
 
-// Date parsing
-
-/**
- * Parse a date string into ISO yyyy-mm-dd according to the given format.
- */
 export function parseDate(s: string | null | undefined, fmt: string): string {
   if (!s) return '';
   const str = s.trim();
 
-  // If it already contains 'T', it's an ISO datetime - take the date part
   if (str.includes('T')) return str.slice(0, 10);
 
   switch (fmt) {
     case 'YYYY-MM-DD':
     case 'ISO': {
       const m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (!m) return str; // best-effort passthrough
+      if (!m) return str;
       return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
     }
 
@@ -108,7 +87,7 @@ export function parseDate(s: string | null | undefined, fmt: string): string {
       return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
     }
     default:
-      return str; // unknown format - passthrough
+      return str;
   }
 }
 
@@ -124,14 +103,10 @@ export function isValidIsoDate(s: string): boolean {
   return day <= maxDay;
 }
 
-/** A date a transaction can have happened on: from 1970 to today. */
 export function isRecordableDate(s: string): boolean {
   return isValidIsoDate(s) && s >= '1970-01-01' && s <= localToday();
 }
 
-// Type mapping
-
-/** Maps a source type (and category) to a TxType, trying `TYPE|CATEGORY` then `TYPE`. Null if unmapped. */
 function mapType(
   rawType: string,
   rawCategory: string,
@@ -149,10 +124,7 @@ function mapType(
   return null;
 }
 
-/** Re-join raw lines so a quoted field containing a literal newline isn't
- *  split into two rows. A line is a genuine row boundary only when it has
- *  an even number of `"` characters seen so far (i.e. no quote is left
- *  "open" across the line break). */
+/** Quoted fields may contain newlines. */
 function joinQuotedLines(rawLines: string[]): string[] {
   const out: string[] = [];
   const parts: string[] = [];
@@ -160,7 +132,6 @@ function joinQuotedLines(rawLines: string[]): string[] {
 
   for (const line of rawLines) {
     parts.push(line);
-    // Count only the new line's quotes incrementally (O(n) total vs O(n²)).
     for (let i = 0; i < line.length; i++) {
       if (line[i] === '"') openQuotes++;
     }
@@ -170,16 +141,14 @@ function joinQuotedLines(rawLines: string[]): string[] {
       openQuotes = 0;
     }
   }
-  if (parts.length > 0) out.push(parts.join('\n')); // unbalanced trailing quote - best-effort passthrough
+  if (parts.length > 0) out.push(parts.join('\n'));
   return out;
 }
 
-/** Escape a field so `|` can be safely used as an internal separator. */
 function escapeKeyPart(v: string | number | null | undefined): string {
   return String(v ?? '').replace(/\|/g, '%7C');
 }
 
-/** Lightweight stable hash (FNV-1a, 32-bit) for deterministic row IDs. */
 function stableHash(input: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
@@ -189,9 +158,6 @@ function stableHash(input: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-// Profile detection
-
-/** Column position by header name: exact match first, then ignoring case. */
 function headerFinder(headers: string[]): (source: string) => number {
   const exact = new Map<string, number>();
   const lower = new Map<string, number>();
@@ -202,7 +168,6 @@ function headerFinder(headers: string[]): (source: string) => number {
   return (source) => exact.get(source) ?? lower.get(source.toLowerCase()) ?? -1;
 }
 
-/** Required headers the file does not have. An empty file has nothing to check. */
 export function missingColumns(text: string, profile: ImportProfile): string[] {
   const headerLine = text.trim().split('\n')[0] ?? '';
   if (!headerLine) return [];
@@ -252,8 +217,6 @@ export function detectProfile(
   return bestProfile;
 }
 
-// Generic parser
-
 export function parseWithProfile(text: string, profile: ImportProfile): ParseResult {
   const lines = joinQuotedLines(text.trim().split('\n'));
   if (lines.length < 2)
@@ -266,14 +229,11 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
       headerLine: lines[0] ?? '',
     };
 
-  // Resolve delimiter
   const sep = profile.delimiter === 'auto' ? detectSeparator(lines[0]) : profile.delimiter || ',';
 
-  // Parse header
   const hdrs = csvLine(lines[0], sep).map((h) => h.trim());
   const findHeaderIndex = headerFinder(hdrs);
 
-  // Build column index lookup: canonical field → column index
   const colIdx: Record<string, number> = {};
   for (const [canonical, source] of Object.entries(profile.columns)) {
     if (typeof source === 'number') {
@@ -288,7 +248,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
   const unmappedCounts: Record<string, number> = {};
   const dateErrorCounts: Record<string, number> = {};
   const numberErrorCounts: Record<string, { field: string; raw: string; count: number }> = {};
-  const idHashCounts: Record<string, number> = {}; // preserve duplicates with identical row hash
+  const idHashCounts: Record<string, number> = {};
   const errorLines: string[] = [];
   const numberErrorRows = new Set<Transaction>();
   const headerLine = lines[0];
@@ -302,7 +262,6 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
       return idx !== undefined ? (vals[idx] || '').trim() : '';
     };
 
-    // Date is mandatory
     const rawDate = get('date');
     const date = parseDate(rawDate, profile.dateFormat);
     if (!date) {
@@ -317,25 +276,20 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
       continue;
     }
 
-    // Type mapping
     const rawType = get('type');
     const rawCategory = get('category');
     const canonicalType = mapType(rawType, rawCategory, profile.typeMap);
 
     if (canonicalType === null) {
-      // Unmapped - still include the row, tagged as unmapped
       const sourceKey = rawCategory ? `${rawType}|${rawCategory}` : rawType;
       const upperKey = sourceKey.toUpperCase() || 'EMPTY';
       unmappedCounts[upperKey] = (unmappedCounts[upperKey] || 0) + 1;
 
-      // When skipUnmapped is set, exclude rows not in typeMap entirely
       if (profile.skipUnmapped) continue;
     }
 
-    // The canonical type for the tx: use mapped value or preserve raw (uppercased)
     const txType = (canonicalType || (rawType || '').toUpperCase() || 'UNKNOWN') as TxTypeValue;
 
-    /** Parse a number field, tracking non-empty cells that fail to parse. */
     let hadNumberError = false;
     const parseField = (field: string): number => {
       const raw = get(field);
@@ -363,10 +317,7 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
 
     if (hadNumberError) errorLines.push(lines[i]);
 
-    // Generate a deterministic ID when the CSV provides none.
-    // Profiles that lack an id column must declare `idColumns`.
-    // The suffix is derived from row content (not a session counter), so
-    // re-imports in separate sessions remain stable per logical row.
+    // Derived from row content so re-imports stay stable.
     let id = get('id');
     if (!id && profile.idColumns) {
       const baseKey = profile.idColumns
@@ -425,11 +376,9 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
     if (hadNumberError) numberErrorRows.add(tx);
   }
 
-  // Filter rows that somehow still have no date or type (shouldn't happen after above guards)
   let filtered = transactions.filter((t) => t.date && t.type);
 
   if (profile.mergeTaxIntoInterest) {
-    // A merged row keeps the warning of any row folded into it.
     const fold = (into: Transaction, row: Transaction) => {
       if (numberErrorRows.has(row)) numberErrorRows.add(into);
     };
@@ -504,9 +453,6 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
   };
 }
 
-/**
- * Generate a preview summary for parsed results.
- */
 export function previewSummary(parsed: ParseResult): PreviewSummary {
   const { transactions, unmapped, dateErrors, numberErrors, errorLines, headerLine } = parsed;
   const byCounts: Record<string, number> = {};

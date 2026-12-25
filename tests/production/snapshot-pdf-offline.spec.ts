@@ -42,7 +42,7 @@ test('production CSP permits the local PDF worker and installed PWA imports offl
       }),
     )
     .toBe(true);
-  // Firefox request interception bypasses service workers, even for unrelated routes.
+  // Firefox request interception bypasses service workers.
   await page.unrouteAll();
   await context.setOffline(true);
   await page.reload();

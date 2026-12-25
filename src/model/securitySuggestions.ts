@@ -3,7 +3,6 @@ import type { Transaction } from '../types';
 export interface SecuritySuggestionPair {
   isin: string;
   name: string;
-  /** Currency of the latest transaction for this security. */
   currency?: string;
 }
 

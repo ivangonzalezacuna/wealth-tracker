@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** sql.js SQLite singleton, saved to IndexedDB after every write. Migrates on open. */
 
 import initSqlJs, { type Database } from 'sql.js';
 import sqlWasmBrowserUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
@@ -18,20 +17,15 @@ let _db: Database | null = null;
 let _sqlPromise: ReturnType<typeof initSqlJs> | null = null;
 let _openPromise: Promise<Database> | null = null;
 
-// Promise chain serializing concurrent IDB writes (see persistDb).
 let _persistChain: Promise<void> = Promise.resolve();
 
-/** Get (or lazily create) the sql.js SQL engine. */
 function getSqlJs(): ReturnType<typeof initSqlJs> {
   if (!_sqlPromise) {
     const attempt = initSqlJs({
-      // Use Vite-managed asset URL so JS and WASM always resolve from the same package version.
       locateFile: () => sqlWasmBrowserUrl,
-      // Use SQLite's native math functions; the legacy sql.js extension functions are deprecated.
       useOldExtensionFunctions: false,
     });
     _sqlPromise = attempt;
-    // Don't cache a failed load: the next call tries again.
     attempt.catch(() => {
       if (_sqlPromise === attempt) _sqlPromise = null;
     });
@@ -91,10 +85,6 @@ function setDbVersion(db: Database, version: number): void {
   ]);
 }
 
-/**
- * Open (or create) the database. Idempotent - returns the same instance
- * on repeated calls within a session; concurrent callers share one open.
- */
 export function getDb(): Promise<Database> {
   if (_db) return Promise.resolve(_db);
   _openPromise ??= openDatabase().finally(() => {
@@ -103,7 +93,7 @@ export function getDb(): Promise<Database> {
   return _openPromise;
 }
 
-/** Builds the handle locally and publishes it as _db only once it is fully open. */
+/** Published only once fully open. */
 async function openDatabase(): Promise<Database> {
   const SQL = await getSqlJs();
   const existing = await idbGet();
@@ -134,7 +124,6 @@ async function openDatabase(): Promise<Database> {
   return db;
 }
 
-/** Apply migrations from currentVersion+1 up to SCHEMA_VERSION. */
 function applyMigrations(db: Database, currentVersion: number): void {
   for (let v = currentVersion + 1; v <= SCHEMA_VERSION; v++) {
     const stmts = MIGRATIONS[v];
@@ -153,17 +142,13 @@ function applyMigrations(db: Database, currentVersion: number): void {
   }
 }
 
-/** Persists a database state to IndexedDB. Calls are serialized so writers never race. */
 export function persistDb(db: Database | null = _db): Promise<void> {
   if (!db) return Promise.resolve();
-  // Capture the db reference now; the export happens when the slot opens.
   const capture = db;
   const slot = _persistChain.then(() => {
     const data = capture.export();
     return idbSet(data);
   });
-  // Advance the chain regardless of success/failure so later callers are
-  // never blocked by a transient error in an earlier slot.
   _persistChain = slot.then(
     () => {},
     () => {},
@@ -171,9 +156,6 @@ export function persistDb(db: Database | null = _db): Promise<void> {
   return slot;
 }
 
-/**
- * Export the full database as a Uint8Array (for Drive AppData upload).
- */
 export function exportDb(): Uint8Array | null {
   if (!_db) return null;
   return _db.export();
@@ -185,11 +167,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((byte, i) => byte === b[i]);
 }
 
-/**
- * Stage multi-table edits so failed persistence cannot change the live database. If the live
- * database changed while the copy was saving, the edit is redone on top of it, so the action
- * must be safe to run more than once.
- */
+/** May rerun the action on top of concurrent changes, so it must be idempotent. */
 export async function atomicFinancialWrite(action: (db: Database) => void): Promise<void> {
   await getDb();
   const SQL = await getSqlJs();
@@ -228,7 +206,6 @@ export interface DbSummary {
   transactions: number;
 }
 
-/** Headline figures of a database file, read from a temporary copy. */
 export async function summarizeDb(data: Uint8Array): Promise<DbSummary> {
   const SQL = await getSqlJs();
   const db = new SQL.Database(data);
@@ -247,23 +224,18 @@ export async function summarizeDb(data: Uint8Array): Promise<DbSummary> {
   }
 }
 
-/**
- * Replaces the local database with a downloaded copy, merging local-only rows back unless
- * disabled. The old database stays open until every step succeeds.
- */
+/** The old database stays open until every step succeeds. */
 export async function importDb(
   data: Uint8Array,
   opts: { preserveLocalTransactions?: boolean; preserveLocalConfig?: boolean } = {},
 ): Promise<void> {
-  // Wait for an open in progress so its local rows are merged back; a failed open is ignored.
+  // So local rows are merged back.
   if (_openPromise) await _openPromise.catch(() => undefined);
   const SQL = await getSqlJs();
   const previousDb = _db;
   const preserveLocalTransactions = opts.preserveLocalTransactions !== false;
   const preserveLocalConfig = preserveLocalTransactions && opts.preserveLocalConfig !== false;
 
-  // Snapshot all local rows before replacing so we can merge them back into
-  // the newly imported cloud DB, preserving any offline edits.
   let localTxRows: unknown[][] = [];
   let localAccountRows: unknown[][] = [];
   let localHoldingRows: unknown[][] = [];
@@ -285,7 +257,6 @@ export async function importDb(
 
     assertCurrentSchema(newDb);
 
-    // Merge back local rows that the cloud copy doesn't have or is outdated on.
     if (localTxRows.length > 0) mergeLocalTransactions(newDb, localTxRows);
     if (localAccountRows.length > 0) mergeLocalAccounts(newDb, localAccountRows);
     if (localHoldingRows.length > 0) mergeLocalHoldings(newDb, localHoldingRows);
@@ -293,27 +264,19 @@ export async function importDb(
     if (localSettingRows.length > 0) mergeLocalSettings(newDb, localSettingRows);
 
     validateFinancialData(readFinancialData(newDb));
-    // Persist the imported DB before swapping it into the live singleton.
     await persistDb(newDb);
 
-    // All steps succeeded: swap the singleton.
     _db = newDb;
     previousDb?.close();
     newDb = null;
   } catch (err) {
-    // Discard the failed new database; _db keeps pointing at the previous one.
     try {
       newDb?.close();
-    } catch {
-      /* ignore secondary close error */
-    }
+    } catch {}
     throw err;
   }
 }
 
-/**
- * Read all transaction rows from a database as raw arrays (for re-insertion).
- */
 function getLocalTransactionRows(db: Database): unknown[][] {
   const result = db.exec(
     'SELECT id, date, source, type, name, isin, shares, price, amount, fee, tax, currency, fx_rate, note, category FROM transactions ORDER BY date ASC, rowid ASC',
@@ -350,7 +313,6 @@ function getLocalSettingRows(db: Database): unknown[][] {
   return result[0].values;
 }
 
-/** Re-inserts local-only transactions into the freshly imported cloud DB, skipping rows already there. */
 function mergeLocalTransactions(db: Database, rows: unknown[][]): void {
   const stmt = db.prepare(
     'INSERT OR IGNORE INTO transactions (id, date, source, type, name, isin, shares, price, amount, fee, tax, currency, fx_rate, note, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -401,11 +363,8 @@ function mergeLocalSettings(db: Database, rows: unknown[][]): void {
   stmt.free();
 }
 
-/**
- * Completely destroy the local database (factory reset).
- */
 export async function destroyDb(): Promise<void> {
-  // Wait for an open in progress so it cannot publish a handle to the deleted data.
+  // So no handle to deleted data gets published.
   if (_openPromise) await _openPromise.catch(() => undefined);
   if (_db) {
     _db.close();

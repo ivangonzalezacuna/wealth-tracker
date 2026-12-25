@@ -1,8 +1,4 @@
 import { t } from '../i18n';
-/**
- * Snapshot FX normalization converts non-EUR account balances to the
- * reporting currency (EUR) at the month-end rate for the snapshot month.
- */
 
 import type { Snapshot, Account } from '../types';
 import { resolveMonthEndRate, APP_CURRENCY } from '../fx';
@@ -14,7 +10,6 @@ export interface SnapshotReviewResult {
   rates?: Record<string, number>;
 }
 
-/** Normalize only explicitly entered fields; hidden/retired canonical keys stay untouched. */
 export async function normalizeSnapshotReview(
   snap: Snapshot,
   currencies: Record<string, string>,
@@ -56,12 +51,11 @@ export async function normalizeSnapshotReview(
   } catch {
     return { error: t.validation.fxFetchFailed };
   } finally {
-    // Telemetry is best effort and must not fail the snapshot.
+    // Telemetry must not fail the snapshot.
     if (attempted) void recordFxNormalize(attempted, resolved, failed).catch(() => {});
   }
 }
 
-/** Distinct non-base currencies across the accounts. */
 export function getNonBaseCurrencies(accounts: Account[]): string[] {
   return [
     ...new Set(
@@ -72,7 +66,6 @@ export function getNonBaseCurrencies(accounts: Account[]): string[] {
   ];
 }
 
-/** Memoized month-end rate lookup for one review, so each pair is fetched at most once. */
 function makeCachedRateLookup(yearMonth: string): (currency: string) => Promise<number | null> {
   const rateCache = new Map<string, number | null>();
   return async (currency: string): Promise<number | null> => {

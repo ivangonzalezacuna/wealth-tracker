@@ -31,7 +31,6 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
     const engine = await (window as unknown as E2EWindow).__wtE2E.load<
       typeof import('../../src/sync/engine')
     >(enginePath);
-    // A background Drive check can briefly hold the sync lock; retry until it settles.
     let pushed = false;
     for (let attempt = 0; attempt < 50 && !pushed; attempt++) {
       engine.cancelPendingUpload();
@@ -553,7 +552,7 @@ test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
   const dialog = page.getByRole('alertdialog', { name: 'Which copy do you want to keep?' });
   await expect(dialog).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  // Dispatched inside the page: Playwright's dispatchEvent crashes its Firefox on this drag.
+  // dispatchEvent from Playwright crashes its Firefox on this drag.
   await dialog.locator('.sheet-grip').evaluate((grip) => {
     const { left, top, width } = grip.getBoundingClientRect();
     for (const [type, dy] of [

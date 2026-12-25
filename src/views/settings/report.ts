@@ -14,10 +14,6 @@ import {
   SYNC_BUSY_TITLE,
 } from './shared';
 
-/**
- * Return the set of calendar years that have at least one snapshot or
- * transaction entry, sorted descending. Used to populate the year selector.
- */
 export function _getEligibleYears(txs: Transaction[], snaps: Snapshot[]): number[] {
   const years = new Set<number>();
   for (const s of snaps) years.add(parseInt(s.date.substring(0, 4), 10));
@@ -44,7 +40,6 @@ export function renderReportCard(): string {
     </div>`;
 }
 
-/** Kept across Settings redraws. */
 let selectedYear = '';
 
 export function attachReportListeners(root: HTMLElement): void {
@@ -63,7 +58,7 @@ export function attachReportListeners(root: HTMLElement): void {
     yearEl.disabled = true;
     btn.disabled = true;
     btn.dataset.reportReady = 'false';
-    // Not showMsg: it repeats its text on the next frame, after a fast load has cleared it.
+    // Not showMsg: its next-frame repeat would override a fast result.
     root.querySelector('#report-msg')!.textContent = t.settings.report.loadingYears;
     loading = (async () => {
       try {
@@ -108,13 +103,11 @@ export function attachReportListeners(root: HTMLElement): void {
       btn.disabled = true;
       btn.textContent = t.settings.report.generating;
 
-      // Ensure year options are loaded (covers keyboard-only or programmatic clicks).
       await ensureYearsLoaded();
 
       const year = yearEl && yearEl.value ? parseInt(yearEl.value, 10) : NaN;
       const [txs, snaps] = await Promise.all([loadTransactions(), loadSnapshots()]);
 
-      // Revalidate: ensure the selected year still has real data.
       if (isNaN(year) || !_getEligibleYears(txs, snaps).includes(year)) {
         showMsg(
           'report-msg',

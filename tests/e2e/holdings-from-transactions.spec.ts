@@ -40,7 +40,6 @@ test('previews new holdings and leaves existing ones unchanged', async ({ page }
   await expect(button).toHaveText('Add from transactions (2)');
   await button.click();
 
-  // Closing an untouched preview asks nothing.
   await expect(page.locator('.af-overlay')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.af-overlay')).toHaveCount(0);
@@ -55,7 +54,6 @@ test('previews new holdings and leaves existing ones unchanged', async ({ page }
   await expect(ftse.locator('.af-status')).toContainText('Active');
   await expect(ftse.locator('.af-short')).toBeHidden();
 
-  // A changed status is worth asking about.
   await page.keyboard.press('Escape');
   await page.click('.js-confirm-cancel');
 

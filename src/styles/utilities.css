@@ -1,4 +1,3 @@
-/* Utilities: single-purpose helpers named by the token scale they use. */
 .u-mt-1 {
   margin-top: var(--space-1);
 }
@@ -72,7 +71,6 @@
 .u-pos {
   color: var(--pos);
 }
-/* Cell hooks set by the table renderers */
 [data-align='right'] {
   text-align: right;
 }

@@ -1,7 +1,6 @@
 import type { BackupFile } from '../../../src/backup/exportImport';
 import type { Holding, Snapshot, Transaction } from '../../../src/types';
 
-/** 30 months (2023-01 → 2025-06) of snapshots and savings-plan buys for chart interaction tests. */
 export function chartBackup(): BackupFile {
   const holdings: Holding[] = ['ALPHA', 'BETA'].map((shortName, i) => ({
     isin: `IE00CHART00${i}`,

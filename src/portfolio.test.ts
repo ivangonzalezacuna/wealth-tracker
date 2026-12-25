@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { TxType } from './types';
 import type { Transaction } from './types';
 
-// Isolate portfolio calculations from the configured accounts and holdings.
 vi.mock('./store/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./store/config')>()),
   getISINMap: () => ({
@@ -17,7 +16,6 @@ vi.mock('./store/config', async (importOriginal) => ({
 
 const { computePD, throughLatestSnapshot } = await import('./portfolio');
 
-/** Helpers */
 function buyTx(isin: string, date: string, shares: number, amount: number, fee = 0): Transaction {
   return {
     id: '',
@@ -110,7 +108,6 @@ describe('computePD', () => {
     ];
     const pd = computePD(txs, { method: 'avgco' });
 
-    // avg cost = 100/share; sold 5 @ cost 500; proceeds 600; realized = 100
     expect(pd.realizedPnL).toBeCloseTo(100);
     expect(pd.etfs['IE00B4L5Y983'].realizedPnL).toBeCloseTo(100);
     expect(pd.etfs['IE00B4L5Y983'].shares).toBeCloseTo(5);
@@ -164,7 +161,6 @@ describe('computePD', () => {
   it('standalone FEE rows contribute to totalFees', () => {
     const txs = [
       buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000, 5),
-      // Standalone custody fee, no ISIN, amount is the fee charge
       {
         id: '',
         source: '',
@@ -180,7 +176,6 @@ describe('computePD', () => {
         currency: 'EUR',
         fxRate: 0,
       } as import('./types').Transaction,
-      // Standalone FEE with fee field instead of amount
       {
         id: '',
         source: '',
@@ -199,7 +194,6 @@ describe('computePD', () => {
     ];
     const pd = computePD(txs);
 
-    // 5 (embedded BUY fee) + 2 (standalone FEE amount) + 1.5 (standalone FEE fee field)
     expect(pd.totalFees).toBeCloseTo(8.5);
   });
 
@@ -278,7 +272,6 @@ describe('computePD', () => {
     ];
     const pd = computePD(txs);
 
-    // monthly should reflect BUYs only: 1000 + 500 = 1500
     expect(pd.monthly['2024-01']).toBeCloseTo(1500);
     expect(pd.months).toEqual(['2024-01']);
   });
@@ -308,13 +301,12 @@ describe('computePD', () => {
 
   it('works with fifo method', () => {
     const txs = [
-      buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000), // lot 1: 10 @ 100
-      buyTx('IE00B4L5Y983', '2024-02-01', 10, 1500), // lot 2: 10 @ 150
-      sellTx('IE00B4L5Y983', '2024-03-01', 10, 1400), // FIFO sells lot 1 first
+      buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000),
+      buyTx('IE00B4L5Y983', '2024-02-01', 10, 1500),
+      sellTx('IE00B4L5Y983', '2024-03-01', 10, 1400),
     ];
     const pd = computePD(txs, { method: 'fifo' });
 
-    // FIFO: sold 10 from lot 1 @ 100 = cost 1000; realized = 1400-1000 = 400
     expect(pd.realizedPnL).toBeCloseTo(400);
     expect(pd.etfs['IE00B4L5Y983'].cost).toBeCloseTo(1500);
   });
@@ -353,19 +345,18 @@ describe('computePD', () => {
     ];
     const pd = computePD(txs);
 
-    // monthly should only include the BUY (1000), not the DEPOSIT (500)
     expect(pd.monthly['2024-01']).toBeCloseTo(1000);
     expect(pd.months).toEqual(['2024-01']);
   });
 
   it('DCA monthly includes BUY fees, matching totalInv', () => {
     const txs = [
-      buyTx('IE00B4L5Y983', '2024-01-15', 10, 1000, 1), // fee 1
-      buyTx('IE00B4L5Y983', '2024-02-15', 5, 600, 1), // fee 1
+      buyTx('IE00B4L5Y983', '2024-01-15', 10, 1000, 1),
+      buyTx('IE00B4L5Y983', '2024-02-15', 5, 600, 1),
     ];
     const pd = computePD(txs, { method: 'avgco' });
 
-    expect(pd.totalInv).toBeCloseTo(1602); // 1000+1+600+1
+    expect(pd.totalInv).toBeCloseTo(1602);
     const monthlySum = Object.values(pd.monthly).reduce((s, v) => s + v, 0);
     expect(monthlySum).toBeCloseTo(pd.totalInv);
   });
@@ -374,7 +365,6 @@ describe('computePD', () => {
     const txs: Transaction[] = [
       buyTx('IE00B4L5Y983', '2024-01-01', 10, 1000),
       interestTx('2024-01-31', 100),
-      // Dividend with -3.44 tax withheld
       {
         id: '',
         source: '',
@@ -390,7 +380,6 @@ describe('computePD', () => {
         currency: 'EUR',
         fxRate: 0,
       },
-      // TAX refund of +3.44 (TAX_OPTIMIZATION)
       {
         id: '',
         source: '',
@@ -409,7 +398,6 @@ describe('computePD', () => {
     ];
     const pd = computePD(txs);
 
-    // totalTax is only dividend tax (refunds go to taxBySource, not subtracted)
     expect(pd.totalTax).toBeCloseTo(3.44);
   });
 
@@ -436,24 +424,16 @@ describe('computePD', () => {
   });
 
   it('same-day transactions preserve insertion order (stable sort)', () => {
-    // FIFO correctness depends on same-date events being processed in the order they
-    // arrive (i.e. the order loadTransactions() returns them via ORDER BY rowid ASC).
-    // computePD uses a stable JS sort, so the caller-supplied order is preserved for
-    // ties. This test confirms that two same-day BUYs followed by a SELL are matched
-    // FIFO against the first BUY (cheaper lot) when that lot was inserted first.
+    // Same-date order (rowid) matters for FIFO.
     const isin = 'IE00B4L5Y983';
     const txs = [
-      // Lot A, inserted first (lower rowid), lower cost basis per share
-      buyTx(isin, '2024-03-01', 5, 500), // avg 100/share
-      // Lot B, inserted second (higher rowid), higher cost basis per share
-      buyTx(isin, '2024-03-01', 5, 600), // avg 120/share
-      sellTx(isin, '2024-03-01', 5, 700), // sell 5 shares
+      buyTx(isin, '2024-03-01', 5, 500),
+      buyTx(isin, '2024-03-01', 5, 600),
+      sellTx(isin, '2024-03-01', 5, 700),
     ];
     const pd = computePD(txs, { method: 'fifo' });
 
-    // FIFO: first 5 shares (lot A at cost 500) are sold for 700 → realized P&L = +200
     expect(pd.realizedPnL).toBeCloseTo(200);
-    // Remaining lot B (5 shares at cost 600) still open
     expect(pd.etfs[isin].cost).toBeCloseTo(600);
   });
 });
@@ -461,7 +441,6 @@ describe('computePD', () => {
 describe('computePD: mixed-currency FX normalization', () => {
   const ISIN = 'IE00B4L5Y983';
 
-  /** BUY in a specific currency */
   function buyFx(
     isin: string,
     date: string,
@@ -488,7 +467,6 @@ describe('computePD: mixed-currency FX normalization', () => {
     };
   }
 
-  /** SELL in a specific currency */
   function sellFx(
     isin: string,
     date: string,
@@ -515,7 +493,6 @@ describe('computePD: mixed-currency FX normalization', () => {
     };
   }
 
-  /** DIVIDEND in a specific currency */
   function divFx(
     isin: string,
     date: string,
@@ -541,7 +518,6 @@ describe('computePD: mixed-currency FX normalization', () => {
     };
   }
 
-  /** INTEREST in a specific currency */
   function interestFx(date: string, amount: number, currency: string, fxRate: number): Transaction {
     return {
       id: '',
@@ -561,7 +537,6 @@ describe('computePD: mixed-currency FX normalization', () => {
   }
 
   it('USD BUY: totalInv and DCA monthly converted to EUR', () => {
-    // 1000 USD at fxRate 0.9 → 900 EUR invested
     const txs = [buyFx(ISIN, '2024-01-15', 10, 1000, 'USD', 0.9)];
     const pd = computePD(txs);
 
@@ -571,17 +546,14 @@ describe('computePD: mixed-currency FX normalization', () => {
   });
 
   it('USD BUY fee is converted to EUR in totalFees', () => {
-    // fee 5 USD at fxRate 0.9 → 4.5 EUR
     const txs = [buyFx(ISIN, '2024-01-15', 10, 1000, 'USD', 0.9, 5)];
     const pd = computePD(txs);
 
     expect(pd.totalFees).toBeCloseTo(4.5);
-    expect(pd.totalInv).toBeCloseTo(904.5); // (1000 + 5) * 0.9
+    expect(pd.totalInv).toBeCloseTo(904.5);
   });
 
   it('USD BUY + USD SELL: realizedPnL computed in EUR', () => {
-    // BUY 1000 USD @ 0.9 → 900 EUR cost
-    // SELL for 1200 USD @ 0.85 → 1020 EUR proceeds; realized = 120
     const txs = [
       buyFx(ISIN, '2024-01-01', 10, 1000, 'USD', 0.9),
       sellFx(ISIN, '2024-02-01', 10, 1200, 'USD', 0.85),
@@ -592,7 +564,6 @@ describe('computePD: mixed-currency FX normalization', () => {
   });
 
   it('USD DIVIDEND: divNet and divHist converted to EUR', () => {
-    // net 50 USD at fxRate 0.9 → 45 EUR; tax 5 USD → 4.5 EUR
     const txs = [
       buyFx(ISIN, '2024-01-01', 10, 1000, 'EUR', 1),
       divFx(ISIN, '2024-06-01', 50, 'USD', 0.9, 5),
@@ -602,12 +573,11 @@ describe('computePD: mixed-currency FX normalization', () => {
     expect(pd.totalDivNet).toBeCloseTo(45);
     expect(pd.totalTax).toBeCloseTo(4.5);
     expect(pd.divHist[0].net).toBeCloseTo(45);
-    expect(pd.divHist[0].gross).toBeCloseTo(49.5); // 45 + 4.5
+    expect(pd.divHist[0].gross).toBeCloseTo(49.5);
     expect(pd.divHist[0].tax).toBeCloseTo(4.5);
   });
 
   it('USD INTEREST: totalInterest converted to EUR', () => {
-    // 20 USD at fxRate 0.9 → 18 EUR
     const txs = [interestFx('2024-01-31', 20, 'USD', 0.9)];
     const pd = computePD(txs);
 
@@ -626,11 +596,11 @@ describe('computePD: mixed-currency FX normalization', () => {
         name: 'Custody fee',
         shares: 0,
         price: 0,
-        amount: -10, // 10 USD
+        amount: -10,
         fee: 0,
         tax: 0,
         currency: 'USD',
-        fxRate: 0.9, // → 9 EUR
+        fxRate: 0.9,
       },
     ];
     const pd = computePD(txs);
@@ -644,7 +614,6 @@ describe('computePD: mixed-currency FX normalization', () => {
   });
 
   it('DCA monthlyBy sums USD BUYs in EUR', () => {
-    // 500 USD @ 0.9 → 450 EUR; 800 USD @ 0.9 → 720 EUR
     const txs = [
       buyFx(ISIN, '2024-03-01', 5, 500, 'USD', 0.9),
       buyFx('IE00BKM4GZ66', '2024-03-15', 10, 800, 'USD', 0.9),

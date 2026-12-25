@@ -30,12 +30,8 @@ import {
 import { drillToTransactions } from './drill';
 import { TxType } from '../types';
 
-let _dcaFcMonths = 60; // visible forecast horizon (follows the chart zoom)
+let _dcaFcMonths = 60;
 
-/**
- * Renders the Contributions (DCA) tab: monthly-total KPI tiles, the
- * per-ETF stacked contribution chart and the cumulative forecast.
- */
 export function renderDCA(pd: PortfolioData | null): void {
   const ISIN_ORDER = getISIN_ORDER();
   const ISIN = getISINMap();
@@ -72,7 +68,6 @@ export function renderDCA(pd: PortfolioData | null): void {
 
   renderDCAChart(pd, ordSyms, ISIN, META);
 
-  // Contributions forecast (cumulative cash invested)
   const accounts = getAccounts();
   _renderDCAForecast(pd, accounts);
 }
@@ -81,13 +76,11 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
   const projCard = document.getElementById('dca-proj-card');
   if (!projCard) return;
 
-  // Filter to investment + pension accounts only
   const forecastAccounts = accounts.filter((a) => {
     const type = (a.moneyType || '').toLowerCase();
     return isAccountOpenNow(a) && (type === 'investment' || type === 'pension' || type === 'avd');
   });
 
-  // Monthly contribution rate: sum of all investment + pension contributions (personal + extra)
   const monthlyContrib = forecastAccounts.reduce((sum, a) => {
     const isPrimary = a.isPrimaryInvestment && (a.moneyType || '').toLowerCase() === 'investment';
     const personal = isPrimary
@@ -102,8 +95,7 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     return;
   }
 
-  // Historical: cumulative monthly contributions from CSV
-  const histMonths = pd.months; // already sorted chronologically
+  const histMonths = pd.months;
   const histCumulative: number[] = [];
   let cumSum = 0;
   for (const m of histMonths) {
@@ -111,17 +103,14 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
     histCumulative.push(cumSum);
   }
 
-  // The projection continues from all purchases, including shares sold since.
   const baseCash = cumSum;
 
-  // Forecast starts from the last CSV month
   const lastMonth = histMonths.length > 0 ? histMonths[histMonths.length - 1] : null;
   if (!lastMonth) {
     keepChartHosts(projCard, () => (projCard.innerHTML = ''));
     return;
   }
 
-  // Project the longest horizon once; zooming only moves the window (5 years by default).
   const lastTime = monthToTime(lastMonth);
   const histPoints: [number, number][] = histMonths.map((m, i) => [
     monthToTime(m),
@@ -136,7 +125,6 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
   const histStart = histPoints[0][0];
   const horizonEnd = fcPoints[fcPoints.length - 1][0];
 
-  // Per-account contribution summary
   const acctSummaryLines = forecastAccounts
     .map((a) => {
       let contribStr: string;
@@ -227,7 +215,6 @@ function _renderDCAForecast(pd: PortfolioData, accounts: Account[]): void {
       xAxisType: 'time',
       window: { startValue: histStart, endValue: addMonths(lastTime, _dcaFcMonths) },
       valueFormatter: fmtEur2,
-      // The title follows the zoom window: "Cumulative contributions: 12 years".
       onZoom: ({ endValue }) => {
         _dcaFcMonths = horizonMonths(lastTime, endValue, 360);
         const titleEl = document.getElementById('dca-proj-range');
@@ -250,7 +237,6 @@ function renderDCAChart(
   const values = ordSyms.map((sym) =>
     view.sum(months.map((mo) => (pd.monthlyBy[mo] || {})[sym] || 0)),
   );
-  // Each bar stacks its own ETFs, the largest at the bottom.
   const ranked = view.labels.map((_, j) =>
     ordSyms
       .map((_, i) => i)
@@ -292,7 +278,6 @@ function renderDCAChart(
             stack: 'dca',
             barMaxWidth: 28,
             itemStyle: { color },
-            // One series per ETF and position; the legend groups them by name.
             data: ranked.map((order, j) =>
               order[rank] === i
                 ? {

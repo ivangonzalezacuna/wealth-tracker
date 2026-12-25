@@ -1,5 +1,3 @@
-/** Promise-based confirmation dialog. Resolves true on confirm, false on cancel/dismiss. Single instance. */
-
 import { t } from '../i18n';
 import { esc } from '../utils';
 import { createDialogController, openDialogShell } from './modalShell';
@@ -13,9 +11,9 @@ interface ConfirmOptions {
   body?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  danger?: boolean; // true => confirm button uses .btn-danger styling
+  danger?: boolean;
   warning?: string;
-  sheet?: boolean; // true => bottom sheet on phones instead of a centred box
+  sheet?: boolean;
 }
 
 export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {

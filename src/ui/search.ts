@@ -1,4 +1,3 @@
-/** The search box above every list: markup, events and matching. */
 import { t } from '../i18n';
 import { esc } from '../utils';
 
@@ -11,7 +10,6 @@ export function searchHtml(o: {
   return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value ?? '')}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="${t.common.clearSearch}">&times;</button></span>`;
 }
 
-/** Every word of the query must appear in the fields, in any order. */
 export function matchesQuery(fields: readonly (string | undefined)[], query: string): boolean {
   const text = fields.join(' ').toLowerCase();
   return query
@@ -28,13 +26,11 @@ type Binding = {
 const _bindings = new Map<string, Binding>();
 let _listening = false;
 
-/** Call on every render; a pending search survives and reaches the latest handler. */
 export function bindSearch(id: string, onQuery: (value: string) => void, delayMs = 0): void {
   if (!_listening) listen();
   _bindings.set(id, Object.assign(_bindings.get(id) ?? {}, { onQuery, delayMs }));
 }
 
-/** Set the text from code, dropping pending typing. */
 export function setSearch(id: string, value: string): void {
   clearTimeout(_bindings.get(id)?.timer);
   const input = document.getElementById(id) as HTMLInputElement | null;
@@ -49,7 +45,6 @@ function apply(input: HTMLInputElement): void {
   else binding.timer = setTimeout(() => binding.onQuery(input.value), binding.delayMs);
 }
 
-/** Delegated on the document, so views can rebuild their markup. */
 function listen(): void {
   _listening = true;
   document.addEventListener('input', (e) => apply(e.target as HTMLInputElement), true);
@@ -61,7 +56,6 @@ function listen(): void {
     apply(input);
     input.focus();
   });
-  // Captured, so the first Escape empties the box before a dialog can close.
   document.addEventListener(
     'keydown',
     (e) => {

@@ -36,9 +36,7 @@ jobs:
       - name: Build
         run: yarn build
 
-  # The e2e jobs run in Playwright's official image, which has the browsers and system
-  # packages built in (no apt install, no browser cache). The image tag must match the
-  # installed Playwright version, so it is read from the lockfile.
+  # Image tag must match the installed Playwright version.
   playwright-version:
     name: Resolve Playwright version
     runs-on: ubuntu-latest
@@ -59,8 +57,6 @@ jobs:
           test -n "$version" || { echo "@playwright/test not found in yarn.lock" >&2; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # Each browser runs as three shards in parallel. Shards write blob reports, which the
-  # report job merges into one HTML report.
   e2e-playwright:
     name: Playwright e2e (${{ matrix.browser }}, shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
@@ -86,7 +82,7 @@ jobs:
       - name: Run Playwright e2e tests (shard ${{ matrix.shard }}/3)
         env:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
-        # Firefox needs a writable HOME. Set here, as a step env it also reaches the runner's Docker.
+        # Firefox needs a writable HOME.
         run: HOME=/root yarn playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/3 --reporter=blob,github
 
       - name: Upload blob report

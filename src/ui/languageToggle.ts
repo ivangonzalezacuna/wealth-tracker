@@ -14,7 +14,7 @@ export function languageToggle(extraClass = '', inMenu = false): string {
 
 async function switchLanguage(next: Lang, isBusy: () => boolean): Promise<void> {
   if (next === lang) return;
-  // Switching reloads the page, which must not cut off a save, sync or restore.
+  // Reloading must not cut off a save, sync or restore.
   const blocked = () => {
     if (isBusy()) notify(t.shell.write.syncInProgress);
     return isBusy();
@@ -23,7 +23,6 @@ async function switchLanguage(next: Lang, isBusy: () => boolean): Promise<void> 
   if (hasDrafts()) {
     const { title, body, confirm } = t.common.discardToSwitch;
     if (!(await confirmDialog({ title, body, confirmLabel: confirm }))) return;
-    // A background sync may have started while the question was open.
     if (blocked()) return;
     discardDrafts();
   }
@@ -31,7 +30,6 @@ async function switchLanguage(next: Lang, isBusy: () => boolean): Promise<void> 
   window.location.reload();
 }
 
-/** One listener for every picker, including those rendered later. */
 export function initLanguageToggles(isBusy: () => boolean): void {
   document.documentElement.lang = lang;
   document.addEventListener('click', (e) => {

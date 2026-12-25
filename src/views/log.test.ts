@@ -62,7 +62,6 @@ function makeTx(rowId: bigint, overrides: Partial<Transaction> = {}): Transactio
   };
 }
 
-// The transaction search waits for a pause in typing before it filters.
 const SEARCH_PAUSE_MS = 150;
 
 beforeEach(() => {
@@ -164,12 +163,10 @@ describe('renderLog', () => {
       onDelSnap: vi.fn(),
       readOnly: true,
     });
-    // Expand the row by clicking it to get the detail panel
     const row = document.querySelector('.snap-row-compact:not(.th)') as HTMLElement;
     row.click();
     const detail = document.querySelector('.snap-detail');
     expect(detail).not.toBeNull();
-    // readOnly hides the action buttons
     expect(detail!.innerHTML).not.toContain('js-edit-snap');
     expect(detail!.innerHTML).not.toContain('js-del-snap');
   });
@@ -185,7 +182,6 @@ describe('renderLog', () => {
       readOnly: false,
     });
 
-    // Expand the row
     const row = document.querySelector('.snap-row-compact:not(.th)') as HTMLElement;
     row.click();
     const detail = document.querySelector('.snap-detail');
@@ -428,10 +424,8 @@ describe('renderLog', () => {
       onEditSnap: onEdit,
       onDelSnap: vi.fn(),
     });
-    // Expand row
     const row = document.querySelector('.snap-row-compact:not(.th)') as HTMLElement;
     row.click();
-    // Click edit button
     const editBtn = document.querySelector('.js-edit-snap') as HTMLElement;
     expect(editBtn).not.toBeNull();
     editBtn.click();
@@ -448,10 +442,8 @@ describe('renderLog', () => {
       onEditSnap: vi.fn(),
       onDelSnap: onDel,
     });
-    // Expand row
     const row = document.querySelector('.snap-row-compact:not(.th)') as HTMLElement;
     row.click();
-    // Click delete button
     const delBtn = document.querySelector('.js-del-snap') as HTMLButtonElement;
     expect(delBtn).not.toBeNull();
     delBtn.click();
@@ -507,7 +499,6 @@ describe('renderLog', () => {
       onEditSnap: vi.fn(),
       onDelSnap: vi.fn(),
     });
-    // Simulate typing into search that matches no snapshot
     const searchEl = document.getElementById('snap-search') as HTMLInputElement;
     searchEl.value = 'zzzznonexistent';
     searchEl.dispatchEvent(new Event('input'));
@@ -542,7 +533,6 @@ describe('renderLog', () => {
       onDelSnap: vi.fn(),
     });
     const chips = () => [...document.querySelectorAll('#tx-source-filter .filter-chip')];
-    // Largest source first, after "All".
     expect(chips().map((c) => c.getAttribute('data-tx-source'))).toEqual([
       '',
       'trade_republic',
@@ -553,7 +543,6 @@ describe('renderLog', () => {
     (chips()[1] as HTMLButtonElement).click();
     expect(rows()).toBe(2);
     expect(chips()[1].getAttribute('aria-pressed')).toBe('true');
-    // Source counts follow the other filters; the picked source narrows the type counts.
     expect(
       document.querySelector('#tx-type-filter [data-tx-type="BUY"] .chip-count')!.textContent,
     ).toBe('1');
@@ -1255,7 +1244,6 @@ describe('log layout helpers', () => {
       '1\u201330 of 30',
     );
 
-    // Restore default for other tests sharing module state.
     const reset = document.querySelector('#tx-pagination .js-page-size') as HTMLSelectElement;
     reset.value = '15';
     reset.dispatchEvent(new Event('change'));

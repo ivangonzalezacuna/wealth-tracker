@@ -5,7 +5,6 @@ import { computeCostBasis } from './costbasis';
 import { ZERO_THRESHOLD } from './holdings';
 import type { Holding, HoldingKind, Transaction } from '../types';
 
-/** Months without a buy, counted from the latest buy in the ledger, after which a fund is quiet. */
 const QUIET_MONTHS = 3;
 
 export interface Proposal {
@@ -16,7 +15,6 @@ export interface Proposal {
   reason: string;
 }
 
-/** A best guess at what a security is from its name. Bonds and derivatives need fields a name cannot give, so they come back as Other. */
 export function detectKind(name: string, isin: string): HoldingKind {
   if (/^XF000/.test(isin)) return 'crypto';
   if (/\b(ETC|ETP)\b|\bPHYSICAL\b/i.test(name)) return 'etc';
@@ -35,7 +33,6 @@ const monthsBetween = (from: string, to: string) =>
   Number(to.slice(5, 7)) -
   Number(from.slice(5, 7));
 
-/** Lists bought securities that are not holdings yet, and hints for holdings without recent buys. */
 export function planAutofill(txs: Transaction[], holdings: Holding[]) {
   const sorted = [...txs].sort((a, b) => a.date.localeCompare(b.date));
   const basis = computeCostBasis(sorted, 'avgco');
@@ -67,7 +64,6 @@ export function planAutofill(txs: Transaction[], holdings: Holding[]) {
   return { proposals, quiet };
 }
 
-/** Cuts a name to the short-name length, using the end of the ISIN when it is already taken. */
 export function uniqueShortName(base: string, isin: string, taken: Set<string>): string {
   const cut = base.slice(0, 10).trim();
   if (!taken.has(cut.toLowerCase())) return cut;

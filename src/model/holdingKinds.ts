@@ -1,8 +1,3 @@
-/**
- * The holding kinds and the fields each one carries. One table drives the dialog, the
- * database and backup validation, so a kind cannot hold a field it does not declare.
- */
-
 import { formatMonth } from '../dateFormat';
 import { t } from '../i18n';
 import type { Holding, HoldingKind } from '../types';
@@ -53,7 +48,6 @@ type Field = { key: string; label: string; optional?: boolean; hint?: string } &
   | { type: 'number'; min: number; max: number; placeholder: string; unit: string }
   | { type: 'month' }
   | { type: 'text'; placeholder: string }
-  /** A yes/no shown as a two-way toggle: the first label is yes. */
   | { type: 'check'; toggle: [string, string] }
 );
 
@@ -257,7 +251,6 @@ function fieldValueValid(field: Field, value: unknown): boolean {
   }
 }
 
-/** The kind's own fields from stored JSON, or `null` when one is missing, invalid or unknown. */
 export function parseDetails(kind: HoldingKind, raw: unknown): Record<string, unknown> | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const input = raw as Record<string, unknown>;
@@ -276,7 +269,6 @@ export function parseDetails(kind: HoldingKind, raw: unknown): Record<string, un
   return details;
 }
 
-/** The kind's own fields of a holding, ready to store. Anything else on the object is dropped. */
 export function holdingDetails(holding: Holding): Record<string, unknown> {
   const source = holding as unknown as Record<string, unknown>;
   const details: Record<string, unknown> = {};
@@ -286,12 +278,10 @@ export function holdingDetails(holding: Holding): Record<string, unknown> {
   return details;
 }
 
-/** Funds say whether they reinvest income; every other kind counts as accumulating. */
 export function isAccumulating(holding: Holding | undefined): boolean {
   return !(holding?.kind === 'fund' && !holding.acc);
 }
 
-/** The label of a stored select value for a kind's field, or the value itself when unknown. */
 export function valueLabel(kind: HoldingKind, key: string, value: string): string {
   const field = kindFields(kind).find((f) => f.key === key);
   return field?.type === 'select' ? optionLabel(field.options, value) : value;
@@ -301,13 +291,12 @@ export function optionLabel(options: Option[], value: string): string {
   return options.find((o) => o.value === value)?.label ?? value;
 }
 
-/** Whether a record has a known kind and exactly the valid fields of that kind (extras are ignored). */
 export function holdingFieldsValid(record: Record<string, unknown>): boolean {
   if (!isHoldingKind(record.kind)) return false;
   return parseDetails(record.kind, holdingDetails(record as unknown as Holding)) !== null;
 }
 
-/** A holding saved before kinds existed, as the current shape. Mirrors the schema 18 SQL migration. */
+/** Mirrors the schema 18 SQL migration. */
 export function legacyHolding(old: Holding): Holding {
   const { acc, assetClass, region, ter, ...base } = old as unknown as Record<string, unknown> & {
     acc: boolean;
@@ -335,7 +324,6 @@ const DUE_NOTES: Record<string, (month: string) => string> = {
   expiry: t.holdingKinds.expired,
 };
 
-/** The note for a maturity or expiry month that has passed, else `undefined`. */
 export function pastDueNote(key: string, month: string, now = new Date()): string | undefined {
   const note = DUE_NOTES[key];
   if (!note || !MONTH.test(month)) return undefined;
@@ -344,7 +332,6 @@ export function pastDueNote(key: string, month: string, now = new Date()): strin
   return note(formatMonth(month));
 }
 
-/** The past-due note for an active holding, shown on its row. */
 export function holdingPastDueNote(holding: Holding, now?: Date): string | undefined {
   if (!holding.active) return undefined;
   if (holding.kind === 'bond') return pastDueNote('maturity', holding.maturity, now);

@@ -1,4 +1,3 @@
-/** `echarts/core` stand-in for jsdom: records options per host. `vi.mock('echarts/core', () => import(...))`. */
 type Handler = (params: unknown) => void;
 
 export interface MockChart {
@@ -31,7 +30,6 @@ export interface MockChart {
 
 export const instances: MockChart[] = [];
 
-/** zrender stand-in: tests fire raw pointer events with `chart.zr.trigger('click', {offsetX, offsetY})`. */
 export interface MockZr {
   handlers: Map<string, Handler[]>;
   cursor: string;
@@ -111,7 +109,6 @@ export function init(dom: HTMLElement, theme?: unknown): MockChart {
     convertToPixel(_finder, value) {
       return Number(value);
     },
-    // Pixels map 1:1 to axis values and the whole canvas is the plot.
     convertFromPixel(_finder, value) {
       return value;
     },
@@ -144,7 +141,6 @@ export function init(dom: HTMLElement, theme?: unknown): MockChart {
 
 export function use(): void {}
 
-/** Latest live (non-disposed) mock chart for a host id. */
 export function chartFor(id: string): MockChart | undefined {
   return [...instances].reverse().find((c) => c.dom.id === id && !c.disposed);
 }

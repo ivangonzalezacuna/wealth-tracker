@@ -135,7 +135,7 @@ export function estimateMortgagePayoff(
   const payment = Math.round(monthlyPayment * 100);
   const monthlyRate = annualRate / 1200;
   const [year, month] = statementDate.split('-').map(Number);
-  // Use cents and start with the first payment in the month after the statement.
+  // Cents; first payment the month after the statement.
   for (let elapsed = 1; elapsed <= 600; elapsed++) {
     const principal = payment - Math.round(remaining * monthlyRate);
     if (principal <= 0) return { reason: 'interest' };

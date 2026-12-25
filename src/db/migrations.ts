@@ -1,11 +1,8 @@
-/** MIGRATIONS[v] upgrades schema v-1 to v as SQL run in a transaction. Version 0 is SCHEMA_DDL. */
+/** MIGRATIONS[v] upgrades schema v-1 to v; version 0 is SCHEMA_DDL. */
 
 export const MIGRATIONS: string[][] = [
-  // [0] placeholder - version 0 → 1 is handled by SCHEMA_DDL in schema.ts
   [],
-  // [1] version 0 → 1: remove symbol from transactions, rename ticker→short_name in holdings
   [
-    // Transactions: recreate without symbol column
     `CREATE TABLE IF NOT EXISTS transactions_v2 (
       id TEXT PRIMARY KEY,
       date TEXT NOT NULL,
@@ -28,7 +25,6 @@ export const MIGRATIONS: string[][] = [
     `ALTER TABLE transactions_v2 RENAME TO transactions`,
     `CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date)`,
     `CREATE INDEX IF NOT EXISTS idx_tx_isin ON transactions(isin)`,
-    // Holdings: recreate with short_name instead of ticker
     `CREATE TABLE IF NOT EXISTS holdings_v2 (
       isin TEXT PRIMARY KEY,
       name TEXT NOT NULL DEFAULT '',
@@ -48,23 +44,16 @@ export const MIGRATIONS: string[][] = [
     `DROP TABLE holdings`,
     `ALTER TABLE holdings_v2 RENAME TO holdings`,
   ],
-  // [2] placeholder - no version 1 → 2 migration; this slot aligns indices with schema versions
+  // Empty slot keeps indices aligned with versions.
   [],
-  // [3] version 2 → 3: add locked, locked_until, extra_contrib columns to accounts
   [
     `ALTER TABLE accounts ADD COLUMN locked INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE accounts ADD COLUMN locked_until TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE accounts ADD COLUMN extra_contrib REAL NOT NULL DEFAULT 0`,
   ],
-  // [4] version 3 → 4: add category column to transactions
   [`ALTER TABLE transactions ADD COLUMN category TEXT NOT NULL DEFAULT ''`],
-  // [5] version 4 → 5: add ter column to holdings
   [`ALTER TABLE holdings ADD COLUMN ter REAL NOT NULL DEFAULT 0`],
-  // [6] version 5 → 6: replace per-holding contrib_amount/contrib_interval with a single
-  //     strategic target_pct, and add a global calibration_interval setting.
-  //     Existing contrib-weight data is converted to target_pct percentages.
   [
-    // Step 1: create the new holdings table without contrib columns
     `CREATE TABLE IF NOT EXISTS holdings_v6 (
       isin TEXT PRIMARY KEY,
       name TEXT NOT NULL DEFAULT '',
@@ -79,10 +68,6 @@ export const MIGRATIONS: string[][] = [
       "order" INTEGER NOT NULL DEFAULT 0,
       ter REAL NOT NULL DEFAULT 0
     )`,
-    // Step 2: insert rows with target_pct derived from old contrib weights.
-    // Each active holding's annualised contrib share of the total becomes target_pct.
-    // Interval multipliers: weekly=52, biweekly=26, monthly=12, quarterly=4.
-    // Holdings with zero contrib or inactive get target_pct 0.
     `INSERT INTO holdings_v6 (isin, name, short_name, color, acc, active, target_pct, asset_class, region, fold_into, "order", ter)
      SELECT
        isin, name, short_name, color, acc, active,
@@ -122,21 +107,14 @@ export const MIGRATIONS: string[][] = [
        END,
        asset_class, region, fold_into, "order", ter
      FROM holdings`,
-    // Step 3: swap tables
     `DROP TABLE holdings`,
     `ALTER TABLE holdings_v6 RENAME TO holdings`,
-    // Step 4: seed the global calibration_interval setting (default monthly)
     `INSERT OR IGNORE INTO settings (key, value) VALUES ('calibration_interval', 'monthly')`,
   ],
-  // [7] version 6 → 7: add a global contribution_interval setting for budget cadence.
   [`INSERT OR IGNORE INTO settings (key, value) VALUES ('contribution_interval', 'monthly')`],
-  // [8] version 7 → 8: add notes column to holdings.
   [`ALTER TABLE holdings ADD COLUMN notes TEXT NOT NULL DEFAULT ''`],
-  // [9] version 8 → 9: add country column to accounts.
   [`ALTER TABLE accounts ADD COLUMN country TEXT NOT NULL DEFAULT ''`],
-  // [10] version 9 → 10: add group column to accounts.
   [`ALTER TABLE accounts ADD COLUMN "group" TEXT NOT NULL DEFAULT ''`],
-  // [11] version 10 → 11: add FX integration support (rates cache, account currency, telemetry).
   [
     `CREATE TABLE IF NOT EXISTS fx_rates (
       base TEXT NOT NULL,
@@ -158,21 +136,17 @@ export const MIGRATIONS: string[][] = [
     )`,
     `INSERT OR IGNORE INTO fx_telemetry (id) VALUES (1)`,
   ],
-  // [12] version 11 → 12: add FX prefetch telemetry counters.
   [
     `ALTER TABLE fx_telemetry ADD COLUMN prefetch_attempt_count INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE fx_telemetry ADD COLUMN prefetch_success_count INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE fx_telemetry ADD COLUMN prefetch_failure_count INTEGER NOT NULL DEFAULT 0`,
   ],
-  // [13] version 12 → 13: track last attempted Frankfurter request URL.
   [`ALTER TABLE fx_telemetry ADD COLUMN last_request_url TEXT NOT NULL DEFAULT ''`],
-  // [14] version 13 → 14: add normalization telemetry counters.
   [
     `ALTER TABLE fx_telemetry ADD COLUMN normalize_attempt_count INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE fx_telemetry ADD COLUMN normalize_success_count INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE fx_telemetry ADD COLUMN normalize_failure_count INTEGER NOT NULL DEFAULT 0`,
   ],
-  // [15] version 14 → 15: add monthly FX telemetry table.
   [
     `CREATE TABLE IF NOT EXISTS fx_telemetry_monthly (
       month TEXT PRIMARY KEY,
@@ -181,12 +155,8 @@ export const MIGRATIONS: string[][] = [
       error_count INTEGER NOT NULL DEFAULT 0
     )`,
   ],
-  // [16] version 15 -> 16: preserve account closure/reopening intervals.
   [`ALTER TABLE accounts ADD COLUMN closed_periods_json TEXT NOT NULL DEFAULT '[]'`],
-  // [17] version 16 -> 17: reinvestment rules were removed; delete their saved entries.
   [`DELETE FROM settings WHERE key GLOB 'rule_[0-9]*_label' OR key GLOB 'rule_[0-9]*_value'`],
-  // [18] version 17 -> 18: holdings get a kind and their kind-specific fields move into one
-  //      JSON column. Commodity and crypto funds become ETCs or ETPs, as in legacyHolding().
   [
     `CREATE TABLE holdings_v18 (
       isin TEXT PRIMARY KEY,
@@ -219,8 +189,6 @@ export const MIGRATIONS: string[][] = [
     `DROP TABLE holdings`,
     `ALTER TABLE holdings_v18 RENAME TO holdings`,
   ],
-  // [19] version 18 -> 19: imported Trade Republic dividends and interest held the amount
-  //      before tax; store what was received, as every other source does.
   [
     `UPDATE transactions SET amount = ROUND(amount + tax, 8)
      WHERE source = 'trade_republic' AND type IN ('DIVIDEND', 'INTEREST') AND tax != 0`,

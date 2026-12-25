@@ -4,8 +4,7 @@ description: Node from .nvmrc, Corepack Yarn with a restored cache, and an immut
 runs:
   using: composite
   steps:
-    # Node first, then Corepack, then the cache step, because the cache needs `yarn`
-    # on the path and Playwright's container image has no Corepack of its own.
+    # Order matters: the cache needs `yarn`, and Playwright's image has no Corepack.
     - uses: actions/setup-node@v7
       with:
         node-version-file: .nvmrc

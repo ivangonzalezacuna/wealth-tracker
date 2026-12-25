@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock the db module and sync engine before importing the module under test
 vi.mock('../db', () => ({
   loadAccounts: vi.fn(async () => []),
   saveAccounts: vi.fn(async () => {}),
@@ -309,7 +308,6 @@ describe('retireAccountIdsSafely / flushPendingRetiredIds (failed-write resilien
     await retireAccountIdsSafely(['acct_z']);
     expect(getRetiredAccountIds()).toContain('acct_z');
 
-    // Next attempt succeeds
     await flushPendingRetiredIds();
     expect(getRetiredAccountIds()).toContain('acct_z');
     expect(localStorage.getItem('wt_pending_retired_ids')).toBe('[]');

@@ -82,19 +82,16 @@ test('FX integrations card exposes status and save/clear actions', async ({ page
 
   await page.uncheck('#fx-integration-enabled');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
-  // Saved on the tap: it survives a reload.
   await page.reload();
   await gotoApp(page);
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await expect(page.locator('#fx-integration-enabled')).not.toBeChecked();
 
-  // From the keyboard, focus stays on the box.
   await page.press('#fx-integration-enabled', 'Space');
   await expectToast(page, 'fx-int-msg', 'FX preference saved');
   await expect(page.locator('#fx-integration-enabled')).toBeFocused();
 
-  // The help tip must not flip the setting.
   await page.locator('#settings-card-integrations label .info-tip').click();
   await expect(page.locator('#fx-integration-enabled')).toBeChecked();
   await page.locator('#settings-card-integrations summary').click();
@@ -146,7 +143,6 @@ test('net worth KPI shows "in USD" indicator for a non-EUR account', async ({ pa
     currency: 'USD',
   });
 
-  // Disable FX so save is deterministic (value stored as-is)
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.uncheck('#fx-integration-enabled');
@@ -155,7 +151,6 @@ test('net worth KPI shows "in USD" indicator for a non-EUR account', async ({ pa
   await addSnapshot(page, { month, accountValues: { 'USD Broker': 5000 } });
 
   await openTab(page, 'tab-networth');
-  // The per-account row in the accounts card should contain "in USD"
   await expect(page.locator('#nw-detail')).toContainText('in USD');
 });
 
@@ -172,7 +167,6 @@ test('snapshot dialog shows currency-specific placeholder for non-EUR accounts',
 
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
-  // The unit inside the field follows what is being typed: euros or the account currency.
   const unit = page.locator('[data-currency="GBP"] + .input-unit');
   await expect(unit).toBeVisible();
   await page.locator('.snap-dialog-overlay [data-eur="0"]').click();
@@ -200,11 +194,9 @@ test('transaction dialog renders FX rate hint span and hides it for EUR currency
   await openTab(page, 'tab-log');
   await openTransactionDialog(page);
 
-  // Hint span must be present in the DOM
   const hintEl = page.locator('#txd-fxrate-hint');
   await expect(hintEl).toBeAttached();
 
-  // With currency left as EUR the hint must be hidden
   await page.fill('#txd-currency', 'EUR');
   (page.locator('#txd-currency') as any).dispatchEvent?.('input');
   await page.locator('#txd-currency').dispatchEvent('input');
@@ -223,7 +215,6 @@ test('transaction dialog shows FX rate hint for non-EUR currency when integratio
   });
   await gotoApp(page);
 
-  // Ensure FX integration is enabled
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-integrations');
   await page.check('#fx-integration-enabled');
@@ -231,10 +222,8 @@ test('transaction dialog shows FX rate hint for non-EUR currency when integratio
   await openTab(page, 'tab-log');
   await openTransactionDialog(page);
 
-  // Select a type that shows the FX row (BUY)
   await page.selectOption('#txd-type', 'BUY');
 
-  // Fill a past date and a non-EUR currency
   await page.fill('#txd-date', '2024-01-15');
   await page.fill('#txd-currency', 'USD');
   await page.locator('#txd-currency').dispatchEvent('input');

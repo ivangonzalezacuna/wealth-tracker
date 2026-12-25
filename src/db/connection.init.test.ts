@@ -11,7 +11,6 @@ const wasmAssetPath = vi.hoisted(() => {
 
 vi.mock('sql.js/dist/sql-wasm-browser.wasm?url', () => ({ default: wasmAssetPath }));
 
-// Lets a test make the next engine load fail, as a failed WASM fetch would.
 const engineLoads = vi.hoisted(() => ({ failuresLeft: 0 }));
 
 vi.mock('sql.js', async (importOriginal) => {
@@ -27,7 +26,6 @@ vi.mock('sql.js', async (importOriginal) => {
   };
 });
 
-// Minimal in-memory IndexedDB. A test can hold write transactions open or fail the next write.
 const idbStore = new Map<string, Uint8Array>();
 let idbReads = 0;
 let idbWriteGate: Promise<void> | null = null;

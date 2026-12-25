@@ -1,16 +1,12 @@
-/** Operational counters for the FX integration. Excluded from backups on purpose, see docs/fx.md. */
-
 import { getDb, persistDb } from '../connection';
 import type { FxTelemetry, FxTelemetryMonthly } from '../../types';
 
-/** Returns the current calendar month as a 'YYYY-MM' string. */
 function currentYearMonth(): string {
   const now = new Date();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   return `${now.getFullYear()}-${mm}`;
 }
 
-/** Load the current telemetry record. Returns a zeroed struct if the row is missing. */
 export async function getFxTelemetry(): Promise<FxTelemetry> {
   const db = await getDb();
   const result = db.exec(
@@ -52,7 +48,6 @@ export async function getFxTelemetry(): Promise<FxTelemetry> {
   };
 }
 
-/** Load the monthly telemetry row for a given YYYY-MM. Returns zeroed struct if absent. */
 export async function getFxTelemetryMonthly(month: string): Promise<FxTelemetryMonthly> {
   const db = await getDb();
   const result = db.exec(
@@ -72,7 +67,6 @@ export async function getFxTelemetryMonthly(month: string): Promise<FxTelemetryM
   };
 }
 
-/** Records a successful live fetch on the singleton row and counts it for the month. */
 export async function recordFxFetch(at: string): Promise<void> {
   const db = await getDb();
   db.run(
@@ -92,9 +86,6 @@ export async function recordFxFetch(at: string): Promise<void> {
   await persistDb();
 }
 
-/**
- * Record the last attempted provider request URL.
- */
 export async function recordFxRequest(url: string): Promise<void> {
   const db = await getDb();
   db.run(
@@ -107,7 +98,6 @@ export async function recordFxRequest(url: string): Promise<void> {
   await persistDb();
 }
 
-/** Records a provider or network error on the singleton row and counts it for the month. */
 export async function recordFxError(at: string, message: string): Promise<void> {
   const db = await getDb();
   db.run(
@@ -127,7 +117,6 @@ export async function recordFxError(at: string, message: string): Promise<void> 
   await persistDb();
 }
 
-/** Counts a cache hit on the singleton row and the current month. */
 export async function recordFxCacheHit(): Promise<void> {
   const db = await getDb();
   db.run(
@@ -145,10 +134,6 @@ export async function recordFxCacheHit(): Promise<void> {
   await persistDb();
 }
 
-/**
- * Record month-end FX prefetch outcomes.
- * Counters are cumulative and incremented by the provided values.
- */
 export async function recordFxPrefetch(
   attempted: number,
   successful: number,
@@ -169,10 +154,6 @@ export async function recordFxPrefetch(
   await persistDb();
 }
 
-/**
- * Record snapshot FX normalization outcomes.
- * Called once per snapshot save; counters are cumulative.
- */
 export async function recordFxNormalize(
   attempted: number,
   successful: number,

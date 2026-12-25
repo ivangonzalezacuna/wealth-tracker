@@ -42,7 +42,6 @@ async function zoomWindow(page: Page, id: string): Promise<Win | null> {
   }, id);
 }
 
-/** Ctrl + wheel over the plot zooms in (a plain wheel keeps scrolling the page). */
 async function wheelZoom(page: Page, id: string) {
   const box = await showChart(page, id);
   await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5);
@@ -51,7 +50,6 @@ async function wheelZoom(page: Page, id: string) {
   await page.keyboard.up('Control');
 }
 
-/** Click a toolbox icon by its title (icons are canvas paths tagged with `__title`). */
 async function clickToolbox(page: Page, id: string, title: string) {
   const box = await showChart(page, id);
   const at = await page.evaluate(
@@ -87,7 +85,6 @@ async function clickToolbox(page: Page, id: string, title: string) {
   await page.mouse.click(box.x + at![0], box.y + at![1]);
 }
 
-/** Page coordinates of the n-th point of the first series. */
 async function pointAt(page: Page, id: string, dataIndex: number) {
   const box = await showChart(page, id);
   const local = await page.evaluate(
@@ -101,7 +98,6 @@ async function pointAt(page: Page, id: string, dataIndex: number) {
       const idx = (i as number) < 0 ? data.length + (i as number) : (i as number);
       const raw = data[idx] as unknown;
       if (Array.isArray(raw)) return chart.convertToPixel({ gridIndex: 0 }, raw) as number[];
-      // Category bars: aim at the column just above the axis (stacked values may be 0 or objects).
       const [x, y] = chart.convertToPixel({ gridIndex: 0 }, [idx, 0]) as number[];
       return [x, y - 4];
     },
@@ -113,7 +109,6 @@ async function pointAt(page: Page, id: string, dataIndex: number) {
 test('history chart zoom, reset, legend, data table and expand', async ({ page }) => {
   await openTab(page, 'tab-networth');
   await showChart(page, 'c-nw-hist');
-  // No range preset buttons: the full history is shown and zoom does the rest.
   expect(await zoomWindow(page, 'c-nw-hist')).toMatchObject({ start: 0, end: 100 });
 
   await wheelZoom(page, 'c-nw-hist');
@@ -124,7 +119,6 @@ test('history chart zoom, reset, legend, data table and expand', async ({ page }
   await clickToolbox(page, 'c-nw-hist', 'Reset view');
   await expect.poll(async () => (await zoomWindow(page, 'c-nw-hist'))?.start).toBe(0);
 
-  // HTML legend: real toggle buttons that wrap instead of paging.
   const legend = page.locator('#c-nw-hist .chart-legend');
   const total = legend.getByRole('button', { name: 'Total net worth' });
   await expect(total).toHaveAttribute('aria-pressed', 'true');
@@ -345,7 +339,6 @@ test('the zoomed dates stay when the grouping changes', async ({ page }) => {
   await wheelZoom(page, 'c-dca-bar');
   const zoomed = await months();
   await pick('Quarter');
-  // The data starts in January, so three month bars make one quarter bar.
   expect(await months()).toEqual(zoomed.map((bar) => Math.floor(bar! / 3)));
   await pick('Year');
   await pick('Month');
@@ -355,7 +348,7 @@ test('the zoomed dates stay when the grouping changes', async ({ page }) => {
 test('market movement also opens on the last 24 months', async ({ page }) => {
   await openTab(page, 'tab-analytics');
   await showChart(page, 'c-an-contrib');
-  expect(await zoomWindow(page, 'c-an-contrib')).toMatchObject({ startValue: 5, endValue: 28 }); // 29 bars
+  expect(await zoomWindow(page, 'c-an-contrib')).toMatchObject({ startValue: 5, endValue: 28 });
 });
 
 test.describe('touch screens', () => {

@@ -235,7 +235,7 @@ export function accountLifecycleDialog(
       event.preventDefault();
       dialog.dismiss(null);
       const date = opts.snapshots.find((snap) => snap.date.slice(0, 7) === picked)?.date ?? '';
-      // Closing steps history back, which would undo a navigation made any earlier.
+      // Closing steps history back, which would undo an earlier navigation.
       void whenOverlayHistorySettled().then(() => drillToSnapshot(date));
     });
     openDialogShell(dialog, {

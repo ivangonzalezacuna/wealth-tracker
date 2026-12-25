@@ -114,7 +114,6 @@ describe('accountDialog', () => {
     const values = pickFirst(field('acctd-country'));
     expect(values[0]).toBe('Deutschland');
     expect(values).toContain('Switzerland');
-    // Germany is already covered by the stored German name.
     expect(values).not.toContain('Germany');
     expect(field('acctd-currency').value).toBe('USD');
   });

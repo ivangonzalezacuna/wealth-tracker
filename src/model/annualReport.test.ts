@@ -4,8 +4,6 @@ import { buildAnnualReport, renderAnnualReportHtml, REPORT_PALETTE } from './ann
 import tokensCss from '../styles/tokens.css?raw';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
 
-// ── Fixtures ──────────────────────────────────────────────────────────────────
-
 const accounts: Account[] = [
   { id: 'acct-1', label: 'Investment Account', isPrimaryInvestment: true, moneyType: 'investment' },
   { id: 'acct-2', label: 'Savings Account', moneyType: 'savings' },
@@ -268,7 +266,6 @@ describe('net worth at month end', () => {
       tx({ type: 'DEPOSIT', date: '2024-02-29', amount: 100 }),
       tx({ type: 'INTEREST', date: '2024-01-15', amount: 7 }),
       tx({ type: 'INTEREST', date: '2024-02-15', amount: 5 }),
-      // Sells shares bought before the start.
       baseTxs[0],
       tx({ type: 'SELL', date: '2024-02-10', isin: baseTxs[0].isin, shares: 1, amount: 70 }),
     ];
@@ -277,10 +274,8 @@ describe('net worth at month end', () => {
       1000, 200, 5, 195,
     ]);
     expect(report.monthly.map((m) => m.change)).toEqual([null, 200]);
-    // Returns cover February alone: 200 more, of which 100 was deposited.
     expect(report.twr).toBeCloseTo(0.1, 6);
     expect(report.mwr).toBeCloseTo(0.1, 6);
-    // The income section still covers the whole year.
     expect(report.now.int.net).toBe(12);
     const html = renderAnnualReportHtml(report, 'EUR');
     expect(html).toContain('Change since end of Jan 2024');
@@ -291,7 +286,6 @@ describe('net worth at month end', () => {
 
   it('measures returns from the month investing began', () => {
     const isin = baseTxs[0].isin;
-    // Positions need an id without a hyphen.
     const list: Account[] = [{ ...accounts[0], id: 'acct1' }];
     const position = `position:acct1:${isin}`;
     const snaps: Snapshot[] = [

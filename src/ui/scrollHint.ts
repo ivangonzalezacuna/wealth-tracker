@@ -1,8 +1,5 @@
 const hints = new WeakMap<HTMLElement, () => void>();
 
-/** Fade the edges of a horizontally scrollable strip while more content sits
- *  beyond them, so cut-off items read as "scroll for more". Idempotent per
- *  element; returns an update function to call after the strip's content changes. */
 export function attachScrollHint(el: HTMLElement): () => void {
   const existing = hints.get(el);
   if (existing) {

@@ -38,7 +38,6 @@ function show(input: AttentionInput): void {
 const el = (id: string) => document.getElementById(id)!;
 
 describe('snapshot nudge', () => {
-  // NOW is mid-May 2026, so the month to log is 2026-04.
   it('flags last month when it is missing but history exists', () => {
     const [item] = collectAttention({
       maxDrift: null,

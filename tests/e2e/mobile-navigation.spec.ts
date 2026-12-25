@@ -28,7 +28,6 @@ async function wheel(page: Page, delta: number) {
 }
 
 async function nextFrame(page: Page) {
-  // Scroll/resize observers update the dock during the next rendering step.
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 }
 
@@ -55,7 +54,6 @@ test.beforeEach(async ({ page }) => {
 test('dock hides on long pages without reflow and returns upward, on focus and at the end', async ({
   page,
 }) => {
-  // Pages with less than a screen left below never hide the dock, so it cannot flash.
   for (const hash of ['networth', 'log/snapshots', 'settings/general']) {
     await openPhone(page, hash);
     await page.evaluate(() => scrollTo(0, 0));
@@ -64,7 +62,6 @@ test('dock hides on long pages without reflow and returns upward, on focus and a
   }
 
   await openPhone(page, 'analytics');
-  // Analytics is split into tabs on phones, so pad it to guarantee a long page.
   await page.evaluate(() => {
     document
       .getElementById('analytics')!
@@ -96,14 +93,12 @@ test('dock hides on long pages without reflow and returns upward, on focus and a
   await wheel(page, 200);
   await expect(body(page)).toHaveClass(HIDDEN);
 
-  // URL bars change only the height mid-scroll; that must not reveal the dock.
   await page.setViewportSize({ width: 390, height: 780 });
   await nextFrame(page);
   await expect(body(page)).toHaveClass(HIDDEN);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 120));
   await nextFrame(page);
   await expect(body(page)).toHaveClass(HIDDEN);
-  // A collapsing URL bar can expose the reserved dock space without any scroll event.
   await page.setViewportSize({ width: 390, height: 880 });
   await expect(body(page)).not.toHaveClass(HIDDEN);
   await expect(page.locator('.nav')).toHaveCSS('transform', 'none');
@@ -146,7 +141,6 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
       expect(Math.max(...heights)).toBeLessThanOrEqual(24);
       expect((await page.locator(selector).boundingBox())!.height).toBeLessThanOrEqual(30);
     }
-    // Transactions puts its actions on their own row; Snapshots shares the tab line.
     await page.locator('#log-tab-snapshots').click();
     const action = page.getByRole('button', { name: 'Add monthly snapshot' });
     const [tabs, box] = await Promise.all([
@@ -183,7 +177,6 @@ test('phone widths fit compact sub-tabs, the snapshot action and toasts above th
   const viewportMeta = () =>
     page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content);
   await page.setViewportSize({ width: 1280, height: 900 });
-  // Wide screens: the same tablist is a fixed sidebar with icons and labels.
   await expect(page.locator('.nav')).toHaveCSS('flex-direction', 'column');
   await expect(page.locator('.nav-icon').first()).toBeVisible();
   await expect(page.locator('.nav')).toHaveAttribute('aria-orientation', 'vertical');
@@ -243,8 +236,6 @@ test('tab icons keep a consistent size and active highlights slide between tabs'
         .map((el) => (el as SVGGraphicsElement).getBBox())
         .map((b) => [b.x, b.y, b.width, b.height]),
     );
-  // Icons are frameless 24px glyphs: bounds differ per icon and slightly per engine for arcs,
-  // so check they stay inside the viewBox and have a similar visual size.
   expect(boxes).toHaveLength(5);
   for (const [x, y, width, height] of boxes) {
     expect(x).toBeGreaterThanOrEqual(1);

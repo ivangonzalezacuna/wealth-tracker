@@ -28,14 +28,12 @@ describe('fmt', () => {
 
   it('renders 2-decimal cents with comma separator (de-DE)', () => {
     const result = fmt(1234.56, 2);
-    // de-DE uses comma as decimal separator
     expect(result).toContain(',');
     expect(result).toContain('56');
   });
 
   it('rounds to whole euros by default (d=0)', () => {
     const result = fmt(1234.56);
-    // Should not contain decimal cents
     expect(result).toContain('1.235');
     expect(result).not.toContain('56');
   });
@@ -129,7 +127,6 @@ describe('fmtEurSigned', () => {
   it('negative: starts with U+2212, no double-negative', () => {
     const result = fmtEurSigned(-1234.56, 2);
     expect(result.startsWith('\u2212')).toBe(true);
-    // No second minus or U+2212 anywhere after the first character
     const afterSign = result.slice(1);
     expect(afterSign).not.toContain('-');
     expect(afterSign).not.toContain('\u2212');

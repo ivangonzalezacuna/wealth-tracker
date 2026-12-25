@@ -2,7 +2,6 @@ import { t } from '../i18n';
 import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import type { GoalMilestone, NamedGoal } from '../types';
 
-/** The stored goals setting; anything unreadable counts as none. */
 export function parseGoals(raw: string): NamedGoal[] {
   try {
     const parsed = JSON.parse(raw);
@@ -12,15 +11,12 @@ export function parseGoals(raw: string): NamedGoal[] {
   }
 }
 
-/** Goal and milestone amounts are stored as typed; NaN when unreadable. */
 export function parseGoalAmount(raw: string | undefined): number {
   return parseNumberInput(raw || '', 'money');
 }
 
-/** The pre-fill and saved form of an amount; unreadable text is kept for the user to fix. */
 export function normalizeGoalAmount(raw: string): string {
   const value = parseGoalAmount(raw);
-  // Stored without thousands dots; the dialog groups it for display.
   return Number.isFinite(value) ? formatNumberInput(value, 'money').replace(/\./g, '') : raw;
 }
 
@@ -41,10 +37,6 @@ export function normalizeGoalLabel(label: string): string {
   return label.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/**
- * Validates milestones for a single goal.
- * Returns a human-readable error string, or null if valid.
- */
 export function validateMilestones(
   milestones: GoalMilestone[],
   goalTargetNetWorth: string,

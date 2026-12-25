@@ -1,4 +1,3 @@
-/** Change-history rows. New rows store the key and parameters; text is built when shown. */
 export const changes = {
   accountAdded: (name: string) => `Account added: ${name}`,
   accountRemoved: (name: string) => `Account removed: ${name}`,
@@ -8,7 +7,6 @@ export const changes = {
   goalRemoved: (name: string) => `Goal removed: ${name}`,
   propertyAdded: (name: string) => `Property added: ${name}`,
   propertyRemoved: (name: string) => `Property removed: ${name}`,
-  /** One changed field of a named item. */
   field: (name: string, field: string) => `${name} ${field}`,
   fields: {
     name: 'name',
@@ -70,7 +68,6 @@ export const changes = {
   closedFrom: (month: string) => `Closed ${month}`,
   reopenedFrom: (month: string) => `Reopened ${month}`,
   averageCost: 'Average cost',
-  /** Rows written before values were stored. */
   accountsSaved: (count: string) => `${count} accounts saved`,
   holdingsSaved: (count: string) => `${count} holdings saved`,
   areaSaved: (area: string) => `${area} saved`,

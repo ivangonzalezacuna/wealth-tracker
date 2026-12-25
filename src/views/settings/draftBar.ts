@@ -25,7 +25,6 @@ function changes(save: HTMLButtonElement): { count: number; label: string } {
   return { count, label: t.settings.draftBar[key](count) };
 }
 
-/** The Settings sub-tabs that hold a draft, for the attention dots. */
 export const draftChipIds = (): string[] => [
   ...new Set(
     dirtySaves().flatMap(
@@ -44,7 +43,6 @@ export function discardDrafts(): void {
 
 let _marked = '';
 
-/** One summary of every card's unsaved draft, with Save and Discard for all of them. */
 export function renderDraftBar(): void {
   const bar = document.getElementById('draft-bar');
   if (!bar) return;
@@ -65,7 +63,6 @@ export function renderDraftBar(): void {
 
 const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
 
-/** Clicks a card's Save and waits. False when the draft is still there afterwards. */
 export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
   save.click();
   for (let waited = 0; waited < 30_000; waited += 100) {
@@ -75,7 +72,6 @@ export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
   return !dirtySaves().some((b) => b.id === save.id);
 }
 
-/** Brings a card that could not be saved into view, on whichever Settings tab it is. */
 function reveal(saveId: string): void {
   const card = document.getElementById(saveId)?.closest('.card');
   const tab = card?.closest('.settings-group')?.getAttribute('aria-labelledby');
@@ -83,9 +79,8 @@ function reveal(saveId: string): void {
   card?.scrollIntoView({ block: 'nearest' });
 }
 
-/** Saves one card at a time and stops at the first that stays unsaved (invalid or cancelled). */
 async function saveAll(): Promise<void> {
-  // Sign in once up front: the connecting card would otherwise read as a cancelled save.
+  // Sign in up front, or the connecting card reads as a cancelled save.
   if (needsConnect() && !(await connectForEdit('settings-connect-msg', t.settings.savingNext)))
     return;
   const tried = new Set<string>();

@@ -8,7 +8,6 @@ import { fmtEur2, fmtMon } from '../../utils';
 import { timeToMonth } from './format';
 import { legendItems, renderLegend, syncLegend } from './legend';
 
-/** Zoom window in axis values (timestamp for time axes, index for category axes). */
 export interface ZoomWindow {
   startValue?: number | string;
   endValue?: number | string;
@@ -16,47 +15,30 @@ export interface ZoomWindow {
 
 export interface ChartCtx {
   tokens: ChartTokens;
-  /** Narrow host (< 480px): fewer toolbox items, legend on its own row. */
   compact: boolean;
-  /** Chart is in fullscreen / expanded overlay mode. */
   expanded: boolean;
-  /** Coarse pointer (touch): in-page gestures stay with the page. */
   touch: boolean;
-  /** Host width in px (0 when not laid out yet). */
   width: number;
 }
 
 export interface RenderChartOpts {
-  /** Initial zoom window, also restored by "Reset view"; omit to show the whole axis. */
   window?: ZoomWindow;
-  /** Add inside + slider dataZoom on the first x axis (zoom / pan / range slider). */
   zoom?: boolean;
-  /** Hide the slider even when zoom is enabled. */
   slider?: boolean;
-  /** Formatter for the data view table values. */
   valueFormatter?: (value: number) => string;
-  /** Axis type of xAxis[0], used to format slider labels. */
   xAxisType?: 'time' | 'category' | 'value';
-  /** Connect hover/zoom with other charts in the same group. */
   group?: string;
   onClick?: (params: ECElementEvent) => void;
-  /** Click (or second tap on touch) anywhere in the plot to open the matching detail elsewhere. */
   drill?: ChartDrill;
-  /** Visible x range (axis values) after the zoom window settles: initial render, zoom, reset. */
   onZoom?: (range: { startValue: number; endValue: number }) => void;
   toolbox?: boolean;
-  /** What the x axis shows; a new value drops the old zoom (the legend selection stays). */
   viewKey?: string;
-  /** Window to start on instead of `window`, which "Reset view" still returns to. */
   keptWindow?: () => ZoomWindow | undefined;
-  /** The user zoomed or panned; no window means "Reset view". */
   onUserZoom?: (window?: ZoomWindow) => void;
 }
 
 export interface ChartDrill {
-  /** Axis whose value at the pointer identifies the target (default 'x'). */
   axis?: 'x' | 'y';
-  /** Map an axis value (timestamp, category index or number) to a target key; null ignores it. */
   resolve: (value: number) => string | null;
   select: (key: string) => void;
 }
@@ -68,28 +50,22 @@ interface Entry {
   chart: ChartInstance;
   build: (ctx: ChartCtx) => ChartOption;
   opts: RenderChartOpts;
-  /** The user moved the zoom window away from `opts.window` (kept across rebuilds). */
   zoomed: boolean;
-  /** HTML legend above the plot (header legends only). */
   legend: HTMLElement | null;
   legendH: number;
   ctx: ChartCtx;
   pixelRatio: number;
   ro: ResizeObserver | null;
-  /** Touch drill-down: the key under the last tap, opened by the tooltip's action button. */
   drillTap: { key: string; at: number } | null;
 }
 
 const registry = new Map<string, Entry>();
-/** Charts whose tooltip is open; closed on any scroll (ECharts has no option for that). */
 const openTips = new Set<ChartInstance>();
 type EChartsNs = (typeof import('./core'))['echarts'];
 let ec: EChartsNs | null = null;
 let loading: Promise<void> | null = null;
-/** Charts requested before the ECharts chunk finished loading (latest request per host id wins). */
 const pending = new Map<string, { build: (ctx: ChartCtx) => ChartOption; opts: RenderChartOpts }>();
 
-/** Load the ECharts chunk once (code-split from the app bundle). */
 export function loadCharts(): Promise<void> {
   if (!loading) {
     loading = import('./core').then((m) => {
@@ -105,19 +81,13 @@ export function loadCharts(): Promise<void> {
   }
   return loading;
 }
-/** Toolbox row height above the plot. */
 const HEADER_H = 22;
 const HEADER_GAP = 10;
-/** Gap between the toolbox row and a legend on its own row (narrow hosts). */
 const LEGEND_ROW_GAP = 4;
-/** Fallback legend height before layout (one row of legend buttons). */
 const LEGEND_ROW_H = 22;
-/** Legend box to grid top; the top y-axis label pokes ~6px above the grid, leaving ~10px clear. */
 const LEGEND_PLOT_GAP = 16;
-/** Range slider heights and the space between the axis labels and the slider. */
 const SLIDER_H = 18;
 const SLIDER_H_TOUCH = 24;
-/** Axis label margin (8) + label line (12) + 8px clear above the slider. */
 const SLIDER_LABEL_SPACE = 28;
 
 function mq(query: string): boolean {
@@ -169,9 +139,6 @@ function zoomComponents(entry: Entry): DataZoomComponentOption[] {
       type: 'inside',
       xAxisIndex: 0,
       filterMode: 'filter',
-      // Mouse: drag pans, ctrl+wheel / trackpad pinch zooms (plain wheel keeps scrolling the
-      // page). Touch: pinch zooms and a sideways drag pans; `touch-action: pan-y` on the host
-      // leaves vertical swipes to the page.
       zoomOnMouseWheel: expanded ? true : 'ctrl',
       moveOnMouseWheel: false,
       moveOnMouseMove: true,
@@ -195,7 +162,6 @@ function zoomComponents(entry: Entry): DataZoomComponentOption[] {
   return out;
 }
 
-/** Re-apply the user's manual zoom and legend selection after a rebuild (data or theme change). */
 function preserveState(entry: Entry, next: ChartOption): void {
   const prev = entry.chart.getOption() as {
     dataZoom?: Array<{ id?: string; start?: number; end?: number }>;
@@ -253,7 +219,6 @@ function timeAriaDescription(
 const escAttr = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** Drill axis value behind a tooltip: the category index, else the axis (time) value. */
 function drillValueOf(params: unknown, category: boolean, yAxis: boolean): number | null {
   const p = (Array.isArray(params) ? params[0] : params) as
     | { dataIndex?: number; axisValue?: unknown; value?: unknown }
@@ -288,13 +253,12 @@ function compose(entry: Entry): ChartOption {
   const toolboxW = toolbox?.width ?? 0;
   const legendIn = option.legend as { show?: boolean; orient?: string } | undefined;
   const hasLegend = legendIn != null && !Array.isArray(legendIn) && legendIn.show !== false;
-  // Vertical (side) legends, e.g. pies, are laid out by the view and stay on the canvas.
   const headerLegend = hasLegend && legendIn.orient !== 'vertical';
 
   const out: ChartOption = {
     animation: !mq('(prefers-reduced-motion: reduce)'),
     animationDuration: 450,
-    // Month data points are UTC month starts (monthToTime); local ticks would drift off them.
+    // Month points are UTC; local ticks would drift.
     useUTC: true,
     aria: {
       enabled: true,
@@ -303,8 +267,6 @@ function compose(entry: Entry): ChartOption {
     ...option,
   };
 
-  // Header: toolbox on the right; a header legend is HTML (wraps instead of paging) beside it,
-  // or on its own row(s) on narrow hosts. The plot starts below whichever is taller.
   let top = toolbox ? HEADER_H + HEADER_GAP : 8;
   if (headerLegend) {
     const ownRow = ctx.compact || !toolbox;
@@ -319,7 +281,6 @@ function compose(entry: Entry): ChartOption {
     });
     entry.legendH = entry.legend.offsetHeight || LEGEND_ROW_H;
     top = Math.max(top, legendTop + entry.legendH + LEGEND_PLOT_GAP);
-    // Selection state stays in ECharts' (hidden) legend component.
     out.legend = { ...(legendIn as Record<string, unknown>), show: false };
   } else {
     entry.legend?.remove();
@@ -335,11 +296,9 @@ function compose(entry: Entry): ChartOption {
       } as ChartOption['legend'];
     }
   }
-  // Extra header height grows the card instead of shrinking the plot.
   const wrap = entry.host.closest<HTMLElement>('.chart-wrap');
   wrap?.style.setProperty('--chart-head-extra', `${Math.max(0, top - (HEADER_H + HEADER_GAP))}px`);
 
-  // A range slider only earns its space once there is more than two years of points.
   const series = [out.series ?? []].flat() as Array<{ data?: unknown[] }>;
   const longest = Math.max(0, ...series.map((x) => x.data?.length ?? 0));
   const sliderOn = Boolean(opts.zoom) && opts.slider !== false && longest > 24;
@@ -349,13 +308,11 @@ function compose(entry: Entry): ChartOption {
       ? (out.xAxis as Record<string, unknown>)
       : null;
   if (timeAxis) {
-    // Keep month/year ticks readable on narrow hosts and avoid clipping the last label.
     out.xAxis = {
       splitNumber: ctx.compact && !ctx.expanded ? 4 : 8,
       ...timeAxis,
       axisLabel: { hideOverlap: true, ...((timeAxis.axisLabel as object) ?? {}) },
     } as ChartOption['xAxis'];
-    // ECharts' generated description reads raw timestamps on time axes; summarise instead.
     out.aria = {
       enabled: true,
       label: {
@@ -372,7 +329,6 @@ function compose(entry: Entry): ChartOption {
       ? (out.xAxis as Record<string, unknown>)
       : null;
   if (categoryX) {
-    // Edge labels hug the plot so the last month is not clipped at the card edge.
     out.xAxis = {
       ...categoryX,
       axisLabel: {
@@ -391,8 +347,6 @@ function compose(entry: Entry): ChartOption {
       ...(out.grid ?? {}),
     };
   }
-  // Touch drill-down: the tooltip holds the "Open …" button, so it must take taps. The
-  // button carries its own target so it works however the tooltip was shown (tap or scrub).
   if (opts.drill && ctx.touch && out.tooltip && !Array.isArray(out.tooltip)) {
     const tip = out.tooltip as Record<string, unknown>;
     out.tooltip = { ...tip, enterable: true };
@@ -428,7 +382,7 @@ function render(entry: Entry, keepState: boolean): void {
   const kept = entry.opts.keptWindow?.();
   if (kept && !entry.zoomed && Array.isArray(option.dataZoom)) {
     for (const z of option.dataZoom as DataZoomComponentOption[]) {
-      delete z.start; // percentages would win over the values
+      delete z.start;
       delete z.end;
       Object.assign(z, kept);
     }
@@ -440,7 +394,6 @@ function render(entry: Entry, keepState: boolean): void {
   }
   const wrap = entry.host.closest('.chart-wrap');
   if (wrap) {
-    // Wrapper padding reserves room for the slider / header around the fixed plot height.
     const slider = entry.sliderOn;
     wrap.classList.toggle('chart-zoomable', slider);
     wrap.classList.toggle('chart-touch', slider && entry.ctx.touch);
@@ -458,10 +411,7 @@ function render(entry: Entry, keepState: boolean): void {
   }
 }
 
-// Group sync
-// Charts sharing `opts.group` follow each other's zoom window and hover position by axis
-// value. ECharts' own `connect` syncs zoom by percentage, which misaligns time axes that
-// cover different date ranges (e.g. rolling CAGR starts 3 years after net worth).
+// ECharts' `connect` syncs by percentage, which misaligns different date ranges.
 let syncing = false;
 
 function groupPeers(entry: Entry): Entry[] {
@@ -494,7 +444,6 @@ function zoomWindow(entry: Entry): { startValue: number; endValue: number } | nu
   return Number.isFinite(s) && Number.isFinite(e) ? { startValue: s, endValue: e } : null;
 }
 
-/** Min/max x value across the chart's series (time axes use `[x, y]` points). */
 function xExtent(entry: Entry): [number, number] | null {
   const series = (entry.chart.getOption() as { series?: Array<{ data?: unknown[] }> }).series;
   let min = Infinity;
@@ -511,8 +460,7 @@ function xExtent(entry: Entry): [number, number] | null {
   return min <= max ? [min, max] : null;
 }
 
-// ECharts keeps the span and shifts a window that starts before the data, so clamp each
-// end to the peer's own extent to keep the visible dates aligned.
+// ECharts shifts windows that start before the data, so clamp.
 function clampWindow(
   peer: Entry,
   w: { startValue?: number; endValue?: number },
@@ -541,7 +489,6 @@ function syncZoom(entry: Entry): void {
 
 const zoomFrames = new WeakMap<Entry, number>();
 
-/** Report the visible x range to `opts.onZoom`, at most once per frame (drags fire per move). */
 function notifyZoom(entry: Entry): void {
   if (!entry.opts.onZoom) return;
   const run = () => {
@@ -629,10 +576,7 @@ const DRILL_TAP_MS = 30_000;
 const DRILL_MOVE_PX = 6;
 const DRILL_BTN_SLOP_PX = 24;
 
-/**
- * After navigating on pointerup, cancel this touch's `touchend` so the browser does not
- * deliver the follow-up click to whatever now sits under the finger (the Log view).
- */
+/** Stops the follow-up click hitting whatever is now under the finger. */
 function suppressGhostClick(): void {
   const stop = (e: Event) => e.preventDefault();
   const opts = { capture: true, passive: false } as const;
@@ -640,7 +584,6 @@ function suppressGhostClick(): void {
   setTimeout(() => document.removeEventListener('touchend', stop, opts), 400);
 }
 
-/** Close fullscreen / the expanded overlay before navigating away from a chart. */
 function leaveExpanded(host: HTMLElement): void {
   const doc = document as Document & { webkitFullscreenElement?: Element | null };
   const fsEl = doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
@@ -667,8 +610,7 @@ function openDrill(entry: Entry, drill: ChartDrill, key: string): void {
   drill.select(key);
 }
 
-// Bound once per instance. Handlers are kept by reference: `zr.off(event)` without one would
-// also drop ECharts' own listeners.
+// `zr.off(event)` without a handler would drop ECharts' own listeners.
 function bindDrill(entry: Entry): void {
   const zr = entry.chart.getZr();
   let down: [number, number] | null = null;
@@ -685,14 +627,11 @@ function bindDrill(entry: Entry): void {
     const start = down;
     down = null;
     if (!drill) return;
-    // A drag (pan / slider / box zoom) also ends in a click; only a still press drills.
     if (start && Math.hypot(e.offsetX - start[0], e.offsetY - start[1]) > DRILL_MOVE_PX) return;
     const key = drillKeyAt(entry, drill, e.offsetX, e.offsetY);
-    // Touch: a tap only shows the tooltip; its "Open …" button (below) navigates.
     entry.drillTap = key == null ? null : { key, at: Date.now() };
     if (key != null && !entry.ctx.touch) openDrill(entry, drill, key);
   });
-  // The tooltip lives inside the host element, so its action button bubbles here.
   const pressDrill = (target: EventTarget | null): boolean => {
     const btn = (target as Element | null)?.closest?.<HTMLElement>('[data-chart-drill]');
     const drill = entry.opts.drill;
@@ -703,8 +642,7 @@ function bindDrill(entry: Entry): void {
     if (key) openDrill(entry, drill, key);
     return true;
   };
-  // Phones drop the click when a finger wobbles past the browser's tap slop, so a still
-  // enough touch press on the button opens it on release; the click that may follow is ignored.
+  // Phones drop clicks on a slight finger wobble, so open on release.
   let btnDown: { x: number; y: number } | null = null;
   let openedAt = 0;
   entry.host.addEventListener('pointerdown', (e) => {
@@ -761,7 +699,6 @@ function observe(entry: Entry): void {
       expanded: isExpanded(entry.host),
       touch: mq('(pointer: coarse)'),
     };
-    // A legend that re-wraps to a different number of rows moves the plot's top edge.
     const legendH = entry.legend ? entry.legend.offsetHeight : 0;
     if (
       next.compact !== prev.compact ||
@@ -777,7 +714,6 @@ function observe(entry: Entry): void {
   entry.ro.observe(entry.host);
 }
 
-/** Creates or updates the chart on element `id`. `build` gives the option; the registry adds theme, layout and defaults. */
 export function renderChart(
   id: string,
   build: (ctx: ChartCtx) => ChartOption,
@@ -840,7 +776,6 @@ export function getChart(id: string): ChartInstance | null {
   return registry.get(id)?.chart ?? null;
 }
 
-/** Run `rebuild` under `root`, keeping its live chart wraps in place and disposing dropped charts. */
 export function keepChartHosts(root: Element, rebuild: () => void): void {
   const kept: { id: string; node: HTMLElement }[] = [];
   for (const [id, entry] of registry) {
@@ -880,7 +815,6 @@ export function disposeChart(id: string): void {
   registry.delete(id);
 }
 
-/** Re-theme all live charts in place (keeps zoom, legend selection and group links). */
 export function refreshChartsTheme(): void {
   for (const [id, entry] of registry) {
     if (!entry.host.isConnected || entry.chart.isDisposed()) {
@@ -914,7 +848,6 @@ function ensureGlobalListeners(): void {
 }
 ensureGlobalListeners();
 
-/** Test helper. */
 export function resetChartsForTests(): void {
   for (const id of [...registry.keys()]) disposeChart(id);
 }

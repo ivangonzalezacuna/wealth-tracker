@@ -79,9 +79,7 @@ export function bindGesture(element: HTMLElement, options: GestureOptions): () =
       locked = true;
       try {
         element.setPointerCapture?.(e.pointerId);
-      } catch {
-        /* Synthetic pointers have no capture. */
-      }
+      } catch {}
     }
     const next = options.axis === 'x' ? dx : dy;
     velocity = (next - position) / Math.max(1, e.timeStamp - last);
@@ -100,7 +98,7 @@ export function bindGesture(element: HTMLElement, options: GestureOptions): () =
   const lostCapture = (e: PointerEvent) => {
     if (e.target === element && e.pointerId === pointer) cancel();
   };
-  // Without this Chrome starts its own fling and swallows the next tap to stop it.
+  // Without this Chrome flings and swallows the next tap.
   const touchMove = (e: TouchEvent) => {
     if (locked && e.cancelable) e.preventDefault();
   };

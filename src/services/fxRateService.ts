@@ -1,5 +1,3 @@
-/** Cache-first FX lookup and the only entry point for rates. Lookup order is in docs/fx.md. */
-
 import type { FxRateRecord } from '../types';
 import { buildRateUrl, fetchRate, FrankfurterOfflineError, FrankfurterError } from './frankfurter';
 import { getRate, upsertRate } from '../db/repositories/fxRates';
@@ -11,15 +9,12 @@ import {
   recordFxRequest,
 } from '../db/repositories/fxTelemetry';
 
-/** Module-level flag; set via configureFxService. Defaults to enabled. */
 let _integrationEnabled = true;
 
-/** Turns lookups on or off. While off, every lookup returns `null` without cache or network. */
 export function configureFxService(opts: { enabled: boolean }): void {
   _integrationEnabled = opts.enabled;
 }
 
-/** Rate for a pair on a `YYYY-MM-DD` date, cached on first fetch. `null` when unreachable. */
 export async function lookupRate(
   base: string,
   target: string,
@@ -28,7 +23,6 @@ export async function lookupRate(
   if (!_integrationEnabled) return null;
 
   if (base === target) {
-    // Identity rate, no fetch needed.
     const identity: FxRateRecord = {
       base,
       target,
@@ -40,31 +34,24 @@ export async function lookupRate(
     return identity;
   }
 
-  // 1. Cache hit.
   try {
     const cached = await getRate(base, target, date);
     if (cached !== null) {
-      // Telemetry and cache writes are best effort and never fail a rate lookup.
       recordFxCacheHit().catch(() => {});
       return cached;
     }
-  } catch {
-    // Cache read failure should not block a live fetch attempt.
-  }
+  } catch {}
 
-  // 2. Live fetch.
   try {
     const requestUrl = buildRateUrl(base, target, date);
     recordFxRequest(requestUrl).catch(() => {});
     const record = await fetchRate(base, target, date);
     const now = new Date().toISOString();
-    // Persist to cache and record telemetry in the background.
     upsertRate(record).catch(() => {});
     recordFxFetch(now).catch(() => {});
     return record;
   } catch (err) {
     if (err instanceof FrankfurterOfflineError || err instanceof FrankfurterError) {
-      // Non-fatal: the app continues to work without external data.
       const now = new Date().toISOString();
       recordFxError(now, err.message).catch(() => {});
       console.warn(
@@ -72,12 +59,10 @@ export async function lookupRate(
       );
       return null;
     }
-    // Unexpected error, rethrow.
     throw err;
   }
 }
 
-/** Rate for the last calendar day of `YYYY-MM`, using the provider's prior-trading-day fallback. */
 // oxlint-disable-next-line require-await -- callers await a Promise
 export async function lookupMonthEndRate(
   base: string,
@@ -98,14 +83,9 @@ export interface FxPrefetchResult {
   attempted: number;
   resolved: number;
   failed: number;
-  /** Resolved rates keyed by base currency (base → rate to target). */
   rates: Record<string, number>;
 }
 
-/**
- * Warm month-end cache entries for the provided base currencies.
- * Uses the same cache-first lookup path and records prefetch telemetry counters.
- */
 export async function prefetchMonthEndRates(
   baseCurrencies: string[],
   target: string,
@@ -154,14 +134,9 @@ export async function prefetchMonthEndRates(
   };
 }
 
-/**
- * Returns the last calendar day of a `YYYY-MM` month as a `YYYY-MM-DD` string,
- * or `null` if the input is not a valid `YYYY-MM` string.
- */
 export function lastDayOfMonth(yearMonth: string): string | null {
   if (!/^\d{4}-\d{2}$/.test(yearMonth)) return null;
   const [year, month] = yearMonth.split('-').map(Number);
-  // Day 0 of the next month is the last day of the current month.
   const last = new Date(year, month, 0);
   if (isNaN(last.getTime())) return null;
   const mm = String(last.getMonth() + 1).padStart(2, '0');
@@ -169,5 +144,4 @@ export function lastDayOfMonth(yearMonth: string): string | null {
   return `${year}-${mm}-${dd}`;
 }
 
-// Re-export so callers don't need to import directly from the DB layer.
 export { recordFxNormalize } from '../db/repositories/fxTelemetry';

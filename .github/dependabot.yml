@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # JS/TS dependencies
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
@@ -14,9 +13,7 @@ updates:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
     groups:
-      # Vite + Vitest ecosystem: vitest peer-depends on specific vite major
-      # ranges, so these must always be bumped together — including majors —
-      # to avoid broken pipelines.
+      # Bump together, majors included.
       vite-vitest:
         patterns:
           - 'vite'
@@ -27,7 +24,6 @@ updates:
           - 'major'
           - 'minor'
           - 'patch'
-      # Build tooling: TypeScript, type definitions, etc.
       build-tooling:
         patterns:
           - 'typescript'
@@ -44,28 +40,18 @@ updates:
           - 'major'
           - 'minor'
           - 'patch'
-      # Test tooling: jsdom and other test-only deps (not vitest, which is
-      # grouped with vite above).
       test-tooling:
         patterns:
           - 'jsdom'
         update-types:
           - 'minor'
           - 'patch'
-      # Runtime dependencies: echarts, idb-keyval — anything actually shipped
-      # to the browser, kept in its own group since these warrant closer
-      # individual attention (visible runtime behavior) versus build-only tools.
       runtime-deps:
         dependency-type: 'production'
         update-types:
           - 'minor'
           - 'patch'
-    # Major bumps for build-tooling, test-tooling, and runtime-deps are
-    # excluded from those groups (each omits "major" from update-types) so
-    # they arrive as individual PRs. The vite-vitest group intentionally
-    # includes majors since these packages must stay version-aligned.
 
-  # GitHub Actions versions
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:

@@ -103,17 +103,16 @@ describe('transactionDialog', () => {
   it('validates required date field', async () => {
     const p = transactionDialog();
     fillRequired();
-    setField('txd-date', ''); // clear date
+    setField('txd-date', '');
     let settled = false;
     void p.then(() => {
       settled = true;
     });
     getSubmit()!.click();
     await Promise.resolve();
-    expect(settled).toBe(false); // not yet resolved
+    expect(settled).toBe(false);
     const errEl = document.querySelector('#txd-date-err') as HTMLElement;
     expect(errEl.textContent).not.toBe('');
-    // cancel to clean up
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await p;
   });
@@ -511,7 +510,6 @@ describe('transactionDialog', () => {
     (document.querySelector('#txd-currency') as HTMLInputElement).dispatchEvent(new Event('input'));
 
     await vi.runAllTimersAsync?.().catch(() => undefined);
-    // Flush microtask queue
     await new Promise((r) => setTimeout(r, 0));
 
     const rateInput = document.querySelector('#txd-fxrate') as HTMLInputElement;
@@ -543,7 +541,6 @@ describe('transactionDialog', () => {
     await new Promise((r) => setTimeout(r, 0));
 
     const rateInput = document.querySelector('#txd-fxrate') as HTMLInputElement;
-    // User's value must be preserved
     expect(rateInput.value).toBe('1.05');
     const hintEl = document.querySelector('#txd-fxrate-hint') as HTMLElement;
     expect(hintEl.textContent).toContain('0,9234');

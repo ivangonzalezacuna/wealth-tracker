@@ -53,7 +53,6 @@ let _disposeImport: (() => void) | undefined;
 let _comboboxes: ComboboxHandle[] = [];
 const _representedEtfKeys = new WeakMap<HTMLElement, Set<string>>();
 const _fieldStatuses = new WeakMap<HTMLElement, () => Map<string, SnapshotFieldStatus>>();
-/** Set while an arrow switches months: the direction to focus in the next dialog. */
 let _steppedBy = 0;
 const _dialog = createDialogController<Snapshot | null>(null, {
   overlaySelector: '.snap-dialog-overlay',
@@ -77,18 +76,14 @@ export interface SnapshotDialogOptions {
   prefill?: Snapshot;
   mode?: 'add' | 'edit';
   existingMonths?: string[];
-  /** First saved month per account key, to set aside accounts that did not exist yet. */
   firstMonths?: Record<string, string>;
-  /** Choosing another month opens that month instead. */
   onSwitchMonth?: (month: string) => void;
   copiedFromMonth?: string;
-  /** The saved month before this one, to point out likely typos. */
   previousFor?: (date: string) => Snapshot | undefined;
   importAccounts?: () => Account[];
   importMapping?: (type: string) => SnapshotMapping | undefined;
   onSaveImportMapping?: (type: string, mapping: SnapshotMapping) => Promise<void>;
   onReview?: (draft: Snapshot, currencies: Record<string, string>) => Promise<SnapshotReviewResult>;
-  /** Return false when persistence was rejected; the review stays open for retry. */
   onSave?: (snapshot: Snapshot) => Promise<boolean | 'cancelled'>;
   onFxPrefetchMonth?: (yearMonth: string) => Promise<SnapshotDialogFxPrefetchResult>;
 }
@@ -99,13 +94,11 @@ export interface SnapshotDialogFxPrefetchResult {
   attempted: number;
   resolved: number;
   failed: number;
-  /** Resolved rates keyed by base currency (base → rate to the reporting currency). */
   rates: Record<string, number>;
 }
 
 export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | null> {
   return new Promise<Snapshot | null>((resolve) => {
-    // Opening over another month swaps the content in place, keeping the scroll position.
     const open = _dialog.overlay();
     const scrollTop = open?.querySelector('.dialog-card')?.scrollTop ?? 0;
     open?.querySelector('.info-tip')?.dispatchEvent(new Event('blur'));
@@ -199,7 +192,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       (overlay.querySelector('.js-snapd-submit') as HTMLElement).textContent = t.misc.review;
       (overlay.querySelector('#snapd-date') as HTMLElement).focus();
     });
-    /** Set by anything that reopening on another month would lose. */
     let typed = false;
     overlay.addEventListener('click', (e) => {
       const remove = (e.target as HTMLElement).closest('.js-snapd-remove') as HTMLElement | null;
@@ -248,7 +240,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     });
     overlay.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
-      // An emptied field no longer stands for the amount it was converted from.
       if (!target.value.trim()) delete target.dataset.converted;
       if (target.dataset.pdfCurrency && !target.value.trim()) {
         delete target.dataset.pdfCurrency;
@@ -384,7 +375,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
             : overlay.querySelector(`[data-group="${wrapper.dataset.type}"]`)!;
         wrapper.toggleAttribute('data-unopened', unopened);
         if (wrapper.parentElement !== target) {
-          // Keep the configured order inside whichever list the account moves to.
           const after = Array.from(
             target.querySelectorAll<HTMLElement>('.snap-dialog-account'),
           ).find((other) => Number(other.dataset.order) > Number(wrapper.dataset.order));
@@ -416,7 +406,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         updateLive();
       },
     };
-    /** Net worth, change and review count for the values typed so far. */
     const updateLive = () => {
       const live = overlay.querySelector<HTMLElement>('.snapd-live');
       if (!live) return;
@@ -433,7 +422,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       for (const field of fields) {
         const status = field.dataset.fieldStatus;
         const account = field.closest<HTMLElement>('.snap-dialog-account')!;
-        // Closed accounts and ones not opened yet need no review unless filled in.
         const listed =
           !account.classList.contains('is-idle') &&
           (!account.hasAttribute('data-unopened') || !!field.value.trim());
@@ -465,7 +453,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
           : fmtEur2(sum);
       }
       const from = !opts.existing && mode !== 'edit' ? opts.copiedFromMonth : undefined;
-      // A change only means something against an earlier month.
       const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
       const delta =
         from && from < month && opts.prefill
@@ -505,7 +492,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     const convertFields = (fields: HTMLInputElement[], toEur: boolean) => {
       for (const field of fields) {
-        // An untouched conversion goes back to the exact previous figure.
+        // An untouched conversion returns the exact previous figure.
         if (numberKey(field.value, 'money') === numberKey(field.dataset.converted ?? '', 'money')) {
           field.value = field.dataset.original!;
           delete field.dataset.converted;
@@ -536,7 +523,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         return;
       }
       fxStatusEl.classList.remove('snapd-fx-status--warn');
-      // Without the currency switch there is no row to show it in.
       fxStatusEl.classList.toggle('sr-only', !fxStatusEl.closest('.snapd-currency-help'));
       fxStatusEl.textContent = t.editor.fetchingRates;
       const requestSeq = prefetchRequestSeq;
@@ -559,16 +545,14 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     };
     const monthInput = overlay.querySelector('#snapd-date') as HTMLInputElement | null;
     const monthLabel = overlay.querySelector('.snapd-month > .btn')!;
-    // Desktop Firefox and Safari have no month picker: show the text field itself.
+    // Desktop Firefox and Safari have no month picker.
     overlay
       .querySelector('.snapd-month')!
       .classList.toggle('is-text', monthInput?.type !== 'month');
     monthInput?.addEventListener('click', () => {
       try {
         monthInput.showPicker?.();
-      } catch {
-        // Already open, or not allowed here: the native control still works.
-      }
+      } catch {}
     });
     const updateMonthControls = () => {
       const month = monthInput?.value || '';
@@ -586,7 +570,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         ? monthInput!.value
         : lastLoggableMonth();
       monthInput!.value = shiftMonth(from, by);
-      // Read by the dialog that opens for the other month, to keep focus on the arrow.
       _steppedBy = by;
       if (!switchMonth()) monthInput!.dispatchEvent(new Event('change', { bubbles: true }));
       if (_dialog.overlay() === overlay) _steppedBy = 0;
@@ -610,19 +593,17 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         }`;
     };
     let redating = false;
-    // Neither the month nor the currency switch is an edit that reopening would lose.
     overlay.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
       typed ||= target !== monthInput && target.id !== 'snapd-eur';
     });
-    // An imported statement fills the fields without typing.
     overlay.addEventListener(
       'change',
       (e) => (typed ||= (e.target as HTMLInputElement).type === 'file'),
     );
     const switchMonth = () => {
       const next = monthInput!.value;
-      // A year typed digit by digit passes through values like 0002-08.
+      // Partly typed years look like 0002-08.
       const complete = /^\d{4}-\d{2}$/.test(next) && next >= '1970' && next < currentMonth();
       if (redating || !opts.onSwitchMonth || !complete || next === draft?.date) return false;
       if (typed) {
@@ -634,8 +615,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       }
       return true;
     };
-    // Without a month picker (desktop Firefox and Safari) 'change' only arrives on leaving the
-    // field, where reopening would swallow the click that left it.
+    // Without a month picker, reopening on 'change' would swallow the click.
     monthInput?.addEventListener('input', () => {
       updateMonthControls();
       if (monthInput.type !== 'month') switchMonth();
@@ -798,7 +778,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
       selectMonth: (month) => {
         if (!monthInput) return;
         monthInput.value = month;
-        // A statement re-dates the month being edited instead of opening the other one.
         redating = mode === 'edit';
         monthInput.dispatchEvent(new Event('change', { bubbles: true }));
         redating = false;
@@ -807,7 +786,6 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
   });
 }
 
-/** The entry currency switch with the rate status beside it, so loading does not move the list. */
 function _fxRowHtml(foreign: boolean, eur: boolean, prefetch: boolean): string {
   const status = prefetch
     ? `<span class="note snapd-field-note${foreign ? '' : ' sr-only'}" id="snapd-fx-status" aria-live="polite"></span>`
@@ -846,7 +824,6 @@ function _renderAccountFields(
   const fields = dialogAccounts.map((acct, order) => {
     const value = draft?.[acct.key];
     const id = `snapd-acc-${esc(acct.key)}`;
-    // The unit inside the field shows the currency; the code is kept for screen readers.
     const name = `${esc(acct.label)} <span class="sr-only" data-ccy>(${esc(acct.currency)})</span>`;
     const hint =
       acct.currency !== 'EUR'
@@ -1127,7 +1104,6 @@ async function _submit(): Promise<void> {
     notes: (overlay.querySelector('#snapd-notes') as HTMLInputElement | null)?.value.trim() || '',
   };
   const exact: Record<string, number> = {};
-  // Remove original keys so renamed or deleted rows do not survive.
   for (const key of _representedEtfKeys.get(overlay) || []) delete snap[key];
   let valid = !(overlay.querySelector('#snapd-date-err') as HTMLElement | null)?.textContent;
   const monthValid = /^\d{4}-(0[1-9]|1[0-2])$/.test(date);
@@ -1228,7 +1204,6 @@ async function _submit(): Promise<void> {
     if (sameCurrency && Number.isFinite(totalVal) && overshoot(totalInput!, inputs) > 0.005) {
       _setSectionOpen(acct.key, true);
       _updateRecon(acct.key);
-      // Under the total, which is the field that gets focus.
       setErr(
         `snapd-acc-${acct.key}`,
         t.editor.overshoot(
@@ -1244,7 +1219,6 @@ async function _submit(): Promise<void> {
 
   if (!valid) {
     focusFirstInvalid(overlay);
-    // Focus alone only brings the field into view, not the message under it.
     overlay
       .querySelector(
         '.input-suffix:has([aria-invalid="true"]) ~ .dialog-error:not(:empty), [id^="snapd-etf-"][id$="-err"]:not(:empty)',
@@ -1295,7 +1269,7 @@ async function _submit(): Promise<void> {
       !opts.existing && !replacing && opts.mode !== 'edit' && opts.prefill
         ? accountsWithStaleEtfValues(_getDialogAccounts(opts.accounts), _reviewed, opts.prefill)
         : [];
-    // A slipped or doubled digit. Zero is left out: it is how closed accounts are recorded.
+    // Catches slipped or doubled digits; zero records closed accounts.
     const previous = opts.previousFor?.(date);
     const outliers = numeric.filter(([key, value]) => {
       const before = Number(previous?.[key]) || 0;
@@ -1416,7 +1390,6 @@ function _validateLifecycleSnapshot(
 
 const parseAmountStrict = (raw: string): number => parseNumberInput(raw, 'money');
 
-/** The unrounded euros behind a converted field nobody has edited. */
 function untouchedEur(input: HTMLInputElement): number | undefined {
   const { converted, eur, pdfCurrency } = input.dataset;
   if (pdfCurrency || converted === undefined) return undefined;
@@ -1424,10 +1397,6 @@ function untouchedEur(input: HTMLInputElement): number | undefined {
   return Number(eur);
 }
 
-/**
- * An account's figures in unrounded euros, for checking and saving alike. Editing any of them
- * returns the whole account to the values shown.
- */
 function exactEuros(
   total: HTMLInputElement,
   holdings: Iterable<HTMLInputElement>,
@@ -1439,7 +1408,6 @@ function exactEuros(
   );
 }
 
-/** How far the holdings exceed their total. Unreadable figures count as nothing. */
 function overshoot(total: HTMLInputElement, holdings: Iterable<HTMLInputElement>): number {
   const exact = exactEuros(total, holdings);
   const amount = (input: HTMLInputElement) =>
@@ -1449,13 +1417,11 @@ function overshoot(total: HTMLInputElement, holdings: Iterable<HTMLInputElement>
   return allocated - amount(total);
 }
 
-/** Stored values are numbers; a restored draft already holds the typed text. */
 function prefillText(value: unknown): string {
   if (typeof value === 'number') return formatNumberInput(value, 'money');
   return typeof value === 'string' ? value : '';
 }
 
-/** Flags a balance that cannot be read while it is typed, not only on Review. */
 function _markUnreadable(overlay: HTMLElement, input: HTMLInputElement): void {
   const key = input.dataset.accountKey;
   if (!key) return;
@@ -1574,7 +1540,7 @@ function _updateFxHint(
   rates: Record<string, number>,
 ): void {
   const hintEl = overlay.querySelector(`#snapd-acc-${acctKey}-fx`) as HTMLElement | null;
-  if (!hintEl) return; // EUR accounts have no hint span
+  if (!hintEl) return;
   const input = overlay.querySelector(`#snapd-acc-${acctKey}`) as HTMLInputElement | null;
   const currency = (input?.dataset.currency || '').toUpperCase();
   const rate = rates[currency];
@@ -1601,9 +1567,7 @@ function _updateAllFxHints(overlay: HTMLElement, rates: Record<string, number>):
   if (summary) {
     const month = overlay.querySelector<HTMLInputElement>('#snapd-date')?.value || '';
     const html = ratesHtml(rates, month);
-    // Redrawn only when it changes, so typing does not close it.
     if (summary.getAttribute('data-shown') !== html) {
-      // Stays open across a currency or month change.
       const before = summary.querySelector('details');
       if (before) summary.toggleAttribute('data-open', before.open);
       summary.setAttribute('data-shown', html);
@@ -1621,7 +1585,6 @@ function _updateAllFxHints(overlay: HTMLElement, rates: Record<string, number>):
 
 function renderFxPrefetchStatus(el: HTMLElement, result: SnapshotDialogFxPrefetchResult): void {
   el.classList.remove('snapd-fx-status--warn');
-  // Only problems take up room; the ready state is announced but not shown.
   el.classList.toggle('sr-only', !result.disabled && !result.failed);
   if (!result.needed) {
     el.textContent = '';

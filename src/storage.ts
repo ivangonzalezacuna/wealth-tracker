@@ -1,17 +1,13 @@
 import { t } from './i18n';
 import { fmtFixed } from './utils';
 import { X_ICON } from './views/icons';
-/** Warns on startup when browser storage is nearly full, so the user can back up first. */
 
-/** Usage fraction above which we show the high-risk warning. */
 const STORAGE_WARN_RATIO = 0.85;
-/** Minimum quota (in bytes) below which we show the low-capacity warning. */
-const STORAGE_WARN_MIN_QUOTA = 50 * 1024 * 1024; // 50 MB
+const STORAGE_WARN_MIN_QUOTA = 50 * 1024 * 1024;
 
 const STORAGE_BANNER_DISMISS_KEY = 'wt_storage_warn_dismissed';
 const STORAGE_BANNER_ID = 'storage-warn-banner';
 
-/** Run the storage estimate check and inject the banner if needed. */
 export async function checkStorageQuota(): Promise<void> {
   if (!navigator.storage || !navigator.storage.estimate) return;
   let estimate: StorageEstimate;
@@ -27,7 +23,6 @@ export async function checkStorageQuota(): Promise<void> {
   const isHighRisk = ratio >= STORAGE_WARN_RATIO || quota < STORAGE_WARN_MIN_QUOTA;
   if (!isHighRisk) return;
 
-  // Suppress if the user already dismissed this session
   if (sessionStorage.getItem(STORAGE_BANNER_DISMISS_KEY) === '1') return;
 
   _injectBanner(usage, quota, ratio);
@@ -53,8 +48,6 @@ function _injectBanner(usage: number, quota: number, ratio: number): void {
     banner.remove();
     try {
       sessionStorage.setItem(STORAGE_BANNER_DISMISS_KEY, '1');
-    } catch {
-      // Quota-exceeded in sessionStorage - not critical
-    }
+    } catch {}
   });
 }

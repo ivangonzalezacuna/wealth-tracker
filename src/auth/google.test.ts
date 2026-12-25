@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock import.meta.env before importing the module
 vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id');
 
-// Provide a minimal localStorage mock for the module's top-level code
 const storage = new Map<string, string>();
 const localStorageMock = {
   getItem: (key: string) => storage.get(key) ?? null,
@@ -31,7 +29,7 @@ describe('isSignedIn', () => {
   });
 
   it('returns true when a valid non-expired token exists in localStorage', async () => {
-    const futureExpiry = Date.now() + 3600_000; // 1 hour from now
+    const futureExpiry = Date.now() + 3600_000;
     storage.set(
       'gtoken',
       JSON.stringify({
@@ -50,7 +48,7 @@ describe('isSignedIn', () => {
   });
 
   it('returns false when token is expired', async () => {
-    const pastExpiry = Date.now() - 1000; // already expired
+    const pastExpiry = Date.now() - 1000;
     storage.set(
       'gtoken',
       JSON.stringify({
@@ -64,7 +62,7 @@ describe('isSignedIn', () => {
   });
 
   it('returns false when token expires within 60s margin', async () => {
-    const nearExpiry = Date.now() + 30_000; // expires in 30s, within 60s margin
+    const nearExpiry = Date.now() + 30_000;
     storage.set(
       'gtoken',
       JSON.stringify({
@@ -110,7 +108,6 @@ describe('signIn - error_callback / popup_closed handling', () => {
     _capturedConfig = null;
     _fakeClient = { callback: () => {}, requestAccessToken: () => {} };
 
-    // Stub window.google so _loadGis resolves immediately (early-return path)
     Object.defineProperty(globalThis, 'window', {
       value: {
         ...globalThis.window,
@@ -144,10 +141,8 @@ describe('signIn - error_callback / popup_closed handling', () => {
     const { signIn } = await import('./google');
     const p = signIn();
 
-    // Allow microtasks (_loadGis promise chain) to settle
     await vi.advanceTimersByTimeAsync(0);
 
-    // GIS fires error_callback with popup_closed
     _capturedConfig.error_callback({ type: 'popup_closed' });
 
     await expect(p).rejects.toThrow('popup_closed');
@@ -159,7 +154,6 @@ describe('signIn - error_callback / popup_closed handling', () => {
 
     await vi.advanceTimersByTimeAsync(0);
 
-    // The per-request callback is set on the fakeClient
     _fakeClient.callback({
       access_token: 'abc123',
       expires_in: 3600,
@@ -176,11 +170,9 @@ describe('signIn - error_callback / popup_closed handling', () => {
 
     await vi.advanceTimersByTimeAsync(0);
 
-    // error_callback fires first
     _capturedConfig.error_callback({ type: 'popup_closed' });
     await expect(p).rejects.toThrow('popup_closed');
 
-    // Late callback fires; should not throw
     expect(() => {
       _fakeClient.callback({
         access_token: 'late-token',
@@ -197,7 +189,6 @@ describe('signIn - error_callback / popup_closed handling', () => {
 
     await vi.advanceTimersByTimeAsync(0);
 
-    // callback fires first
     _fakeClient.callback({
       access_token: 'abc123',
       expires_in: 3600,
@@ -206,7 +197,6 @@ describe('signIn - error_callback / popup_closed handling', () => {
     });
     await expect(p).resolves.toBe('abc123');
 
-    // Late error_callback fires; should not throw
     expect(() => {
       _capturedConfig.error_callback({ type: 'popup_closed' });
     }).not.toThrow();
@@ -263,7 +253,6 @@ describe('GRANTED_KEY prompt selection', () => {
 
     expect(_fakeClient.requestAccessToken).toHaveBeenCalledWith({ prompt: 'consent' });
 
-    // Settle promise to avoid unhandled rejection
     _fakeClient.callback({
       access_token: 'tok1',
       expires_in: 3600,

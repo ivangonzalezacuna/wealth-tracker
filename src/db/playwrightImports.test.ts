@@ -9,12 +9,9 @@ const sources = import.meta.glob<string>(
   },
 );
 
-// Playwright runs the e2e fixtures in plain Node, so every module they import at runtime must be
-// free of Vite-only imports such as `?url`. The fixtures start from these three modules.
+// Fixtures run in plain Node: no Vite-only imports.
 const ROOTS = ['./accountData.ts', './idbLocation.ts', './schema.ts'];
 
-// Glob keys are relative to this folder (`./x.ts`, `../model/x.ts`); a module in ../model is
-// "model/x.ts" once the leading ".." is lifted.
 function resolve(from: string, spec: string): string | undefined {
   const fromDir = from.startsWith('../') ? from.slice(3, from.lastIndexOf('/')) : 'db';
   const out = fromDir.split('/');

@@ -1,14 +1,8 @@
 import { t } from '../i18n';
-/**
- * Editable dropdown (WAI-ARIA combobox) for free text with known values. Options can carry a hint
- * and `fills` for linked fields, which only replace fields the user has not typed into.
- */
 
 export interface ComboOption {
   value: string;
-  /** Secondary text shown next to the value (e.g. the ISIN of a fund name). */
   hint?: string;
-  /** Linked fields to fill on pick: element id → value. */
   fills?: Record<string, string>;
 }
 
@@ -20,7 +14,6 @@ export interface ComboboxHandle {
 let _uid = 0;
 let _programmatic = false;
 
-/** Set a field's value and fire input/change without counting it as the user's own edit. */
 export function setFieldValue(el: HTMLInputElement, value: string): void {
   if (el.value === value) return;
   _programmatic = true;
@@ -33,7 +26,6 @@ export function setFieldValue(el: HTMLInputElement, value: string): void {
   }
 }
 
-/** Remember when the user types into a field so linked fills leave it alone. */
 export function trackUserEdits(el: HTMLInputElement): void {
   if (el.dataset.editTracked) return;
   el.dataset.editTracked = '1';
@@ -44,10 +36,6 @@ export function trackUserEdits(el: HTMLInputElement): void {
   });
 }
 
-/**
- * Fill a linked field unless the user typed into it or it holds a value they chose.
- * Empty fields and fields marked `data-autofill` (defaults or earlier fills) are replaced.
- */
 export function fillLinkedField(el: HTMLInputElement | null, value: string): void {
   if (!el || !value) return;
   trackUserEdits(el);
@@ -74,7 +62,6 @@ function rank(options: ComboOption[], term: string): ComboOption[] {
 const LIST_GAP = 4;
 const VIEW_MARGIN = 8;
 const LIST_MAX = 260;
-/** Below this much room under the field, open upwards if there is more space above. */
 const LIST_MIN = 160;
 
 export function attachCombobox(
@@ -127,7 +114,7 @@ export function attachCombobox(
       li.classList.toggle('is-active', i === index);
       li.setAttribute('aria-selected', String(i === index));
       if (i === index) {
-        // Scroll only the list: scrollIntoView would also scroll the dialog body behind it.
+        // scrollIntoView would also scroll the dialog body.
         const top = li.offsetTop;
         const bottom = top + li.offsetHeight;
         if (top < list.scrollTop) list.scrollTop = top;
@@ -139,9 +126,6 @@ export function attachCombobox(
     else input.removeAttribute('aria-activedescendant');
   };
 
-  // The list is `position: fixed` so a scrolling dialog body can't clip it; it is
-  // sized to the visible viewport (on-screen keyboard included) and opens upwards
-  // when there is more room above.
   const place = (): void => {
     const rect = wrap.getBoundingClientRect();
     const vv = window.visualViewport;
@@ -158,7 +142,7 @@ export function attachCombobox(
     list.style.width = `${rect.width}px`;
     list.style.top = `${up ? rect.top - LIST_GAP - height : rect.bottom + LIST_GAP}px`;
     list.classList.toggle('combo-list-up', up);
-    // A transformed ancestor would make `fixed` relative to it: correct for any offset.
+    // Correct for transformed ancestors, which re-anchor `fixed`.
     const actual = list.getBoundingClientRect();
     const want = up ? rect.top - LIST_GAP - height : rect.bottom + LIST_GAP;
     const dx = rect.left - actual.left;
@@ -167,7 +151,6 @@ export function attachCombobox(
     if (Math.abs(dy) > 0.5) list.style.top = `${want + dy}px`;
   };
 
-  /** Nearest scrolling ancestor, so the list closes once the field scrolls out of it. */
   const clipRect = (): DOMRect | null => {
     for (let el = wrap.parentElement; el; el = el.parentElement) {
       const { overflowY } = getComputedStyle(el);
@@ -259,7 +242,6 @@ export function attachCombobox(
 
   const pick = (opt: ComboOption): void => {
     setFieldValue(input, opt.value);
-    // A picked value is the user's own choice, so linked fills must leave it alone too.
     input.dataset.userEdited = '1';
     delete input.dataset.autofill;
     const scope = (input.closest('.dialog-overlay') as HTMLElement | null) ?? document;
@@ -273,10 +255,8 @@ export function attachCombobox(
     if (!wrap.contains(e.target as Node)) close();
   }
 
-  // Escape closes an open list first, even when focus isn't in the input (touch).
   function onEscape(e: KeyboardEvent): void {
     if (e.key !== 'Escape') return;
-    // A list whose dialog was removed must not swallow keys meant for whatever replaced it.
     if (!wrap.isConnected) {
       close();
       return;
@@ -292,7 +272,6 @@ export function attachCombobox(
       close();
       return;
     }
-    // Touch: keep the on-screen keyboard closed when browsing the list.
     if (!window.matchMedia?.('(pointer: coarse)').matches) input.focus();
     open(true);
   });
@@ -347,7 +326,6 @@ export function attachCombobox(
   };
 }
 
-/** Plain string values as options. */
 export function toComboOptions(values: readonly string[]): ComboOption[] {
   return values.map((value) => ({ value }));
 }

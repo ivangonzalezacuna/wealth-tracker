@@ -1,8 +1,4 @@
-/**
- * What a save changed, as label plus old and new value, for the change history.
- * Rows store message keys and raw values, so they read in whatever language shows them.
- * Numbers and names are stored as text: they look the same in every language.
- */
+/** Rows store keys and raw values so they render in any language. */
 
 import { formatMonth } from '../dateFormat';
 import { t } from '../i18n';
@@ -18,7 +14,6 @@ import { parseProperties, PROPERTIES_KEY } from './properties';
 
 export type ChangeArea = 'Accounts' | 'Holdings' | 'Planning' | 'Backup' | 'Other';
 
-/** A row as shown. */
 export interface ConfigChange {
   area: ChangeArea;
   label: string;
@@ -26,7 +21,6 @@ export interface ConfigChange {
   after?: string;
 }
 
-/** Text that depends on the language is stored as its kind and raw parts. */
 export type ChangeValue =
   | string
   | [
@@ -55,7 +49,6 @@ export type ChangeLabel =
   | ['setting' | 'settingChanged', string]
   | ['backupDownloaded' | 'restored'];
 
-/** A row as stored in the summary column, next to its area. */
 export interface StoredChange {
   area: ChangeArea;
   text: ChangeLabel;
@@ -145,7 +138,6 @@ const asInterval: Format = (v) => ['interval', v];
 
 interface SettingDef {
   format: Format;
-  /** What the app uses while the key is unset. */
   fallback?: string;
 }
 
@@ -169,7 +161,6 @@ const SETTINGS: Record<string, SettingDef> = {
   dd_retired_since: { format: asMonth },
 };
 
-/** Internal bookkeeping and the integration toggle stay out of the history. */
 export const UNLOGGED_SETTINGS: ReadonlySet<string> = new Set([
   'ui_collapse_state',
   'retired_account_ids',
@@ -186,7 +177,6 @@ export function formatSetting(key: string, value: string): string {
   return valueText(SETTINGS[key]?.format(value) ?? value);
 }
 
-/** A changed value, or nothing when both read the same. */
 function changed(
   area: ChangeArea,
   text: ChangeLabel,
@@ -196,7 +186,6 @@ function changed(
   return valueText(before) === valueText(after) ? [] : [{ area, text, before, after }];
 }
 
-/** Pairs two lists by key into added, removed and per-item changes. */
 function diffLists<T>(
   previous: T[],
   next: T[],
@@ -309,7 +298,6 @@ function goalAmount(goal: NamedGoal | GoalMilestone): string {
   return Number.isFinite(amount) && amount > 0 ? money(amount) : '';
 }
 
-/** Goals have no id: one that changed its name in place is paired with its old self. */
 function diffGoals(previous: string, next: string): StoredChange[] {
   const area = 'Planning';
   const old = parseGoals(previous);
@@ -380,7 +368,7 @@ function diffProperties(previous: string, next: string): StoredChange[] {
   );
 }
 
-/** Changes for the keys present in `next`; a null or missing value means the key was cleared. */
+/** Null means cleared. */
 export function diffSettings(
   previous: Settings,
   next: Record<string, string | null | undefined>,

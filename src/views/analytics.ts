@@ -73,7 +73,6 @@ import type { Snapshot, PortfolioData, Transaction, Holding } from '../types';
 let _lastSnaps: Snapshot[] = [];
 let _lastPd: PortfolioData | null = null;
 
-// Allocation panels: account grouping, holding dimension (null = auto) and inactive filter.
 let _acctGroupDim: 'acct' | 'country' | 'type' | 'group' = 'acct';
 let _holdDim: HoldDim | null = null;
 let _holdIncludeInactive = false;
@@ -126,8 +125,6 @@ function _getAccountGroupSlices(
     .sort((a, b) => b.value - a.value);
 }
 
-// Main render
-
 export function renderAnalytics(
   pd: PortfolioData | null,
   snaps: Snapshot[],
@@ -166,11 +163,9 @@ export function renderAnalytics(
   const investmentReturnCount = monthlySteps.length;
   const sufficientInvestmentHistory = investmentReturnCount >= 24;
 
-  // Compute investment-side value once (used for both absolute gain and IRR)
   const latestInvestmentValue =
     perfData.latestInvestmentValue ?? allInvestmentAccountsValue(s, accounts);
 
-  // Level 1 KPIs
   const totalReturnVal = totalReturn(firstTotal, total);
   const absoluteGainVal =
     pd && pd.totalInv > 0 && latestInvestmentValue !== null
@@ -189,11 +184,9 @@ export function renderAnalytics(
   const yoyPct =
     yoyData && yoyData.total > 0 ? ((total - yoyData.total) / yoyData.total) * 100 : null;
 
-  // Level 2 performance KPIs (TWR + IRR)
   const twrVal = twrFromMonthlyReturns(perfData.monthlyReturns);
   const irrVal = xirr(irrCashFlows(snaps, getAccounts(), perfData));
 
-  // Net worth absolute gain (always available once we have 2+ snapshots)
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;
 
   const noDeposits = lacksExternalFlows(perfData, txs);
@@ -280,12 +273,10 @@ export function renderAnalytics(
     { result: false },
   );
 
-  // Level 2 content
   const level2 = document.getElementById('an-level2');
   if (level2) level2.style.display = snaps.length >= 2 ? '' : 'none';
 
   if (snaps.length >= 2) {
-    // Contributions vs market chart
     const growthPoints = perfData.monthlyReturns.map((point) => ({
       month: point.date,
       contributed: point.externalFlow,
@@ -304,11 +295,9 @@ export function renderAnalytics(
 
     renderReturns(perfData.monthlyReturns);
 
-    // Allocation donuts
     _renderAllocationDonuts(holdings, pd);
   }
 
-  // Level 3: Advanced (collapsible)
   const volResult = annualizedVolatilityFromMonthlyReturns(monthlySteps);
   const ddResult = drawdownFromMonthlyReturns(monthlySteps);
   const cagrForRisk = annualizedReturnFromMonthlyReturns(monthlySteps);
@@ -332,7 +321,6 @@ export function renderAnalytics(
     const riskKpisEl = document.getElementById('an-kpis-risk');
     const drawdownCardEl = document.getElementById('an-drawdown-card') as HTMLElement | null;
 
-    // Risk KPIs
     const downDev = downsideDeviation(volResult.monthlyReturns);
     const sharpe =
       cagrForRisk !== null && volResult.annualized !== null
@@ -428,10 +416,8 @@ export function renderAnalytics(
     if (riskMetricsReady) _renderDrawdownChart(ddResult.series, monthlySteps);
     else disposeChart('c-an-drawdown');
 
-    // Rolling CAGR
     _renderRollingCagrChart(monthlySteps);
 
-    // Income analytics
     _renderIncomeAnalytics(txs, latestInvestmentValue || 0, pd?.totalInv || 0);
   }
 
@@ -441,7 +427,6 @@ export function renderAnalytics(
   document.getElementById('an-content')!.dataset.rendered = 'true';
 }
 
-/** Phone layout shows one group of cards at a time; wider screens show all of them. */
 function _bindAnalyticsTabs(): void {
   const content = document.getElementById('an-content')!;
   const tabs = document.getElementById('an-tabs') as HTMLElement & { _bound?: boolean };
@@ -465,12 +450,7 @@ function _bindAnalyticsTabs(): void {
   });
 }
 
-// Portfolio growth chart
-
-/** Growth, drawdown and rolling CAGR share a month axis: zoom, presets and hover move together. */
 const TIMELINE_GROUP = 'an-timeline';
-
-// Contributions vs market chart
 
 function _renderContribChart(points: MonthlyGrowthPoint[]): void {
   const el = document.getElementById('c-an-contrib');
@@ -538,7 +518,6 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
           name: t.analytics.marketMovement,
           type: 'bar',
           stack: 'contrib',
-          // Per-bar sign colour; the series colour leads the split legend swatch.
           itemStyle: { color: c.pos },
           barMaxWidth: 28,
           data: orEmpty(market).map((value) => ({
@@ -552,8 +531,6 @@ function _renderContribChart(points: MonthlyGrowthPoint[]): void {
     view.opts,
   );
 }
-
-// Allocation donuts
 
 type AllocSlice = { label: string; value: number; color: string };
 type AcctDim = 'acct' | 'country' | 'group' | 'type';
@@ -604,7 +581,6 @@ function _hasInactiveHoldingCost(holdings: Holding[], pd: PortfolioData | null):
   return Boolean(pd) && holdings.some((h) => !h.active && (pd!.etfs[h.isin]?.cost || 0) > 0);
 }
 
-/** The picked dimension, or the first one that splits into more than one slice. */
 function _resolvedHoldDim(holdings: Holding[], pd: PortfolioData | null): HoldDim {
   if (_holdDim) return _holdDim;
   return (
@@ -660,10 +636,6 @@ function _acctSlices(): AllocSlice[] {
   return _getAccountSlices(_lastSnaps);
 }
 
-/**
- * Update a segmented toggle in place so buttons keep focus and never flash.
- * The markup is only rebuilt when its set of buttons changes.
- */
 function _syncToggle(wrapEl: HTMLElement, sig: string, html: string, activeKeys: string[]): void {
   if (wrapEl.dataset.sig !== sig || wrapEl.childElementCount === 0) {
     wrapEl.dataset.sig = sig;
@@ -708,7 +680,6 @@ function _renderAcctAllocation(): void {
       const next = btn.dataset.acctGroup as AcctDim;
       if (_acctGroupDim === next) return;
       _acctGroupDim = next;
-      // Same behaviour for every switch: the chart is redrawn and its bars animate in.
       disposeChart('c-an-alloc-acct');
       _renderAcctAllocation();
     });
@@ -769,7 +740,6 @@ function _renderHoldAllocation(holdings: Holding[], pd: PortfolioData | null): v
 
 let _measureCtx: CanvasRenderingContext2D | null | undefined;
 
-/** Ellipsize text to fit a pixel width (ECharts' rich-text width does not clip legend tokens). */
 function _fitText(text: string, maxW: number, font: string): string {
   if (_measureCtx === undefined) {
     _measureCtx = document.createElement('canvas').getContext?.('2d') ?? null;
@@ -788,14 +758,11 @@ function _fitText(text: string, maxW: number, font: string): string {
   return `${text.slice(0, lo).trimEnd()}…`;
 }
 
-/** Toolbox row height (matches the registry header: 22 + 10 gap). */
 const ALLOC_HEAD = 32;
 const ALLOC_BAR_H = 14;
 const ALLOC_LEGEND_GAP = 12;
-/** Legend row pitch: 12px text line + gap. */
 const ALLOC_LEGEND_ROW = 24;
 
-/** One bar split by share, with a full-width legend carrying the percentages. */
 function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName: string): void {
   const canvasId = `c-an-alloc-${key}`;
   const host = document.getElementById(canvasId);
@@ -816,7 +783,6 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
   const total = slices.reduce((s, x) => s + x.value, 0);
   const share = (v: number) => (total > 0 ? fmtPctVal((v / total) * 100) : '0%');
   const byName = new Map(slices.map((s) => [s.label, s.value]));
-  // Rich-text markup characters in user labels would break the legend formatter.
   const plain = (s: string) => s.replace(/[{}|]/g, '');
 
   renderChart(
@@ -869,9 +835,6 @@ function _renderAllocBar(key: 'acct' | 'hold', slices: AllocSlice[], seriesName:
   );
 }
 
-// Drawdown chart
-
-/** A line over every month of `series`, broken at the months that were only estimated. */
 function _estimatedGaps<T>(
   series: T[],
   month: (point: T) => string,
@@ -922,7 +885,6 @@ function _renderDrawdownChart(
       yAxis: {
         type: 'value',
         max: 0,
-        // Without any drawdown keep a negative scale instead of ECharts' default 0..1 range.
         min: hasDrawdown ? undefined : -1,
         axisLabel: { formatter: (v: number) => fmtPctAxis(v) },
       },
@@ -963,8 +925,6 @@ function _renderDrawdownChart(
     },
   );
 }
-
-// Rolling CAGR chart
 
 function _renderRollingCagrChart(monthlyReturns: MonthlyStep[]): void {
   const card = document.getElementById('an-rolling-cagr-card');
@@ -1045,8 +1005,6 @@ function _renderRollingCagrChart(monthlyReturns: MonthlyStep[]): void {
     },
   );
 }
-
-// Income analytics
 
 function _renderIncomeAnalytics(
   txs: Transaction[],

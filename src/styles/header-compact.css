@@ -75,7 +75,6 @@
     width: 100%;
   }
 }
-/* Header menu (theme + account) */
 .header-menu {
   grid-area: 1 / 3;
   position: relative;
@@ -117,7 +116,6 @@
   outline: 2px solid var(--brand-border);
   outline-offset: 2px;
 }
-/* Touch: same 28px look, 44px hit area. */
 @media (pointer: coarse) {
   .header-menu-btn::after {
     content: '';
@@ -213,7 +211,6 @@
   }
 }
 
-/* Header sync chip */
 button.sync-chip {
   gap: 5px;
   border: none;
@@ -250,7 +247,6 @@ button.sync-chip:focus-visible {
     text-underline-offset: 2px;
   }
 }
-/* Visually hidden but accessible to screen readers and resolvable by aria-describedby */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -263,8 +259,7 @@ button.sync-chip:focus-visible {
   border: 0;
 }
 
-/* Compact controls (filter-bar search and selects, pagination, import format picker) take the
-   .btn-sm height to line up with chips and buttons. Last so it wins over phone-size input rules. */
+/* Last so these win over phone-size input rules. */
 :root {
   --control-sm-h: calc(11px * 1.4 + 8px);
   --chip-h: var(--control-sm-h);
@@ -282,7 +277,6 @@ button.sync-chip:focus-visible {
 .filter-bar .filter-clear {
   right: 5px;
 }
-/* Selects sit next to chips, so they follow the chip height and size to their content. */
 :is(.filter-bar, .pagination, .import-profile) select.form-input {
   flex: 0 1 auto;
   width: auto;
@@ -292,7 +286,6 @@ button.sync-chip:focus-visible {
 @media (width <= 640px) {
   :root {
     --control-sm-h: calc(11px * 1.4 + 12px);
-    /* Chip toggles shrink to 10px text / 2px padding on phones. */
     --chip-h: calc(10px * 1.4 + 6px);
   }
   :is(.filter-bar, .pagination, .import-profile) select.form-input {
@@ -301,7 +294,6 @@ button.sync-chip:focus-visible {
   }
 }
 
-/* Pagination: "x–y of n" · Rows select · ← page / pages →, same layout for every table. */
 .pagination {
   display: flex;
   align-items: center;
@@ -339,7 +331,6 @@ button.sync-chip:focus-visible {
   }
 }
 
-/* App-like interaction: no tap flash, and focus rings only for keyboard focus. */
 html {
   -webkit-tap-highlight-color: transparent;
 }
@@ -347,7 +338,6 @@ html {
   outline: none;
 }
 
-/* Sliding active-tab highlight (src/ui/tabIndicator.ts). */
 :is(.nav[role='tablist'], .range-toggle:is(.subnav, .segmented)):not(.tab-indicator-animate)
   > button {
   transition: none;
@@ -389,7 +379,6 @@ html {
   border-color: transparent;
   background: transparent;
 }
-/* Segmented sub-tabs. */
 .range-toggle:is(.subnav, .segmented) {
   display: inline-flex;
   width: max-content;
@@ -419,7 +408,6 @@ html {
   box-shadow: none;
 }
 
-/* Phone shell. */
 .nav-icon,
 .btn-add-snap-icon {
   display: none;
@@ -552,7 +540,6 @@ html {
   .pwa-update-banner {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
   }
-  /* Snapshot action: a square "+" that fits beside the Log tabs and their dot. */
   .btn-add-snap {
     justify-content: center;
     width: 26px;
@@ -568,7 +555,6 @@ html {
     display: none;
   }
 }
-/* Landscape phone: the dock is one slim row and charts leave room for the page around them. */
 @media (width > 640px) and (max-height: 500px) and (pointer: coarse) {
   body {
     --mobile-dock-height: calc(46px + env(safe-area-inset-bottom, 0px));
@@ -605,7 +591,6 @@ html {
     opacity: 0;
   }
 }
-/* Touch: small controls keep their look with a larger hit area. */
 @media (pointer: coarse) {
   :is(.info-tip, .range-toggle > .btn, .pagination-nav .btn, .sync-chip) {
     position: relative;
@@ -618,11 +603,9 @@ html {
   .info-tip::after {
     inset: -10px;
   }
-  /* A trailing hint in a scrolling dialog must not extend its scroll area. */
   .dialog-fields .info-tip::after {
     inset: -10px -10px -3px;
   }
-  /* A little taller for the thumb, without pulling the row into its neighbours. */
   .filter-chips {
     padding-block: 5px;
   }
@@ -683,7 +666,6 @@ html {
     user-select: none;
     touch-action: pan-y;
   }
-  /* Swipe: the row content slides left and the action panel follows its right edge. */
   .gesture-row {
     position: relative;
     overflow: hidden;

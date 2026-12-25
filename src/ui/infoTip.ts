@@ -1,19 +1,13 @@
-/** Inline "?" tooltip: `infoTip(text, variant?)` in templates, `attachInfoTips(root)` after render. */
-
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
-/** Visual variants for the info-tip icon and popover. */
 type InfoTipVariant = 'warn' | 'alert';
 
-/** Icon characters used per variant. */
 const _VARIANT_ICON: Record<InfoTipVariant, string> = {
-  warn: '\u25cf', // ● filled circle
-  alert: '\u203c', // ‼ double exclamation
+  warn: '\u25cf',
+  alert: '\u203c',
 };
 
-/** Info-tip HTML; call `attachInfoTips()` on the container afterwards. `variant` swaps the "?" icon. */
 export function infoTip(text: string, variant?: InfoTipVariant): string {
-  // Escape for safe HTML attribute embedding
   const escaped = text
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
@@ -24,15 +18,9 @@ export function infoTip(text: string, variant?: InfoTipVariant): string {
   return `<span class="info-tip${variantClass}" data-tip="${escaped}" data-tip-variant="${variant ?? ''}" aria-label="${escaped}" tabindex="0">${icon}</span>`;
 }
 
-/**
- * Attach hover/click behaviour to all `.info-tip` elements within root.
- * Safe to call multiple times - already-bound tips are skipped.
- */
 export function attachInfoTips(root: HTMLElement | Document = document): void {
   root.querySelectorAll(TRIGGER_UNBOUND).forEach((el) => {
     (el as HTMLElement).dataset.tipBound = '1';
-    // The data flag can be cleared by callers; never stack a second set of listeners,
-    // or the click toggles would cancel each other out.
     if (_boundTips.has(el)) return;
     _boundTips.add(el);
     _keepWithLastWord(el as HTMLElement);
@@ -40,7 +28,6 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
       _bindParentHover(el.parentElement);
     }
 
-    // Single tap on mobile / click on desktop - show/hide
     el.addEventListener('click', (e) => {
       if ((el as HTMLElement).dataset.tipClick === 'navigate') {
         _hidePopover(el as HTMLElement);
@@ -51,10 +38,8 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
       _togglePopover(el as HTMLElement);
     });
 
-    // Desktop hover (non-touch) - show on enter, hide on leave
     const ownHover = (el as HTMLElement).dataset.tipHover !== 'parent';
     el.addEventListener('mouseenter', () => {
-      // Skip hover behavior on touch devices (avoids double-fire)
       if (!ownHover || _isTouchEvent()) return;
       _showPopover(el as HTMLElement, 'hover');
     });
@@ -67,12 +52,10 @@ export function attachInfoTips(root: HTMLElement | Document = document): void {
   });
 }
 
-/** Keeps the icon on the same line as the last word of its label when the label wraps. */
 function _keepWithLastWord(tip: HTMLElement): void {
   const text = tip.previousSibling;
   const parent = tip.parentElement;
   if (!parent || !(text instanceof Text) || tip.dataset.tipHover === 'parent') return;
-  // Flex and grid labels lay out each child themselves.
   if (/flex|grid/.test(getComputedStyle(parent).display)) return;
   const word = /\S+\s*$/.exec(text.data);
   if (!word) return;
@@ -82,22 +65,16 @@ function _keepWithLastWord(tip: HTMLElement): void {
   group.append(text.splitText(word.index), tip);
 }
 
-/** Closes the popover of one trigger, e.g. before the trigger is removed. */
 export function hideInfoTip(trigger: HTMLElement): void {
   _hidePopover(trigger);
 }
 
-// Besides the "?" icons, any element marked with data-tip-trigger (and a data-tip text)
-// opens the same popover, without the icon styling.
 const TRIGGER_UNBOUND = '.info-tip:not([data-tip-bound]), [data-tip-trigger]:not([data-tip-bound])';
 const PARENT_HOVER_CHILD = ':scope > [data-tip-hover="parent"][data-tip-bound]';
 
 const _boundTips = new WeakSet<Element>();
 const _hoverParents = new WeakSet<Element>();
 
-// data-tip-hover="parent": hovering the whole parent (e.g. a nav tab) shows the tip, while
-// a tap or click on the trigger itself toggles it. The parent looks up its current trigger
-// on each hover, so triggers can be replaced without stacking listeners.
 function _bindParentHover(parent: HTMLElement): void {
   if (_hoverParents.has(parent)) return;
   _hoverParents.add(parent);
@@ -112,15 +89,12 @@ function _bindParentHover(parent: HTMLElement): void {
   });
 }
 
-/** Extended HTMLElement with a reference to its body-appended popover. */
 interface _TipEl extends HTMLElement {
   _tipPop?: HTMLElement;
   _tipScrollCleanup?: () => void;
-  /** What opened the popover; only a click-opened popover is closed by the next click. */
   _tipSource?: 'click' | 'hover' | 'focus';
 }
 
-/** Track if the device has seen a touch event (sticky after first touch). */
 let _hasTouch = false;
 if (typeof window !== 'undefined') {
   window.addEventListener(
@@ -142,7 +116,6 @@ function _showPopover(trigger: HTMLElement, source: 'click' | 'hover' | 'focus')
     if (source === 'click') tipEl._tipSource = 'click';
     return;
   }
-  // Remove any other open popover first
   _dismissAll();
   tipEl._tipSource = source;
   const text = trigger.dataset.tip || '';
@@ -150,11 +123,9 @@ function _showPopover(trigger: HTMLElement, source: 'click' | 'hover' | 'focus')
   const variant = trigger.dataset.tipVariant;
   pop.className = variant ? `info-tip-pop info-tip-pop--${variant}` : 'info-tip-pop';
   pop.textContent = text;
-  // Append to body so position:fixed is relative to the viewport,
-  // not broken by CSS transforms on ancestor elements.
+  // On body so ancestor transforms can't break position:fixed.
   document.body.appendChild(pop);
   (trigger as _TipEl)._tipPop = pop;
-  // Position using fixed coordinates (escapes overflow:hidden/transform ancestors)
   _positionPopover(trigger, pop);
   stackAboveLayer(trigger, pop);
   tipEl._tipScrollCleanup = closeOnScroll(() => _hidePopover(trigger));
@@ -174,8 +145,7 @@ function _hidePopover(trigger: HTMLElement): void {
   }
 }
 
-// A tap focuses the tip (opening it) right before the click fires, so a popover opened by
-// focus/hover in the same gesture is kept open; only a click-opened one toggles closed.
+// Focus fires before click, so only click-opened popovers toggle closed.
 function _togglePopover(trigger: HTMLElement): void {
   const tipEl = trigger as _TipEl;
   if (tipEl._tipPop && tipEl._tipSource === 'click') {
@@ -189,7 +159,6 @@ function _positionPopover(trigger: HTMLElement, pop: HTMLElement): void {
   const rect = trigger.getBoundingClientRect();
   const left = rect.left + rect.width / 2;
 
-  // Initially render hidden above the trigger to measure its dimensions
   pop.style.visibility = 'hidden';
   pop.style.left = `${left}px`;
   pop.style.top = `${rect.top - 6}px`;
@@ -205,7 +174,6 @@ function _positionPopover(trigger: HTMLElement, pop: HTMLElement): void {
       top = rect.top - 6;
       transform = 'translate(-50%, -100%)';
     } else {
-      // Not enough room above - show below the trigger instead
       top = rect.bottom + 6;
       transform = 'translate(-50%, 0)';
     }
@@ -213,7 +181,6 @@ function _positionPopover(trigger: HTMLElement, pop: HTMLElement): void {
     pop.style.top = `${top}px`;
     pop.style.transform = transform;
 
-    // Clamp horizontal position to viewport
     const reRect = pop.getBoundingClientRect();
     let nextLeft = left;
     if (reRect.left < 4) {
@@ -239,7 +206,6 @@ function _dismissAll(): void {
   });
 }
 
-// Global: dismiss any open popovers on outside click
 if (typeof document !== 'undefined') {
   document.addEventListener('click', _dismissAll);
   document.addEventListener('keydown', (e) => {

@@ -93,7 +93,6 @@ function getSubmit() {
 function getCancel() {
   return document.querySelector('.js-snapd-cancel') as HTMLElement | null;
 }
-/** Adds a holding through the account's search field, as picking or typing an ISIN does. */
 function addHolding(isin: string) {
   const search = document.querySelector<HTMLInputElement>('[data-add-existing]')!;
   search.value = isin;
@@ -153,7 +152,6 @@ function nextMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Text of the holdings under one depot on Review. */
 function depotRows(label: string): string {
   const depot = Array.from(document.querySelectorAll('.snapd-review .snapd-depot')).find((el) =>
     el.querySelector('summary .snapd-row-name')!.textContent!.startsWith(label),
@@ -999,7 +997,6 @@ describe('snapshotDialog', () => {
     expect(broker.dataset.fieldStatus).toBe('unchanged');
     toggle.click();
     expect(broker.value).toBe('900');
-    // A cleared imported value is typed in the account currency again.
     broker.dataset.pdfCurrency = 'EUR';
     toggle.click();
     expect(broker.nextElementSibling!.textContent).toBe('€');
@@ -1099,7 +1096,6 @@ describe('snapshotDialog', () => {
     }
     toggle.click();
     expect(document.querySelector('.snap-etf-recon-warn')).toBeNull();
-    // Editing one figure returns the depot to the amounts on screen (8 each, not 8,004).
     const total = document.querySelector<HTMLInputElement>('#snapd-acc-broker')!;
     total.value = '24';
     total.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1620,7 +1616,6 @@ describe('snapshotDialog', () => {
     expect(document.querySelector<HTMLButtonElement>('[data-month-step="1"]')!.disabled).toBe(true);
     getCancel()!.click();
 
-    // Switching the currency is not a change.
     onSwitchMonth.mockClear();
     snapshotDialog(baseOpts({ prefill: { date: '2024-03' }, onSwitchMonth }));
     document.querySelector<HTMLInputElement>('#snapd-eur')!.click();
@@ -1628,7 +1623,6 @@ describe('snapshotDialog', () => {
     expect(onSwitchMonth).toHaveBeenCalledWith('2024-02');
     getCancel()!.click();
 
-    // A changed draft stays on its month.
     onSwitchMonth.mockClear();
     snapshotDialog(baseOpts({ prefill: { date: '2024-03' }, onSwitchMonth }));
     const month = document.querySelector<HTMLInputElement>('#snapd-date')!;

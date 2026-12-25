@@ -123,7 +123,6 @@ export function validateAccountIds(accounts: Account[]): string | null {
   return null;
 }
 
-/** Returns an error string if any account label contains no alphanumeric characters, else null. */
 export function validateAccountLabels(accounts: Account[]): string | null {
   const seen = new Map<string, string>();
   for (const a of accounts) {
@@ -145,7 +144,6 @@ export function normalizeAccountLabel(label: string): string {
   return label.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** Returns an error string if the primary-investment flagging is invalid, else null. */
 export function validatePrimaryInvestment(accounts: Account[]): string | null {
   const primary = accounts.filter((a) => a.isPrimaryInvestment);
   if (primary.length > 1) {
@@ -158,12 +156,10 @@ export function validatePrimaryInvestment(accounts: Account[]): string | null {
   return null;
 }
 
-/** Returns an error string if any account has an out-of-range annualReturnPct, else null. */
 export function validateAccountRanges(accounts: Account[]): string | null {
   for (const a of accounts) {
     const pct = a.annualReturnPct ?? 0;
-    // Below -100% breaks the math: fractional exponent of a negative number is NaN.
-    // No upper cap; high returns are valid and the isFinite guard in forecast.ts handles edge cases.
+    // Below -100% the exponent gives NaN.
     if (pct < -100) {
       return t.misc.returnTooLow(a.label || a.id!);
     }
@@ -171,7 +167,6 @@ export function validateAccountRanges(accounts: Account[]): string | null {
   return null;
 }
 
-/** Returns the sum of snapshot values for accounts matching the given list (case-insensitive key lookup). */
 export function sumSnapshotValues(snap: Snapshot, accounts: Account[]): number | null {
   const byLowerKey: Record<string, number> = {};
   for (const [k, v] of Object.entries(snap)) {
@@ -189,7 +184,6 @@ export function sumSnapshotValues(snap: Snapshot, accounts: Account[]): number |
   return found ? sum : null;
 }
 
-/** Current market value of the primary investment account(s) from a snapshot. */
 export function primaryInvestmentValue(snap: Snapshot | null, accounts: Account[]): number | null {
   if (!snap) return null;
   const primary = accounts.filter((a) => a.isPrimaryInvestment);
@@ -197,7 +191,6 @@ export function primaryInvestmentValue(snap: Snapshot | null, accounts: Account[
   return sumSnapshotValues(snap, primary);
 }
 
-/** Market value of all investment accounts in a snapshot, or `null` if none is recorded. */
 export function allInvestmentAccountsValue(
   snap: Snapshot | null,
   accounts: Account[],

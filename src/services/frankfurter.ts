@@ -1,9 +1,7 @@
 import { t } from '../i18n';
-/** Frankfurter HTTP fetcher: typed records, no caching or state. See docs/fx.md. */
 
 import type { FxRateRecord } from '../types';
 
-/** Base URL for the Frankfurter v2 API. Overridable for testing. */
 export const FRANKFURTER_BASE_URL = 'https://api.frankfurter.dev/v2';
 
 export class FrankfurterError extends Error {
@@ -26,7 +24,6 @@ export class FrankfurterOfflineError extends FrankfurterError {
   }
 }
 
-/** Single-pair Rate object returned by GET /v2/rate/{base}/{quote}. */
 interface FrankfurterRateResponse {
   date: string;
   base: string;
@@ -34,10 +31,6 @@ interface FrankfurterRateResponse {
   rate: number;
 }
 
-/**
- * Fetches one pair's rate for a `YYYY-MM-DD` date, or `"latest"`. The provider falls back to the prior
- * trading day. Throws FrankfurterOfflineError or FrankfurterError.
- */
 export async function fetchRate(
   base: string,
   target: string,
@@ -70,7 +63,6 @@ export async function fetchRate(
   return parseFrankfurterResponse(base, target, date, body);
 }
 
-/** Build the Frankfurter v2 single-pair URL for a given request. */
 export function buildRateUrl(
   base: string,
   target: string,

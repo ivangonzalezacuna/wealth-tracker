@@ -39,7 +39,6 @@ const CSS_VARS: Record<Exclude<keyof ChartTokens, 'fontFamily'>, string> = {
   warn: '--warn',
 };
 
-/** Resolve chart colours from the live theme tokens. */
 export function readChartTokens(): ChartTokens {
   const colours = readColorTokens(CSS_VARS);
   const font =
@@ -49,12 +48,10 @@ export function readChartTokens(): ChartTokens {
   return { ...colours, fontFamily: font || "'Inter', system-ui, sans-serif" };
 }
 
-/** Default series colours (shared by the theme and the HTML legend). */
 export function chartPalette(t: ChartTokens): string[] {
   return [t.brand, t.series2, t.series3, t.warn, t.ink3];
 }
 
-/** ECharts theme object built from the app tokens (axis, tooltip, legend, toolbox, dataZoom). */
 export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<string, unknown> {
   const axisCommon = {
     axisLine: { show: true, lineStyle: { color: t.line2 } },
@@ -98,7 +95,7 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
       borderWidth: 1,
       padding: 10,
       textStyle: { color: t.ink2, fontSize: 12 },
-      // ECharts defaults to z-index 9999999; keep the tooltip below the phone dock.
+      // ECharts' default z-index would cover the phone dock.
       extraCssText: 'border-radius:8px;box-shadow:var(--shadow-md);z-index:var(--z-popover);',
       axisPointer: {
         lineStyle: { color: t.line2 },
@@ -139,7 +136,6 @@ export function buildChartTheme(t: ChartTokens = readChartTokens()): Record<stri
   };
 }
 
-/** `#rgb`/`#rrggbb` → `rgba(r,g,b,a)`; returns the input untouched for other formats. */
 export function toRgba(color: string, alpha: number): string {
   const rgb = /^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(color.trim());
   if (rgb) return `rgba(${rgb[1]},${rgb[2]},${rgb[3]},${alpha})`;

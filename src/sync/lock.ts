@@ -1,4 +1,4 @@
-/** The one write/sync busy flag, shared so a background sync never races a Settings save. */
+/** Shared so background sync never races a save. */
 let _busy = false;
 let _onBusyChange: (() => void) | null = null;
 

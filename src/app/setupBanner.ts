@@ -11,7 +11,6 @@ let _bannerDismissed = false;
 export function renderSetupBanner(): void {
   const el = document.getElementById('setup-banner');
   if (!el) return;
-  // A browser with no account and no data gets the sign-in screen instead of an empty app.
   if (!isInitialLoad()) {
     document.body.classList.toggle(
       'signed-out',
@@ -35,9 +34,6 @@ export function renderSetupBanner(): void {
   });
 
   if (step === 'done') {
-    // Show optional next-step hints until the user has imported transactions
-    // and configured at least one holding on an investment account. Both are
-    // optional but unlock Portfolio / Dividends functionality.
     const hasTransactions = state.txs.length > 0;
     const hasHoldings = getHoldings().length > 0;
     if (hasTransactions && hasHoldings) {

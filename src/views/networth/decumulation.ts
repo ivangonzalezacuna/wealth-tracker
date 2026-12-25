@@ -35,8 +35,6 @@ import {
   _setPanelHtml,
 } from '../networth';
 
-// ── Decumulation chart ──
-
 function _renderDecumulationChart(
   ddSeries: ReturnType<typeof decumulationSeries>,
   ddRealSeries: Array<{ month: string; value: number }> | null,
@@ -50,7 +48,6 @@ function _renderDecumulationChart(
   const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
   const depletion = endMonth ? monthToTime(endMonth) : null;
-  // The empty stretch ends early if locked money arrives after it.
   const refill = endMonth ? ddSeries.find((p) => p.month > endMonth && p.value > 0) : undefined;
   const depletedEnd = refill ? monthToTime(refill.month) : last;
 
@@ -69,7 +66,6 @@ function _renderDecumulationChart(
         {
           type: 'value',
           min: 0,
-          // Headroom so a flat withdrawal line does not sit on the top edge.
           max: (v: { max: number }) => Math.ceil(v.max * 1.4),
           splitLine: { show: false },
           axisLabel: { formatter: fmtEurCompact },
@@ -91,7 +87,6 @@ function _renderDecumulationChart(
               ? {
                   silent: true,
                   itemStyle: { color: toRgba(c.neg, 0.07) },
-                  // Centred in the empty zone: the top is taken by the starting-balance label.
                   label: { show: true, position: 'inside', color: c.neg, fontSize: 10 },
                   data: [
                     [{ name: t.retirement.depleted, xAxis: depletion }, { xAxis: depletedEnd }],
@@ -144,7 +139,6 @@ function _renderDecumulationChart(
   );
 }
 
-/** Retirement month for the Retirement tab and the Forecast marker (default: 20 years ahead). */
 export function _ensureRetirementDate(latestSnap: Snapshot): string {
   if (!dd.retirementDate) {
     const [ly, lm] = latestSnap.date.split('-').map(Number);
@@ -153,7 +147,6 @@ export function _ensureRetirementDate(latestSnap: Snapshot): string {
   return dd.retirementDate;
 }
 
-/** Projected balance at the retirement month, split into liquid and still-locked accounts. */
 function _buildCorpusAtRetirement(
   snaps: Snapshot[],
   accounts: Account[],
@@ -169,13 +162,11 @@ function _buildCorpusAtRetirement(
 
   const retirementYear = parseInt(retirementDate.split('-')[0], 10);
 
-  // Partition accounts
   const liquidAccounts = accounts.filter(
     (a) => !a.locked || (!!a.lockedUntil && parseInt(a.lockedUntil, 10) <= retirementYear),
   );
   const stillLockedAccounts = accounts.filter((a) => !liquidAccounts.includes(a));
 
-  // A plan must start after the latest snapshot; once retired it starts from that snapshot.
   const rm = Number(retirementDate.split('-')[1]);
   const monthsToRetirement = _monthDiff(latestDate, retirementDate);
   if (monthsToRetirement < 0 || (monthsToRetirement === 0 && !dd.retired)) return null;
@@ -186,19 +177,16 @@ function _buildCorpusAtRetirement(
     return forecastMultiAccountSeries(inputs, monthsToRetirement, latestDate).at(-1)?.value ?? 0;
   };
   const liquidCorpus = valueAtRetirement(_buildAccountForecastInputs(latestSnap, liquidAccounts));
-  // Still-locked accounts too, so the user can see the future total.
   const lockedCorpus = valueAtRetirement(
     _buildAccountForecastInputs(latestSnap, stillLockedAccounts),
   );
 
-  // Group still-locked by unlock year
   const unlockYears = [
     ...new Set(stillLockedAccounts.map((a) => a.lockedUntil!).filter(Boolean)),
   ].sort();
   const lockedGroups = unlockYears.map((yr) => {
     const grpAccounts = stillLockedAccounts.filter((a) => a.lockedUntil === yr);
     const grpInputs = _buildAccountForecastInputs(latestSnap, grpAccounts);
-    // Contributions stop at retirement; each account keeps its own return until it unlocks.
     const monthsLocked = (parseInt(yr, 10) - retirementYear) * 12 + 1 - rm;
     const atStart = grpInputs.map((input) => ({
       value: valueAtRetirement([input]),
@@ -229,14 +217,10 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const latestMonth = latestSnap.date.substring(0, 7);
   const retired = dd.retired;
   const since = dd.retiredSince || latestMonth;
-  // Someone who retired after the latest snapshot starts from their retirement month.
   const startMonth = retired ? (since > latestMonth ? since : latestMonth) : dd.retirementDate;
   const plannedDateReached = !retired && dd.retirementDate <= currentMonth();
-  // Older retirements would leave nothing of the 40-year model.
   const earliestSince = shiftMonth(latestMonth, -468);
 
-  // Derive return % from the value-weighted average of configured account returns,
-  // unless the user has manually edited the field.
   if (!dd.returnPctManual) {
     let totalValue = 0;
     let weightedReturn = 0;
@@ -246,24 +230,22 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       weightedReturn += val * (a.annualReturnPct || 0);
     }
     const derived = totalValue > 0 ? Math.round((weightedReturn / totalValue) * 10) / 10 : 0;
-    dd.returnPct = derived > 0 ? derived : 4; // fall back to 4% if no return configured
+    dd.returnPct = derived > 0 ? derived : 4;
   }
 
   const corpus = plannedDateReached ? null : _buildCorpusAtRetirement(snaps, accounts, startMonth);
   const liquid = corpus?.liquidCorpus ?? 0;
 
-  // A typed value is kept per strategy; otherwise the suggestion follows the balance at retirement.
   const suggestedWithdrawal =
     dd.strategy === 'pct' ? 4 : liquid > 0 ? Math.round((liquid * 0.04) / 12) : 0;
   const typed = retired ? nw._ddRetiredWithdrawal : nw._ddManualWithdrawal;
   const manualWithdrawal = typed[dd.strategy];
-  // A rate means the same before and after retiring, so the plan's rate carries over.
   const fallback =
     retired && dd.strategy === 'pct'
       ? (nw._ddManualWithdrawal.pct ?? suggestedWithdrawal)
       : suggestedWithdrawal;
   const withdrawal = manualWithdrawal ?? fallback;
-  // Once retired the amount must not follow the balance, so the first suggestion is saved.
+  // Retired amounts must not follow the balance, so save the suggestion.
   if (retired && manualWithdrawal == null && dd.strategy !== 'pct' && withdrawal > 0) {
     typed[dd.strategy] = withdrawal;
     _persistDrawdownSetting(DD_RETIRED_WITHDRAWAL_KEYS[dd.strategy], String(withdrawal));
@@ -273,7 +255,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     .filter((g) => g.atUnlock > 0)
     .map((g) => ({ month: `${g.unlockYear}-01`, value: g.atUnlock }));
 
-  // Horizon: simulate up to 40 years after retirement (480 months)
   const DD_MONTHS = 480 - (retired ? Math.max(0, _monthDiff(since, latestMonth)) : 0);
 
   let ddSeries: ReturnType<typeof decumulationSeries> = [];
@@ -281,10 +262,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   let answerHtml = '';
 
   if (liquid > 0 && withdrawal > 0) {
-    // Simulate with the nominal return. The chart's real-value overlay (ddRealSeries below)
-    // is produced by _deflateByInflation, applying inflation twice (once here and once there)
-    // would incorrectly double-count it.
-    // For 'four-pct' (inflation-linked), pass inflation so withdrawals are indexed annually.
+    // Nominal here; inflating would double-count with _deflateByInflation.
     ddSeries = decumulationSeries(
       liquid,
       dd.strategy,
@@ -333,13 +311,9 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           : t.retirement.setInflation
         : t.retirement.sameAmount;
 
-  // Inflation-adjusted (real) drawdown series
   const ddShowReal = nw._inflationRate > 0 && ddSeries.length > 0;
   const ddRealSeries = ddShowReal ? _deflateByInflation(ddSeries, nw._inflationRate) : null;
 
-  // Break-even (sustainable) monthly withdrawal: the amount where growth exactly offsets withdrawals.
-  // Above this level the balance declines; near this level small changes have an outsized effect.
-  // An inflation-linked withdrawal only lasts forever if growth also covers its yearly rise.
   const indexedBy = dd.strategy === 'four-pct' ? nw._inflationRate : 0;
   const breakEvenMonthly = Math.max(
     0,
@@ -361,7 +335,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const withdrawalLabel = isPct ? t.retirement.rate : t.retirement.monthlyWithdrawal;
   const withdrawalUnit = isPct ? t.planning.perYear : t.planning.perMonth;
 
-  // Warn when within ±20% of break-even, in this zone, €/month changes cause nonlinear outcomes.
   const nearBreakEven =
     !isPct &&
     breakEvenMonthly > 0 &&
@@ -473,15 +446,13 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     disposeChart('c-nw-decumulation');
   }
 
-  // Bind controls (only once per render; old listeners are discarded with innerHTML replacement)
   const dateInput = document.getElementById('dd-retirement-date') as HTMLInputElement | null;
   const withdrawalInput = document.getElementById('dd-withdrawal') as HTMLInputElement | null;
   const returnInput = document.getElementById('dd-return') as HTMLInputElement | null;
   const strategyToggle = document.getElementById('dd-strategy-toggle') as HTMLElement | null;
 
   const rerender = () => _renderDecumulationCard(snaps, accounts);
-  // Leaving a field by pressing one of the card's buttons fires `change` before the
-  // click. Replacing the card at that point would swallow the click.
+  // A `change` before a button click would redraw and swallow the click.
   let pressing = false;
   el.querySelectorAll<HTMLButtonElement>('button:not(.info-tip)').forEach((button) =>
     button.addEventListener('pointerdown', () => {
@@ -489,7 +460,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const release = () =>
         setTimeout(() => {
           pressing = false;
-          // Still there if the press did not end in a click that redrew the card.
           if (button.isConnected) rerender();
         });
       window.addEventListener('pointerup', release, { once: true });
@@ -509,7 +479,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       dd.retiredSince = dd.retirementDate <= currentMonth() ? dd.retirementDate : latestMonth;
       _persistDrawdownSetting('dd_retired_since', dd.retiredSince);
     } else {
-      // Switching back is the undo, so nothing of the retirement is kept.
       dd.retiredSince = '';
       _persistDrawdownSetting('dd_retired_since', null);
       nw._ddRetiredWithdrawal = {};
@@ -539,7 +508,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       _persistDrawdownSetting(retired ? 'dd_retired_since' : 'dd_retirement_date', v);
       rerender();
     } else {
-      // Show the date the figures are still based on, not the one that was ignored.
       dateInput.value = retired ? since : dd.retirementDate;
     }
   });
@@ -574,7 +542,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const resetReturnBtn = document.getElementById('dd-return-reset') as HTMLButtonElement | null;
   resetReturnBtn?.addEventListener('click', () => {
     dd.returnPctManual = false;
-    dd.returnPct = 0; // will be re-derived on next render
+    dd.returnPct = 0;
     _persistDrawdownSetting('dd_return_pct', null);
     rerender();
   });
@@ -593,6 +561,5 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     rerender();
   });
 
-  // Re-bind any infoTips rendered in this card (needed on every re-render)
   attachInfoTips(el);
 }

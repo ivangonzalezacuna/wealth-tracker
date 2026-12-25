@@ -1,5 +1,3 @@
-/* Self-hosted fonts. Inter is the variable build (weights 100 to 900), JetBrains Mono ships 400 and 500. Latin and Latin-ext only. */
-
 @font-face {
   font-family: 'Inter';
   font-style: normal;

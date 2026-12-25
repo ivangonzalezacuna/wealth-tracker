@@ -140,7 +140,6 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
       submitSelector: '.js-af-ok',
       initialFocusSelector: '.js-af-cancel',
     });
-    // Cancel is hidden on narrow screens; focus must not stay on the page behind.
     if (!overlay.contains(document.activeElement)) q(overlay, '.af-card').focus();
   });
 }

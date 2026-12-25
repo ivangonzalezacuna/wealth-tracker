@@ -1,18 +1,11 @@
-/**
- * Transaction repository - CRUD operations for the transactions table.
- * Mirrors the API surface of the old sheets/transactions.ts module.
- */
-
 import { getDb, persistDb } from '../connection';
 import type { Transaction, TxTypeValue } from '../../types';
 
-/** Build a deduplication key for a transaction. */
 export function txKey(t: Transaction): string {
   if (t.id) return t.id;
   return `${t.date}|${t.type}|${t.isin}|${t.amount}|${t.shares ?? ''}`;
 }
 
-/** Load all transactions, sorted by date ascending. */
 export async function loadTransactions(): Promise<Transaction[]> {
   const db = await getDb();
   const result = db.exec(
@@ -22,7 +15,6 @@ export async function loadTransactions(): Promise<Transaction[]> {
   return result[0].values.map(rowToTransaction);
 }
 
-/** Insert one transaction row. */
 export async function insertTransaction(tx: Transaction): Promise<void> {
   const db = await getDb();
   db.run(
@@ -48,7 +40,6 @@ export async function insertTransaction(tx: Transaction): Promise<void> {
   await persistDb();
 }
 
-/** Update one transaction row by SQLite rowid. */
 export async function updateTransaction(rowId: bigint, tx: Transaction): Promise<void> {
   const db = await getDb();
   db.run(
@@ -69,16 +60,15 @@ export async function updateTransaction(rowId: bigint, tx: Transaction): Promise
       tx.fxRate || 0,
       tx.note || '',
       tx.category || '',
-      Number(rowId), // sql.js binds number; personal-use IDs are well within MAX_SAFE_INTEGER
+      Number(rowId), // Personal-use IDs stay within MAX_SAFE_INTEGER.
     ],
   );
   await persistDb();
 }
 
-/** Delete one transaction row by SQLite rowid. */
 export async function deleteTransaction(rowId: bigint): Promise<void> {
   const db = await getDb();
-  db.run('DELETE FROM transactions WHERE rowid = ?', [Number(rowId)]); // sql.js binds number
+  db.run('DELETE FROM transactions WHERE rowid = ?', [Number(rowId)]);
   await persistDb();
 }
 
@@ -99,7 +89,6 @@ export async function deleteTransactions(rowIds: bigint[]): Promise<void> {
   await persistDb();
 }
 
-/** Incoming transactions not yet stored (by txKey); the rows an import would add. */
 export function selectNewTransactions(
   existing: Transaction[],
   incoming: Transaction[],
@@ -108,7 +97,6 @@ export function selectNewTransactions(
   return incoming.filter((t) => !seen.has(txKey(t)));
 }
 
-/** Append-only merge by txKey. Inserts new rows and returns the merged set sorted by date. */
 export async function mergeTransactions(
   existing: Transaction[],
   incoming: Transaction[],
@@ -155,7 +143,6 @@ export async function mergeTransactions(
   return merged;
 }
 
-/** A stored row and its re-imported version share a txKey but differ in a data field. */
 export function isAmended(stored: Transaction, t: Transaction): boolean {
   return (
     stored.shares !== t.shares ||
@@ -166,7 +153,6 @@ export function isAmended(stored: Transaction, t: Transaction): boolean {
   );
 }
 
-/** Counts incoming rows that exist by txKey but differ in shares, price, fee or tax: ignored broker corrections. */
 export function countAmendedRows(existing: Transaction[], incoming: Transaction[]): number {
   const existingMap = new Map(existing.map((t) => [txKey(t), t]));
   let count = 0;
@@ -177,9 +163,6 @@ export function countAmendedRows(existing: Transaction[], incoming: Transaction[
   return count;
 }
 
-/**
- * Full overwrite of the transactions table - used by backup restore.
- */
 export async function restoreTransactions(txs: Transaction[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(

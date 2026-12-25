@@ -61,7 +61,7 @@ export type ForecastScenario = {
   id: 'optimistic' | 'pessimistic';
   label: string;
   returnDeltaPct: number;
-  contribDeltaAmt: number; // €/month at portfolio level
+  contribDeltaAmt: number;
 };
 const _SCN_STORAGE_KEY: Record<'optimistic' | 'pessimistic', string> = {
   optimistic: 'wt_scn_optimistic',
@@ -84,9 +84,7 @@ function _loadScenarioFromStorage(
         typeof p['contribDeltaAmt'] === 'number' ? p['contribDeltaAmt'] : defaults.contribDeltaAmt;
       return { returnDeltaPct: ret, contribDeltaAmt: contrib };
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return defaults;
 }
 
@@ -99,9 +97,7 @@ export function _saveScenarioToStorage(scenario: ForecastScenario): void {
         contribDeltaAmt: scenario.contribDeltaAmt,
       }),
     );
-  } catch {
-    // ignore
-  }
+  } catch {}
 }
 
 function _defaultForecastScenarios(): ForecastScenario[] {
@@ -126,29 +122,25 @@ function _defaultForecastScenarios(): ForecastScenario[] {
 }
 nw._scenarios = _defaultForecastScenarios();
 
-// Decumulation card state
 export const dd = {
-  retirementDate: '', // e.g. "2060-01"; empty = not set
+  retirementDate: '',
   strategy: 'fixed' as DecumulationStrategy,
-  returnPct: 0, // annual return % during retirement; 0 = derive from accounts on each render
-  returnPctManual: false, // true once user has edited the return-rate input
+  returnPct: 0,
+  returnPctManual: false,
   retired: false,
-  retiredSince: '', // e.g. "2026-03"; kept apart from retirementDate so switching back restores the plan
+  retiredSince: '',
 };
-// Typed withdrawal per strategy (€/month for fixed/four-pct, annual % for pct). Strategies
-// without a typed value use the suggestion derived from the balance at retirement.
 export const DD_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
   fixed: 'dd_withdrawal_fixed',
   'four-pct': 'dd_withdrawal_four_pct',
   pct: 'dd_withdrawal_pct',
 };
-// The same once retired, so that switching back leaves the plan's amounts as they were.
 export const DD_RETIRED_WITHDRAWAL_KEYS: Record<DecumulationStrategy, string> = {
   fixed: 'dd_retired_withdrawal_fixed',
   'four-pct': 'dd_retired_withdrawal_four_pct',
   pct: 'dd_retired_withdrawal_pct',
 };
-// Stage fast planning edits synchronously so a reload cannot outrun IndexedDB.
+// Synchronous so a reload cannot outrun IndexedDB.
 const DD_PENDING_SETTING_PREFIX = 'wealth-tracker-pending-drawdown-';
 const DD_UNSET_SETTING = '__unset__';
 
@@ -175,7 +167,6 @@ function _readWithdrawals(
   return result;
 }
 
-/** Load persisted drawdown + inflation settings from the Settings store (runs once). */
 function _loadPersistedState(): void {
   if (nw._stateLoaded) return;
   nw._stateLoaded = true;
@@ -204,7 +195,7 @@ function _loadPersistedState(): void {
   dd.retired = s['dd_retired'] === '1';
   const since = (s['dd_retired_since'] || '').trim();
   if (/^\d{4}-\d{2}$/.test(since)) dd.retiredSince = since;
-  // The old single value did not record its unit (€ or %), so it cannot be trusted.
+  // The old value did not record its unit (€ or %).
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
   const ddRet = Number(s['dd_return_pct']);
   if (isFinite(ddRet) && ddRet > 0) {
@@ -223,7 +214,6 @@ export function _persistDrawdownSetting(key: string, value: string | null): void
   });
 }
 
-/** Apply annual inflation to convert a nominal forecast series to real values. */
 export function _deflateByInflation(
   series: Array<{ month: string; value: number }>,
   inflationPct: number,
@@ -332,7 +322,6 @@ export function _applyScenarioToAccountInputs(
   return adjusted;
 }
 
-/** Whole months from `from` to `to` (both YYYY-MM); negative when `to` is earlier. */
 export function _monthDiff(from: string, to: string): number {
   const [fy, fm] = from.split('-').map(Number);
   const [ty, tm] = to.split('-').map(Number);
@@ -352,7 +341,6 @@ function _monthsLabel(months: number, suffix?: (duration: string) => string): st
   return suffix && m > 0 ? suffix(text) : text;
 }
 
-/** Renders milestones section for a goal progress card using infoTip for note icons. */
 function _renderMilestonesSection(
   milestones: GoalMilestone[],
   liquidTotal: number,
@@ -410,15 +398,12 @@ function _renderMilestonesSection(
   return `<ul class="goal-ms-list" aria-label="${t.networth.milestones}">${items}</ul>`;
 }
 
-/** Re-renders only the goal progress cards using latest cached state. */
 function _renderGoalCards(): void {
   const snaps = nw._lastSnaps;
   const accounts = nw._lastAccounts;
   if (snaps.length === 0) return;
   const s = snaps[snaps.length - 1];
 
-  // Exclude accounts that are locked and whose unlock year is still in the future.
-  // Locked pension/AVD funds cannot be used to meet a near-term liquid goal.
   const currentYear = new Date().getFullYear();
   const liquidAccounts = accounts.filter(
     (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= currentYear : false),
@@ -429,7 +414,6 @@ function _renderGoalCards(): void {
   const allTotal = snapTotal(s);
   const lockedTotal = allTotal - liquidTotal;
   const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
-  // The first month end at which today's liquid accounts held the amount.
   const firstMet = (amount: number): string | null =>
     snaps.find((snap) => liquidIn(snap) >= amount)?.date ?? null;
 
@@ -441,7 +425,6 @@ function _renderGoalCards(): void {
     return;
   }
 
-  // One block per goal; skip invalid ones.
   const panels: string[] = [];
 
   for (const goal of goals) {
@@ -533,11 +516,6 @@ function _renderGoalCards(): void {
   attachInfoTips(goalEl);
 }
 
-/**
- * Renders the Net Worth tab: lead KPI (with MoM delta), per-account KPI tiles,
- * YoY/CAGR tiles, the history chart, growth-breakdown chart, and goal progress.
- */
-/** Resets module-level tab state. Exposed only for unit test teardown. */
 export function resetPlanningTabForTests(): void {
   nw._planningTab = 'forecast';
   nw._scenarios = [
@@ -561,7 +539,6 @@ export function resetPlanningTabForTests(): void {
   }
 }
 
-/** Makes the next render read the planning settings again, after the stored data was replaced. */
 export function forgetPlanningSettings(): void {
   nw._stateLoaded = false;
   nw._inflationRate = 0;
@@ -595,7 +572,6 @@ export function renderNW(snaps: Snapshot[]): void {
   const accounts = getAccounts();
   nw._lastAccounts = accounts;
 
-  // Currency map for non-EUR indicator in per-account KPIs
   const acctCurrencyMap = new Map(
     accounts.map((a) => [a.id || a.key || '', (a.currency || 'EUR').trim().toUpperCase()]),
   );
@@ -655,7 +631,6 @@ export function renderNW(snaps: Snapshot[]): void {
 
   const chartA = ACCTS.filter((a) => snaps.some((sn) => ((sn[a.key] as number) || 0) > 0));
 
-  // Chart title + history chart
   document.getElementById('nw-chart-title')!.textContent =
     snaps.length === 1 ? t.networth.breakdownTitle(fmtMon(snaps[0].date)) : t.networth.overTime;
 
@@ -704,16 +679,13 @@ export function renderNW(snaps: Snapshot[]): void {
   if (detailTitle)
     detailTitle.innerHTML = `${t.networth.detailTitle(fmtMon(s.date))}${infoTip(t.networth.detailTip)}`;
 
-  // Goal progress cards (one per named goal)
   _renderGoalCards();
 
-  // Forecast + retirement planning card (tabbed)
   _renderPlanningCard(snaps, accounts);
 
   attachInfoTips(document.getElementById('networth')!);
 }
 
-/** Names the missing months while there are few enough runs to read. */
 function gapWarning(snaps: Snapshot[]): string {
   const missing = missingMonths(snaps.map((s) => s.date));
   if (!missing.length) return '';
@@ -729,8 +701,6 @@ function gapWarning(snaps: Snapshot[]): string {
       : '';
   return t.networth.gapNote(missing.length, names);
 }
-
-// ── History chart (total + per-account lines) ──
 
 type ChartAccount = { key: string; label: string; color: string };
 
@@ -754,7 +724,6 @@ function _renderNWBreakdownChart(s: Snapshot, chartA: ChartAccount[]): void {
         axisLabel: {
           color: c.ink2,
           fontSize: 12,
-          // Long account names would otherwise squeeze the bars on narrow screens.
           width: width > 0 ? Math.max(90, Math.round(width * 0.38)) : 180,
           overflow: 'truncate',
         },
@@ -800,7 +769,6 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
     ({ tokens: c, touch }) => ({
       legend: {
         data: [totalName, ...(chartA.length > 1 ? chartA : []).map((a) => a.label)],
-        // Total stays visible: it is the reference line for every account.
         selector: false,
       },
       tooltip: {
@@ -857,7 +825,6 @@ function _renderNWHistChart(snaps: Snapshot[], chartA: ChartAccount[]): void {
   );
 }
 
-/** Accounts the history tooltip leaves out: closed that month, or open but back at 0. */
 function _quietAccounts(snaps: Snapshot[], chartA: ChartAccount[], time: number): string | null {
   const i = snaps.findIndex((sn) => monthToTime(sn.date) === time);
   if (i < 0) return null;
@@ -885,8 +852,6 @@ function _quietAccounts(snaps: Snapshot[], chartA: ChartAccount[], time: number)
   return parts.join(' · ') || null;
 }
 
-// ── Combined planning card (Forecast + Retirement drawdown) ──
-
 function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   const el = document.getElementById('nw-planning');
   if (!el) return;
@@ -899,7 +864,6 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   const inflHint = nw._inflationRate > 0 ? t.planning.inflationShown : t.planning.inflationHint;
   const inflTip = `${inflHint} ${t.planning.appliesTo}`;
 
-  // Built once, then updated in place so the active chart host survives re-renders.
   if (!el.querySelector('#nw-planning-card')) {
     el.innerHTML = `
     <div class="card" id="nw-planning-card">
@@ -919,7 +883,6 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     </div>`;
     attachInfoTips(el);
 
-    // Shared inflation input: on change, update state and re-render the active tab
     const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
     inflInput.addEventListener('change', () => {
       const v = parseNumberInput(inflInput.value, 'decimal');
@@ -939,7 +902,6 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
     });
   }
 
-  // The forecast only shows growth from saving, which ends at retirement.
   if (dd.retired) nw._planningTab = 'drawdown';
   el.querySelector<HTMLElement>('[data-planning-tab="forecast"]')!.hidden = dd.retired;
 
@@ -961,7 +923,6 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   const ddPanel = el.querySelector<HTMLElement>('#nw-dd-panel')!;
   fcPanel.hidden = nw._planningTab !== 'forecast';
   ddPanel.hidden = nw._planningTab !== 'drawdown';
-  // Only the active tab is drawn; clearing the hidden one disposes its chart.
   const inactive = nw._planningTab === 'forecast' ? ddPanel : fcPanel;
   if (inactive.hasChildNodes()) keepChartHosts(inactive, () => (inactive.innerHTML = ''));
 
@@ -972,7 +933,6 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   }
 }
 
-/** Rewrite a panel, keeping its chart host and the `<details>` the user opened. */
 export function _setPanelHtml(panel: HTMLElement, html: string): void {
   const openDetails = new Set(
     [...panel.querySelectorAll<HTMLDetailsElement>('details[open]')].map(_detailsKey),

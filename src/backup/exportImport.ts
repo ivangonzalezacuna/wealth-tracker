@@ -13,7 +13,6 @@ export interface BackupFile {
   schemaVersion: number;
   app: 'wealth-tracker';
   exportedAt: string;
-  /** Absent in files exported before it was recorded. */
   build?: 'development' | 'production';
   data: {
     accounts: Account[];
@@ -22,23 +21,15 @@ export interface BackupFile {
     snapshots: Snapshot[];
     transactions: Transaction[];
     importMeta: Record<string, string>;
-    /** FX rate cache. Optional for backwards-compatibility with pre-v4 backups;
-     *  migrateBackup (v3→v4) always fills in an empty array when absent. */
     fxRates?: FxRateRecord[];
   };
 }
 
 type Migration = (data: BackupFile['data']) => BackupFile['data'];
 
-/**
- * One entry per breaking change to a canonical type, keyed by the version migrated from. Bump
- * BACKUP_SCHEMA_VERSION only for renames, removals or meaning changes, not additive fields.
- */
+/** Bump BACKUP_SCHEMA_VERSION only for renames, removals or meaning changes. */
 export const MIGRATIONS: Record<number, Migration> = {
   1: (data) => {
-    // v1->v2: holdings had `ticker` field, now replaced by `shortName`.
-    // Transactions had `symbol` field, now removed (isin is the key).
-    // Cast through unknown[] because v1 objects have different shapes than current types.
     const holdings = (data.holdings as unknown as Record<string, unknown>[]).map((h) => {
       const { ticker, ...rest } = h;
       return { ...rest, shortName: (rest.shortName as string) || (ticker as string) || '' };
@@ -50,7 +41,6 @@ export const MIGRATIONS: Record<number, Migration> = {
     return { ...data, holdings, transactions } as typeof data;
   },
   2: (data) => {
-    // v2->v3: per-holding contribAmount/contribInterval removed; targetPct derived from weights.
     const INTERVAL_MULTIPLIER: Record<string, number> = {
       weekly: 52,
       biweekly: 26,
@@ -78,30 +68,25 @@ export const MIGRATIONS: Record<number, Migration> = {
       }
       return rest;
     });
-    // Seed calibration_interval in settings if not already present.
     const settings = { calibration_interval: 'monthly', ...data.settings };
     return { ...data, holdings, settings } as unknown as typeof data;
   },
   3: (data) => {
-    // v3->v4: fxRates array added to backup; old backups simply get an empty array.
     if (!Array.isArray((data as unknown as Record<string, unknown>).fxRates)) {
       return { ...data, fxRates: [] } as unknown as typeof data;
     }
     return data;
   },
   5: (data) => {
-    // v5->v6: reinvestment rules were removed.
     const settings = Object.fromEntries(
       Object.entries(data.settings).filter(([key]) => !/^rule_\d+_(label|value)$/.test(key)),
     );
     return { ...data, settings };
   },
   6: (data) => {
-    // v6->v7: holdings got a kind; commodity and crypto funds became ETCs or ETPs.
     return { ...data, holdings: data.holdings.map(legacyHolding) };
   },
   7: (data) => {
-    // v7->v8: Trade Republic dividends and interest are stored after tax.
     const transactions = data.transactions.map((t) =>
       t.source === 'trade_republic' && (t.type === 'DIVIDEND' || t.type === 'INTEREST') && t.tax
         ? { ...t, amount: Math.round((t.amount + t.tax) * 1e8) / 1e8 }
@@ -138,7 +123,6 @@ export function backupFilename(now: Date = new Date(), development = false): str
   return `${prefix}-${now.toISOString().slice(0, 10)}.json`;
 }
 
-/** Returns null on shape mismatch; unsupported legacy ETF data throws an actionable error. */
 export function validateBackup(raw: unknown): BackupFile | null {
   if (!isRecord(raw)) return null;
   const b = raw as Partial<BackupFile>;
@@ -164,8 +148,6 @@ export function validateBackup(raw: unknown): BackupFile | null {
     !Array.isArray(d.transactions) ||
     !d.transactions.every(isValidTransaction) ||
     !isStringMap(d.importMeta) ||
-    // fxRates is optional for backwards compatibility: old backups omit it and
-    // migrateBackup (v3→v4) fills in an empty array.
     (d.fxRates !== undefined &&
       (!Array.isArray(d.fxRates) || !d.fxRates.every(isValidFxRateRecord)))
   )

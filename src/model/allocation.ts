@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** Which slice of the Analytics holdings card a holding belongs to, derived from its kind. */
 
 import type { Holding } from '../types';
 import {

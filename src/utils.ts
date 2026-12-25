@@ -17,13 +17,11 @@ export function snapTotal(
   }, 0);
 }
 
-/** Two decimals in an account's own currency. */
 export function fmtMoney2(n: number, currency: string): string {
   const value = Math.abs(n) < 0.005 ? 0 : n;
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(value);
 }
 
-// Building a formatter is slow and lists format thousands of amounts.
 const _eurFormats: Intl.NumberFormat[] = [];
 
 export function fmt(n: number, d = 0): string {
@@ -37,17 +35,13 @@ export function fmt(n: number, d = 0): string {
   })).format(v);
 }
 
-/** Whole-euro display (no decimals). */
 export const fmtEur = (n: number) => fmt(n);
-/** Euro display with cents (2 decimals). */
 export const fmtEur2 = (n: number) => fmt(Math.abs(n) < 0.005 ? 0 : n, 2);
 
-/** Format with U+2212 minus for negatives; no sign for positive/zero. */
 export function fmtEurNeg(n: number, d = 0): string {
   return n < 0 ? '\u2212' + fmt(Math.abs(n), d) : fmt(n, d);
 }
 
-/** Percent format with U+2212 minus for negatives. */
 export function fmtPctNeg(n: number, d = 1): string {
   const abs = Math.abs(n).toLocaleString('de-DE', {
     minimumFractionDigits: 0,
@@ -56,13 +50,11 @@ export function fmtPctNeg(n: number, d = 1): string {
   return n < 0 ? '\u2212' + abs + '%' : abs + '%';
 }
 
-/** Full signed display: '+' for positive, U+2212 for negative, '' for zero. */
 export function fmtEurSigned(n: number, d = 0): string {
   const sign = n > 0 ? '+' : n < 0 ? '\u2212' : '';
   return sign + fmt(Math.abs(n), d);
 }
 
-/** Percent format with explicit +/- signs. */
 export function fmtPctSigned(n: number, d = 1): string {
   const sign = n > 0 ? '+' : n < 0 ? '\u2212' : '';
   const abs = Math.abs(n).toLocaleString('de-DE', {
@@ -72,17 +64,15 @@ export function fmtPctSigned(n: number, d = 1): string {
   return sign + abs + '%';
 }
 
-/** de-DE with exactly `decimals` decimals. */
 export const fmtFixed = (n: number, decimals: number): string =>
   n.toLocaleString('de-DE', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
 
-/** Unsigned percentage. One decimal only when needed; `decimals` is 2 for fixed or 'auto' for minimal. */
 export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   const digits = decimals === 1 ? 1 : 2;
-  // `|| 0` keeps a tiny negative from showing as -0%.
+  // Avoid -0%.
   const rounded = Math.round(n * 10 ** digits) / 10 ** digits || 0;
   const min = decimals === 2 ? 2 : 0;
   return (
@@ -91,7 +81,6 @@ export function fmtPctVal(n: number, decimals: 1 | 2 | 'auto' = 1): string {
   );
 }
 
-/** Share count, de-DE, up to 4 decimals. Non-finite shows an en dash; tiny amounts show `<0,0001`. Display only. */
 export function fmtShares(n: number): string {
   const v = Number(n);
   if (!Number.isFinite(v)) return '\u2013';
@@ -103,12 +92,10 @@ export function fmtShares(n: number): string {
   return out;
 }
 
-/** Today as YYYY-MM-DD in local time. */
 export function localToday(): string {
   return `${currentMonth()}-${String(new Date().getDate()).padStart(2, '0')}`;
 }
 
-/** Current month as 'YYYY-MM' (local time) - the max allowed snapshot month. */
 export function currentMonth(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -139,10 +126,6 @@ export function showMsg(elId: string, text: string, ok: boolean): void {
   }, 5000);
 }
 
-/** Re-injects the still-active terminal message ("Saved"/"Removed"/an error),
- *  if any, into its target element. Needed for a genuine full DOM rebuild;
- *  a scoped, data-only refresh never touches a message span at all, so it
- *  does not need this; call it defensively anyway since it is a cheap no-op. */
 export function reinjectPendingMsg(): void {
   if (!_pendingMsg) return;
   const el = document.getElementById(_pendingMsg.id);
@@ -153,10 +136,6 @@ export function reinjectPendingMsg(): void {
   }
 }
 
-/**
- * Disables a button and swaps its label for progress text while `action` runs, then restores it,
- * even on throw. `keepDisabledOnSuccess` is for deletes, whose success removes the button.
- */
 export async function withButtonGuard<T>(
   btn: HTMLButtonElement | HTMLInputElement,
   action: () => Promise<T>,
@@ -179,7 +158,6 @@ export async function withButtonGuard<T>(
   }
 }
 
-/** Escape HTML special characters to prevent XSS via innerHTML. */
 export function esc(s: string | null | undefined): string {
   if (!s) return '';
   return String(s)
@@ -190,7 +168,6 @@ export function esc(s: string | null | undefined): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Sanitize a CSS color value - only allow safe patterns. */
 export function safeColor(c: string | null | undefined): string {
   if (!c) return DEFAULT_ITEM_COLOR;
   const s = String(c).trim();
@@ -200,7 +177,7 @@ export function safeColor(c: string | null | undefined): string {
   return DEFAULT_ITEM_COLOR;
 }
 
-/** One `.kpi` tile. `value` and `sub` must arrive formatted and escaped; this only builds markup. */
+/** `value` and `sub` must arrive escaped. */
 export function kpiTile(opts: {
   label: string;
   value: string;
@@ -210,8 +187,6 @@ export function kpiTile(opts: {
 }): string {
   const cls = opts.valueClass ? ` ${opts.valueClass}` : '';
   const sub = opts.sub ? `<div class="kpi-sub">${opts.sub}</div>` : '';
-  // Separate any trailing info-tip span from the label text so the label layout
-  // can use flexbox without the badge ever wrapping to a new line.
   const tipIdx = opts.label.indexOf('<span class="info-tip"');
   const labelHtml =
     tipIdx >= 0
@@ -220,7 +195,6 @@ export function kpiTile(opts: {
   return `<div class="kpi${opts.lead ? ' kpi-lead' : ''}"><div class="kpi-label">${labelHtml}</div><div class="kpi-val${cls}">${opts.value}</div>${sub}</div>`;
 }
 
-/** Compact receipt-style KPI group. The last item is the result unless `result: false`. */
 export function kpiGroup(
   title: string,
   items: Array<{ label: string; value: string; valueClass?: string; sub?: string }>,
@@ -236,14 +210,12 @@ export function kpiGroup(
   return `<div class="kpi-group"><div class="kpi-group-title">${title}</div>${rows}</div>`;
 }
 
-/** A holding's chosen colour, or a distinct palette colour while it still has the grey default. */
 export function holdingColor(color: string | undefined, index: number): string {
   if (color && color.toLowerCase() !== DEFAULT_ITEM_COLOR) return color;
   const palette = readSeriesPalette();
   return palette[index % palette.length];
 }
 
-/** A one-line note that is only there when it has something to say. */
 export function showNote(id: string, text: string): void {
   const el = document.getElementById(id);
   if (!el) return;

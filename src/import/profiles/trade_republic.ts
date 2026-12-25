@@ -1,9 +1,6 @@
 import { TxType } from '../../types';
 import type { ImportProfile } from '../../types';
 
-/**
- * Built-in import profile for Trade Republic Transaktionsexport CSV.
- */
 export const tradeRepublicProfile: ImportProfile = {
   id: 'trade_republic',
   label: 'Trade Republic',
@@ -30,7 +27,6 @@ export const tradeRepublicProfile: ImportProfile = {
     fxRate: 'fx_rate',
   },
 
-  /** Compound keys (`TYPE|CATEGORY`) are tried first, then plain `TYPE`. */
   typeMap: {
     'BUY|TRADING': TxType.BUY,
     'SELL|TRADING': TxType.SELL,
@@ -48,7 +44,7 @@ export const tradeRepublicProfile: ImportProfile = {
     STOCK_SPLIT: TxType.SPLIT,
   },
 
-  /** `amount` is before the withheld `tax`; the app stores what was received. */
+  /** `amount` is before `tax`; the app stores the net. */
   taxNotInAmount: true,
 
   requiredColumns: [

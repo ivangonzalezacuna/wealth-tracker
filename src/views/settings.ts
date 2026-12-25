@@ -137,10 +137,6 @@ export function applySyncBusyState(): void {
   renderDraftBar();
 }
 
-/**
- * Render the Settings section with user-friendly forms for Accounts, Holdings, and Settings.
- * Only shown after config is loaded (sign-in required).
- */
 export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   const el = document.getElementById('settings-content');
   if (!el) return;
@@ -235,7 +231,6 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   }
   if (!el.dataset.rowTapBound) {
     el.dataset.rowTapBound = '1';
-    // Phones hide the row icons, so tapping the row opens its editor.
     el.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       if (target.closest('button, a, input, select, label, textarea, summary')) return;
@@ -256,14 +251,12 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   });
   loadHistoryCard();
 
-  // Reapply persisted collapse state after re-render
   el.querySelectorAll('.card-collapsible').forEach((card) => {
     const key = (card as HTMLElement).dataset.cardKey;
     if (key && isCollapsed('card:' + key)) card.classList.add('collapsed');
   });
 
   attachInfoTips(el);
-  // Restore the original nodes and listeners, not copies of unsaved form state.
   for (const [key, card] of drafts) {
     el.querySelector(`[data-preserved-card="${key}"]`)?.replaceWith(card);
   }
@@ -274,7 +267,6 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   applySyncBusyState();
 }
 
-/** Controls that change data kept in Drive. */
 const DATA_EDIT_CONTROLS = [
   '[class*="js-edit-"]',
   '[class*="js-del-"]',
@@ -285,11 +277,10 @@ const DATA_EDIT_CONTROLS = [
   '#fx-integration-enabled',
 ].join(', ');
 
-/** Signs in on the tap itself, then repeats it on the refreshed control. */
 function connectBeforeEdit(event: Event): void {
   const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
   if (!control || !needsConnect()) return;
-  // A checkbox has already flipped when its click arrives, so this is what was asked for.
+  // A checkbox has already flipped when its click arrives.
   const wanted = control instanceof HTMLInputElement ? control.checked : null;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -303,9 +294,8 @@ function connectBeforeEdit(event: Event): void {
       ? t.settings.savingNext
       : t.settings.openingNext;
   void connectForEdit('settings-connect-msg', next).then((connected) => {
-    // The row may have changed with the newer data; leave the tap to the user then.
     const target = document.querySelector<HTMLElement>(selector);
-    // The newer data may already hold the asked state; a click would undo it.
+    // Newer data may already hold the asked state; a click would undo it.
     if (target instanceof HTMLInputElement && target.checked === wanted) return;
     if (connected && rowText() === before) target?.click();
   });
@@ -319,7 +309,6 @@ function attachSettingsGroupNavListeners(root: HTMLElement): void {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-settings-view]');
     if (btn) selectSettingsView(btn.dataset.settingsView as SettingsView);
   });
-  // Matches the side rail breakpoint in the section styles.
   const rail = globalThis.matchMedia?.('(width >= 1000px) and (min-height: 501px)');
   const orient = () =>
     tablist.setAttribute('aria-orientation', rail?.matches ? 'vertical' : 'horizontal');
@@ -353,7 +342,6 @@ function selectSettingsView(view: SettingsView): void {
 
 let _historyItems: ReturnType<typeof historyItems> = [];
 
-/** Fills the mounted history card after paint, and again after a change. */
 function loadHistoryCard(): void {
   const card = document.getElementById('settings-card-config-history');
   if (!card) return;
@@ -374,7 +362,6 @@ function loadHistoryCard(): void {
     });
 }
 
-/** Show one Settings section (tab) and hide the others. Safe before mount. */
 export function setSettingsView(view: SettingsView | null | undefined): void {
   ss._settingsView = view && SETTINGS_VIEWS.includes(view) ? view : 'portfolio';
   applySettingsView(ss._settingsView);
@@ -397,10 +384,6 @@ function applySettingsView(view: SettingsView): void {
     if (panel) panel.hidden = !active;
   }
 }
-
-// Data-only refresh functions
-/** Each rewrites exactly the data region inside an already-mounted card and
- *  nothing else - never the buttons, never the message span. */
 
 function refreshAccountsData(): void {
   const root = document.getElementById('settings-card-accounts');
@@ -442,10 +425,6 @@ function refreshFxIntegrationsData(): void {
   void refreshFxIntegrationStatus(root);
 }
 
-/** Dispatch a config-change notification to the narrowest correct refresh.
- *  'settings' backs cost-basis, goal and backup's nudge (all
- *  confirmed via source to read getSettings()); accounts/holdings are
- *  excluded, confirmed not to. */
 export function refreshSettingsAfterChange(changed: ConfigChangeKind): void {
   if (!document.getElementById('settings-content')) return;
   applySyncBusyState();

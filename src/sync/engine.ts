@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-/** Two-way sync of the local database with Drive AppData. A conflict pauses sync until the user picks. */
 
 import { exportDb, importDb, summarizeDb, type DbSummary } from '../db/connection';
 import { NeedsAuthError } from '../auth/errors';
@@ -25,7 +24,7 @@ let _localChangeWrite: Promise<void> = Promise.resolve();
 let _changeGeneration = 0;
 let _uploadRequested = false;
 
-const UPLOAD_DEBOUNCE_MS = 5_000; // 5 seconds after last write
+const UPLOAD_DEBOUNCE_MS = 5_000;
 
 export type SyncStatus =
   | 'idle'
@@ -54,7 +53,6 @@ export class SyncConflictError extends Error {
   }
 }
 
-/** Register a callback for sync status changes ('error' carries the error message). */
 export function onSyncStatus(fn: (status: SyncStatus, detail?: string) => void): void {
   _onSyncStatusChange = fn;
 }
@@ -63,12 +61,10 @@ export function getPendingSyncConflict(): SyncConflict | null {
   return _pendingConflict;
 }
 
-/** True when this device has local changes that are not in Drive yet. */
 export function hasPendingChanges(): boolean {
   return _uploadRequested;
 }
 
-/** Register a callback fired whenever hasPendingChanges() flips. */
 export function onPendingChange(fn: (pending: boolean) => void): void {
   _onPendingChange = fn;
 }
@@ -79,7 +75,6 @@ function setPending(pending: boolean): void {
   _onPendingChange?.(pending);
 }
 
-/** Initialise hasPendingChanges() from the stored sync metadata (call on boot). */
 export async function loadPendingState(): Promise<boolean> {
   setPending(
     hasUnsyncedLocalChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp()),
@@ -160,12 +155,10 @@ async function finalizeSuccessfulSync(
   setStatus(settled ? 'done' : 'pending');
 }
 
-/** Is a sync currently in progress? */
 export function isSyncing(): boolean {
   return _syncing;
 }
 
-/** Downloads the cloud copy if it is newer. Call after auth on boot. True when it downloaded. */
 export async function pullFromCloud(): Promise<boolean> {
   if (_syncing) return false;
   if (_pendingConflict) throw new SyncConflictError(_pendingConflict);
@@ -175,7 +168,6 @@ export async function pullFromCloud(): Promise<boolean> {
     await _localChangeWrite;
     const cloudTime = await getCloudModifiedTime();
     if (!cloudTime) {
-      // Recreate a missing backup if this device previously had one.
       if (await getLastSyncTimestamp()) setPending(true);
       setStatus((await hasPendingLocalChanges()) ? 'pending' : 'done');
       return false;
@@ -185,27 +177,22 @@ export async function pullFromCloud(): Promise<boolean> {
     const localChangeTime = await getLastLocalChangeTimestamp();
     const storedVersion = await getDriveVersion();
 
-    // Skip download when the stored Drive version matches the current cloud modifiedTime.
-    // This is a clock-skew-resistant guard: if the cloud file hasn't changed since our
-    // last sync, the version strings will be identical regardless of local clock drift.
+    // Compare Drive versions, not clocks.
     if (storedVersion && storedVersion === cloudTime) {
       setStatus((await hasPendingLocalChanges()) ? 'pending' : 'done');
       return false;
     }
 
     if (localTime && new Date(localTime) >= new Date(cloudTime)) {
-      // Local is same or newer - no download needed.
       setStatus((await hasPendingLocalChanges()) ? 'pending' : 'done');
       return false;
     }
 
-    // A device that never synced has nothing Drive could overwrite: Drive wins,
-    // and only its local-only snapshots and transactions are kept.
+    // A never-synced device has nothing to overwrite, so Drive wins.
     const neverSynced = !localTime && !storedVersion;
     const hadLocalChanges = _uploadRequested || hasUnsyncedLocalChanges(localChangeTime, localTime);
 
-    // Conflict guard: cloud is newer, but this device has local changes that
-    // were never synced to Drive yet. Refuse silent overwrite.
+    // Never silently overwrite unsynced local changes.
     if (!neverSynced && hadLocalChanges) {
       raiseConflict({
         source: 'pull',
@@ -215,7 +202,6 @@ export async function pullFromCloud(): Promise<boolean> {
       });
     }
 
-    // Cloud is newer - download and replace.
     setStatus('downloading');
     const generation = _changeGeneration;
     const result = await downloadDbFile();
@@ -244,10 +230,6 @@ export async function pullFromCloud(): Promise<boolean> {
   }
 }
 
-/**
- * Push: upload the current local DB to Drive AppData.
- * Called immediately (not debounced), use scheduleUpload for debounced pushes.
- */
 export async function pushToCloud(
   opts: { skipConflictCheck?: boolean; throwOnError?: boolean } = {},
 ): Promise<boolean> {
@@ -268,7 +250,7 @@ export async function pushToCloud(
     if (
       !opts.skipConflictCheck &&
       cloudTime &&
-      // Never overwrite a Drive copy this device has not seen yet.
+      // Never overwrite a Drive copy this device has not seen.
       (neverSynced ||
         ((_uploadRequested || hasUnsyncedLocalChanges(localChangeTime, localTime)) &&
           storedVersion !== cloudTime))
@@ -281,7 +263,7 @@ export async function pushToCloud(
       });
     }
 
-    // Nothing to send and Drive moved on: uploading would undo another device's changes.
+    // Uploading now would undo another device's changes.
     if (
       !opts.skipConflictCheck &&
       cloudTime &&
@@ -306,7 +288,6 @@ export async function pushToCloud(
   } catch (err) {
     if (err instanceof SyncConflictError) throw err;
     if (err instanceof NeedsAuthError) {
-      // Not connected: keep the change pending until the user connects.
       setStatus('idle');
       return false;
     }
@@ -320,10 +301,6 @@ export async function pushToCloud(
   }
 }
 
-/**
- * Schedule a debounced upload after local writes.
- * Coalesces multiple rapid writes into a single upload.
- */
 export function scheduleUpload(): void {
   markLocalChange();
   if (_pendingConflict) {
@@ -349,7 +326,6 @@ function armUpload(): void {
   }, UPLOAD_DEBOUNCE_MS);
 }
 
-/** Record a local change that is not in Drive yet, without scheduling a push. */
 export function markLocalChange(): void {
   _changeGeneration++;
   setPending(true);
@@ -365,7 +341,6 @@ function resumeQueuedUpload(): void {
   if (_uploadRequested && !_uploadTimer && !_pendingConflict && _status === 'pending') armUpload();
 }
 
-/** Cancel any pending debounced upload. */
 export function cancelPendingUpload(): void {
   if (_uploadTimer) {
     clearTimeout(_uploadTimer);

@@ -19,7 +19,6 @@ export interface HistoryItem extends ConfigChange {
   date: Date | null;
 }
 
-/** Rows written before old and new values were stored hold plain text. */
 function parsePlainSummary(entity: string, summary: string): ConfigChange | null {
   if (summary === 'restored from backup') return { area: 'Backup', label: t.changes.restored };
 
@@ -58,11 +57,8 @@ function parseSummary(entity: string, summary: string): ConfigChange | null {
       const change = JSON.parse(summary);
       const area = entity as ChangeArea;
       if (Array.isArray(change.text)) return renderChange({ ...change, area });
-      // Rows written before keys were stored carry their English text.
       if (typeof change.label === 'string') return { ...change, area };
-    } catch {
-      // Shown as plain text below.
-    }
+    } catch {}
   }
   return parsePlainSummary(entity, summary);
 }

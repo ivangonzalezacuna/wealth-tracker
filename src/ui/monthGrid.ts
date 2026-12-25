@@ -6,11 +6,9 @@ export interface MonthGridField {
   input: HTMLInputElement;
   label: string;
   allowed(month: string): boolean;
-  /** Picking the selected month again clears it. */
   optional?: boolean;
 }
 
-/** One year of month cells writing into hidden inputs; several fields share the grid. */
 export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [number, number]) {
   let active = fields[0];
   let year = 0;

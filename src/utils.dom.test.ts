@@ -60,10 +60,9 @@ describe('reinjectPendingMsg', () => {
 
   it('restores text/class onto a freshly-recreated element with the same id', () => {
     showMsg('test-msg', 'Saved', true);
-    // Simulate a full DOM rebuild: destroy and recreate the element
     document.body.innerHTML = '<span id="test-msg"></span>';
     const el = document.getElementById('test-msg')!;
-    expect(el.textContent).toBe(''); // freshly created, empty
+    expect(el.textContent).toBe('');
     reinjectPendingMsg();
     expect(el.textContent).toBe('Saved');
     expect(el.classList.contains('msg-ok')).toBe(true);
@@ -73,7 +72,6 @@ describe('reinjectPendingMsg', () => {
   it('no-ops once the 5s window has elapsed', () => {
     showMsg('test-msg', 'Done', true);
     vi.advanceTimersByTime(5001);
-    // Rebuild DOM
     document.body.innerHTML = '<span id="test-msg"></span>';
     reinjectPendingMsg();
     const el = document.getElementById('test-msg')!;

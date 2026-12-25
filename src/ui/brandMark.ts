@@ -1,4 +1,3 @@
-/** Brand symbol. Fills read the --logo-* tokens, so one markup serves both themes. */
 const PATHS: readonly [string, string][] = [
   ['a', 'M79 123L86 123L96.1 108.5L30.2 16.1L2 15Z'],
   ['b', 'M109 90L89 60L83 59L54 17L30.2 16.1L96.1 108.5Z'],
@@ -9,7 +8,6 @@ const PATHS: readonly [string, string][] = [
   ['g', 'M184 33L260 33L284 2L210 2L204 7Z'],
 ];
 
-/** Inline SVG. Decorative by default; pass a label when the mark is the only name of its control. */
 export function brandMarkSvg(opts: { className?: string; label?: string } = {}): string {
   const cls = `brand-mark${opts.className ? ` ${opts.className}` : ''}`;
   const a11y = opts.label ? `role="img" aria-label="${opts.label}"` : 'aria-hidden="true"';

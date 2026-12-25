@@ -93,20 +93,16 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
       const snapCached = await setCachedSnapshots(state.snaps);
       if (!snapCached) showCacheWriteWarning();
       renderAll();
-      // Show the saved month in the history right away.
       if (app._activeSection === 'log') showLogView('snapshots');
     },
     successMessage: t.snapshot.saved(fmtMon(date)),
   });
-  // Its errors sit in the snapshot card, which the + button can be pressed away from.
   if (!saved) showLogView('snapshots');
   return cancelled ? ('cancelled' as const) : saved;
 }
 
-/** Orchestrates the Monthly update flow: saves the snapshot under the sync lock. CSV import stays separate. */
 async function saveMonthlyUpdate(editDate?: string, month?: string, switching = false) {
   const opening = editDate ?? month ?? lastLoggableMonth();
-  // Switching months stays in the open editor, which already passed the gate; saving checks again.
   if (!switching && !(await ensureWriteAccess('snap-msg', t.snapshot.openingNext(fmtMon(opening)))))
     return showLogView('snapshots');
 
@@ -265,7 +261,6 @@ export async function persistTransactionsState(nextPd: PortfolioData | null): Pr
   if (!txCached || !aggCached || !hashCached) showCacheWriteWarning();
 }
 
-/** Keeps the dialog, and what was typed, open while a write would be refused. */
 const writeProblem = (ledger: Transaction[]): string | null =>
   isSyncBusy() ? t.shell.write.busy : ledgerProblem(ledger);
 
@@ -421,7 +416,6 @@ export async function delTransactionsBulk(
   });
 }
 
-/** `state.snaps` is sorted, so the first hit per key is its earliest month. */
 function firstSavedMonths(): Record<string, string> {
   const first: Record<string, string> = {};
   for (const snap of state.snaps)
@@ -430,7 +424,6 @@ function firstSavedMonths(): Record<string, string> {
   return first;
 }
 
-/** The last snapshot before `month`: a gap is never filled from a later one. */
 function snapshotBefore(month: string): Snapshot | undefined {
   return state.snaps.filter((s) => s.date.slice(0, 7) < month).at(-1);
 }
