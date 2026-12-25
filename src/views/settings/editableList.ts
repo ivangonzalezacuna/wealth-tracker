@@ -1,7 +1,7 @@
 import { EDIT_ICON, DELETE_ICON, UNDO_ICON } from '../icons';
 import { esc } from '../../utils';
 import { t } from '../../i18n';
-import { setListDraftError, setListDraftState } from './shared';
+import { setListDraftError, setListDraftState, toastResult } from './shared';
 
 export type RowNoun = keyof typeof t.settings.rows;
 
@@ -96,8 +96,31 @@ export function rowActionsHtml(
     </div>`;
 }
 
+// Module level, so a draft keeps its baseline across re-renders.
+const _baselines = new Map<string, string>();
+
+const stableJson = (value: unknown) =>
+  JSON.stringify(value, (key, v: unknown) =>
+    // The database drops a zero target, memory keeps it.
+    key === 'targetPct' && v === 0
+      ? undefined
+      : v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+        : v,
+  );
+
+/** Rows compare unordered: memory and database can list the same rows differently. */
+const fingerprint = (value: unknown) =>
+  Array.isArray(value) ? JSON.stringify(value.map(stableJson).sort()) : stableJson(value);
+
 export interface EditableListController<T> {
   items(): T[];
+  /** Call before opening anything that edits existing rows. */
+  begin(): void;
+  /** Throws when saving would undo a change made since the draft started. */
+  assertUnchanged(): void;
+  /** False, with a message, if the row has moved or changed. */
+  stillAt(index: number, item: T): boolean;
   previewAdd(next: T): T[];
   previewUpdate(index: number, next: T): T[];
   toggleRemoval(index: number): T[];
@@ -107,16 +130,36 @@ export function createEditableListController<T extends object>(opts: {
   getItems: () => T[];
   apply: (items: T[]) => void;
   msgId: string;
+  stored?: () => T[];
 }): EditableListController<T> {
+  const begin = () => {
+    if (!opts.getItems().some(hasDraftMark))
+      _baselines.set(opts.msgId, fingerprint(opts.stored?.()));
+  };
   const commit = (updated: T[]) => {
     for (const item of opts.getItems()) _rowErrors.delete(item);
-    opts.apply(updated);
-    setListDraftState(opts.msgId, updated.some(hasDraftMark));
-    return updated;
+    const dirty = updated.some(hasDraftMark);
+    // An emptied draft may still list rows from before a sync it held back.
+    const next = dirty || !opts.stored ? updated : opts.stored().slice();
+    opts.apply(next);
+    setListDraftState(opts.msgId, dirty);
+    return next;
   };
   return {
     items: () => opts.getItems(),
+    begin,
+    stillAt: (index, item) => {
+      if (fingerprint(opts.getItems()[index]) === fingerprint(item)) return true;
+      toastResult(opts.msgId, t.settings.changedElsewhere, 'error');
+      return false;
+    },
+    assertUnchanged: () => {
+      const baseline = _baselines.get(opts.msgId);
+      if (baseline !== undefined && baseline !== fingerprint(opts.stored?.()))
+        throw new Error(t.settings.changedElsewhere);
+    },
     previewAdd(next) {
+      begin();
       _newDrafts.add(next);
       return commit([...opts.getItems(), next]);
     },
@@ -130,6 +173,7 @@ export function createEditableListController<T extends object>(opts: {
       const items = opts.getItems();
       const item = items[index];
       if (!item) return items;
+      begin();
       if (_newDrafts.has(item) && !_removedDrafts.has(item)) {
         clearDraftMarks([item]);
         return commit(items.filter((_, itemIndex) => itemIndex !== index));

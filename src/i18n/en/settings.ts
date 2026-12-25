@@ -6,6 +6,7 @@ export const settings = {
   yourData: 'Your data',
   behaviour: 'Behaviour and connections',
   resetGroup: 'Reset',
+  changedElsewhere: 'Changed elsewhere. Discard this draft to reload.',
   troubleshooting: 'Troubleshooting',
   savingNext: 'Saving your changes next.',
   openingNext: 'Opening your settings next.',

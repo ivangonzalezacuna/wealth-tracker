@@ -108,6 +108,7 @@ export function attachGoalListeners(root: HTMLElement): void {
     getItems: () => ss._goals ?? [],
     apply: (updated) => rerenderGoalsTable(root, updated),
     msgId: 'goal-msg',
+    stored: getGoals,
   });
   root.querySelector('#btn-add-goal')?.addEventListener('click', async () => {
     const draft = await goalDialog({
@@ -125,10 +126,13 @@ export function attachGoalListeners(root: HTMLElement): void {
         const goals = controller.items();
         const existing = goals[idx];
         if (!existing) return;
+        controller.begin();
         const draft = await goalDialog({
           existing,
           existingLabels: goals.filter((_, i) => i !== idx).map((goal) => goal.label),
-          onRemove: () => toggleGoalRemoval(controller, idx),
+          onRemove: () => {
+            if (controller.stillAt(idx, existing)) toggleGoalRemoval(controller, idx);
+          },
         });
         if (!draft) return;
         controller.previewUpdate(idx, draft);
@@ -158,7 +162,11 @@ export function attachGoalListeners(root: HTMLElement): void {
       const saved = await withCardGuard(
         'goal',
         btn,
-        () => setSettings({ goals: JSON.stringify(goals) }).then(() => true),
+        async () => {
+          controller.assertUnchanged();
+          await setSettings({ goals: JSON.stringify(goals) });
+          return true;
+        },
         { busyText: t.settings.saving },
       );
       if (!saved) return;

@@ -329,6 +329,7 @@ export function attachAccountListeners(root: HTMLElement): void {
     getItems: () => ss._accounts ?? [],
     apply: (updated) => rerenderAccountsTable(root, updated),
     msgId: 'accts-msg',
+    stored: getAccounts,
   });
   bindChipGroup(root.querySelector('#acct-lifecycle-toggle'), 'lfilter', (value) => {
     ss._accountsLifecycleFilter = value || 'all';
@@ -346,6 +347,7 @@ export function attachAccountListeners(root: HTMLElement): void {
     mode: Parameters<typeof accountLifecycleDialog>[0]['mode'],
   ) => {
     if (isCardBusy('accounts')) return;
+    controller.begin();
     const accounts = controller.items();
     try {
       const result = await accountLifecycleDialog({
@@ -400,14 +402,17 @@ export function attachAccountListeners(root: HTMLElement): void {
     const accounts = controller.items();
     const existing = accounts[idx];
     if (!existing) return;
+    controller.begin();
     const draft = await accountDialog({
       existing,
       onLifecycle: (mode) => {
-        void stageLifecycle(idx, mode);
+        if (controller.stillAt(idx, existing)) void stageLifecycle(idx, mode);
       },
       existingLabels: accounts.filter((_, i) => i !== idx).map((a) => a.label),
       ...accountDialogSuggestions(accounts),
-      onRemove: () => void toggleAccountRemoval(controller, idx),
+      onRemove: () => {
+        if (controller.stillAt(idx, existing)) void toggleAccountRemoval(controller, idx);
+      },
     });
     if (!draft) return;
     draft.order = existing.order;
@@ -467,6 +472,7 @@ export function attachAccountListeners(root: HTMLElement): void {
         'accounts',
         btn,
         async () => {
+          controller.assertUnchanged();
           if (ss._lifecycleDirty) await saveAccountLifecycle(accounts, ss._accountSettingsPatch);
           else {
             await setAccounts(accounts);

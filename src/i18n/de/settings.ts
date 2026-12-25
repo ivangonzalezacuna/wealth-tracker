@@ -7,6 +7,7 @@ export const settings: typeof En.settings = {
   yourData: 'Deine Daten',
   behaviour: 'Verhalten und Verbindungen',
   resetGroup: 'Zurücksetzen',
+  changedElsewhere: 'Anderswo geändert. Verwirf den Entwurf, um neu zu laden.',
   troubleshooting: 'Fehlerbehebung',
   savingNext: 'Jetzt werden deine Änderungen gespeichert.',
   openingNext: 'Jetzt werden deine Einstellungen geöffnet.',
