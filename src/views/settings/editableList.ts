@@ -1,7 +1,7 @@
 import { EDIT_ICON, DELETE_ICON, UNDO_ICON } from '../icons';
 import { esc } from '../../utils';
 import { t } from '../../i18n';
-import { setListDraftError, setListDraftState } from './shared';
+import { setListDraftError, setListDraftState, toastResult } from './shared';
 
 export type RowNoun = keyof typeof t.settings.rows;
 
@@ -119,6 +119,8 @@ export interface EditableListController<T> {
   begin(): void;
   /** Throws when saving would undo a change made since the draft started. */
   assertUnchanged(): void;
+  /** False, with a message, if the row has moved or changed. */
+  stillAt(index: number, item: T): boolean;
   previewAdd(next: T): T[];
   previewUpdate(index: number, next: T): T[];
   toggleRemoval(index: number): T[];
@@ -143,6 +145,11 @@ export function createEditableListController<T extends object>(opts: {
   return {
     items: () => opts.getItems(),
     begin,
+    stillAt: (index, item) => {
+      if (fingerprint(opts.getItems()[index]) === fingerprint(item)) return true;
+      toastResult(opts.msgId, t.settings.changedElsewhere, 'error');
+      return false;
+    },
     assertUnchanged: () => {
       const baseline = _baselines.get(opts.msgId);
       if (baseline !== undefined && baseline !== fingerprint(opts.stored?.()))

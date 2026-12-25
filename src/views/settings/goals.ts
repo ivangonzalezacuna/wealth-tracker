@@ -130,7 +130,9 @@ export function attachGoalListeners(root: HTMLElement): void {
         const draft = await goalDialog({
           existing,
           existingLabels: goals.filter((_, i) => i !== idx).map((goal) => goal.label),
-          onRemove: () => toggleGoalRemoval(controller, idx),
+          onRemove: () => {
+            if (controller.stillAt(idx, existing)) toggleGoalRemoval(controller, idx);
+          },
         });
         if (!draft) return;
         controller.previewUpdate(idx, draft);

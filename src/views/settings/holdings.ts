@@ -323,7 +323,9 @@ export function attachHoldingListeners(root: HTMLElement): void {
         holds.filter((h) => h.isin !== existing.isin).map((h) => h.isin),
       ),
       existingIsins: holds.filter((h) => h.isin !== existing.isin).map((h) => h.isin),
-      onRemove: () => toggleHoldingRemoval(controller, idx),
+      onRemove: () => {
+        if (controller.stillAt(idx, existing)) toggleHoldingRemoval(controller, idx);
+      },
     });
     if (!draft) return;
     controller.previewUpdate(idx, { ...draft, order: existing.order });

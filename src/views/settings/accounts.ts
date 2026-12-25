@@ -406,11 +406,13 @@ export function attachAccountListeners(root: HTMLElement): void {
     const draft = await accountDialog({
       existing,
       onLifecycle: (mode) => {
-        void stageLifecycle(idx, mode);
+        if (controller.stillAt(idx, existing)) void stageLifecycle(idx, mode);
       },
       existingLabels: accounts.filter((_, i) => i !== idx).map((a) => a.label),
       ...accountDialogSuggestions(accounts),
-      onRemove: () => void toggleAccountRemoval(controller, idx),
+      onRemove: () => {
+        if (controller.stillAt(idx, existing)) void toggleAccountRemoval(controller, idx);
+      },
     });
     if (!draft) return;
     draft.order = existing.order;
