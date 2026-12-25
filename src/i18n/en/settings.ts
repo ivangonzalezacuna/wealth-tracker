@@ -5,6 +5,7 @@ export const settings = {
   sectionsLabel: 'Settings sections',
   yourData: 'Your data',
   behaviour: 'Behaviour and connections',
+  resetGroup: 'Reset',
   troubleshooting: 'Troubleshooting',
   savingNext: 'Saving your changes next.',
   openingNext: 'Opening your settings next.',
@@ -224,6 +225,15 @@ export const settings = {
     cancelled: 'Restore cancelled.',
     complete: 'Restore complete.',
     restoreFailed: (error: string) => `Restore failed: ${error}`,
+  },
+  reset: {
+    title: 'Delete all data',
+    summary: 'Remove everything and start over',
+    intro: 'Removes your data from this device and Google Drive. This cannot be undone.',
+    action: 'Delete all data\u2026',
+    deleting: 'Deleting...',
+    done: 'All data deleted.',
+    failed: (error: string) => `Delete failed: ${error}`,
   },
   costBasis: {
     labels: {

@@ -76,7 +76,15 @@ export const misc: typeof En.misc = {
   fxShape: 'La respuesta de Frankfurter tiene un formato inesperado',
   fxRate: (currency) =>
     `La respuesta de Frankfurter no trae un tipo válido para la divisa de destino «${currency}»`,
+  deleteUnconfirmed:
+    'No se pudo contactar con Google Drive para confirmar el borrado. Puede que se haya completado.',
   confirm: {
+    resetTitle: 'Los datos se eliminaron en otro dispositivo',
+    resetBody:
+      'Este dispositivo tiene cambios que nunca se sincronizaron. Al eliminar, también se pierden. Si los conservas, los datos de este dispositivo se suben otra vez a Google Drive.',
+    resetDelete: 'Eliminar aquí también',
+    resetSureBody: 'Se eliminan de este dispositivo los cambios que nunca se sincronizaron.',
+    resetKeep: 'Conservar los de este dispositivo',
     overwriteTitle: '¿Sobrescribir la copia de Drive?',
     replaceTitle: '¿Sustituir los datos de este dispositivo?',
     overwriteBody: (date) =>

@@ -6,6 +6,7 @@ export const settings: typeof En.settings = {
   sectionsLabel: 'Secciones de ajustes',
   yourData: 'Tus datos',
   behaviour: 'Comportamiento y conexiones',
+  resetGroup: 'Restablecer',
   troubleshooting: 'Solución de problemas',
   savingNext: 'Ahora se guardan tus cambios.',
   openingNext: 'Ahora se abren tus ajustes.',
@@ -242,6 +243,15 @@ export const settings: typeof En.settings = {
     cancelled: 'Restauración cancelada.',
     complete: 'Restauración completada.',
     restoreFailed: (error) => `Error al restaurar: ${error}`,
+  },
+  reset: {
+    title: 'Eliminar todos los datos',
+    summary: 'Quitarlo todo y empezar de nuevo',
+    intro: 'Elimina tus datos de este dispositivo y de Google Drive. No se puede deshacer.',
+    action: 'Eliminar todos los datos\u2026',
+    deleting: 'Eliminando...',
+    done: 'Se han eliminado todos los datos.',
+    failed: (error: string) => `No se pudo eliminar: ${error}`,
   },
   costBasis: {
     labels: {

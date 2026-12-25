@@ -217,6 +217,20 @@ export const dialogs = {
       latestSnapshot: 'Latest snapshot',
     },
   },
+  deleteAll: {
+    title: 'Delete all data',
+    removes: 'This removes your data from this device',
+    andDrive: 'and from Google Drive',
+    otherDevices:
+      'Your other devices remove theirs the next time they sync. You stay signed in, and language and theme stay.',
+    column: 'Will be deleted',
+    exportFirst: 'Export backup first',
+    next: 'Continue',
+    sureTitle: 'Delete everything?',
+    sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
+      `Accounts: ${n.accounts}, snapshots: ${n.snapshots}, transactions: ${n.transactions}. Without a backup file there is no way to get them back.`,
+    sureConfirm: 'Delete all data',
+  },
   number: {
     unclear: 'Not clear. Use a comma only for cents, e.g. 1234,56.',
     enter: 'Enter a number, for example 1234,56.',

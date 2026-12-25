@@ -219,6 +219,20 @@ export const dialogs: typeof En.dialogs = {
       latestSnapshot: 'Último registro',
     },
   },
+  deleteAll: {
+    title: 'Eliminar todos los datos',
+    removes: 'Se eliminan tus datos de este dispositivo',
+    andDrive: 'y de Google Drive',
+    otherDevices:
+      'Tus otros dispositivos eliminan los suyos la próxima vez que sincronicen. Sigues con la sesión iniciada y se mantienen el idioma y el tema.',
+    column: 'Se eliminará',
+    exportFirst: 'Exportar copia primero',
+    next: 'Continuar',
+    sureTitle: '¿Eliminarlo todo?',
+    sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
+      `Cuentas: ${n.accounts}, instantáneas: ${n.snapshots}, transacciones: ${n.transactions}. Sin un archivo de copia no hay forma de recuperarlos.`,
+    sureConfirm: 'Eliminar todos los datos',
+  },
   number: {
     unclear: 'No está claro. Usa la coma solo para los céntimos, p. ej. 1234,56.',
     enter: 'Introduce un número, por ejemplo 1234,56.',
