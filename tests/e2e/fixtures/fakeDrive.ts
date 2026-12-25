@@ -8,7 +8,7 @@ export function fakeDrive() {
     return { id: 'drive-db', modifiedTime: file.modifiedTime };
   };
 
-  return async function connect(context: BrowserContext): Promise<void> {
+  async function connect(context: BrowserContext): Promise<void> {
     await context.route('https://accounts.google.com/**', (route) =>
       route.fulfill({ body: '', contentType: 'application/javascript' }),
     );
@@ -16,7 +16,11 @@ export function fakeDrive() {
       const request = route.request();
       const url = request.url();
       const body = request.postDataBuffer();
-      if (request.method() === 'PATCH') return route.fulfill({ json: store(body!) });
+      if (connect.failWrites && request.method() !== 'GET') return route.fulfill({ status: 500 });
+      if (request.method() === 'PATCH') {
+        const stored = store(body!);
+        return connect.dropResponses ? route.abort() : route.fulfill({ json: stored });
+      }
       if (request.method() === 'POST') {
         const start = body!.indexOf('SQLite format 3');
         const end = body!.lastIndexOf('\r\n--');
@@ -38,5 +42,8 @@ export function fakeDrive() {
       );
       localStorage.setItem('ggranted', '1');
     });
-  };
+  }
+  connect.failWrites = false;
+  connect.dropResponses = false;
+  return connect;
 }
