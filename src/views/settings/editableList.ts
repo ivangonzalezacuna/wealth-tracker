@@ -96,8 +96,29 @@ export function rowActionsHtml(
     </div>`;
 }
 
+// Module level, so a draft keeps its baseline across re-renders.
+const _baselines = new Map<string, string>();
+
+const stableJson = (value: unknown) =>
+  JSON.stringify(value, (key, v: unknown) =>
+    // The database drops a zero target, memory keeps it.
+    key === 'targetPct' && v === 0
+      ? undefined
+      : v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+        : v,
+  );
+
+/** Rows compare unordered: memory and database can list the same rows differently. */
+const fingerprint = (value: unknown) =>
+  Array.isArray(value) ? JSON.stringify(value.map(stableJson).sort()) : stableJson(value);
+
 export interface EditableListController<T> {
   items(): T[];
+  /** Call before opening anything that edits existing rows. */
+  begin(): void;
+  /** Throws when saving would undo a change made since the draft started. */
+  assertUnchanged(): void;
   previewAdd(next: T): T[];
   previewUpdate(index: number, next: T): T[];
   toggleRemoval(index: number): T[];
@@ -107,7 +128,12 @@ export function createEditableListController<T extends object>(opts: {
   getItems: () => T[];
   apply: (items: T[]) => void;
   msgId: string;
+  stored?: () => unknown;
 }): EditableListController<T> {
+  const begin = () => {
+    if (!opts.getItems().some(hasDraftMark))
+      _baselines.set(opts.msgId, fingerprint(opts.stored?.()));
+  };
   const commit = (updated: T[]) => {
     for (const item of opts.getItems()) _rowErrors.delete(item);
     opts.apply(updated);
@@ -116,7 +142,14 @@ export function createEditableListController<T extends object>(opts: {
   };
   return {
     items: () => opts.getItems(),
+    begin,
+    assertUnchanged: () => {
+      const baseline = _baselines.get(opts.msgId);
+      if (baseline !== undefined && baseline !== fingerprint(opts.stored?.()))
+        throw new Error(t.settings.changedElsewhere);
+    },
     previewAdd(next) {
+      begin();
       _newDrafts.add(next);
       return commit([...opts.getItems(), next]);
     },
@@ -130,6 +163,7 @@ export function createEditableListController<T extends object>(opts: {
       const items = opts.getItems();
       const item = items[index];
       if (!item) return items;
+      begin();
       if (_newDrafts.has(item) && !_removedDrafts.has(item)) {
         clearDraftMarks([item]);
         return commit(items.filter((_, itemIndex) => itemIndex !== index));

@@ -270,6 +270,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
     getItems: () => ss._holdings ?? ss._allHoldings ?? [],
     apply: (updated) => rerenderHoldingsTable(root, updated),
     msgId: 'holds-msg',
+    stored: getHoldings,
   });
   void loadAppSecuritySuggestions()
     .then((txs) => {
@@ -314,6 +315,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
     const holds = controller.items();
     const existing = holds[idx];
     if (!existing) return;
+    controller.begin();
     const draft = await holdingDialog({
       existing,
       suggestions: buildHoldingSecuritySuggestions(
@@ -360,7 +362,11 @@ export function attachHoldingListeners(root: HTMLElement): void {
       const saved = await withCardGuard(
         'holdings',
         btn,
-        () => setHoldings(holds).then(() => true),
+        async () => {
+          controller.assertUnchanged();
+          await setHoldings(holds);
+          return true;
+        },
         { busyText: t.settings.saving },
       );
       if (!saved) return;
