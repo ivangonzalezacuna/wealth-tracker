@@ -58,6 +58,10 @@ export function refreshCsvImportPreview(): void {
   active?.refresh();
 }
 
+export function closeCsvImportPreview(): void {
+  active?.close();
+}
+
 export function nothingNewNotice(source: CsvImportSource, existing: Transaction[]): string | null {
   if (!source.profile || missingColumns(source.csvText, source.profile).length) return null;
   const parsed = parseWithProfile(source.csvText, source.profile);

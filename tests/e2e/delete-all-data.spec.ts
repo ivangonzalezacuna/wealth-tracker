@@ -5,6 +5,7 @@ import {
   ensureCardExpanded,
   gotoApp,
   importCsvFixture,
+  openCsvImportPreview,
   openTab,
   waitForSynced,
   type E2EWindow,
@@ -188,20 +189,28 @@ test('a delete whose response got lost still counts', async ({ browser }) => {
   await page.context().close();
 });
 
-test('another open tab reloads without the deleted data', async ({ browser }) => {
-  const page = await openDevice(browser, fakeDrive());
-  await importCsvFixture(page);
-  await waitForSynced(page);
-  const other = await page.context().newPage();
-  await gotoApp(other);
-  await other.waitForFunction(() => '__wtE2E' in window);
-  await waitForSynced(other);
+for (const dialog of [false, true]) {
+  const name = dialog ? 'another tab with an open dialog' : 'another open tab';
+  test(`${name} reloads without the deleted data`, async ({ browser }) => {
+    const page = await openDevice(browser, fakeDrive());
+    await importCsvFixture(page);
+    await waitForSynced(page);
+    const other = await page.context().newPage();
+    await gotoApp(other);
+    await other.waitForFunction(() => '__wtE2E' in window);
+    await waitForSynced(other);
+    if (dialog) {
+      await openTab(other, 'tab-log');
+      await other.click('#btn-add-tx');
+    }
 
-  await deleteAll(page);
+    await deleteAll(page);
 
-  await expect.poll(() => transactionCount(other).catch(() => -1)).toBe(0);
-  await page.context().close();
-});
+    await expect.poll(() => transactionCount(other).catch(() => -1)).toBe(0);
+    await expect(other.locator('[aria-modal="true"]')).toHaveCount(0);
+    await page.context().close();
+  });
+}
 
 test('an unsaved draft on another device does not bring deleted data back', async ({ browser }) => {
   const connect = fakeDrive();
@@ -225,3 +234,39 @@ test('an unsaved draft on another device does not bring deleted data back', asyn
   await laptop.context().close();
   await phone.context().close();
 });
+
+for (const [name, open] of [
+  [
+    'snapshot dialog',
+    async (page: Page) => {
+      await openTab(page, 'tab-log');
+      await page.click('#log-tab-snapshots');
+      await page.click('#btn-add-snap');
+    },
+  ],
+  [
+    'transaction dialog',
+    async (page: Page) => {
+      await openTab(page, 'tab-log');
+      await page.click('#btn-add-tx');
+    },
+  ],
+  ['import preview', (page: Page) => openCsvImportPreview(page)],
+] as const) {
+  test(`a delete elsewhere closes an open ${name}`, async ({ browser }) => {
+    const connect = fakeDrive();
+    const laptop = await openDevice(browser, connect);
+    await addAccount(laptop, { label: 'Base' });
+    await waitForSynced(laptop);
+    const phone = await openDevice(browser, connect);
+    await open(phone);
+    await expect(phone.locator('[aria-modal="true"]')).toBeVisible();
+
+    await deleteAll(laptop);
+    await phone.evaluate(() => window.dispatchEvent(new Event('online')));
+
+    await expect(phone.locator('[aria-modal="true"]')).toHaveCount(0);
+    await laptop.context().close();
+    await phone.context().close();
+  });
+}

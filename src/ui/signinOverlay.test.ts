@@ -8,6 +8,7 @@ import {
   setSigninStage,
   SIGNIN_SLOW_MS,
 } from './signinOverlay';
+import { closeAllModals } from './modalShell';
 
 describe('signinOverlay', () => {
   beforeEach(() => {
@@ -16,6 +17,14 @@ describe('signinOverlay', () => {
 
   afterEach(() => {
     hideSigninOverlay();
+  });
+
+  it('stays open when the open windows are closed for a data reset', () => {
+    const cb = vi.fn();
+    showSigninOverlay(cb);
+    closeAllModals();
+    expect(document.querySelector('#signin-overlay')).not.toBeNull();
+    expect(cb).not.toHaveBeenCalled();
   });
 
   it('showSigninOverlay appends exactly one #signin-overlay to body', () => {

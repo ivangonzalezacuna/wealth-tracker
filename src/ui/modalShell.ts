@@ -6,6 +6,8 @@ import { bindSheetGesture } from './sheetGesture';
 interface ModalShellOptions {
   overlay: HTMLElement;
   onDismiss: () => void;
+  /** Closes without asking, where onDismiss may offer to keep the draft. */
+  onForceClose?: () => void;
   onSubmitEnter?: () => void;
   submitWhenActive?: (active: HTMLElement | null) => boolean;
 }
@@ -35,6 +37,12 @@ interface DialogController<Result> {
   setOverlay(overlay: HTMLElement | null): void;
   overlay(): HTMLElement | null;
   dismiss(result: Result): void;
+}
+
+const _openShells = new Set<() => void>();
+
+export function closeAllModals(): void {
+  for (const close of [..._openShells].reverse()) close();
 }
 
 export function activateModalShell(opts: ModalShellOptions): () => void {
@@ -99,8 +107,11 @@ export function activateModalShell(opts: ModalShellOptions): () => void {
 
   overlay.addEventListener('click', onOverlayClick);
   document.addEventListener('keydown', onKeydown);
+  const forceClose = opts.onForceClose ?? onDismiss;
+  _openShells.add(forceClose);
 
   return () => {
+    _openShells.delete(forceClose);
     releaseHistory();
     cleanupGesture();
     overlay.removeEventListener('click', onOverlayClick);
@@ -174,6 +185,7 @@ function bootstrapDialog(opts: DialogBootstrapOptions): () => void {
   const cleanupShell = activateModalShell({
     overlay,
     onDismiss,
+    onForceClose: opts.onDismiss,
     onSubmitEnter: onSubmit,
     submitWhenActive:
       opts.submitWhenActive ||
