@@ -51,6 +51,7 @@ export const settings = {
   } as Record<string, { name: string; discard: string }>,
   badge: { removed: 'Removed', added: 'New', edited: 'Edited' },
   undoRemove: 'Undo remove',
+  undoShort: 'Undo',
   rows: {
     account: {
       edit: 'Edit account',

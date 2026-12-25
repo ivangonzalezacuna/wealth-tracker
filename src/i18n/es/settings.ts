@@ -65,6 +65,7 @@ export const settings: typeof En.settings = {
   },
   badge: { removed: 'Eliminado', added: 'Nuevo', edited: 'Editado' },
   undoRemove: 'Deshacer eliminación',
+  undoShort: 'Deshacer',
   rows: {
     account: {
       edit: 'Editar cuenta',

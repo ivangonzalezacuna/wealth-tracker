@@ -87,7 +87,7 @@ export function rowActionsHtml(
   const text = t.settings.rows[noun];
   if (_removedDrafts.has(item)) {
     return `<div class="settings-row-actions">
-      <button class="btn btn-sm btn-outline btn-icon js-del-${kind}" data-idx="${i}" aria-label="${text.undoNamed(name)}" title="${t.settings.undoRemove}">${UNDO_ICON}</button>
+      <button class="btn btn-sm btn-outline btn-icon btn-undo js-del-${kind}" data-idx="${i}" aria-label="${text.undoNamed(name)}" title="${t.settings.undoRemove}">${UNDO_ICON}<span class="btn-undo-text">${t.settings.undoShort}</span></button>
     </div>`;
   }
   return `<div class="settings-row-actions">
