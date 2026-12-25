@@ -146,6 +146,7 @@ describe('db importDb local-preservation merge', () => {
       netWorth: 5000,
       snapshots: 1,
       transactions: 0,
+      resetId: '',
     });
   });
 
