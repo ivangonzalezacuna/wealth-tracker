@@ -646,6 +646,11 @@ label.settings-row {
   gap: var(--space-3);
   box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
 }
+/* A toast down there covers Save all, and a second press after closing it saves. */
+body:has(#settings.active #draft-bar:not([hidden])) .toast-host {
+  top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
 .draft-bar-text {
   display: flex;
   flex: 1;
