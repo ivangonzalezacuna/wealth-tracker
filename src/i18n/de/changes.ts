@@ -22,7 +22,7 @@ export const changes: typeof En.changes = {
     yearlyReturn: 'Jahresrendite',
     contribution: 'Einzahlung',
     contributionInterval: 'Einzahlungsintervall',
-    extraContribution: 'Zusätzliche Einzahlung',
+    extraContribution: 'Extra-Einzahlung',
     locked: 'Gebunden',
     lockedUntil: 'Gebunden bis',
     currency: 'Währung',

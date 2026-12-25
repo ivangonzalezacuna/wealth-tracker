@@ -34,7 +34,7 @@ export const misc: typeof En.misc = {
   returnTooLow: (account) => `«${account}»: la rentabilidad anual no puede ser inferior al −100 %.`,
   invalidIsin: (isin) => `«${isin}» no es un ISIN ni un ticker válido.`,
   duplicateIsin: (isin) => `ISIN duplicado: «${isin}». Ya lo usa otra posición.`,
-  invalidShortName: (name, hint) => `El nombre corto «${name}» no es válido. ${hint}.`,
+  invalidShortName: (name, hint) => `El alias «${name}» no es válido. ${hint}.`,
   brokenHolding: (isin) =>
     `La posición «${isin}» está guardada con datos no válidos. Restaura una copia.`,
   oldValuation:

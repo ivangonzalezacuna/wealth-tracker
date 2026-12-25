@@ -60,7 +60,7 @@ export const dialogs: typeof En.dialogs = {
     contributionTip: 'Wie viel jedes Mal im unten gewählten Intervall auf dieses Konto fließt.',
     managedInHoldings: 'Wird in Positionen verwaltet',
     interval: 'Intervall',
-    extra: 'Zusätzliche Einzahlung',
+    extra: 'Extra-Einzahlung',
     extraTip:
       'Kommt jedes Mal im selben Intervall dazu (beim Hauptdepot monatlich): Arbeitgeberzuschuss, staatliche Zulage usw.',
     annualReturn: 'Jahresrendite',

@@ -12,7 +12,7 @@ export const changes: typeof En.changes = {
   field: (name, field) => `${name}: ${field}`,
   fields: {
     name: 'nombre',
-    shortName: 'nombre corto',
+    shortName: 'alias',
     type: 'tipo',
     institution: 'entidad',
     country: 'país',
