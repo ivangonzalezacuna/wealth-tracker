@@ -43,6 +43,8 @@ export const shell: typeof en = {
     loading: 'Deine neuesten Daten werden geladen…',
     signingIn: 'Anmeldung läuft…',
     cancelled: 'Anmeldung abgebrochen',
+    saveNeedsOwner: (email: string) =>
+      `Melde dich zum Speichern als ${email} an. Es wurde nichts gespeichert.`,
     blocked: 'Das Google-Anmeldefenster wurde blockiert. Bitte versuche es erneut.',
     blockedToast:
       'Das Google-Anmeldefenster wurde blockiert. Wähle den Synchronisierungsstatus, um es erneut zu versuchen.',
@@ -64,6 +66,8 @@ export const shell: typeof en = {
   },
   write: {
     signInFirst: 'Bitte melde dich zuerst an.',
+    notConnected:
+      'Nicht mit Google verbunden, daher wurde nichts gespeichert. Deine Eingabe bleibt erhalten.',
     busy: 'Es wird gerade synchronisiert oder gespeichert. Versuche es gleich noch einmal.',
     resolveFirst:
       'Löse zuerst den Synchronisierungskonflikt oder schließe die Wiederherstellung ab und speichere dann erneut. Es wurde nichts gespeichert.',
