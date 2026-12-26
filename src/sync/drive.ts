@@ -180,9 +180,9 @@ export async function getCloudModifiedTime(): Promise<string | null> {
   return file?.modifiedTime ?? null;
 }
 
-export async function fetchAccount(): Promise<Account | null> {
+/** Takes the token: it is not usable by the app until this lookup has passed. */
+export async function fetchAccount(token: string): Promise<Account | null> {
   try {
-    const token = await getToken();
     const res = await fetch(`${DRIVE_API}/about?fields=user(emailAddress,displayName,photoLink)`, {
       headers: { Authorization: 'Bearer ' + token },
     });

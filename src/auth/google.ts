@@ -25,25 +25,28 @@ const STORE_KEY = 'gtoken';
 const GRANTED_KEY = 'ggranted';
 const ACCOUNT_KEY = 'gaccount';
 const PROFILE_KEY = 'gprofile';
+// Survives sign-out: the data stays on the device, so its owner must too.
+const OWNER_KEY = 'gowner';
 
 let _token: StoredToken | null = null;
 let _tokenClient: google.accounts.oauth2.TokenClient | null = null;
 let _gisReady: Promise<void> | null = null;
 let _pendingReject: ((e: Error) => void) | null = null;
 let _forceConsent = false;
+// A new token must not reach Drive until its account is checked against the device's data.
+let _confirmed = false;
 
 try {
   const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null') as StoredToken | null;
-  if (s?.expires_at && Date.now() < s.expires_at - 60_000) _token = s;
-  else localStorage.removeItem(STORE_KEY);
+  if (s?.expires_at && Date.now() < s.expires_at - 60_000) {
+    _token = s;
+    _confirmed = true;
+  } else localStorage.removeItem(STORE_KEY);
 } catch {}
 
 function _save(tok: StoredToken): void {
   _token = tok;
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(tok));
-    localStorage.setItem(GRANTED_KEY, '1');
-  } catch {}
+  _confirmed = false;
 }
 
 function _loadGis(): Promise<void> {
@@ -115,7 +118,7 @@ function _requestToken(): Promise<string> {
 
 // oxlint-disable-next-line require-await -- a throw must surface as a rejection
 export async function getToken(): Promise<string> {
-  if (_token && Date.now() < _token.expires_at - 60_000) return _token.access_token;
+  if (isSignedIn()) return _token!.access_token;
   throw new NeedsAuthError();
 }
 
@@ -134,7 +137,7 @@ export async function signIn(): Promise<string> {
 }
 
 export function isSignedIn(): boolean {
-  return _token !== null && Date.now() < _token.expires_at - 60_000;
+  return _confirmed && _token !== null && Date.now() < _token.expires_at - 60_000;
 }
 
 export function hasEverGranted(): boolean {
@@ -192,6 +195,24 @@ export function rememberPhotoCopy(photo: string, copy: string): void {
   } catch {}
 }
 
+export function getDataOwner(): string | null {
+  try {
+    return localStorage.getItem(OWNER_KEY) || localStorage.getItem(ACCOUNT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function confirmAccount(email: string): void {
+  _confirmed = true;
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(_token));
+    localStorage.setItem(ACCOUNT_KEY, email);
+    localStorage.setItem(OWNER_KEY, email);
+    localStorage.setItem(GRANTED_KEY, '1');
+  } catch {}
+}
+
 function _revoke(token: string | undefined): void {
   if (token && window.google?.accounts?.oauth2) {
     window.google.accounts.oauth2.revoke(token, () => {});
@@ -216,6 +237,8 @@ export function signOut(): void {
   _token = null;
   localStorage.removeItem(STORE_KEY);
   localStorage.removeItem(GRANTED_KEY);
+  const owner = getDataOwner();
+  if (owner) localStorage.setItem(OWNER_KEY, owner);
   localStorage.removeItem(ACCOUNT_KEY);
   localStorage.removeItem(PROFILE_KEY);
   _revoke(t);

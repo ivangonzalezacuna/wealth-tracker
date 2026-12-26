@@ -52,8 +52,10 @@ export const shell: typeof en = {
     notSignedIn: 'Nicht angemeldet',
     otherAccountTitle: 'Anderes Google-Konto',
     otherAccountBody: (known: string, email: string) =>
-      `Dieses Gerät wurde zuletzt mit ${known} synchronisiert, du hast dich aber als ${email} angemeldet. Jedes Google-Konto hat seine eigenen Daten in Drive. Mit ${email} fortfahren?`,
-    useAccount: (email: string) => `${email} verwenden`,
+      `Auf diesem Gerät liegen Daten von ${known} mit Änderungen, die noch nicht in Google Drive sind. Die Anmeldung als ${email} entfernt sie von diesem Gerät. Um die Änderungen vorher zu synchronisieren, brich ab und melde dich als ${known} an.`,
+    removeAndContinue: 'Entfernen und fortfahren',
+    accountUnchecked: 'Das angemeldete Google-Konto konnte nicht geprüft werden',
+    accountRemoved: (known: string) => `Die Daten von ${known} wurden von diesem Gerät entfernt.`,
   },
   signOutUnsynced: {
     title: 'Mit nicht synchronisierten Änderungen abmelden?',

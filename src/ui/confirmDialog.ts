@@ -30,12 +30,12 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
     const overlay = document.createElement('div');
     overlay.className = `dialog-overlay ${opts.sheet ? 'choice-overlay' : 'confirm-overlay'}`;
     overlay.innerHTML = `
-      <div class="dialog-card ${opts.sheet ? 'choice-card' : 'confirm-card'}" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="dialog-card ${opts.sheet ? 'choice-card' : 'confirm-card'}" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
         <div class="dialog-title confirm-title" id="confirm-title">${esc(opts.title)}</div>
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
         ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
         ${opts.onExport ? exportRowHtml(t.dialogs.deleteAll.exportFirst) : ''}
-        <div class="${opts.sheet ? 'dialog-actions choice-actions' : 'confirm-actions'}">
+        <div class="${opts.sheet ? 'dialog-actions' : 'confirm-actions'}">
           <button class="btn btn-sm btn-ghost js-confirm-cancel">${esc(opts.cancelLabel || t.common.cancel)}</button>
           <button class="btn btn-sm ${opts.danger ? 'btn-danger' : 'btn-primary'} js-confirm-ok">${esc(opts.confirmLabel || t.common.confirm)}</button>
         </div>
@@ -48,7 +48,8 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
       onSubmit: () => _dismiss(true),
       cancelSelector: '.js-confirm-cancel',
       submitSelector: '.js-confirm-ok',
-      initialFocusSelector: '.js-confirm-cancel',
+      // A sheet can open without a tap, where a focused button shows a ring on phones.
+      initialFocusSelector: opts.sheet ? '.choice-card' : '.js-confirm-cancel',
     });
   });
 }

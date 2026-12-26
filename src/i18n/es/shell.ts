@@ -52,8 +52,10 @@ export const shell: typeof en = {
     notSignedIn: 'Sin sesión iniciada',
     otherAccountTitle: 'Otra cuenta de Google',
     otherAccountBody: (known: string, email: string) =>
-      `Este dispositivo se sincronizó por última vez con ${known}, pero has iniciado sesión como ${email}. Cada cuenta de Google guarda sus propios datos en Drive. ¿Continuar con ${email}?`,
-    useAccount: (email: string) => `Usar ${email}`,
+      `Este dispositivo tiene datos de ${known} con cambios que aún no están en Google Drive. Iniciar sesión como ${email} los elimina de este dispositivo. Para sincronizarlos antes, cancela e inicia sesión como ${known}.`,
+    removeAndContinue: 'Eliminar y continuar',
+    accountUnchecked: 'No se pudo comprobar con qué cuenta de Google iniciaste sesión',
+    accountRemoved: (known: string) => `Se eliminaron de este dispositivo los datos de ${known}.`,
   },
   signOutUnsynced: {
     title: '¿Cerrar sesión con cambios sin sincronizar?',

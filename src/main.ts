@@ -16,12 +16,14 @@ import {
   preloadGis,
   forgetToken,
   dropToken,
-  getRememberedAccount,
   getRememberedProfile,
   rememberAccount,
+  getDataOwner,
+  confirmAccount,
 } from './auth/google';
 import { NeedsAuthError } from './auth/errors';
 import { fetchAccount } from './sync/drive';
+import type { Account } from './auth/google';
 import { loadSnapshots, loadTransactions, loadSettings, loadImportMeta } from './db';
 import {
   pullFromCloud,
@@ -147,6 +149,8 @@ import {
   openSyncConflictResolver,
   setSyncStatus,
   settleSyncStatus,
+  removeDeviceData,
+  reloadOtherTabs,
 } from './app/restore';
 export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
@@ -839,6 +843,7 @@ function initAuth() {
 }
 
 function markAppReady(): void {
+  announceRemovedAccount();
   document.documentElement.dataset.appReady = 'true';
   if (!state.cacheLoaded) renderAll();
 }
@@ -899,12 +904,12 @@ export async function connectAndSync(
         },
         () => {},
       );
-      await withTimeout(popup, SIGNIN_TIMEOUT_MS);
+      const token = await withTimeout(popup, SIGNIN_TIMEOUT_MS);
       if (cancelled) return false;
       signedIn = true;
       setAuthStatus('');
       setSigninStage(t.shell.signin.checking);
-      const accepted = await verifyAccount(() => cancelled);
+      const accepted = await verifyAccount(token, () => cancelled);
       if (cancelled) return false;
       verified = true;
       if (!accepted) {
@@ -946,28 +951,63 @@ export async function connectAndSync(
   }
 }
 
-async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
-  const account = await fetchAccount();
-  if (!account) return true;
-  const { email } = account;
-  const known = getRememberedAccount();
-  if (known && known.toLowerCase() !== email.toLowerCase()) {
-    if (cancelled()) return false;
-    hideSigninOverlay();
-    const ok = await confirmDialog({
-      title: t.shell.signin.otherAccountTitle,
-      body: t.shell.signin.otherAccountBody(known, email),
-      confirmLabel: t.shell.signin.useAccount(email),
-      danger: true,
-    });
-    if (!ok) {
-      forgetToken();
-      return false;
-    }
+async function verifyAccount(token: string, cancelled: () => boolean): Promise<boolean> {
+  const account = await fetchAccount(token);
+  if (cancelled()) return false;
+  if (!account) {
+    dropToken();
+    throw new Error(t.shell.signin.accountUnchecked);
   }
+  const { email } = account;
+  const owner = getDataOwner();
+  if (owner && owner.toLowerCase() !== email.toLowerCase()) return switchAccount(owner, account);
+  confirmAccount(email);
   rememberAccount(account);
   app._headerMenu?.setAccount(account);
   return true;
+}
+
+const REMOVED_ACCOUNT_KEY = 'wt_removed_account';
+
+/** Two accounts' data never mix: the old copy goes, and the reload starts clean. */
+async function switchAccount(owner: string, account: Account): Promise<boolean> {
+  const { email } = account;
+  if (await hasPendingLocalChanges()) {
+    hideSigninOverlay();
+    // The export reads memory, which a signed-out start fills only from the cache.
+    await refreshStateFromLocalDb();
+    const ok = await confirmDialog({
+      title: t.shell.signin.otherAccountTitle,
+      body: t.shell.signin.otherAccountBody(owner, email),
+      confirmLabel: t.shell.signin.removeAndContinue,
+      danger: true,
+      sheet: true,
+      onExport: exportBackup,
+    });
+    if (!ok) {
+      forgetToken();
+      renderAll();
+      return false;
+    }
+  }
+  hideSigninOverlay();
+  await whenSyncIdle();
+  await removeDeviceData();
+  confirmAccount(email);
+  rememberAccount(account);
+  sessionStorage.setItem(REMOVED_ACCOUNT_KEY, owner);
+  reloadOtherTabs();
+  await whenOverlayHistorySettled();
+  location.reload();
+  // Never resolves, so no pending action runs against the removed data.
+  return new Promise<boolean>(() => {});
+}
+
+function announceRemovedAccount(): void {
+  const owner = sessionStorage.getItem(REMOVED_ACCOUNT_KEY);
+  if (!owner) return;
+  sessionStorage.removeItem(REMOVED_ACCOUNT_KEY);
+  notify(t.shell.signin.accountRemoved(owner), { source: 'sync' });
 }
 
 function updateAuthUI(signedIn: boolean) {

@@ -94,6 +94,10 @@ Signing out attempts to sync and warns if changes remain local. It revokes the
 current token but does not erase local data. See the [privacy policy](privacy.html)
 for storage and deletion details.
 
+Signing in with a different Google account removes the previous account's data from
+the device before loading the new one. If that data has changes that never reached
+Drive, the app asks first and offers a backup.
+
 ## Using the app
 
 The user manual lives in [docs/using-the-app.md](docs/using-the-app.md).

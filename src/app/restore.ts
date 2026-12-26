@@ -27,6 +27,7 @@ import {
   getSyncStatus,
   getSyncError,
 } from '../sync/engine';
+import { destroyDb } from '../db/connection';
 import {
   loadConfig,
   getCostBasisMethod,
@@ -280,13 +281,29 @@ resetChannel?.addEventListener('message', () => {
   void whenOverlayHistorySettled().then(() => location.reload());
 });
 
-onDataReset(async () => {
-  dropDrafts();
+function forgetStoredCopies(): Promise<void> {
   forgetDeviceData();
   clearPendingRetiredIds();
-  // Before the other tabs reload, so none of them boots from the old cache.
-  await clearCache();
+  return clearCache();
+}
+
+/** For an account switch. The caller must reload afterwards. */
+export async function removeDeviceData(): Promise<void> {
+  dropDrafts();
+  cancelPendingUpload();
+  await forgetStoredCopies();
+  await destroyDb();
+}
+
+export function reloadOtherTabs(): void {
   resetChannel?.postMessage('reset');
+}
+
+onDataReset(async () => {
+  dropDrafts();
+  // Before the other tabs reload, so none of them boots from the old cache.
+  await forgetStoredCopies();
+  reloadOtherTabs();
 });
 
 export async function deleteAllData(): Promise<boolean> {
