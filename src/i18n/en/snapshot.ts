@@ -13,7 +13,6 @@ export const snapshot = {
   futureMonth: 'Cannot log a future month.',
   saving: 'Saving...',
   savingNext: (month: string) => `Saving ${month} next.`,
-  openingNext: (month: string) => `Opening ${month} next.`,
   saved: (month: string) => `Snapshot for ${month} saved.`,
   mappingNext: 'Saving the import mapping next.',
   mappingBlocked:
@@ -36,7 +35,6 @@ export const snapshot = {
 export const txActions = {
   addingNext: 'Adding a transaction next.',
   added: 'Transaction added.',
-  openingNext: 'Opening the transaction next.',
   notFound: 'Transaction not found.',
   updated: 'Transaction updated.',
   deletingNext: 'Deleting the transaction next.',
