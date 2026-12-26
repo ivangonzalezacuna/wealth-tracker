@@ -1,3 +1,5 @@
+import { combineList } from '../../app/combineDraft';
+import { holdingRows, rowsToHoldings } from '../../sync/entryRows';
 import { t } from '../../i18n';
 import { getHoldings, setHoldings } from '../../store/config';
 import { nextColor } from '../../colors';
@@ -328,7 +330,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
       },
     });
     if (!draft) return;
-    controller.previewUpdate(idx, { ...draft, order: existing.order });
+    controller.previewUpdate(idx, { ...draft, order: existing.order }, existing);
   });
 
   root.querySelector('#btn-autofill-holds')?.addEventListener('click', async (e) => {
@@ -351,7 +353,7 @@ export function attachHoldingListeners(root: HTMLElement): void {
   root.querySelector('#btn-save-holds')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-holds') as HTMLButtonElement;
     const all = ss._holdings ?? [];
-    const holds = keptItems(all);
+    let holds = keptItems(all);
     const blocked = blockInvalidRows({
       msgId: 'holds-msg',
       noun: 'holding',
@@ -365,8 +367,18 @@ export function attachHoldingListeners(root: HTMLElement): void {
         'holdings',
         btn,
         async () => {
-          controller.assertUnchanged();
-          await setHoldings(holds);
+          const list = await combineList(
+            controller.openedIfChanged(),
+            holds,
+            getHoldings,
+            holdingRows,
+            rowsToHoldings,
+          );
+          if (!list) return false;
+          const problem = validateHoldings(list)[0]?.message;
+          if (problem) throw new Error(problem);
+          await setHoldings(list);
+          holds = list;
           return true;
         },
         { busyText: t.settings.saving },

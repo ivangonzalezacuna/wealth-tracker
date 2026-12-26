@@ -1,3 +1,5 @@
+import { combineList } from '../../app/combineDraft';
+import { listRows } from '../../sync/entryRows';
 import { t } from '../../i18n';
 import { setSettings, getGoals } from '../../store/config';
 import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
@@ -135,7 +137,7 @@ export function attachGoalListeners(root: HTMLElement): void {
           },
         });
         if (!draft) return;
-        controller.previewUpdate(idx, draft);
+        controller.previewUpdate(idx, draft, existing);
       }
       return;
     }
@@ -149,7 +151,7 @@ export function attachGoalListeners(root: HTMLElement): void {
   root.querySelector('#btn-save-goal')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-goal') as HTMLButtonElement;
     const all = ss._goals ?? [];
-    const goals = keptItems(all).filter((g) => g.targetNetWorth);
+    let goals = keptItems(all).filter((g) => g.targetNetWorth);
     const blocked = blockInvalidRows({
       msgId: 'goal-msg',
       noun: 'goal',
@@ -163,8 +165,19 @@ export function attachGoalListeners(root: HTMLElement): void {
         'goal',
         btn,
         async () => {
-          controller.assertUnchanged();
-          await setSettings({ goals: JSON.stringify(goals) });
+          const opened = controller.openedIfChanged();
+          const { toRows, fromRows } = listRows<NamedGoal>(
+            [opened ?? [], goals, getGoals()],
+            'goal',
+            'goals',
+            'label',
+          );
+          const list = await combineList(opened, goals, getGoals, toRows, fromRows);
+          if (!list) return false;
+          const problem = validateGoalLabels(list);
+          if (problem) throw new Error(problem);
+          await setSettings({ goals: JSON.stringify(list) });
+          goals = list;
           return true;
         },
         { busyText: t.settings.saving },

@@ -831,40 +831,41 @@ describe('Property drafts', () => {
     await vi.waitFor(() => expect(button('#btn-save-properties').dataset.dirty).toBe('false'));
   });
 
-  it('blocks stale drafts and reloads current entries on discard', async () => {
-    await stage({ ...home, debt: 130000 }, true);
-    MOCK_SETTINGS[PROPERTIES_KEY] = serializeProperties([{ ...home, label: 'Updated elsewhere' }]);
+  const elsewhere = (patch: Partial<Property>) => {
+    MOCK_SETTINGS[PROPERTIES_KEY] = serializeProperties([{ ...home, ...patch }]);
     refreshSettingsAfterChange('settings');
+  };
+  const saved = () => parseProperties(vi.mocked(setSettings).mock.calls[0][0][PROPERTIES_KEY]);
+
+  it('combines a draft with a change made elsewhere', async () => {
+    await stage({ ...home, debt: 130000 }, true);
+    elsewhere({ label: 'Updated elsewhere' });
     expect(document.querySelector('.settings-item-edited')?.textContent).toContain('Shared home');
     button('#btn-save-properties').click();
-    await vi.waitFor(() =>
-      expect(notify).toHaveBeenCalledWith(expect.stringContaining('Properties changed elsewhere'), {
-        variant: 'error',
-        source: 'properties-msg',
-      }),
-    );
-    expect(setSettings).not.toHaveBeenCalled();
-    button('#btn-discard-properties').click();
-    expect(document.querySelector('#settings-properties-tbl')?.textContent).toContain(
-      'Updated elsewhere',
-    );
-    expect(button('#btn-save-properties').hidden).toBe(true);
+    await vi.waitFor(() => expect(setSettings).toHaveBeenCalledOnce());
+    expect(saved()).toEqual([{ ...home, debt: 130000, label: 'Updated elsewhere' }]);
   });
 
-  it('does not stage edits or removal from a dialog after saved properties change', async () => {
+  it('keeps a change made elsewhere while the dialog was open', async () => {
     button('.js-edit-property').click();
     const options = vi.mocked(propertyDialog).mock.calls.at(-1)![0];
-    MOCK_SETTINGS[PROPERTIES_KEY] = serializeProperties([{ ...home, label: 'Updated elsewhere' }]);
-    refreshSettingsAfterChange('settings');
-    await expect(
-      options.onSave({ ...home, debt: 130000 }, document.createElement('button')),
-    ).rejects.toThrow('Properties changed elsewhere');
-    options.onRemove!();
-    expect(document.querySelector('.settings-item-removed')).toBeNull();
-    expect(document.querySelector('#settings-properties-tbl')?.textContent).toContain(
-      'Updated elsewhere',
-    );
+    elsewhere({ label: 'Updated elsewhere' });
+    await options.onSave({ ...home, debt: 130000 }, document.createElement('button'));
     expect(setSettings).not.toHaveBeenCalled();
+    button('#btn-save-properties').click();
+    await vi.waitFor(() => expect(setSettings).toHaveBeenCalledOnce());
+    expect(saved()).toEqual([{ ...home, debt: 130000, label: 'Updated elsewhere' }]);
+  });
+
+  it('asks when the same value was changed elsewhere and keeps the draft on cancel', async () => {
+    await stage({ ...home, debt: 130000 }, true);
+    elsewhere({ debt: 120000 });
+    button('#btn-save-properties').click();
+    await vi.waitFor(() => expect(document.querySelector('.review-overlay')).not.toBeNull());
+    button('.js-review-later').click();
+    await vi.waitFor(() => expect(button('#btn-save-properties').disabled).toBe(false));
+    expect(setSettings).not.toHaveBeenCalled();
+    expect(button('#btn-save-properties').dataset.dirty).toBe('true');
   });
 
   it('retains the draft when sync recovery blocks saving', async () => {

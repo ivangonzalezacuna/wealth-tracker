@@ -1,3 +1,5 @@
+import { combineList } from '../app/combineDraft';
+import { listRows } from '../sync/entryRows';
 import { connectForEdit, needsConnect } from '../app/bridge';
 import { settingsCardHeader } from './settings/shared';
 import { renderDraftBar } from './settings/draftBar';
@@ -276,16 +278,10 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   applySyncBusyState();
 }
 
-const DATA_EDIT_CONTROLS = [
-  '[class*="js-edit-"]',
-  '[class*="js-del-"]',
-  '[id^="btn-add-"]',
-  '[id^="btn-save-"]',
-  '#btn-autofill-holds',
-  '#btn-fx-clear-cache',
-  '#btn-delete-all',
-  '#fx-integration-enabled',
-].join(', ');
+/** Controls that save at once. Drafting and opening never ask for Google. */
+const DATA_EDIT_CONTROLS = ['[id^="btn-save-"]', '#btn-delete-all', '#fx-integration-enabled'].join(
+  ', ',
+);
 
 function connectBeforeEdit(event: Event): void {
   const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
@@ -294,20 +290,12 @@ function connectBeforeEdit(event: Event): void {
   const wanted = control instanceof HTMLInputElement ? control.checked : null;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const marker = [...control.classList].find((c) => /^js-(edit|del)-/.test(c));
-  const selector = control.id ? `#${control.id}` : `.${marker}[data-idx="${control.dataset.idx}"]`;
-  const rowText = () =>
-    document.querySelector(selector)?.closest('.settings-item')?.textContent ?? '';
-  const before = rowText();
-  const next =
-    control.id.startsWith('btn-save-') || wanted !== null
-      ? t.settings.savingNext
-      : t.settings.openingNext;
+  const next = t.settings.savingNext;
   void connectForEdit('settings-connect-msg', next).then((connected) => {
-    const target = document.querySelector<HTMLElement>(selector);
+    const target = document.getElementById(control.id);
     // Newer data may already hold the asked state; a click would undo it.
     if (target instanceof HTMLInputElement && target.checked === wanted) return;
-    if (connected && rowText() === before) target?.click();
+    if (connected) target?.click();
   });
 }
 
@@ -578,20 +566,18 @@ function attachProperties(root: HTMLElement): void {
           idx === undefined
             ? undefined
             : () => {
-                if (getSettings()[PROPERTIES_KEY] !== baseline) {
-                  toastResult('properties-msg', t.settings.properties.changedBeforeRemove, 'error');
-                  return;
-                }
-                controller.toggleRemoval(idx);
+                ss._propertiesBaseline = baseline;
+                // Newer data may have moved the row, or removed it already.
+                const at = controller.items().findIndex((item) => item.id === existing!.id);
+                if (at >= 0) controller.toggleRemoval(at);
                 root.querySelector<HTMLButtonElement>('#btn-add-property')?.focus();
               },
         // oxlint-disable-next-line require-await -- a throw must surface as a rejection
         onSave: async (property) => {
-          if (getSettings()[PROPERTIES_KEY] !== baseline) {
-            throw new Error(t.settings.properties.changedBeforeUpdate);
-          }
+          // A sync during the dialog must not move the point the draft started from.
+          ss._propertiesBaseline = baseline;
           if (idx === undefined) controller.previewAdd(property);
-          else controller.previewUpdate(idx, property);
+          else controller.previewUpdate(idx, property, existing);
         },
       });
       if (applied) root.querySelector<HTMLButtonElement>('#btn-add-property')?.focus();
@@ -613,16 +599,27 @@ function attachProperties(root: HTMLElement): void {
   root.querySelector('#btn-save-properties')?.addEventListener('click', async () => {
     const button = root.querySelector<HTMLButtonElement>('#btn-save-properties')!;
     const all = controller.items();
-    const properties = keptItems(all);
+    let properties = keptItems(all);
     try {
       const saved = await withCardGuard(
         'properties',
         button,
         async () => {
-          if (getSettings()[PROPERTIES_KEY] !== ss._propertiesBaseline) {
-            throw new Error(t.settings.properties.changedBeforeSave);
-          }
-          await setSettings({ [PROPERTIES_KEY]: serializeProperties(properties) });
+          const stored = () => parseProperties(getSettings()[PROPERTIES_KEY]);
+          const opened =
+            getSettings()[PROPERTIES_KEY] === ss._propertiesBaseline
+              ? undefined
+              : parseProperties(ss._propertiesBaseline);
+          const { toRows, fromRows } = listRows<Property>(
+            [opened ?? [], properties, stored()],
+            'property',
+            PROPERTIES_KEY,
+            'id',
+          );
+          const list = await combineList(opened, properties, stored, toRows, fromRows);
+          if (!list) return false;
+          await setSettings({ [PROPERTIES_KEY]: serializeProperties(list) });
+          properties = list;
           return true;
         },
         { busyText: t.settings.saving },

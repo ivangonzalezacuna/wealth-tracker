@@ -9,7 +9,6 @@ export const settings = {
   changedElsewhere: 'Changed elsewhere. Discard this draft to reload.',
   troubleshooting: 'Troubleshooting',
   savingNext: 'Saving your changes next.',
-  openingNext: 'Opening your settings next.',
   historyLoadFailed: (error: string) => `Change history could not be loaded: ${error}`,
   tabs: {
     portfolio: { label: 'Portfolio', desc: 'Accounts, holdings, properties' },
@@ -187,10 +186,6 @@ export const settings = {
     save: 'Save properties',
     count: (n: number) => `${num(n)} ${plural(n, 'property', 'properties')}`,
     discardFailed: (error: string) => `Could not discard properties: ${error}`,
-    changedBeforeRemove: 'Properties changed elsewhere. Reopen the property before removing it.',
-    changedBeforeUpdate:
-      'Properties changed elsewhere. Cancel and discard this draft to reload them.',
-    changedBeforeSave: 'Properties changed elsewhere. Discard this draft to reload them.',
     editFailed: (error: string) => `Could not edit property: ${error}`,
     saved: 'Properties saved',
     saveFailed: (error: string) => `Could not save properties: ${error}`,

@@ -1,3 +1,5 @@
+import { combineList } from '../../app/combineDraft';
+import { accountRows, rowsToAccounts } from '../../sync/entryRows';
 import { t } from '../../i18n';
 import {
   getAccounts,
@@ -279,6 +281,16 @@ function renderAccountRow(a: Account, i: number): string {
   );
 }
 
+async function hasHistory(accountKeys: string[]): Promise<boolean> {
+  if (!accountKeys.length) return false;
+  const snaps = await loadSnapshots();
+  return snaps.some(
+    (s) =>
+      accountKeys.some((key) => typeof s[key] === 'number' && Number(s[key]) !== 0) ||
+      Object.keys(s).some((key) => accountKeys.includes(parsePositionKey(key)?.accountId || '')),
+  );
+}
+
 async function toggleAccountRemoval(
   controller: EditableListController<Account>,
   idx: number,
@@ -298,17 +310,9 @@ async function toggleAccountRemoval(
     return;
   }
   const accountKeys = [a?.id, a?.key].filter((k): k is string => !!k && k.trim().length > 0);
-  if (accountKeys.length > 0) {
-    const snaps = await loadSnapshots();
-    const hasHistory = snaps.some(
-      (s) =>
-        accountKeys.some((key) => typeof s[key] === 'number' && Number(s[key]) !== 0) ||
-        Object.keys(s).some((key) => accountKeys.includes(parsePositionKey(key)?.accountId || '')),
-    );
-    if (hasHistory) {
-      notify(t.settings.accounts.hasHistory, { variant: 'error', source: 'accts-msg' });
-      return;
-    }
+  if (await hasHistory(accountKeys)) {
+    notify(t.settings.accounts.hasHistory, { variant: 'error', source: 'accts-msg' });
+    return;
   }
   controller.toggleRemoval(idx);
 }
@@ -416,14 +420,14 @@ export function attachAccountListeners(root: HTMLElement): void {
     });
     if (!draft) return;
     draft.order = existing.order;
-    controller.previewUpdate(idx, draft);
+    controller.previewUpdate(idx, draft, existing);
   });
 
   root.querySelector('#btn-save-accts')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-accts') as HTMLButtonElement;
     const all = ss._accounts ?? [];
-    const accounts = keptItems(all);
-    const removedIds = all
+    let accounts = keptItems(all);
+    let removedIds = all
       .filter(isRemovedDraft)
       .map((a) => a.id)
       .filter((id): id is string => !!id);
@@ -472,7 +476,24 @@ export function attachAccountListeners(root: HTMLElement): void {
         'accounts',
         btn,
         async () => {
-          controller.assertUnchanged();
+          const list = await combineList(
+            controller.openedIfChanged(),
+            accounts,
+            getAccounts,
+            accountRows,
+            rowsToAccounts,
+          );
+          if (!list) return false;
+          accounts = list;
+          removedIds = removedIds.filter((id) => !list.some((a) => a.id === id));
+          const problem =
+            validateAccountLabels(list) ??
+            validateAccountIds(list) ??
+            validatePrimaryInvestment(list) ??
+            validateAccountRanges(list);
+          if (problem) throw new Error(problem);
+          // Newer snapshots can hold values for an account removed here.
+          if (await hasHistory(removedIds)) throw new Error(t.settings.accounts.hasHistory);
           if (ss._lifecycleDirty) await saveAccountLifecycle(accounts, ss._accountSettingsPatch);
           else {
             await setAccounts(accounts);
