@@ -1,4 +1,5 @@
 import { renderMonthStrip } from './monthStrip';
+import { txTypeLabel } from '../model/txTypeLabel';
 import { quarterSearchText } from './charts/periods';
 import { bindSearch, matchesQuery, setSearch } from '../ui/search';
 import { bindRowGestures } from '../ui/rowGestures';
@@ -96,12 +97,7 @@ let _txFromChart = false;
 const TX_SEARCH_DELAY_MS = 150;
 let _snapFromChart = false;
 
-export function txTypeLabel(type: string): string {
-  const known = (t.log.typeNames as Record<string, string>)[type];
-  if (known) return known;
-  const s = type.replace(/_/g, ' ').toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+export { txTypeLabel };
 
 export const txTypeCode = (type: string): string =>
   (t.log.typeCodes as Record<string, string>)[type] ?? type;

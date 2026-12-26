@@ -35,6 +35,13 @@ export const compare = {
   deleted: 'Deleted',
   missing: 'not there',
   added: 'added',
+  mortgage: { unknown: 'not sure', none: 'none', known: 'known' } as Record<string, string>,
+  mappingModes: {
+    positions: 'positions',
+    combined: 'combined',
+    split: 'split',
+    balances: 'balances',
+  } as Record<string, string>,
   empty: 'empty',
   custom: 'Edited',
   fields: {
@@ -84,6 +91,8 @@ export const compare = {
     debtDate: 'debt date',
     mortgage: 'mortgage',
     mortgageTerms: 'mortgage terms',
+    annualRate: 'yearly rate',
+    monthlyPayment: 'monthly payment',
     use: 'type',
   } as Record<string, string>,
 };

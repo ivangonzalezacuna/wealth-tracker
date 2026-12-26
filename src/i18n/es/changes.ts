@@ -59,6 +59,7 @@ export const changes: typeof En.changes = {
     goals: 'Objetivos',
     alerts: 'Aviso de desviación',
     property_register: 'Inmuebles',
+    fx_integration_enabled: 'Consulta de tipos de cambio',
     snapshot_import_mappings: 'Asignación de extractos',
   },
   settingChanged: (setting) => `Cambio en: ${setting}`,

@@ -1,8 +1,22 @@
 import { formatDay, formatMonth } from '../dateFormat';
 import { t } from '../i18n';
-import { formatSetting, settingName } from '../model/configChanges';
-import { parseGoals } from '../model/goals';
+import { shortAccountType } from '../model/accountTypes';
+import { parseAlertSettings } from '../model/alerts';
+import {
+  accountStatusText,
+  formatSetting,
+  holdingValueText,
+  settingName,
+} from '../model/configChanges';
+import { INTERVAL_LABELS } from '../model/contributions';
+import { parseGoalAmount, parseGoals } from '../model/goals';
+import { KINDS } from '../model/holdingKinds';
+import { parseProperties, PROPERTIES_KEY } from '../model/properties';
+import { SNAPSHOT_MAPPINGS_KEY } from '../import/snapshotMapping';
+import { txTypeLabel } from '../model/txTypeLabel';
+import { sourceLabel } from '../import/profiles/index';
 import { parsePositionKey } from '../model/snapshotPositions';
+import type { Account, GoalMilestone, HoldingKind } from '../types';
 import { fmtEur2, fmtMoney2, fmtPctVal, fmtShares } from '../utils';
 import { FIGURES, type Change, type Conflict, type Fields, type Rows } from './merge';
 
@@ -32,12 +46,13 @@ const MONEY = new Set([
   'fee',
   'tax',
   'contrib_amount',
+  'monthlyPayment',
   'extra_contrib',
   'value',
   'debt',
   'targetNetWorth',
 ]);
-const PERCENT = new Set(['annual_return_pct', 'target_pct', 'share']);
+const PERCENT = new Set(['annual_return_pct', 'annualRate', 'target_pct', 'share']);
 const FLAGS = new Set(['is_primary_investment', 'locked', 'active']);
 const TABLE_ORDER = [
   'snapshots',
@@ -89,7 +104,7 @@ function place(find: Find, { table, key, field }: At): Omit<ReviewRow, 'id'> {
     case 'transactions':
       return named(
         r.transactions,
-        text(row?.name) || text(row?.type),
+        text(row?.name) || txTypeLabel(text(row?.type)),
         [formatDay(text(row?.date)), text(row?.source)].filter(Boolean).join(' · '),
       );
     case 'accounts':
@@ -105,6 +120,69 @@ function place(find: Find, { table, key, field }: At): Omit<ReviewRow, 'id'> {
   }
 }
 
+function parsedJson(value: unknown): unknown {
+  try {
+    return typeof value === 'string' ? JSON.parse(value) : value;
+  } catch {
+    return null;
+  }
+}
+
+function asObject(value: unknown): Fields | null {
+  const parsed = parsedJson(value);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Fields) : null;
+}
+
+function milestoneList(value: unknown): string {
+  return (Array.isArray(value) ? (value as GoalMilestone[]).filter(Boolean) : [])
+    .map((m) => {
+      const amount = parseGoalAmount(String(m.targetAmount ?? ''));
+      return [
+        m.label,
+        Number.isFinite(amount) ? fmtEur2(amount) : '',
+        m.targetDate ? formatMonth(m.targetDate) : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    })
+    .join(', ');
+}
+
+const detailFields = (kind: string) => KINDS[kind as HoldingKind]?.fields ?? [];
+
+function detailText(kind: HoldingKind, key: string, value: unknown): string {
+  if (!KINDS[kind]) return text(value) || t.compare.empty;
+  const check = detailFields(kind).find((f) => f.key === key)?.type === 'check';
+  const raw = check ? (value ? '1' : '') : text(value);
+  return holdingValueText(kind, key, raw) || t.compare.empty;
+}
+
+const leaves = (value: unknown): unknown[] =>
+  value && typeof value === 'object' ? Object.values(value).flatMap(leaves) : [value];
+
+/** Each source with what it maps to, account ids read as names. */
+function mappingList(find: Find, mappings: unknown): string {
+  return Object.entries(asObject(mappings) ?? {})
+    .map(([source, mapping]) => {
+      const parts = leaves(mapping).map(
+        (leaf) => t.compare.mappingModes[text(leaf)] ?? accountName(find, text(leaf)),
+      );
+      const profile = source.split(':')[0].replace(/-/g, '_');
+      return `${sourceLabel(profile)}: ${parts.join(' ')}`;
+    })
+    .join(', ');
+}
+
+function propertyList(raw: string): string {
+  try {
+    return parseProperties(raw)
+      .map((p) => `${p.label} ${fmtEur2(p.value)}`)
+      .join(', ');
+  } catch {
+    return '';
+  }
+}
+
 /** Goals compared as one setting still read as names and targets. */
 function goalList(raw: string): string {
   return parseGoals(raw)
@@ -116,9 +194,43 @@ function fieldValue(find: Find, at: At, value: unknown, row: Fields | undefined)
   const r = t.compare;
   const { table, field, key } = at;
   if (value === undefined || value === null || value === '') return r.empty;
+  if (field === 'milestones') return milestoneList(value) || r.empty;
+  if (field === 'mortgageTerms') {
+    const terms = value as Fields;
+    return `${fmtPctVal(Number(terms.annualRate), 'auto')} · ${fmtEur2(Number(terms.monthlyPayment))}`;
+  }
+  if (field === 'mortgage') return r.mortgage[text(value)] ?? text(value);
+  if (field === 'use')
+    return (t.property.uses as Record<string, string>)[text(value)] ?? text(value);
+  if (field === 'type' && table === 'transactions') return txTypeLabel(text(value));
+  if (field === 'valueDate' || field === 'debtDate') return formatDay(text(value));
+  if (field === 'targetDate') return formatMonth(text(value));
+  if (field === 'targetNetWorth') {
+    const amount = parseGoalAmount(text(value));
+    return Number.isFinite(amount) ? fmtEur2(amount) : text(value);
+  }
+  if (field === 'closed_periods_json') {
+    const periods = parsedJson(value);
+    return Array.isArray(periods)
+      ? accountStatusText(periods as Account['closedPeriods'])
+      : r.empty;
+  }
+  if (field === 'money_type') return shortAccountType(text(value));
+  if (field === 'contrib_interval') return INTERVAL_LABELS[text(value) as 'monthly'] ?? text(value);
+  if (field === 'kind') return KINDS[text(value) as HoldingKind]?.label ?? text(value);
   if (typeof value === 'object') return JSON.stringify(value);
   if (table === 'snapshots') return typeof value === 'number' ? fmtEur2(value) : text(value);
   if (table === 'settings' && key === 'goals') return goalList(text(value)) || r.empty;
+  if (table === 'settings' && key === PROPERTIES_KEY) return propertyList(text(value)) || r.empty;
+  if (table === 'settings' && key === SNAPSHOT_MAPPINGS_KEY) {
+    return mappingList(find, asObject(value)?.mappings) || r.empty;
+  }
+  if (table === 'settings' && key === 'alerts') {
+    return fmtPctVal(parseAlertSettings(text(value)).driftThresholdPct, 'auto');
+  }
+  if (table === 'settings' && key === 'fx_integration_enabled') {
+    return value === '1' ? t.changes.yes : t.changes.no;
+  }
   if (table === 'settings') {
     return formatSetting(key, text(value)) || r.empty;
   }
@@ -144,7 +256,9 @@ function rowValue(find: Find, at: At, row: Fields): string {
       return row.shares ? `${fmtShares(Number(row.shares))} · ${amount}` : amount;
     }
     case 'goal':
-      return text(row.targetNetWorth) || t.compare.custom;
+      return row.targetNetWorth
+        ? fieldValue(find, { ...at, field: 'targetNetWorth' }, row.targetNetWorth, row)
+        : t.compare.custom;
     case 'property':
       return typeof row.value === 'number' ? fmtEur2(row.value) : t.compare.custom;
     case 'settings':
@@ -171,35 +285,40 @@ const byPlace = <T extends At>(items: T[]): T[] =>
       (a.table === 'snapshots' ? b.key.localeCompare(a.key) : 0),
   );
 
-function asObject(value: unknown): Fields | null {
-  try {
-    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Fields)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-/** For values made of several parts, shows only the parts that differ, so no choice looks alike. */
-function differingParts(find: Find, c: Conflict): ((value: unknown, rows: Rows) => string) | null {
-  const [local, cloud] = [asObject(c.local), asObject(c.cloud)];
-  if (!local || !cloud) return null;
-  const keys = [...new Set([...Object.keys(local), ...Object.keys(cloud)])].filter(
-    (k) => JSON.stringify(local[k]) !== JSON.stringify(cloud[k]),
+/** For values made of several parts, shows only the parts that differ, so no two look alike. */
+function differingParts(
+  find: Find,
+  at: At,
+  one: unknown,
+  other: unknown,
+): ((value: unknown, rows: Rows) => string) | null {
+  // Settings have their own wording for the whole value.
+  if (at.table === 'settings') return null;
+  const [a, b] = [asObject(one), asObject(other)];
+  if (!a || !b) return null;
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(
+    (k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]),
   );
   return (value, rows) => {
     const parts = asObject(value);
     if (!parts) return t.compare.missing;
-    const row = rows.get(`${c.table}\u0000${c.key}`)?.fields;
-    const shownRow = c.field === FIGURES ? { ...row, currency: parts.currency } : row;
-    return keys
-      .map((k) => {
-        const part = fieldValue(find, { ...c, field: k }, parts[k], shownRow);
-        return `${t.compare.fields[k] ?? k} ${part}`;
-      })
-      .join(' · ');
+    const row = rows.get(`${at.table}\u0000${at.key}`)?.fields;
+    const shownRow = at.field === FIGURES ? { ...row, currency: parts.currency } : row;
+    const kind = text(row?.kind) as HoldingKind;
+    const fields = detailFields(kind);
+    return (
+      keys
+        .filter((k) => at.field !== 'details' || !KINDS[kind] || fields.some((f) => f.key === k))
+        .map((k) => {
+          if (at.field === 'details') {
+            const label = fields.find((f) => f.key === k)?.label ?? k;
+            return `${label} ${detailText(kind, k, parts[k])}`;
+          }
+          const part = fieldValue(find, { ...at, field: k }, parts[k], shownRow);
+          return `${t.compare.fields[k] ?? k} ${part}`;
+        })
+        .join(' · ') || t.compare.empty
+    );
   };
 }
 
@@ -210,7 +329,7 @@ export function describeConflicts(
   const find = finder([sides.local, sides.cloud, sides.base]);
   const { deleted, missing } = t.compare;
   return byPlace(conflicts).map((c) => {
-    const parts = c.field === null ? null : differingParts(find, c);
+    const parts = c.field === null ? null : differingParts(find, c, c.local, c.cloud);
     const value = (side: 'base' | 'local' | 'cloud', gone: string) =>
       parts ? parts(c[side], sides[side]) : shown(find, c, c[side], sides[side], gone);
     return {
@@ -226,10 +345,16 @@ export function describeConflicts(
 export function describeChanges(changes: Change[], before: Rows, after: Rows): PendingRow[] {
   const find = finder([after, before]);
   const { deleted, added } = t.compare;
-  return byPlace(changes).map((c) => ({
-    id: c.id,
-    ...place(find, c),
-    was: shown(find, c, c.before, before, added),
-    now: shown(find, c, c.after, after, deleted),
-  }));
+  const listed = changes.filter(
+    (c) => !(c.table === 'settings' && c.field === null && (c.after as Fields)?.value === '[]'),
+  );
+  return byPlace(listed).map((c) => {
+    const parts = c.field === null ? null : differingParts(find, c, c.before, c.after);
+    return {
+      id: c.id,
+      ...place(find, c),
+      was: parts ? parts(c.before, before) : shown(find, c, c.before, before, added),
+      now: parts ? parts(c.after, after) : shown(find, c, c.after, after, deleted),
+    };
+  });
 }

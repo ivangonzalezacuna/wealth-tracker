@@ -1,4 +1,6 @@
 import { registerBridge } from './app/bridge';
+import { describeChanges } from './sync/describe';
+import { pendingChangesDialog } from './ui/reviewDialog';
 import { formatDay } from './dateFormat';
 import './styles.css';
 import './ui/numberInput';
@@ -32,6 +34,8 @@ import {
   cancelPendingUpload,
   SyncConflictError,
   getPendingSyncConflict,
+  hasSyncedCopy,
+  listPendingChanges,
   hasPendingChanges,
   onPendingChange,
   loadPendingState,
@@ -728,6 +732,7 @@ function initHeader(): void {
     onSignOut: () => void confirmSignOut(),
     account: getRememberedProfile(),
     connected: isSignedIn(),
+    onSeeChanges: () => void showPendingChanges(),
   });
   window.setInterval(() => {
     if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
@@ -779,9 +784,18 @@ function renderHeaderStatus(): void {
       conflict: !!getPendingSyncConflict(),
       refreshRequired: _conflictRecovery.needsRefresh(),
       signedIn: isSignedIn(),
+      changes: hasPendingChanges() && hasSyncedCopy() && !getPendingSyncConflict(),
     }),
   );
 }
+async function showPendingChanges(): Promise<void> {
+  const list = await listPendingChanges();
+  if (!list) return;
+  const rows = describeChanges(list.changes, list.before, list.after);
+  const label = !navigator.onLine ? null : isSignedIn() ? t.compare.syncNow : t.sync.signInAndSync;
+  if (await pendingChangesDialog(rows, label)) document.getElementById('sync-status')?.click();
+}
+
 function autoResyncIfNeeded(): void {
   // An earlier sync would make startup skip and finish without data.
   if (!document.documentElement.dataset.appReady) return;
