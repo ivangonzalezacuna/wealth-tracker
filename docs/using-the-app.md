@@ -184,6 +184,15 @@ Expandable table rows respond to click, Enter or Space. The header menu controls
 Light, Dark or System theme. Install the PWA through your browser's install or
 **Add to Home Screen** action for offline use.
 
+## Using more than one device
+
+Changes to different values on two devices are combined when you sync. If both
+changed the same value, you are asked which one to keep, value by value or all
+from one side. **Later** keeps sync paused and changes nothing.
+
+While something is waiting to sync, **See changes** in the account menu (or the
+sidebar on a laptop) shows the old and new values.
+
 ## Backup and restore
 
 **Settings > Advanced > Backup & restore** exports a human-readable JSON backup
