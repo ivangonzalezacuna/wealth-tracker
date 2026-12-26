@@ -35,6 +35,7 @@ export const snapshot: typeof En.snapshot = {
 
 export const txActions: typeof En.txActions = {
   addingNext: 'A continuación se añadirá una transacción.',
+  updatingNext: 'A continuación se guardará la transacción.',
   added: 'Transacción añadida.',
   notFound: 'No se ha encontrado la transacción.',
   updated: 'Transacción actualizada.',

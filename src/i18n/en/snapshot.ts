@@ -34,6 +34,7 @@ export const snapshot = {
 
 export const txActions = {
   addingNext: 'Adding a transaction next.',
+  updatingNext: 'Saving the transaction next.',
   added: 'Transaction added.',
   notFound: 'Transaction not found.',
   updated: 'Transaction updated.',

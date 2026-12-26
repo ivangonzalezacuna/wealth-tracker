@@ -413,7 +413,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
       : [...state.txs, next];
   };
   const commit = async (draft: Transaction): Promise<boolean | string> => {
-    if (!(await ensureWriteAccess('tx-msg', t.txActions.addingNext))) return false;
+    if (!(await ensureWriteAccess('tx-msg', t.txActions.updatingNext))) return false;
     let next = draft;
     if (txContent(find()) !== txContent(existing)) {
       // The form shows 1 for a rate that was never stored; that is not an edit.
