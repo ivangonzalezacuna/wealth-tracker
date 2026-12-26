@@ -82,6 +82,9 @@ export function applySaveDirtyState(btn: HTMLButtonElement): void {
   }
 }
 
+/** The settings view redraws on this; importing it here would be circular. */
+export const DRAFT_DISCARDED = 'wt:draft-discarded';
+
 export function bindDraftActions(save: HTMLButtonElement | null, discardDraft: () => void): void {
   if (!save || save.parentElement?.querySelector(`[data-discard-for="${save.id}"]`)) return;
   save.setAttribute('aria-label', save.textContent?.trim() || t.common.save);
@@ -96,8 +99,9 @@ export function bindDraftActions(save: HTMLButtonElement | null, discardDraft: (
   discard.hidden = true;
   discard.addEventListener('click', () => {
     if (isBusy() || isSyncing() || isCardBusy(btnCardKey(save))) return;
+    const id = save.closest<HTMLElement>('.card')?.id;
     discardDraft();
-    save.closest<HTMLElement>('.card')?.querySelector<HTMLElement>('.js-card-toggle')?.focus();
+    document.querySelector<HTMLElement>(`#${id} .js-card-toggle`)?.focus();
   });
   const actions = document.createElement('span');
   actions.className = 'settings-draft-actions';
@@ -129,6 +133,8 @@ export function trackFormDirty(
   button: string,
   selector: string | HTMLElement | null,
   forceDirty: () => boolean = () => false,
+  /** For a card with two drafts, which is not redrawn while the other one is open. */
+  showStored?: () => void,
 ): FormDirtyTracker {
   const scope = typeof selector === 'string' ? root.querySelector<HTMLElement>(selector) : selector;
   const snapshot = () => fieldValues(scope);
@@ -169,10 +175,17 @@ export function trackFormDirty(
       field.value = saved.value;
       if (field instanceof HTMLInputElement) field.checked = saved.checked;
     });
+    if (showStored) {
+      showStored();
+      baseline = snapshot();
+      savedFields = capture();
+    }
     currentFields.forEach((field) => {
       field.dispatchEvent(new Event('change', { bubbles: true }));
     });
     refresh();
+    // A sync may have saved newer values since the card was drawn.
+    document.dispatchEvent(new Event(DRAFT_DISCARDED));
   };
   const bindActions = () =>
     bindDraftActions(root.querySelector<HTMLButtonElement>(`#btn-save-${button}`), discardDraft);

@@ -2249,10 +2249,14 @@ describe('Settings accessible controls and report states', () => {
 
   it('keeps failed-save drafts available and uses the successful save as the next discard baseline', async () => {
     renderSettings();
-    const rate = document.getElementById('analytics-risk-free-rate') as HTMLInputElement;
+    // Discarding redraws the card from the store, so elements are looked up again.
+    const find = () => ({
+      rate: document.getElementById('analytics-risk-free-rate') as HTMLInputElement,
+      save: document.getElementById('btn-save-analytics') as HTMLButtonElement,
+      discard: document.getElementById('btn-discard-analytics') as HTMLButtonElement,
+    });
+    let { rate, save, discard } = find();
     const original = rate.value;
-    const save = document.getElementById('btn-save-analytics') as HTMLButtonElement;
-    const discard = document.getElementById('btn-discard-analytics') as HTMLButtonElement;
     rate.value = '3.25';
     rate.dispatchEvent(new Event('input', { bubbles: true }));
     vi.mocked(setSettings).mockRejectedValueOnce(new Error('Network failed'));
@@ -2266,18 +2270,24 @@ describe('Settings accessible controls and report states', () => {
     expect(save.hidden).toBe(false);
     expect(discard.hidden).toBe(false);
     discard.click();
+    ({ rate, save, discard } = find());
     expect(rate.value).toBe(original);
     rate.value = '3.25';
     rate.dispatchEvent(new Event('input', { bubbles: true }));
-    vi.mocked(setSettings).mockResolvedValueOnce(undefined);
+    const before = { ...MOCK_SETTINGS };
+    vi.mocked(setSettings).mockImplementationOnce(async (next) => {
+      Object.assign(MOCK_SETTINGS, next);
+    });
     save.click();
     await vi.waitFor(() => expect(save.hidden).toBe(true));
     rate.value = '4.5';
     rate.dispatchEvent(new Event('input', { bubbles: true }));
     discard.click();
-    expect(rate.value).toBe('3.25');
+    ({ rate, save, discard } = find());
+    expect(rate.value).toBe('3,25');
     expect(save.hidden).toBe(true);
     expect(discard.hidden).toBe(true);
+    Object.assign(MOCK_SETTINGS, before);
   });
 
   it('does not discard a draft while writes are locked and enables it after release', () => {

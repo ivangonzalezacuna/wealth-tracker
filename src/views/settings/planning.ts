@@ -247,9 +247,28 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
 }
 
 export function attachCalcAssumptionsListeners(root: HTMLElement): void {
-  const costBasisDirty = trackFormDirty(root, 'cost-basis', '#settings-costbasis-fields');
+  const costBasisDirty = trackFormDirty(
+    root,
+    'cost-basis',
+    '#settings-costbasis-fields',
+    undefined,
+    () => {
+      root.querySelector<HTMLSelectElement>('#set-cost-basis-method')!.value = getCostBasisMethod();
+    },
+  );
   _formDirty.set('cost-basis', costBasisDirty);
-  const analyticsDirty = trackFormDirty(root, 'analytics', '#settings-analytics-fields');
+  const analyticsDirty = trackFormDirty(
+    root,
+    'analytics',
+    '#settings-analytics-fields',
+    undefined,
+    () => {
+      root.querySelector<HTMLInputElement>('#analytics-risk-free-rate')!.value = formatNumberInput(
+        parseFloat(getSettings().riskFreeRate || '2'),
+        'decimal',
+      );
+    },
+  );
   root.querySelector('#btn-save-cost-basis')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-cost-basis') as HTMLButtonElement;
     const method =
