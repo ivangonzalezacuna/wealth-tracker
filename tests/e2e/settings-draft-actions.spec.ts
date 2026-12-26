@@ -243,3 +243,44 @@ test('the draft bar waits with the card buttons while Drive uploads', async ({ p
   await expect(page.locator('#btn-draft-save-all')).toBeEnabled();
   await expect(page.locator('#btn-save-analytics')).toBeEnabled();
 });
+
+test('discard shows what is saved now, not what the card was drawn with', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  const budget = page.locator('#set-contrib-budget');
+  await budget.fill('1500');
+  // What a sync from another device does while the draft is open.
+  await page.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+    await config.setSettings({ monthly_contrib_budget: '1600' });
+  });
+  await expect(budget).toHaveValue('1500');
+  await page.locator('#btn-discard-contributions').click();
+  await expect(budget).toHaveValue('1.600');
+  await expect(page.locator('#btn-save-contributions')).toBeHidden();
+});
+
+test('discarding one of two drafts in a card still shows what is saved', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-calc-assumptions');
+  const method = page.locator('#set-cost-basis-method');
+  const original = await method.inputValue();
+  const other = original === 'fifo' ? 'avgco' : 'fifo';
+  await method.selectOption(other);
+  await page.locator('#analytics-risk-free-rate').fill('3');
+  await page.evaluate(async (value) => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+    await config.setSettings({ costBasisMethod: value });
+  }, other);
+  await page.locator('#btn-discard-cost-basis').click();
+  await expect(method).toHaveValue(other);
+  await expect(page.locator('#analytics-risk-free-rate')).toHaveValue('3');
+});

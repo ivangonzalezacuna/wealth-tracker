@@ -57,6 +57,7 @@ export const changes = {
     goals: 'Goals',
     alerts: 'Drift alert',
     property_register: 'Properties',
+    fx_integration_enabled: 'Exchange rate lookup',
     snapshot_import_mappings: 'Statement import mapping',
   } as Record<string, string>,
   settingChanged: (setting: string) => `${setting} changed`,

@@ -6,6 +6,8 @@ import {
   summarizeDb,
   buildEmptyDb,
   unseenResetId,
+  loadSyncedCopy,
+  saveSyncedCopy,
   RESET_KEY,
   type DbSummary,
 } from '../db/connection';
@@ -25,6 +27,7 @@ import {
 } from '../db/repositories/meta';
 import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
+import { diffCopies, mergeCopies, type MergeResult, type Side } from './merge';
 
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
 let _syncing = false;
@@ -37,6 +40,10 @@ let _localChangeWrite: Promise<void> = Promise.resolve();
 let _changeGeneration = 0;
 let _uploadRequested = false;
 let _onDataReset: (() => Promise<void>) | null = null;
+let _hasCopy = false;
+let _mayMerge = () => true;
+let _deferred = false;
+let _onMerged: (() => Promise<void>) | null = null;
 
 const UPLOAD_DEBOUNCE_MS = 5_000;
 
@@ -55,6 +62,8 @@ interface SyncConflict {
   cloudModifiedTime: string;
   lastSyncedAt: string | null;
   lastLocalChangeAt: string | null;
+  /** Both copies can be compared value by value. */
+  reviewable?: boolean;
 }
 
 export class SyncConflictError extends Error {
@@ -73,6 +82,14 @@ export function onSyncStatus(fn: (status: SyncStatus, detail?: string) => void):
 
 export function onDataReset(fn: () => Promise<void>): void {
   _onDataReset = fn;
+}
+
+export function setMergeGate(mayMerge: () => boolean): void {
+  _mayMerge = mayMerge;
+}
+
+export function onDataMerged(fn: () => Promise<void>): void {
+  _onMerged = fn;
 }
 
 export function getPendingSyncConflict(): SyncConflict | null {
@@ -105,6 +122,7 @@ const readStoredChanges = async () =>
   hasStoredChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp());
 
 export async function loadPendingState(): Promise<boolean> {
+  _hasCopy = !!(await loadSyncedCopy().catch(() => null));
   setPending(await readStoredChanges());
   return _uploadRequested;
 }
@@ -159,9 +177,10 @@ async function finalizeSuccessfulSync(
   modifiedTime: string,
   syncStartedAt: string,
   generation: number,
-  opts: { discardLocalChanges?: boolean } = {},
+  opts: { discardLocalChanges?: boolean; onDrive?: Uint8Array } = {},
 ): Promise<void> {
   await _localChangeWrite;
+  if (opts.onDrive) await keepSyncedCopy(opts.onDrive, modifiedTime);
   await setLastSyncTimestamp(modifiedTime);
   await setDriveVersion(modifiedTime);
   const latestLocalChangeAt = await getLastLocalChangeTimestamp();
@@ -181,6 +200,138 @@ async function finalizeSuccessfulSync(
   setPending(!settled);
   clearPendingConflict();
   setStatus(settled ? 'done' : 'pending');
+}
+
+/** Without the copy the next collision only offers whole copies, so a failure is not fatal. */
+async function keepSyncedCopy(data: Uint8Array, version: string): Promise<void> {
+  try {
+    await saveSyncedCopy(data, version);
+    _hasCopy = true;
+  } catch (err) {
+    console.warn('[sync] synced copy not saved:', err);
+  }
+}
+
+export function hasSyncedCopy(): boolean {
+  return _hasCopy;
+}
+
+/** A device that was already in step before copies were kept gets one here. */
+async function keepCopyIfInStep(version: string): Promise<void> {
+  const data = exportDb();
+  // Settings kept only on this device are not on Drive, so they must not enter the copy.
+  if (!data || (await hasPendingLocalChanges()) || (await getDeviceOnlyKeys()).length) return;
+  if ((await loadSyncedCopy().catch(() => null))?.version !== version) {
+    await keepSyncedCopy(data, version);
+  }
+}
+
+interface Attempt extends MergeResult {
+  generation: number;
+  cloud: { data: Uint8Array; modifiedTime: string };
+}
+
+/** Null when the copies can only be taken whole. `loud` lets a failure reach the person. */
+async function attemptMerge(choices?: Record<string, Side>, loud = false): Promise<Attempt | null> {
+  try {
+    const synced = await loadSyncedCopy();
+    if (!synced || synced.version !== (await getDriveVersion())) return null;
+    const cloud = await downloadDbFile();
+    if (!cloud || (await unseenResetId(cloud.data))) return null;
+    await _localChangeWrite;
+    const generation = _changeGeneration;
+    const local = exportDb();
+    if (!local) return null;
+    let merged = await mergeCopies(synced.data, local, cloud.data);
+    if (choices) {
+      const { conflicts } = merged;
+      merged = { ...(await mergeCopies(synced.data, local, cloud.data, choices)), conflicts };
+    }
+    return { ...merged, generation, cloud };
+  } catch (err) {
+    if (loud || err instanceof NeedsAuthError) throw err;
+    console.warn('[sync] merge not possible:', err);
+    return null;
+  }
+}
+
+/** False when either copy changed meanwhile, so the merge is out of date. */
+async function commitMerge(
+  { data, generation, cloud }: Attempt,
+  mayImport = () => true,
+): Promise<boolean> {
+  const startedAt = new Date().toISOString();
+  const cloudFile = await findDbFile();
+  if (!data || cloudFile?.modifiedTime !== cloud.modifiedTime) return false;
+  if (generation !== _changeGeneration || !mayImport()) return false;
+  // This device first: a failed upload then cannot undo anything done here later.
+  await importDb(data, { preserveLocalTransactions: false });
+  // Drive's copy is now part of this one, so a failed upload retries as a plain push.
+  await keepSyncedCopy(cloud.data, cloud.modifiedTime);
+  await setDriveVersion(cloud.modifiedTime);
+  await _onMerged?.();
+  setStatus('uploading');
+  const modifiedTime = await uploadDbFile(data, cloudFile);
+  clearPendingConflict();
+  await finalizeSuccessfulSync(modifiedTime, startedAt, generation, { onDrive: data });
+  return true;
+}
+
+/** Merges by itself when nothing collides; otherwise records whether values can be reviewed. */
+async function mergeQuietly(conflict: SyncConflict): Promise<boolean> {
+  const attempt = await attemptMerge();
+  if (!attempt) return false;
+  conflict.reviewable = attempt.conflicts.length > 0;
+  if (conflict.reviewable || !attempt.data) return false;
+  // An open dialog may hold values the merge would change underneath it.
+  if (await commitMerge(attempt, _mayMerge)) return true;
+  _deferred = !_mayMerge();
+  _uploadRequested = true;
+  setStatus('pending');
+  return true;
+}
+
+/** The values both sides changed, or null when they cannot be compared. */
+export function reviewConflict(): Promise<MergeResult | null> {
+  return attemptMerge(undefined, true);
+}
+
+/** `shown` guards against the copies having changed while the person was choosing. */
+export async function applyReview(
+  shown: MergeResult,
+  choices: Record<string, Side>,
+): Promise<'done' | 'changed' | 'invalid'> {
+  if (_syncing) throw new Error(t.misc.syncBusy);
+  cancelPendingUpload();
+  _syncing = true;
+  try {
+    const attempt = await attemptMerge(choices, true);
+    if (!attempt || JSON.stringify(attempt.conflicts) !== JSON.stringify(shown.conflicts)) {
+      return 'changed';
+    }
+    if (!attempt.data) return 'invalid';
+    return (await commitMerge(attempt)) ? 'done' : 'changed';
+  } catch (err) {
+    reportError('[sync] applying the choices failed:', err);
+    setStatus('error', err instanceof Error ? err.message : String(err));
+    throw err;
+  } finally {
+    _syncing = false;
+    resumeQueuedUpload();
+  }
+}
+
+export function markNotReviewable(): void {
+  if (_pendingConflict) _pendingConflict.reviewable = false;
+}
+
+/** Null when there is no synced copy to compare with. */
+export async function listPendingChanges() {
+  await _localChangeWrite;
+  const synced = await loadSyncedCopy();
+  const local = exportDb();
+  if (!synced || !local || synced.version !== (await getDriveVersion())) return null;
+  return diffCopies(synced.data, local);
 }
 
 export function isSyncing(): boolean {
@@ -207,6 +358,7 @@ export async function pullFromCloud(): Promise<boolean> {
 
     // Compare Drive versions, not clocks.
     if (storedVersion && storedVersion === cloudTime) {
+      await keepCopyIfInStep(cloudTime);
       setStatus((await hasPendingLocalChanges()) ? 'pending' : 'done');
       return false;
     }
@@ -228,7 +380,10 @@ export async function pullFromCloud(): Promise<boolean> {
     };
 
     // Never silently overwrite unsynced local changes.
-    if (!neverSynced && hadLocalChanges) raiseConflict(conflict);
+    if (!neverSynced && hadLocalChanges) {
+      if (await mergeQuietly(conflict)) return true;
+      raiseConflict(conflict);
+    }
 
     setStatus('downloading');
     const generation = _changeGeneration;
@@ -253,6 +408,7 @@ export async function pullFromCloud(): Promise<boolean> {
     if (reset) await _onDataReset?.();
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
+      onDrive: result.data,
     });
     // Kept settings are not on Drive yet, and their device-only marker is now gone.
     if (kept || (neverSynced && hadLocalChanges)) scheduleUpload();
@@ -296,12 +452,14 @@ export async function pushToCloud(
       // Never overwrite a Drive copy this device has not seen.
       (neverSynced || ((_uploadRequested || hadLocalChanges) && storedVersion !== cloudTime))
     ) {
-      raiseConflict({
+      const conflict: SyncConflict = {
         source: 'push',
         cloudModifiedTime: cloudTime,
         lastSyncedAt: localTime,
         lastLocalChangeAt: localChangeTime,
-      });
+      };
+      if (!neverSynced && (await mergeQuietly(conflict))) return true;
+      raiseConflict(conflict);
     }
 
     // Uploading now would undo another device's changes.
@@ -324,7 +482,7 @@ export async function pushToCloud(
     const generation = _changeGeneration;
     setStatus('uploading');
     const modifiedTime = await uploadDbFile(data, cloudFile);
-    await finalizeSuccessfulSync(modifiedTime, syncStartedAt, generation);
+    await finalizeSuccessfulSync(modifiedTime, syncStartedAt, generation, { onDrive: data });
     return true;
   } catch (err) {
     if (err instanceof SyncConflictError) throw err;
@@ -357,10 +515,12 @@ function armUpload(): void {
   _uploadTimer = setTimeout(() => {
     _uploadTimer = null;
     if (_pendingConflict) return;
-    if (_syncing || isBusy()) {
+    // Waiting out an open dialog here avoids downloading again every few seconds.
+    if (_syncing || isBusy() || (_deferred && !_mayMerge())) {
       armUpload();
       return;
     }
+    _deferred = false;
     void pushToCloud().catch((err: unknown) => {
       if (!(err instanceof SyncConflictError)) reportError('[sync] scheduled upload failed:', err);
     });
@@ -424,6 +584,7 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
     if (reset) await _onDataReset?.();
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {
       discardLocalChanges: true,
+      onDrive: result.data,
     });
     return true;
   } catch (err) {
@@ -466,6 +627,7 @@ export async function deleteAllData(): Promise<boolean> {
     await _onDataReset?.();
     await finalizeSuccessfulSync(modifiedTime, modifiedTime, generation, {
       discardLocalChanges: true,
+      onDrive: data,
     });
     return true;
   } catch (err) {

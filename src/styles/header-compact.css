@@ -465,11 +465,12 @@ html {
     gap: var(--space-1);
     width: 100%;
   }
-  .dialog-overlay:not(.confirm-overlay) {
+  /* Doubled class: the phone sheet must outrank per-dialog sizing. */
+  .dialog-overlay.dialog-overlay {
     align-items: flex-end;
     padding: max(48px, calc(env(safe-area-inset-top) + var(--space-6))) 0 0;
   }
-  .dialog-overlay:not(.confirm-overlay) > .dialog-card {
+  .dialog-overlay.dialog-overlay > .dialog-card {
     max-width: none;
     max-height: 100%;
     margin: 0;
@@ -478,7 +479,7 @@ html {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation: sheet-up var(--dur-base) ease-out;
   }
-  .dialog-overlay:not(.confirm-overlay) > .dialog-card::before {
+  .dialog-overlay.dialog-overlay > .dialog-card::before {
     content: '';
     flex: none;
     align-self: center;

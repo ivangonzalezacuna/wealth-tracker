@@ -64,7 +64,7 @@ export function settingName(key: string): string {
   return t.changes.settings[key] ?? key;
 }
 
-function holdingValueText(kind: HoldingKind, key: string, value: string): string {
+export function holdingValueText(kind: HoldingKind, key: string, value: string): string {
   const field = kindFields(kind).find((f) => f.key === key);
   if (field?.type === 'check') return field.toggle[value ? 0 : 1];
   if (!value) return '';
@@ -205,12 +205,16 @@ function diffLists<T>(
   ];
 }
 
-function accountStatus(account: Account): ChangeValue {
+function accountStatus(account: Pick<Account, 'closedPeriods'>): ChangeValue {
   const last = account.closedPeriods?.at(-1);
   if (!last) return ['status', 'open'];
   return last.reopenedFromMonth
     ? ['status', 'reopened', last.reopenedFromMonth]
     : ['status', 'closed', last.closedFromMonth];
+}
+
+export function accountStatusText(closedPeriods: Account['closedPeriods']): string {
+  return valueText(accountStatus({ closedPeriods }));
 }
 
 const ACCOUNT_FIELDS: [keyof typeof t.changes.fields, (a: Account) => ChangeValue][] = [

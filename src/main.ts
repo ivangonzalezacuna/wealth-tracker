@@ -1,4 +1,6 @@
 import { registerBridge } from './app/bridge';
+import { describeChanges } from './sync/describe';
+import { pendingChangesDialog } from './ui/reviewDialog';
 import { formatDay } from './dateFormat';
 import './styles.css';
 import './ui/numberInput';
@@ -32,6 +34,8 @@ import {
   cancelPendingUpload,
   SyncConflictError,
   getPendingSyncConflict,
+  hasSyncedCopy,
+  listPendingChanges,
   hasPendingChanges,
   onPendingChange,
   loadPendingState,
@@ -195,6 +199,7 @@ export const _conflictRecovery = createConflictRecovery({
   backup: exportBackup,
   refresh: () => refreshStateFromLocalDb({ clearCaches: true, requireCache: true }),
   setBusy: setSyncing,
+  connect: reconnectIfExpired,
   setStatus: setSyncStatus,
   onComplete: () => {
     app._lastSyncAt = Date.now();
@@ -216,6 +221,14 @@ export function setSyncing(v: boolean): void {
 }
 export function isSyncBusy(): boolean {
   return isBusy() || isEngineSyncing();
+}
+
+async function reconnectIfExpired(): Promise<boolean> {
+  if (isSignedIn() || !navigator.onLine) return true;
+  // `auto` keeps the background sync from reopening the resolver that is waiting here.
+  const connected = await connectAndSync({ auto: true });
+  await whenOverlayHistorySettled();
+  return connected && (await whenSyncIdle()) && isSignedIn();
 }
 
 export function allowSyncWrite(): boolean {
@@ -728,6 +741,7 @@ function initHeader(): void {
     onSignOut: () => void confirmSignOut(),
     account: getRememberedProfile(),
     connected: isSignedIn(),
+    onSeeChanges: () => void showPendingChanges(),
   });
   window.setInterval(() => {
     if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
@@ -779,9 +793,18 @@ function renderHeaderStatus(): void {
       conflict: !!getPendingSyncConflict(),
       refreshRequired: _conflictRecovery.needsRefresh(),
       signedIn: isSignedIn(),
+      changes: hasPendingChanges() && hasSyncedCopy() && !getPendingSyncConflict(),
     }),
   );
 }
+async function showPendingChanges(): Promise<void> {
+  const list = await listPendingChanges();
+  if (!list) return;
+  const rows = describeChanges(list.changes, list.before, list.after);
+  const label = !navigator.onLine ? null : isSignedIn() ? t.compare.syncNow : t.sync.signInAndSync;
+  if (await pendingChangesDialog(rows, label)) document.getElementById('sync-status')?.click();
+}
+
 function autoResyncIfNeeded(): void {
   // An earlier sync would make startup skip and finish without data.
   if (!document.documentElement.dataset.appReady) return;
@@ -828,6 +851,8 @@ function initAuth() {
     try {
       if (isSignedIn()) {
         updateAuthUI(true);
+        // The token can expire mid-session, and the renewal popup must open within the click.
+        preloadGis();
         await syncInBackground();
       } else if (hasEverGranted()) {
         preloadGis();
@@ -981,7 +1006,6 @@ async function switchAccount(owner: string, account: Account): Promise<boolean> 
       body: t.shell.signin.otherAccountBody(owner, email),
       confirmLabel: t.shell.signin.removeAndContinue,
       danger: true,
-      sheet: true,
       onExport: exportBackup,
     });
     if (!ok) {

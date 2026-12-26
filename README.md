@@ -84,11 +84,18 @@ offline state. Select it to reconnect or retry. A browser that has never synced
 loads Drive before publishing its own data, rather than overwriting Drive with
 an empty database.
 
-If both copies changed, sync pauses. Select the chip or use
-**Settings > Advanced > Cache & sync > Resolve sync conflict** to export a backup
-and choose which copy to keep. Cancelling preserves both copies. Drafts remain
+If both copies changed, the app compares them with the copy it stored at the last
+sync. Changes to different values are combined. Where the same value changed on
+both sides, sync pauses and you choose each value (this device or Drive). Select
+the chip or use **Settings > Advanced > Cache & sync > Resolve sync conflict** to
+reopen the choice. Without a stored copy, after a delete-everything on another
+device, or when the combined data would be invalid, you instead export a backup
+and choose which whole copy to keep. Cancelling preserves both copies. Drafts remain
 available, but saving requires resolution and an explicit retry. Keeping a local
 copy with no snapshots, transactions or property entries is blocked.
+
+While changes are waiting to sync, **See changes** (in the account menu, or in
+the sidebar on larger screens) lists them.
 
 Signing out attempts to sync and warns if changes remain local. It revokes the
 current token but does not erase local data. See the [privacy policy](privacy.html)

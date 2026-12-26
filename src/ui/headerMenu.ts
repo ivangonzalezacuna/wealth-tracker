@@ -110,6 +110,7 @@ export function headerMenuMarkup(): string {
       )
       .join('')}</div>
     ${languageToggle('side-lang')}
+    <button type="button" id="btn-side-changes" class="btn btn-sm btn-outline" hidden>${t.compare.seeChanges}</button>
     <div class="side-signed" hidden><span class="side-signed-note">${t.shell.sideNote(null)}</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">${t.shell.signOut}</button></div>
   </div>`;
 }
@@ -128,6 +129,7 @@ export function initHeaderMenu(opts: {
   onSignOut: () => void;
   account: Account | null;
   connected: boolean;
+  onSeeChanges: () => void;
 }): HeaderMenu | null {
   const btn = document.getElementById('btn-header-menu') as HTMLButtonElement | null;
   const menu = document.getElementById('header-menu');
@@ -161,6 +163,8 @@ export function initHeaderMenu(opts: {
       setTheme(theme);
     } else if (target?.id === 'btn-side-signout') {
       opts.onSignOut();
+    } else if (target?.id === 'btn-side-changes') {
+      opts.onSeeChanges();
     }
   });
 
@@ -237,6 +241,11 @@ export function initHeaderMenu(opts: {
     if (item.id === 'btn-sync-card') {
       close(true);
       document.getElementById('sync-status')?.click();
+      return;
+    }
+    if (item.id === 'btn-changes-card') {
+      close(true);
+      void whenOverlayHistorySettled().then(opts.onSeeChanges);
       return;
     }
     if (item.id === 'btn-signout') {

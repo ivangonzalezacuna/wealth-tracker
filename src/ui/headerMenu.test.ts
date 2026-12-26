@@ -10,10 +10,12 @@ function setup(theme: UserThemePref = 'system') {
   let current = theme;
   const onTheme = vi.fn((t: UserThemePref) => (current = t));
   const onSignOut = vi.fn();
+  const onSeeChanges = vi.fn();
   const menu = initHeaderMenu({
     getTheme: () => current,
     onTheme,
     onSignOut,
+    onSeeChanges,
     account: null,
     connected: false,
   })!;

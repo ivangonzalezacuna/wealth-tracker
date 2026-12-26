@@ -54,7 +54,7 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
           <button type="button" class="btn btn-sm btn-ghost js-export">${t.dialogs.restore.exportFirst}</button>
           <span class="js-export-status" role="status"></span>
         </div>
-        <div class="dialog-actions choice-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-restore-cancel">${t.common.cancel}</button>
           <button type="button" class="btn btn-sm btn-danger js-restore-ok">${t.dialogs.restore.confirm}</button>
         </div>

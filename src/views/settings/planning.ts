@@ -120,6 +120,20 @@ export function renderContributionsCard(_settings: Settings): string {
     </div>`;
 }
 
+type Field = HTMLInputElement | HTMLSelectElement;
+
+/** Differs from what the card was drawn with, so the user meant to change it. */
+function isEdited(field: Field): boolean {
+  if (field instanceof HTMLSelectElement) return !field.selectedOptions[0]?.defaultSelected;
+  const typed = (value: string) => (value.trim() ? parseNumberInput(value, 'money') : null);
+  return !Object.is(typed(field.value), typed(field.defaultValue));
+}
+
+function rememberShown(field: Field, value: string): void {
+  if (field instanceof HTMLInputElement) field.defaultValue = value;
+  else for (const option of field.options) option.defaultSelected = option.value === value;
+}
+
 export function attachContributionsListeners(root: HTMLElement): void {
   const contributionsDirty = trackFormDirty(
     root,
@@ -128,21 +142,31 @@ export function attachContributionsListeners(root: HTMLElement): void {
   );
   root.querySelector('#btn-save-contributions')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-contributions') as HTMLButtonElement;
-    const budgetRaw =
-      (root.querySelector('#set-contrib-budget') as HTMLInputElement | null)?.value || '';
+    const [budgetField, intervalField, planField] = [
+      '#set-contrib-budget',
+      '#set-contribution-interval',
+      '#set-calibration-interval',
+    ].map((id) => root.querySelector<Field>(id)!);
+    // An open draft outlives a sync, so fields the user left alone keep the stored value.
+    const budgetRaw = isEdited(budgetField)
+      ? budgetField.value
+      : formatNumberInput(getContributionBudgetAmount() || null, 'money');
     const budgetError = numberFieldError(budgetRaw, 'money', 0);
     if (budgetError) {
       showMsg('contributions-msg', budgetError, false);
       return;
     }
     const budget = budgetRaw.trim() ? String(parseNumberInput(budgetRaw, 'money')) : '';
-    const contributionInterval =
-      (root.querySelector('#set-contribution-interval') as HTMLSelectElement | null)?.value ||
-      'monthly';
-    const interval =
-      (root.querySelector('#set-calibration-interval') as HTMLSelectElement | null)?.value ||
-      'monthly';
-    const saved = contributionsDirty.read();
+    const contributionInterval = isEdited(intervalField)
+      ? intervalField.value
+      : getContributionInterval();
+    const interval = isEdited(planField) ? planField.value : getCalibrationInterval();
+    const written = [
+      [budgetField, budgetRaw],
+      [intervalField, contributionInterval],
+      [planField, interval],
+    ] as const;
+    const clicked = written.map(([field]) => field.value);
     try {
       await withCardGuard(
         'contributions',
@@ -156,6 +180,16 @@ export function attachContributionsListeners(root: HTMLElement): void {
         },
         { busyText: t.settings.saving },
       );
+      const current = written.map(([field]) => field.value);
+      for (const [field, value] of written) {
+        field.value = value;
+        rememberShown(field, value);
+      }
+      const saved = contributionsDirty.read();
+      // Anything typed during the save stays a draft.
+      written.forEach(([field], i) => {
+        if (current[i] !== clicked[i]) field.value = current[i];
+      });
       contributionsDirty.commit(saved);
       setCardSummary('contributions', contributionsSummary());
       toastResult('contributions-msg', t.settings.contributions.saved, 'success');
@@ -213,9 +247,28 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
 }
 
 export function attachCalcAssumptionsListeners(root: HTMLElement): void {
-  const costBasisDirty = trackFormDirty(root, 'cost-basis', '#settings-costbasis-fields');
+  const costBasisDirty = trackFormDirty(
+    root,
+    'cost-basis',
+    '#settings-costbasis-fields',
+    undefined,
+    () => {
+      root.querySelector<HTMLSelectElement>('#set-cost-basis-method')!.value = getCostBasisMethod();
+    },
+  );
   _formDirty.set('cost-basis', costBasisDirty);
-  const analyticsDirty = trackFormDirty(root, 'analytics', '#settings-analytics-fields');
+  const analyticsDirty = trackFormDirty(
+    root,
+    'analytics',
+    '#settings-analytics-fields',
+    undefined,
+    () => {
+      root.querySelector<HTMLInputElement>('#analytics-risk-free-rate')!.value = formatNumberInput(
+        parseFloat(getSettings().riskFreeRate || '2'),
+        'decimal',
+      );
+    },
+  );
   root.querySelector('#btn-save-cost-basis')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-cost-basis') as HTMLButtonElement;
     const method =

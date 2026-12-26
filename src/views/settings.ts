@@ -82,6 +82,7 @@ import {
   applySaveDirtyState,
   bindDraftActions,
   _formDirty,
+  DRAFT_DISCARDED,
   toastResult,
   errorText,
   isCardBusy,
@@ -137,6 +138,8 @@ export function applySyncBusyState(): void {
   });
   renderDraftBar();
 }
+
+document.addEventListener(DRAFT_DISCARDED, () => renderSettings({ preserveDrafts: true }));
 
 export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
   const el = document.getElementById('settings-content');

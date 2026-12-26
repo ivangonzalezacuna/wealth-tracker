@@ -118,6 +118,13 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
     }
   }
   const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
+  const opened = new Map(state.snaps.map((s) => [s.date, anyOrder(s)]));
+  const unlessChanged = (snap: Snapshot) => {
+    const now = state.snaps.find((s) => s.date === snap.date);
+    if (anyOrder(now) === (opened.get(snap.date) ?? anyOrder(undefined))) return saveSnapshot(snap);
+    notify(t.compare.draftStale, { variant: 'error' });
+    return Promise.resolve(false);
+  };
   const target = month ?? lastLoggableMonth();
 
   await snapshotDialog({
@@ -141,7 +148,7 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
         throw new Error(t.snapshot.mappingBlocked);
       await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
     },
-    onSave: saveSnapshot,
+    onSave: unlessChanged,
   });
 }
 
@@ -294,6 +301,11 @@ export async function addManualTransaction(): Promise<void> {
   }
 }
 
+const anyOrder = (snap: Snapshot | undefined) => JSON.stringify(Object.entries(snap ?? {}).sort());
+
+const bigintText = (_: string, value: unknown) =>
+  typeof value === 'bigint' ? String(value) : value;
+
 export async function editManualTransaction(rowId: bigint): Promise<void> {
   if (!(await ensureWriteAccess('tx-msg', t.txActions.openingNext))) return;
   const existing = state.txs.find((t) => t.rowId === rowId);
@@ -302,6 +314,7 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
     return;
   }
 
+  const before = JSON.stringify(existing, bigintText);
   try {
     const suggestions = buildAppSecuritySuggestions(state.txs);
     const draft = await transactionDialog({
@@ -314,6 +327,15 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
       ),
     });
     if (!draft) return;
+    if (
+      JSON.stringify(
+        state.txs.find((t) => t.rowId === rowId),
+        bigintText,
+      ) !== before
+    ) {
+      showMsg('tx-msg', t.compare.draftStale, false);
+      return;
+    }
     const candidate = state.txs.map((t) => (t.rowId === rowId ? { ...draft, rowId } : t));
     const nextPd = computePdOrThrow(candidate);
     await performWriteAction({

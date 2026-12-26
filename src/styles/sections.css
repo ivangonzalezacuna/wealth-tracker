@@ -681,6 +681,12 @@ body.signed-out {
   body.signed-out header {
     --foot-h: 62px;
   }
+  header:has(#btn-side-changes:not([hidden])) {
+    --foot-h: 146px;
+  }
+  body.signed-out header:has(#btn-side-changes:not([hidden])) {
+    --foot-h: 106px;
+  }
 }
 
 #nw-kpis.kpi-row {

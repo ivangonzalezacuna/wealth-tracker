@@ -44,24 +44,24 @@ function openIdb(): Promise<IDBDatabase> {
   });
 }
 
-async function idbGet(): Promise<Uint8Array | null> {
+async function idbGet<T = Uint8Array>(key: string = IDB_KEY): Promise<T | null> {
   const db = await openIdb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readonly');
     const store = tx.objectStore(IDB_STORE);
-    const req = store.get(IDB_KEY);
+    const req = store.get(key);
     req.onsuccess = () => resolve(req.result ?? null);
     req.onerror = () => reject(req.error);
     tx.oncomplete = () => db.close();
   });
 }
 
-async function idbSet(data: Uint8Array): Promise<void> {
+async function idbSet(data: unknown, key: string = IDB_KEY): Promise<void> {
   const db = await openIdb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     const store = tx.objectStore(IDB_STORE);
-    store.put(data, IDB_KEY);
+    store.put(data, key);
     tx.oncomplete = () => {
       db.close();
       resolve();
@@ -154,6 +154,35 @@ export function persistDb(db: Database | null = _db): Promise<void> {
     () => {},
   );
   return slot;
+}
+
+const SYNCED_KEY = 'synced-copy';
+
+export interface SyncedCopy {
+  version: string;
+  data: Uint8Array;
+}
+
+/** What Drive held at the last sync: the common ancestor for a merge. */
+export function saveSyncedCopy(data: Uint8Array, version: string): Promise<void> {
+  return idbSet({ version, data } satisfies SyncedCopy, SYNCED_KEY);
+}
+
+export function loadSyncedCopy(): Promise<SyncedCopy | null> {
+  return idbGet<SyncedCopy>(SYNCED_KEY);
+}
+
+/** A private handle on a database copy, migrated to the current schema. */
+export async function openCopy(data: Uint8Array): Promise<Database> {
+  const SQL = await getSqlJs();
+  const db = new SQL.Database(data);
+  try {
+    assertCurrentSchema(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  return db;
 }
 
 export function exportDb(): Uint8Array | null {
@@ -427,6 +456,7 @@ export async function destroyDb(): Promise<void> {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     const store = tx.objectStore(IDB_STORE);
     store.delete(IDB_KEY);
+    store.delete(SYNCED_KEY);
     tx.oncomplete = () => {
       db.close();
       resolve();

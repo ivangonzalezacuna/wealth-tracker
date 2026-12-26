@@ -29,6 +29,7 @@ interface SyncChipView {
   action: SyncChipAction;
   busy: boolean;
   card?: SyncCard;
+  changes?: boolean;
 }
 
 interface SyncCard {
@@ -47,6 +48,8 @@ interface SyncChipInput {
   conflict?: boolean;
   refreshRequired?: boolean;
   signedIn?: boolean;
+  /** The waiting changes can be listed. */
+  changes?: boolean;
 }
 
 export function relativeTime(at: number, now: number): string {
@@ -124,7 +127,7 @@ function cardFor(v: SyncChipView, input: SyncChipInput): SyncCard {
 
 export function syncChipView(input: SyncChipInput): SyncChipView | null {
   const v = baseView(input);
-  return v ? { ...v, card: cardFor(v, input) } : null;
+  return v ? { ...v, card: cardFor(v, input), changes: !!input.changes && !v.busy } : null;
 }
 
 function baseView(input: SyncChipInput): SyncChipView | null {
@@ -275,6 +278,8 @@ function renderPhoneStatus(view: SyncChipView | null): void {
     word.title = view?.title ?? '';
     word.disabled = !view?.action;
   }
+  const side = document.getElementById('btn-side-changes');
+  if (side) side.hidden = !view?.changes;
   const card = document.getElementById('header-menu-sync');
   if (card) {
     card.hidden = !view?.card;
@@ -295,6 +300,16 @@ function renderPhoneStatus(view: SyncChipView | null): void {
       text.append(title, detail);
       head.append(text);
       card.append(head);
+      if (view.changes) {
+        const see = document.createElement('button');
+        see.type = 'button';
+        see.id = 'btn-changes-card';
+        see.className = 'btn btn-sm btn-outline sync-card-btn';
+        see.setAttribute('role', 'menuitem');
+        see.tabIndex = -1;
+        see.textContent = t.compare.seeChanges;
+        card.append(see);
+      }
       if (view.card.button && view.action) {
         const action = document.createElement('button');
         action.type = 'button';

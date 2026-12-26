@@ -1,7 +1,10 @@
 import { t } from '../i18n';
 import {
+  applyReview,
   getPendingSyncConflict,
   getSyncError,
+  markNotReviewable,
+  reviewConflict,
   isSyncing,
   keepLocalAfterReset,
   overwriteCloudWithLocal,
@@ -14,12 +17,16 @@ import { conflictDialog, type ConflictChoice } from '../ui/conflictDialog';
 import { choiceDialog, confirmDialog } from '../ui/confirmDialog';
 import type { SyncStatus } from '../ui/headerStatus';
 import { formatDateTime } from '../dateFormat';
+import { conflictReviewDialog } from '../ui/reviewDialog';
+import { describeConflicts } from './describe';
 
 interface RecoveryOptions {
   localIsEmpty: () => Promise<boolean>;
   backup: () => Promise<void>;
   refresh: () => Promise<void>;
   setBusy: (busy: boolean) => void;
+  /** Signs in again when the token ran out; false if that did not happen. */
+  connect: () => Promise<boolean>;
   setStatus: (status: SyncStatus, message?: string) => void;
   onComplete: () => void;
   onError: (message: string) => void;
@@ -43,7 +50,6 @@ function confirmation(choice: ConflictChoice, conflict: Conflict, exported: bool
     confirmLabel: local ? text.overwrite : text.replace,
     cancelLabel: text.back,
     danger: true,
-    sheet: true,
   };
 }
 
@@ -65,6 +71,7 @@ export function createConflictRecovery(options: RecoveryOptions) {
   }
 
   async function apply(local: boolean, resetId = ''): Promise<void> {
+    if (!(await options.connect())) return;
     if (isBusy() || isSyncing()) throw new Error(t.misc.syncBusy);
     options.setBusy(true);
     options.setStatus(local ? 'checking' : 'downloading');
@@ -109,6 +116,44 @@ export function createConflictRecovery(options: RecoveryOptions) {
     }
   }
 
+  /** False when only whole copies can be offered. */
+  async function review(): Promise<boolean> {
+    let notice: string | undefined;
+    for (;;) {
+      if (!(await options.connect())) return true;
+      options.setBusy(true);
+      const found = await reviewConflict().finally(() => options.setBusy(false));
+      options.setStatus('conflict');
+      if (!found) return false;
+      let choices = {};
+      if (found.conflicts.length) {
+        const rows = describeConflicts(found.conflicts, found.sides);
+        const picked = await conflictReviewDialog(rows, { onExport: exportCopy, notice });
+        if (!picked) return true;
+        choices = picked;
+      }
+      // Asked right after the click, so the sign-in popup is allowed to open.
+      if (!(await options.connect())) return true;
+      options.setBusy(true);
+      try {
+        const result = await applyReview(found, choices);
+        if (result === 'invalid') {
+          markNotReviewable();
+          options.onError(t.compare.cannotCombine);
+          return false;
+        }
+        if (result === 'done') {
+          refreshRequired = true;
+          await finishRefresh();
+          return true;
+        }
+        notice = t.compare.changedAgain;
+      } finally {
+        options.setBusy(false);
+      }
+    }
+  }
+
   async function run(): Promise<void> {
     try {
       if (refreshRequired) {
@@ -121,6 +166,14 @@ export function createConflictRecovery(options: RecoveryOptions) {
         return;
       }
       let selected: ConflictChoice | undefined;
+      // Before anything reads Drive: a remote reset is only recognised from its copy.
+      if (getPendingSyncConflict() && !(await options.connect())) return;
+      if (
+        getPendingSyncConflict() &&
+        getPendingSyncConflict()!.reviewable !== false &&
+        (await review())
+      )
+        return;
       let conflict = getPendingSyncConflict();
       const summaries = conflict && {
         local: summarizeLocalCopy().catch(() => null),
