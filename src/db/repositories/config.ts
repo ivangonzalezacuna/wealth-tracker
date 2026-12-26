@@ -44,7 +44,10 @@ export async function saveAccounts(accounts: Account[]): Promise<void> {
 }
 
 export async function loadHoldings(): Promise<Holding[]> {
-  const db = await getDb();
+  return readHoldings(await getDb());
+}
+
+export function readHoldings(db: Database): Holding[] {
   const result = db.exec(
     'SELECT isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes FROM holdings ORDER BY "order" ASC',
   );

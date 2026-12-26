@@ -1,3 +1,4 @@
+import type { Database } from 'sql.js';
 import { getDb, persistDb } from '../connection';
 import type { Transaction, TxTypeValue } from '../../types';
 
@@ -7,7 +8,10 @@ export function txKey(t: Transaction): string {
 }
 
 export async function loadTransactions(): Promise<Transaction[]> {
-  const db = await getDb();
+  return readTransactions(await getDb());
+}
+
+export function readTransactions(db: Database): Transaction[] {
   const result = db.exec(
     'SELECT rowid, id, date, source, type, name, isin, shares, price, amount, fee, tax, currency, fx_rate, note, category FROM transactions ORDER BY date ASC, rowid ASC',
   );
