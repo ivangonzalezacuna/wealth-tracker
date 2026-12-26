@@ -94,3 +94,58 @@ test('removing from a dialog left open leaves the newer rows alone', async ({ pa
   await expectToast(page, 'goal-msg', 'Changed elsewhere');
   await expect(page.locator('#settings-goals-tbl .settings-item-removed')).toHaveCount(0);
 });
+
+test('saving a budget draft keeps an interval changed in the meantime', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  await page.fill('#set-contrib-budget', '500');
+
+  await page.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+    await config.setSettings({ contribution_interval: 'quarterly' });
+  });
+  await page.click('#btn-save-contributions');
+
+  await expectToast(page, 'contributions-msg', 'saved');
+  await expect(page.locator('#set-contribution-interval')).toHaveValue('quarterly');
+  const stored = await page.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+    const { contribution_interval, monthly_contrib_budget } = config.getSettings();
+    return [contribution_interval, monthly_contrib_budget];
+  });
+  expect(stored).toEqual(['quarterly', '500']);
+});
+
+test('discarding after a refused save does not bring the old interval back', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  await page.fill('#set-contrib-budget', '-1');
+  const settings = () =>
+    page.evaluate(async () => {
+      const { load } = (window as unknown as E2EWindow).__wtE2E;
+      const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+      return config.getSettings();
+    });
+  await page.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const config = await load<typeof import('../../src/store/config')>('/src/store/config.ts');
+    await config.setSettings({ contribution_interval: 'quarterly' });
+  });
+
+  await page.click('#btn-save-contributions');
+  await page.click('[data-discard-for="btn-save-contributions"]');
+  await page.selectOption('#set-calibration-interval', 'weekly');
+  await page.click('#btn-save-contributions');
+
+  await expectToast(page, 'contributions-msg', 'saved');
+  expect(await settings()).toMatchObject({
+    contribution_interval: 'quarterly',
+    calibration_interval: 'weekly',
+  });
+});
