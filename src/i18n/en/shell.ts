@@ -49,8 +49,10 @@ export const shell = {
     notSignedIn: 'Not signed in',
     otherAccountTitle: 'Different Google account',
     otherAccountBody: (known: string, email: string) =>
-      `This device was last synced with ${known}, but you signed in as ${email}. Each Google account keeps its own separate data in Drive. Continue with ${email}?`,
-    useAccount: (email: string) => `Use ${email}`,
+      `This device holds data for ${known} with changes that are not in Google Drive yet. Signing in as ${email} removes it from this device. To sync those changes first, cancel and sign in as ${known}.`,
+    removeAndContinue: 'Remove and continue',
+    accountUnchecked: 'Could not check which Google account you signed in with',
+    accountRemoved: (known: string) => `Removed the data of ${known} from this device.`,
   },
   signOutUnsynced: {
     title: 'Sign out with unsynced changes?',

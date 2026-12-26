@@ -125,7 +125,7 @@ describe('fetchAccount', () => {
       ),
     );
     const { fetchAccount } = await import('./drive');
-    await expect(fetchAccount()).resolves.toEqual({
+    await expect(fetchAccount('tok')).resolves.toEqual({
       email: 'me@example.com',
       name: 'Ada Lovelace',
       photo: '',
@@ -138,7 +138,7 @@ describe('fetchAccount', () => {
   it('returns null on HTTP errors', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('nope', { status: 403 }));
     const { fetchAccount } = await import('./drive');
-    await expect(fetchAccount()).resolves.toBeNull();
+    await expect(fetchAccount('tok')).resolves.toBeNull();
   });
 });
 

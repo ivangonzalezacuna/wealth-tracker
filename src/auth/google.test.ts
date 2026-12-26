@@ -279,8 +279,8 @@ describe('GRANTED_KEY prompt selection', () => {
     await p;
   });
 
-  it('successful token response sets GRANTED_KEY to 1', async () => {
-    const { signIn } = await import('./google');
+  it('sets GRANTED_KEY only once the account is confirmed', async () => {
+    const { signIn, confirmAccount } = await import('./google');
     const p = signIn();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -292,10 +292,12 @@ describe('GRANTED_KEY prompt selection', () => {
     });
     await p;
 
+    expect(storage.has('ggranted')).toBe(false);
+    confirmAccount('me@example.com');
     expect(storage.get('ggranted')).toBe('1');
   });
 
-  it('signOut removes STORE_KEY, GRANTED_KEY and the remembered account', async () => {
+  it('signOut drops the session but keeps the owner of the data on the device', async () => {
     storage.set('gtoken', JSON.stringify({ access_token: 'x', expires_at: Date.now() + 3600_000 }));
     storage.set('ggranted', '1');
     storage.set('gaccount', 'me@example.com');
@@ -306,6 +308,23 @@ describe('GRANTED_KEY prompt selection', () => {
     expect(storage.has('gtoken')).toBe(false);
     expect(storage.has('ggranted')).toBe(false);
     expect(storage.has('gaccount')).toBe(false);
+    expect(storage.get('gowner')).toBe('me@example.com');
+  });
+
+  it('a new token is unusable and unsaved until its account is confirmed', async () => {
+    const { signIn, getToken, isSignedIn, confirmAccount } = await import('./google');
+    const p = signIn();
+    await vi.advanceTimersByTimeAsync(0);
+    _fakeClient.callback({ access_token: 'fresh', expires_in: 3600 });
+    await expect(p).resolves.toBe('fresh');
+
+    expect(isSignedIn()).toBe(false);
+    expect(storage.has('gtoken')).toBe(false);
+    await expect(getToken()).rejects.toThrow();
+
+    confirmAccount('me@example.com');
+    await expect(getToken()).resolves.toBe('fresh');
+    expect(storage.has('gtoken')).toBe(true);
   });
 
   it('closing the popup keeps GRANTED_KEY and the next attempt stays light', async () => {
@@ -392,10 +411,10 @@ describe('GRANTED_KEY prompt selection', () => {
     expect(hasEverGranted()).toBe(true);
   });
 
-  it('rememberAccount / getRememberedAccount round-trip', async () => {
-    const { rememberAccount, getRememberedAccount } = await import('./google');
+  it('confirmAccount / getRememberedAccount round-trip', async () => {
+    const { confirmAccount, getRememberedAccount } = await import('./google');
     expect(getRememberedAccount()).toBeNull();
-    rememberAccount({ email: 'me@example.com', name: 'Ada', photo: '' });
+    confirmAccount('me@example.com');
     expect(getRememberedAccount()).toBe('me@example.com');
   });
 });
