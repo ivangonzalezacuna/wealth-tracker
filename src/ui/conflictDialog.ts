@@ -56,7 +56,7 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
     overlay.innerHTML = `
       <div class="dialog-card choice-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
         <div class="dialog-title" id="conflict-title">${t.dialogs.conflict.title}</div>
-        <p class="conflict-body" id="conflict-body">${body}</p>
+        <p class="confirm-body" id="conflict-body">${body}</p>
         <div class="conflict-choices">
           ${choiceCard(
             'keep-local',

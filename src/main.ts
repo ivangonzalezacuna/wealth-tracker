@@ -1006,7 +1006,6 @@ async function switchAccount(owner: string, account: Account): Promise<boolean> 
       body: t.shell.signin.otherAccountBody(owner, email),
       confirmLabel: t.shell.signin.removeAndContinue,
       danger: true,
-      sheet: true,
       onExport: exportBackup,
     });
     if (!ok) {

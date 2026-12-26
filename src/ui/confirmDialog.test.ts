@@ -75,7 +75,7 @@ describe('confirmDialog', () => {
 
   it('title and body text are escaped', () => {
     confirmDialog({ title: '<b>XSS</b>', body: '<script>alert(1)</script>' });
-    const title = document.querySelector('.confirm-title')!;
+    const title = document.querySelector('.dialog-title')!;
     const body = document.querySelector('.confirm-body')!;
     expect(title.innerHTML).not.toContain('<b>');
     expect(title.innerHTML).toContain('&lt;b&gt;');
@@ -105,10 +105,9 @@ describe('confirmDialog', () => {
     expect(body.innerHTML).not.toContain('<br>');
   });
 
-  it('focuses cancel button by default', () => {
+  it('focuses the dialog itself, so no button shows a ring', () => {
     confirmDialog({ title: 'Delete?' });
-    const cancel = document.querySelector('.js-confirm-cancel') as HTMLElement;
-    expect(document.activeElement).toBe(cancel);
+    expect(document.activeElement).toBe(document.querySelector('.dialog-card'));
   });
 
   it('traps Tab inside the dialog', () => {

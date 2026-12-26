@@ -74,55 +74,18 @@
   letter-spacing: 0.3px;
 }
 
-.confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  background: var(--scrim);
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
-  animation: confirm-fade 0.12s ease-out;
-}
-.confirm-overlay {
-  align-items: center;
-}
-.confirm-card {
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-md);
-  padding: 1.25rem;
-  width: 100%;
-  box-shadow: var(--shadow-lg);
-}
-.confirm-card {
-  max-width: 360px;
-}
-.confirm-title {
-  font-weight: 600;
-  font-size: var(--fs-11);
-  color: var(--ink);
-  margin-bottom: var(--space-2);
-}
 .confirm-body {
   font-size: var(--fs-6);
   color: var(--ink-2);
-  margin-bottom: 14px;
+  margin: 0;
   line-height: 1.4;
   white-space: pre-line;
 }
-.dialog-actions,
-.confirm-actions {
+.dialog-actions {
   flex-wrap: wrap;
 }
-.dialog-actions > .btn,
-.confirm-actions > .btn {
+.dialog-actions > .btn {
   white-space: nowrap;
-}
-.confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }
 @keyframes confirm-fade {
   from {
@@ -132,12 +95,6 @@
     opacity: 1;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .confirm-overlay {
-    animation: none;
-  }
-}
-
 #env-banner {
   position: fixed;
   top: 0;
@@ -204,10 +161,6 @@
   overscroll-behavior: none;
   animation: confirm-fade 0.12s ease-out;
 }
-.dialog-overlay.confirm-overlay {
-  align-items: center;
-  padding: 1rem;
-}
 @media (prefers-reduced-motion: reduce) {
   .dialog-overlay {
     animation: none;
@@ -225,9 +178,6 @@
   overflow-y: auto;
   overscroll-behavior: none;
   position: relative;
-}
-.confirm-card {
-  max-height: calc(100dvh - 2rem);
 }
 .dialog-card:focus {
   outline: none;
@@ -1056,16 +1006,6 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   font-size: var(--fs-7);
   line-height: 1.4;
 }
-.conflict-body {
-  margin: 0;
-  font-size: var(--fs-6);
-  line-height: 1.4;
-  color: var(--ink-2);
-}
-.choice-card .confirm-title,
-.choice-card .confirm-body {
-  margin: 0;
-}
 .conflict-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1158,12 +1098,6 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
 .restore-table .is-changed {
   font-weight: 700;
 }
-@media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
-  .choice-actions .btn {
-    flex: 1;
-    min-height: 36px;
-  }
-}
 @media (max-height: 500px) and (pointer: coarse) {
   .dialog-overlay:is(
     .property-dialog-overlay,
@@ -1179,7 +1113,7 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
       flex-shrink: 0;
     }
     /* Specificity: must outrank the phone sheet rule. */
-    &:not(.confirm-overlay) > .dialog-card {
+    &.dialog-overlay > .dialog-card {
       max-height: 100dvh;
       overflow-y: auto;
       padding-bottom: 0;
@@ -1554,7 +1488,7 @@ button.dialog-status {
 }
 
 .dialog-overlay.is-swapped,
-.dialog-overlay.is-swapped:not(.confirm-overlay) > .dialog-card {
+.dialog-overlay.is-swapped.dialog-overlay > .dialog-card {
   animation: none;
 }
 .review-card {

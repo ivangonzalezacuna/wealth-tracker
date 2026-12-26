@@ -50,7 +50,6 @@ function confirmation(choice: ConflictChoice, conflict: Conflict, exported: bool
     confirmLabel: local ? text.overwrite : text.replace,
     cancelLabel: text.back,
     danger: true,
-    sheet: true,
   };
 }
 

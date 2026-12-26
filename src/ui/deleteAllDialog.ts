@@ -39,7 +39,7 @@ export function deleteAllDialog(opts: DeleteAllDialogOptions): Promise<boolean> 
           </table>
         </div>
         ${exportRowHtml(t.dialogs.deleteAll.exportFirst)}
-        <div class="dialog-actions choice-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-delete-cancel">${t.common.cancel}</button>
           <button type="button" class="btn btn-sm btn-danger js-delete-ok">${t.dialogs.deleteAll.next}</button>
         </div>
