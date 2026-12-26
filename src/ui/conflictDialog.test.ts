@@ -45,9 +45,9 @@ describe('conflictDialog', () => {
     );
   });
 
-  it('starts with nothing picked and focus on the export action', () => {
+  it('starts with nothing picked and no button focused', () => {
     void open();
-    expect(document.activeElement).toBe(find('.js-export'));
+    expect(document.activeElement).toBe(find('.dialog-card'));
     expect(find('.js-conflict-ok').disabled).toBe(true);
     expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
   });

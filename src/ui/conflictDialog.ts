@@ -54,7 +54,7 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay conflict-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
+      <div class="dialog-card choice-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
         <div class="dialog-title" id="conflict-title">${t.dialogs.conflict.title}</div>
         <p class="conflict-body" id="conflict-body">${body}</p>
         <div class="conflict-choices">
@@ -75,7 +75,7 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
           <button type="button" class="btn btn-sm btn-outline js-export">${t.dialogs.conflict.export}</button>
           <span class="js-export-status" role="status">${t.dialogs.conflict.safety}</span>
         </div>
-        <div class="dialog-actions choice-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-conflict-cancel">${t.dialogs.conflict.later}</button>
           <button type="button" class="btn btn-sm btn-primary js-conflict-ok" disabled>${t.dialogs.conflict.choose}</button>
         </div>
@@ -116,7 +116,7 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
       },
       cancelSelector: '.js-conflict-cancel',
       submitSelector: '.js-conflict-ok',
-      initialFocusSelector: '.js-export',
+      initialFocusSelector: '.dialog-card',
     });
   });
 }
