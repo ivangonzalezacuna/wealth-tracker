@@ -110,26 +110,35 @@ describe('findDbFile', () => {
   });
 });
 
-describe('fetchAccountEmail', () => {
+describe('fetchAccount', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('returns the email from the Drive about endpoint', async () => {
+  it('returns the account from the Drive about endpoint', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ user: { emailAddress: 'me@example.com' } }), {
-        status: 200,
-      }),
+      new Response(
+        JSON.stringify({ user: { emailAddress: 'me@example.com', displayName: 'Ada Lovelace' } }),
+        {
+          status: 200,
+        },
+      ),
     );
-    const { fetchAccountEmail } = await import('./drive');
-    await expect(fetchAccountEmail()).resolves.toBe('me@example.com');
-    expect(String(fetchSpy.mock.calls[0][0])).toContain('/about?fields=user(emailAddress)');
+    const { fetchAccount } = await import('./drive');
+    await expect(fetchAccount()).resolves.toEqual({
+      email: 'me@example.com',
+      name: 'Ada Lovelace',
+      photo: '',
+    });
+    expect(String(fetchSpy.mock.calls[0][0])).toContain(
+      '/about?fields=user(emailAddress,displayName,photoLink)',
+    );
   });
 
   it('returns null on HTTP errors', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('nope', { status: 403 }));
-    const { fetchAccountEmail } = await import('./drive');
-    await expect(fetchAccountEmail()).resolves.toBeNull();
+    const { fetchAccount } = await import('./drive');
+    await expect(fetchAccount()).resolves.toBeNull();
   });
 });
 

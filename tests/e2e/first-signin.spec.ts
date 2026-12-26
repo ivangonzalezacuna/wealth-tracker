@@ -81,7 +81,13 @@ async function driveWith(page: Page, cloud: CloudFile): Promise<string[]> {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ user: { emailAddress: 'me@example.com' } }),
+        body: JSON.stringify({
+          user: {
+            emailAddress: 'me@example.com',
+            displayName: 'Ada Lovelace',
+            photoLink: PHOTO,
+          },
+        }),
       });
     }
     return route.fulfill({
@@ -94,6 +100,8 @@ async function driveWith(page: Page, cloud: CloudFile): Promise<string[]> {
   });
   return uploads;
 }
+
+const PHOTO = 'https://lh3.googleusercontent.com/a/e2e-photo';
 
 test.describe('first sign-in on a new browser', () => {
   let cloudDb: CloudFile;
@@ -112,6 +120,34 @@ test.describe('first sign-in on a new browser', () => {
     await expect(page.locator('#sync-status')).toContainText('Synced');
     await expect(page.locator('#sync-status')).not.toContainText('Sync paused');
     expect(uploads).toEqual([]);
+  });
+
+  test('shows the account photo, and keeps it greyed once the session is gone', async ({
+    page,
+  }) => {
+    await fakeGoogleSignIn(page);
+    await driveWith(page, cloudDb);
+    await page.route(PHOTO, (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#2a8"/></svg>',
+      }),
+    );
+    await page.goto('/');
+    const button = page.locator('#btn-header-menu');
+    await expect(button).toHaveAttribute('data-account', 'none');
+    await page.click('#btn-signin-screen');
+    await expect(button).toHaveAttribute('data-account', 'on');
+    await expect(button.locator('img')).toHaveAttribute('src', PHOTO);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('gprofile')))
+      .toContain('data:image/jpeg');
+
+    await page.evaluate(() => localStorage.removeItem('gtoken'));
+    await page.reload();
+    await expect(button).toHaveAttribute('data-account', 'off');
+    await expect(button.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
   });
 
   test('finishing Google after Cancel does not leave the account connected', async ({ page }) => {

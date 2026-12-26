@@ -17,10 +17,11 @@ import {
   forgetToken,
   dropToken,
   getRememberedAccount,
+  getRememberedProfile,
   rememberAccount,
 } from './auth/google';
 import { NeedsAuthError } from './auth/errors';
-import { fetchAccountEmail } from './sync/drive';
+import { fetchAccount } from './sync/drive';
 import { loadSnapshots, loadTransactions, loadSettings, loadImportMeta } from './db';
 import {
   pullFromCloud,
@@ -721,6 +722,8 @@ function initHeader(): void {
     getTheme: getUserThemePref,
     onTheme: (pref) => setUserTheme(pref),
     onSignOut: () => void confirmSignOut(),
+    account: getRememberedProfile(),
+    connected: isSignedIn(),
   });
   window.setInterval(() => {
     if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
@@ -752,6 +755,7 @@ function disconnectedStatus(status: SyncStatus): SyncStatus {
 }
 
 function renderHeaderStatus(): void {
+  app._headerMenu?.setConnected(isSignedIn());
   const el = document.getElementById('sync-status');
   if (!el) return;
   renderSyncChip(
@@ -943,8 +947,9 @@ export async function connectAndSync(
 }
 
 async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
-  const email = await fetchAccountEmail();
-  if (!email) return true;
+  const account = await fetchAccount();
+  if (!account) return true;
+  const { email } = account;
   const known = getRememberedAccount();
   if (known && known.toLowerCase() !== email.toLowerCase()) {
     if (cancelled()) return false;
@@ -960,8 +965,8 @@ async function verifyAccount(cancelled: () => boolean): Promise<boolean> {
       return false;
     }
   }
-  rememberAccount(email);
-  app._headerMenu?.setAccount(email);
+  rememberAccount(account);
+  app._headerMenu?.setAccount(account);
   return true;
 }
 
@@ -971,7 +976,7 @@ function updateAuthUI(signedIn: boolean) {
   const signinGlobal = document.getElementById('btn-signin-global');
   const setUp = signedIn || hasEverGranted();
   app._headerMenu?.setSignedIn(setUp);
-  app._headerMenu?.setAccount(getRememberedAccount());
+  app._headerMenu?.setAccount(getRememberedProfile());
 
   if (setUp) {
     prompt?.style.setProperty('display', 'none');
