@@ -283,7 +283,9 @@ export async function ensureWriteAccess(
     await whenOverlayHistorySettled();
     if (stopped || needsConnect()) {
       onCancel?.();
-      showMsg(msgId, t.shell.write.notConnected, false);
+      // Settings saves have no message line of their own.
+      if (document.getElementById(msgId)) showMsg(msgId, t.shell.write.notConnected, false);
+      else notify(t.shell.write.notConnected, { variant: 'error', source: msgId });
       return false;
     }
   }

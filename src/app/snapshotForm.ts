@@ -167,8 +167,14 @@ async function saveDraft(
   if (!(await ensureWriteAccess('snap-msg', next, () => (cancelled = true))))
     return cancelled ? 'cancelled' : false;
 
+  // Accounts can change elsewhere even when this month did not.
+  const saveIfItFits = (snapshot: Snapshot) => {
+    if (fitsTogether(snapshot, openedAccounts)) return saveSnapshot(snapshot);
+    notify(t.compare.draftInvalid, { variant: 'error' });
+    return false;
+  };
   const current = () => state.snaps.find((s) => s.date === date);
-  if (anyOrder(current()) === anyOrder(opened)) return saveSnapshot(typed);
+  if (anyOrder(current()) === anyOrder(opened)) return saveIfItFits(typed);
 
   const rows = await combineDraft(snapshotRows(date, opened), snapshotRows(date, typed), () =>
     snapshotRows(date, current()),
@@ -179,17 +185,17 @@ async function saveDraft(
     notify(t.compare.deletedElsewhere, { variant: 'error' });
     return true;
   }
-  if (!fitsTogether(combined, openedAccounts)) {
-    notify(t.compare.draftInvalid, { variant: 'error' });
-    return false;
-  }
-  return saveSnapshot(combined);
+  return saveIfItFits(combined);
 }
 
 function fitsTogether(snapshot: Snapshot, openedAccounts: string[]): boolean {
   const accounts = getAccounts();
   const kept = new Set(accounts.map((a) => a.id || a.key || ''));
-  if (openedAccounts.some((id) => !kept.has(id) && snapshot[id])) return false;
+  const gone = new Set(openedAccounts.filter((id) => !kept.has(id)));
+  const usesGone = Object.entries(snapshot).some(
+    ([key, value]) => value && gone.has(parsePositionKey(key)?.accountId ?? key),
+  );
+  if (usesGone) return false;
   try {
     const others = state.snaps.filter((s) => s.date !== snapshot.date);
     validateFinancialData({ accounts, settings: getSettings(), snapshots: [...others, snapshot] });

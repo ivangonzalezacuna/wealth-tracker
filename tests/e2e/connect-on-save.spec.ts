@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
+  addAccount,
   addGoal,
   addManualTransaction,
   addSnapshot,
@@ -10,6 +11,7 @@ import {
   openTab,
   openTransactionDialog,
   preparePage,
+  saveSettings,
   txRow,
   waitForSynced,
   type E2EWindow,
@@ -92,6 +94,12 @@ const stored = (page: Page) =>
       snaps: (await db.loadSnapshots()).map((s) => s.notes),
     };
   });
+
+/** The closed popup answers late, so wait for the attempt to end before changing the answer. */
+async function signInEnded(page: Page, attempts: number) {
+  await expect.poll(() => asked(page)).toBe(attempts);
+  await expect(page.locator('#signin-overlay')).toHaveCount(0);
+}
 
 const month = monthOffsetValue(-2);
 const date = `${month}-10`;
@@ -255,7 +263,7 @@ test('a snapshot opens without asking and keeps its input when sign-in is closed
   await expect(page.locator('.snapd-review')).toBeVisible();
   await page.click('.js-snapd-submit');
 
-  await expect.poll(() => asked(page)).toBe(1);
+  await signInEnded(page, 1);
   await expect(page.locator('.snap-dialog-overlay')).toBeVisible();
   expect((await stored(page)).snaps).toEqual(['start']);
   await answer(page, 'ok');
@@ -264,6 +272,35 @@ test('a snapshot opens without asking and keeps its input when sign-in is closed
   await expect(page.locator('.snap-dialog-overlay')).toHaveCount(0);
   expect((await stored(page)).snaps).toEqual(['typed']);
   await context.close();
+});
+
+test('a value for an account removed elsewhere is not saved', async ({ browser }) => {
+  const drive = sharedDrive();
+  const first = await openDevice(browser, drive);
+  await addAccount(first.page, { label: 'Keep' });
+  await addAccount(first.page, { label: 'Gone' });
+  await waitForSynced(first.page);
+  const second = await openDevice(browser, drive);
+  await expire(second.page);
+  await openTab(second.page, 'tab-log');
+  await second.page.click('#btn-add-snap');
+  await second.page.fill('#snapd-date', month);
+  await second.page.getByLabel(/^Keep \(/).fill('100');
+  await second.page.getByLabel(/^Gone \(/).fill('555');
+
+  await openTab(first.page, 'tab-settings');
+  await ensureCardExpanded(first.page, 'settings-card-accounts');
+  await first.page.locator('.js-del-acct:visible').last().click();
+  await saveSettings(first.page, 'accts', 'Accounts saved');
+  await waitForSynced(first.page);
+
+  await second.page.click('.js-snapd-submit');
+  await second.page.click('.js-snapd-submit');
+  await expect.poll(() => asked(second.page)).toBe(1);
+  await expect(second.page.locator('.js-snapd-submit')).toBeEnabled();
+  expect((await stored(second.page)).snaps).toEqual([]);
+  await first.context.close();
+  await second.context.close();
 });
 
 test('a settings draft needs no connection until Save, then combines', async ({ browser }) => {
@@ -285,7 +322,10 @@ test('a settings draft needs no connection until Save, then combines', async ({ 
   await waitForSynced(first.page);
 
   await second.page.click('#btn-save-goal');
-  await expect.poll(() => asked(second.page)).toBe(1);
+  await signInEnded(second.page, 1);
+  await expect(
+    second.page.locator('.toast').filter({ hasText: 'nothing was saved' }),
+  ).toBeVisible();
   await expect(second.page.locator('#btn-save-goal')).toBeEnabled();
   await expect(second.page.locator('#settings-goals-tbl')).toContainText('Second');
 

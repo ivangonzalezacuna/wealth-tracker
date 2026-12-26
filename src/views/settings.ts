@@ -279,9 +279,12 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
 }
 
 /** Controls that save at once. Drafting and opening never ask for Google. */
-const DATA_EDIT_CONTROLS = ['[id^="btn-save-"]', '#btn-delete-all', '#fx-integration-enabled'].join(
-  ', ',
-);
+const DATA_EDIT_CONTROLS = [
+  '[id^="btn-save-"]',
+  '#btn-delete-all',
+  '#btn-fx-clear-cache',
+  '#fx-integration-enabled',
+].join(', ');
 
 function connectBeforeEdit(event: Event): void {
   const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
