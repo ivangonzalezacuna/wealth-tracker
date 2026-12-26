@@ -44,7 +44,7 @@ describe('conflict recovery orchestration', () => {
     vi.mocked(engine.summarizeLocalCopy).mockResolvedValue(null);
   });
 
-  function setup() {
+  function setup(connect = vi.fn(async () => true)) {
     const refresh = vi.fn(async () => {});
     const status = vi.fn();
     const failure = vi.fn();
@@ -54,6 +54,7 @@ describe('conflict recovery orchestration', () => {
       localIsEmpty: async () => false,
       refresh,
       setBusy,
+      connect,
       setStatus: status,
       onError: failure,
       onComplete: completed,
@@ -61,6 +62,15 @@ describe('conflict recovery orchestration', () => {
     });
     return { recovery, refresh, status, failure, completed, backup };
   }
+
+  it('changes nothing when the sign-in cannot be renewed', async () => {
+    vi.mocked(conflictDialog).mockResolvedValue('keep-cloud');
+    const { recovery, failure } = setup(vi.fn(async () => false));
+    await recovery.open();
+    expect(engine.reviewConflict).not.toHaveBeenCalled();
+    expect(engine.replaceLocalWithCloud).not.toHaveBeenCalled();
+    expect(failure).not.toHaveBeenCalled();
+  });
 
   it('closing leaves the conflict pending and changes neither copy', async () => {
     const { recovery, completed } = setup();

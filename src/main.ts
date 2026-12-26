@@ -199,6 +199,7 @@ export const _conflictRecovery = createConflictRecovery({
   backup: exportBackup,
   refresh: () => refreshStateFromLocalDb({ clearCaches: true, requireCache: true }),
   setBusy: setSyncing,
+  connect: reconnectIfExpired,
   setStatus: setSyncStatus,
   onComplete: () => {
     app._lastSyncAt = Date.now();
@@ -220,6 +221,14 @@ export function setSyncing(v: boolean): void {
 }
 export function isSyncBusy(): boolean {
   return isBusy() || isEngineSyncing();
+}
+
+async function reconnectIfExpired(): Promise<boolean> {
+  if (isSignedIn() || !navigator.onLine) return true;
+  // `auto` keeps the background sync from reopening the resolver that is waiting here.
+  const connected = await connectAndSync({ auto: true });
+  await whenOverlayHistorySettled();
+  return connected && (await whenSyncIdle()) && isSignedIn();
 }
 
 export function allowSyncWrite(): boolean {
@@ -842,6 +851,8 @@ function initAuth() {
     try {
       if (isSignedIn()) {
         updateAuthUI(true);
+        // The token can expire mid-session, and the renewal popup must open within the click.
+        preloadGis();
         await syncInBackground();
       } else if (hasEverGranted()) {
         preloadGis();

@@ -17,6 +17,8 @@ async function setup(page: Page, local: Values, cloud: Values) {
       drive.uploads++;
       drive.version = new Date().toISOString();
       await route.fulfill({ json: { id: 'fixture', modifiedTime: drive.version } });
+    } else if (url.includes('/about')) {
+      await route.fulfill({ json: { user: { emailAddress: 'first@example.com' } } });
     } else if (url.includes('alt=media')) {
       await route.fulfill({ body: Buffer.from(drive.data) });
     } else {
@@ -127,7 +129,51 @@ test('values changed on both sides are chosen one by one', async ({ page }) => {
 
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => values(page)).toMatchObject({ cash: 1500, save: 2400 });
-  expect(drive.uploads).toBe(1);
+  await expect.poll(() => drive.uploads).toBe(1);
+});
+
+test('an expired sign-in is renewed when applying', async ({ page }) => {
+  const drive = await setup(page, { cash: 1500 }, { cash: 1700 });
+  // A returning session starts from cached data, which takes the background sync path.
+  await page.evaluate(async () => {
+    const load = (window as unknown as E2EWindow).__wtE2E.load;
+    const cache = await load<typeof import('../../src/cache/db')>('/src/cache/db.ts');
+    const db = await load<typeof import('../../src/db')>('/src/db/index.ts');
+    await cache.setCachedConfig({ accounts: [], holdings: [], settings: {} });
+    await cache.setCachedSnapshots(await db.loadSnapshots());
+    await cache.setCachedTransactions([]);
+  });
+  drive.version = NEWER;
+  await page.reload();
+  const dialog = page.locator('.review-overlay');
+  await dialog.locator('.js-keep-all[data-side="local"]').click();
+  await page.evaluate(async () => {
+    const load = (window as unknown as E2EWindow).__wtE2E.load;
+    const auth = await load<typeof import('../../src/auth/google')>('/src/auth/google.ts');
+    auth.dropToken();
+    Object.assign(window, {
+      google: {
+        accounts: {
+          oauth2: {
+            initTokenClient: (cfg: { callback: (r: object) => void }) => {
+              const client = {
+                callback: cfg.callback,
+                requestAccessToken: () =>
+                  setTimeout(() => client.callback({ access_token: 'new', expires_in: 3600 })),
+              };
+              return client;
+            },
+            revoke: () => {},
+          },
+        },
+      },
+    });
+  });
+  await dialog.locator('.js-review-apply').click();
+
+  await expect.poll(() => drive.uploads).toBe(1);
+  await expect(page.locator('.review-overlay, .conflict-overlay')).toHaveCount(0);
+  expect(await values(page)).toMatchObject({ cash: 1500 });
 });
 
 test('leaving the choice for later changes nothing', async ({ page }) => {

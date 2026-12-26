@@ -62,7 +62,7 @@ export function conflictReviewDialog(
     const choice = (index: number, side: Side, label: string, text: string) =>
       `<button type="button" class="review-value" data-index="${index}" data-side="${side}" aria-pressed="false" aria-label="${esc(`${label}: ${text}`)}">${value(text)}</button>`;
     overlay.innerHTML = `
-      <div class="dialog-card review-card" role="alertdialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-hint">
+      <div class="dialog-card review-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-hint">
         <div class="review-header">
           <div class="dialog-title" id="review-title">${r.title(rows.length)}</div>
           <p class="review-hint" id="review-hint">${opts.notice ?? r.hint}</p>
@@ -84,7 +84,7 @@ export function conflictReviewDialog(
           <button type="button" class="btn btn-sm btn-outline js-export">${r.export}</button>
           <span class="js-export-status" role="status"></span>
         </div>
-        <div class="dialog-actions choice-actions">
+        <div class="dialog-actions">
           <span class="review-count" role="status"></span>
           <button type="button" class="btn btn-sm btn-ghost js-review-later">${r.later}</button>
           <button type="button" class="btn btn-sm btn-primary js-review-apply" disabled>${r.apply}</button>
@@ -133,7 +133,7 @@ export function conflictReviewDialog(
       },
       cancelSelector: '.js-review-later',
       submitSelector: '.js-review-apply',
-      initialFocusSelector: '.js-review-later',
+      initialFocusSelector: '.review-card',
     });
     paint();
     bindFullText(overlay);
@@ -164,7 +164,7 @@ export function pendingChangesDialog(
             </div>`,
           )}
         </div>
-        <div class="dialog-actions choice-actions">
+        <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-pending-close">${t.common.close}</button>
           ${syncLabel ? `<button type="button" class="btn btn-sm btn-primary js-pending-sync">${esc(syncLabel)}</button>` : ''}
         </div>

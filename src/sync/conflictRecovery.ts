@@ -25,6 +25,8 @@ interface RecoveryOptions {
   backup: () => Promise<void>;
   refresh: () => Promise<void>;
   setBusy: (busy: boolean) => void;
+  /** Signs in again when the token ran out; false if that did not happen. */
+  connect: () => Promise<boolean>;
   setStatus: (status: SyncStatus, message?: string) => void;
   onComplete: () => void;
   onError: (message: string) => void;
@@ -70,6 +72,7 @@ export function createConflictRecovery(options: RecoveryOptions) {
   }
 
   async function apply(local: boolean, resetId = ''): Promise<void> {
+    if (!(await options.connect())) return;
     if (isBusy() || isSyncing()) throw new Error(t.misc.syncBusy);
     options.setBusy(true);
     options.setStatus(local ? 'checking' : 'downloading');
@@ -118,6 +121,7 @@ export function createConflictRecovery(options: RecoveryOptions) {
   async function review(): Promise<boolean> {
     let notice: string | undefined;
     for (;;) {
+      if (!(await options.connect())) return true;
       options.setBusy(true);
       const found = await reviewConflict().finally(() => options.setBusy(false));
       options.setStatus('conflict');
@@ -129,6 +133,8 @@ export function createConflictRecovery(options: RecoveryOptions) {
         if (!picked) return true;
         choices = picked;
       }
+      // Asked right after the click, so the sign-in popup is allowed to open.
+      if (!(await options.connect())) return true;
       options.setBusy(true);
       try {
         const result = await applyReview(found, choices);
@@ -161,6 +167,8 @@ export function createConflictRecovery(options: RecoveryOptions) {
         return;
       }
       let selected: ConflictChoice | undefined;
+      // Before anything reads Drive: a remote reset is only recognised from its copy.
+      if (getPendingSyncConflict() && !(await options.connect())) return;
       if (
         getPendingSyncConflict() &&
         getPendingSyncConflict()!.reviewable !== false &&
