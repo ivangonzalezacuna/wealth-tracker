@@ -50,7 +50,12 @@ function bindFullText(overlay: HTMLElement): void {
 /** Resolves with a side per conflict, or null when left for later. */
 export function conflictReviewDialog(
   rows: ConflictRow[],
-  opts: { onExport: () => Promise<void>; notice?: string },
+  opts: {
+    onExport: () => Promise<void>;
+    notice?: string;
+    applyLabel?: string;
+    laterLabel?: string;
+  },
 ): Promise<Record<string, Side> | null> {
   return new Promise((resolve) => {
     _conflicts.begin(resolve);
@@ -86,8 +91,8 @@ export function conflictReviewDialog(
         </div>
         <div class="dialog-actions">
           <span class="review-count" role="status"></span>
-          <button type="button" class="btn btn-sm btn-ghost js-review-later">${r.later}</button>
-          <button type="button" class="btn btn-sm btn-primary js-review-apply" disabled>${r.apply}</button>
+          <button type="button" class="btn btn-sm btn-ghost js-review-later">${opts.laterLabel ?? r.later}</button>
+          <button type="button" class="btn btn-sm btn-primary js-review-apply" disabled>${opts.applyLabel ?? r.apply}</button>
         </div>
       </div>`;
 

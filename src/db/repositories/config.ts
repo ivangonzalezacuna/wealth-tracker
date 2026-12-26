@@ -55,6 +55,25 @@ export function readHoldings(db: Database): Holding[] {
   return result[0].values.map(rowToHolding);
 }
 
+export const HOLDING_COLUMNS =
+  'isin, name, short_name, color, kind, details, active, target_pct, fold_into, "order", notes';
+
+export function holdingValues(h: Holding): (string | number)[] {
+  return [
+    h.isin,
+    h.name || '',
+    h.shortName || '',
+    h.color || '',
+    h.kind,
+    JSON.stringify(holdingDetails(h)),
+    h.active ? 1 : 0,
+    h.targetPct ?? 0,
+    h.foldInto || '',
+    h.order ?? 0,
+    h.notes || '',
+  ];
+}
+
 export async function saveHoldings(holdings: Holding[]): Promise<void> {
   const db = await getDb();
   const stmt = db.prepare(
@@ -64,19 +83,7 @@ export async function saveHoldings(holdings: Holding[]): Promise<void> {
     db.run('BEGIN');
     db.run('DELETE FROM holdings');
     for (const h of holdings) {
-      stmt.run([
-        h.isin,
-        h.name || '',
-        h.shortName || '',
-        h.color || '',
-        h.kind,
-        JSON.stringify(holdingDetails(h)),
-        h.active ? 1 : 0,
-        h.targetPct ?? 0,
-        h.foldInto || '',
-        h.order ?? 0,
-        h.notes || '',
-      ]);
+      stmt.run(holdingValues(h));
     }
     db.run('COMMIT');
   } catch (err) {
@@ -276,7 +283,7 @@ export async function loadConfigHistory(limit = 500): Promise<ConfigHistoryEntry
   }));
 }
 
-function rowToHolding(row: unknown[]): Holding {
+export function rowToHolding(row: unknown[]): Holding {
   const isin = String(row[0] ?? '');
   const kind = row[4];
   let details: Record<string, unknown> | null = null;
