@@ -5,6 +5,9 @@ vi.mock('../db/connection', () => ({
   importDb: vi.fn(async () => {}),
   buildEmptyDb: vi.fn(() => new Uint8Array([0])),
   unseenResetId: vi.fn(async () => ''),
+  loadSyncedCopy: vi.fn(async () => null),
+  saveSyncedCopy: vi.fn(async () => {}),
+  openCopy: vi.fn(),
   RESET_KEY: 'reset:id',
 }));
 
@@ -40,6 +43,8 @@ describe('sync engine conflict handling', () => {
     vi.resetModules();
     vi.resetAllMocks();
     vi.mocked((await import('./drive')).findDbFile).mockResolvedValue(null);
+    vi.mocked((await import('../db/connection')).saveSyncedCopy).mockResolvedValue();
+    vi.mocked((await import('../db/connection')).loadSyncedCopy).mockResolvedValue(null);
   });
   afterEach(async () => {
     (await import('./engine')).cancelPendingUpload();
@@ -688,5 +693,78 @@ describe('sync engine without local changes', () => {
     await expect(pushToCloud()).resolves.toBe(true);
     expect(drive.uploadDbFile).not.toHaveBeenCalled();
     expect(meta.setDriveVersion).not.toHaveBeenCalled();
+  });
+});
+
+describe('sync engine merging', () => {
+  const merged = new Uint8Array([9]);
+
+  async function setup() {
+    vi.resetModules();
+    vi.resetAllMocks();
+    const connection = await import('../db/connection');
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    const merge = await import('./merge');
+    vi.mocked(connection.exportDb).mockReturnValue(new Uint8Array([1]));
+    vi.mocked(connection.importDb).mockResolvedValue(0);
+    vi.mocked(connection.saveSyncedCopy).mockResolvedValue();
+    vi.mocked(connection.loadSyncedCopy).mockResolvedValue({
+      version: 'v1',
+      data: new Uint8Array([0]),
+    });
+    vi.mocked(connection.unseenResetId).mockResolvedValue('');
+    vi.mocked(meta.getDriveVersion).mockResolvedValue('v1');
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01T00:00:00.000Z');
+    vi.mocked(meta.hasUnsyncedFlag).mockResolvedValue(true);
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('v2'));
+    vi.mocked(drive.downloadDbFile).mockResolvedValue({ data: merged, modifiedTime: 'v2' });
+    vi.mocked(drive.uploadDbFile).mockResolvedValue('v3');
+    vi.spyOn(merge, 'mergeCopies').mockResolvedValue({
+      conflicts: [],
+      data: merged,
+      sides: { base: new Map(), local: new Map(), cloud: new Map() },
+    });
+    return { connection, drive, engine: await import('./engine') };
+  }
+
+  it('saves the combined copy here, then on Drive, and remembers it', async () => {
+    const { connection, drive, engine } = await setup();
+    expect(await engine.pushToCloud()).toBe(true);
+    expect(vi.mocked(connection.importDb).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(drive.uploadDbFile).mock.invocationCallOrder[0],
+    );
+    expect(connection.saveSyncedCopy).toHaveBeenCalledWith(merged, 'v3');
+  });
+
+  it('treats Drive as merged in even when the upload fails', async () => {
+    const { connection, drive, engine } = await setup();
+    const meta = await import('../db/repositories/meta');
+    vi.mocked(drive.uploadDbFile).mockRejectedValue(new Error('offline'));
+    await engine.pushToCloud();
+    expect(connection.saveSyncedCopy).toHaveBeenCalledWith(merged, 'v2');
+    expect(meta.setDriveVersion).toHaveBeenCalledWith('v2');
+    engine.cancelPendingUpload();
+  });
+
+  it('does not overwrite Drive when it changed during the merge', async () => {
+    const { connection, drive, engine } = await setup();
+    vi.mocked(drive.findDbFile)
+      .mockResolvedValueOnce(driveFile('v2'))
+      .mockResolvedValue(driveFile('v2b'));
+    await engine.pushToCloud();
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+    expect(connection.importDb).not.toHaveBeenCalled();
+    engine.cancelPendingUpload();
+  });
+
+  it('waits while a dialog is open', async () => {
+    const { connection, drive, engine } = await setup();
+    engine.setMergeGate(() => false);
+    await engine.pushToCloud();
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+    expect(connection.importDb).not.toHaveBeenCalled();
+    expect(engine.getPendingSyncConflict()).toBeNull();
+    engine.cancelPendingUpload();
   });
 });

@@ -1,7 +1,10 @@
 import { t } from '../i18n';
 import {
+  applyReview,
   getPendingSyncConflict,
   getSyncError,
+  markNotReviewable,
+  reviewConflict,
   isSyncing,
   keepLocalAfterReset,
   overwriteCloudWithLocal,
@@ -14,6 +17,8 @@ import { conflictDialog, type ConflictChoice } from '../ui/conflictDialog';
 import { choiceDialog, confirmDialog } from '../ui/confirmDialog';
 import type { SyncStatus } from '../ui/headerStatus';
 import { formatDateTime } from '../dateFormat';
+import { conflictReviewDialog } from '../ui/reviewDialog';
+import { describeConflicts } from './describe';
 
 interface RecoveryOptions {
   localIsEmpty: () => Promise<boolean>;
@@ -109,6 +114,41 @@ export function createConflictRecovery(options: RecoveryOptions) {
     }
   }
 
+  /** False when only whole copies can be offered. */
+  async function review(): Promise<boolean> {
+    let notice: string | undefined;
+    for (;;) {
+      options.setBusy(true);
+      const found = await reviewConflict().finally(() => options.setBusy(false));
+      options.setStatus('conflict');
+      if (!found) return false;
+      let choices = {};
+      if (found.conflicts.length) {
+        const rows = describeConflicts(found.conflicts, found.sides);
+        const picked = await conflictReviewDialog(rows, { onExport: exportCopy, notice });
+        if (!picked) return true;
+        choices = picked;
+      }
+      options.setBusy(true);
+      try {
+        const result = await applyReview(found, choices);
+        if (result === 'invalid') {
+          markNotReviewable();
+          options.onError(t.compare.cannotCombine);
+          return false;
+        }
+        if (result === 'done') {
+          refreshRequired = true;
+          await finishRefresh();
+          return true;
+        }
+        notice = t.compare.changedAgain;
+      } finally {
+        options.setBusy(false);
+      }
+    }
+  }
+
   async function run(): Promise<void> {
     try {
       if (refreshRequired) {
@@ -121,6 +161,12 @@ export function createConflictRecovery(options: RecoveryOptions) {
         return;
       }
       let selected: ConflictChoice | undefined;
+      if (
+        getPendingSyncConflict() &&
+        getPendingSyncConflict()!.reviewable !== false &&
+        (await review())
+      )
+        return;
       let conflict = getPendingSyncConflict();
       const summaries = conflict && {
         local: summarizeLocalCopy().catch(() => null),

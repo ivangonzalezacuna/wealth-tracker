@@ -23,7 +23,9 @@ import {
   overwriteCloudWithLocal,
   markLocalChange,
   deleteAllData as deleteEverywhere,
+  onDataMerged,
   onDataReset,
+  setMergeGate,
   getSyncStatus,
   getSyncError,
 } from '../sync/engine';
@@ -304,6 +306,13 @@ onDataReset(async () => {
   // Before the other tabs reload, so none of them boots from the old cache.
   await forgetStoredCopies();
   reloadOtherTabs();
+});
+
+setMergeGate(() => !document.querySelector('.dialog-overlay:not([hidden])'));
+
+onDataMerged(async () => {
+  await refreshStateFromLocalDb({ clearCaches: true });
+  renderAll();
 });
 
 export async function deleteAllData(): Promise<boolean> {

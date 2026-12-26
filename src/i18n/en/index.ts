@@ -2,6 +2,7 @@ import { analytics, charts } from './analytics';
 import { annualReport } from './annualReport';
 import { changes } from './changes';
 import { common } from './common';
+import { compare } from './compare';
 import { dialogs } from './dialogs';
 import { intervals, holdingKinds, autofill } from './holdingKinds';
 import { log, txForm, csv } from './log';
@@ -29,6 +30,7 @@ export const en = {
   annualReport,
   changes,
   common,
+  compare,
   dialogs,
   intervals,
   holdingKinds,

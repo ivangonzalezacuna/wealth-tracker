@@ -370,7 +370,8 @@ function assertUsable(db: Database, rows: Rows, sides: Sides): void {
   const had = [sides.base, sides.local, sides.cloud];
   for (const { table, fields } of rows.values()) {
     if (table !== 'snapshots') continue;
-    for (const key of Object.keys(fields)) {
+    for (const [key, value] of Object.entries(fields)) {
+      if (!value) continue;
       const id = rowId('accounts', key);
       if (!rows.has(id) && had.some((side) => side.has(id))) {
         throw new Error(`Snapshot value left without its account: ${key}`);

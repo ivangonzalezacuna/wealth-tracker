@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { buildEmptyDb, openCopy } from '../db/connection';
+import { describeConflicts } from './describe';
 import { diffCopies, mergeCopies } from './merge';
 
 const wasmAssetPath = vi.hoisted(() => {
@@ -120,6 +121,27 @@ describe('mergeCopies', () => {
     expect(JSON.parse(saved.retired_account_ids).sort()).toEqual(['x', 'y']);
   });
 
+  it('compares goals as one value when their names cannot tell them apart', async () => {
+    const goals = (...list: [string, number][]) =>
+      setting(
+        'goals',
+        JSON.stringify(list.map(([label, targetNetWorth]) => ({ label, targetNetWorth }))),
+      );
+    const base = await copy(await baseCopy(), goals(['', 1000]));
+    const local = await copy(base, goals(['', 1000], ['', 5000]));
+    const cloud = await copy(base, goals(['', 1000], ['Car', 3000]));
+
+    const open = await mergeCopies(base, local, cloud);
+    const [row] = describeConflicts(open.conflicts, open.sides);
+    const merged = await mergeCopies(base, local, cloud, { [open.conflicts[0].id]: 'cloud' });
+
+    expect(open.conflicts).toHaveLength(1);
+    expect(open.data).toBeNull();
+    expect(row.cloud).toContain('Car 3000');
+    const [[saved]] = await rows(merged.data!, "SELECT value FROM settings WHERE key = 'goals'");
+    expect(String(saved)).toContain('Car');
+  });
+
   it('keeps rates and history from both sides', async () => {
     const base = await baseCopy();
     const rate = (date: string): Statement => [
@@ -214,7 +236,7 @@ describe('mergeCopies ordering and figures', () => {
       setting('goals', JSON.stringify(labels.map((label) => ({ label, targetNetWorth: 1 }))));
     const base = await copy(await baseCopy(), goals('a', 'b'));
     const local = await copy(base, goals('b', 'a'));
-    const cloud = await copy(base, snapshot('2026-11-01', { cash: 1, save: 200 }));
+    const cloud = await copy(base, setting('a_later_row', '1'), goals('a', 'b'));
 
     const { data } = await mergeCopies(base, local, cloud);
 
@@ -222,16 +244,36 @@ describe('mergeCopies ordering and figures', () => {
     expect(JSON.parse(String(value)).map((g: { label: string }) => g.label)).toEqual(['b', 'a']);
   });
 
-  it('asks for the whole transaction when both sides changed its figures', async () => {
+  it('shows the differing parts of a nested setting', async () => {
+    const mapping = (name: string) =>
+      setting('snapshot_import_mappings', JSON.stringify({ version: 1, mappings: { a: name } }));
+    const base = await copy(await baseCopy(), mapping('x'));
+    const found = await mergeCopies(
+      base,
+      await copy(base, mapping('phone')),
+      await copy(base, mapping('laptop')),
+    );
+
+    const [shown] = describeConflicts(found.conflicts, found.sides);
+
+    expect(shown.local).toContain('phone');
+    expect(shown.cloud).toContain('laptop');
+  });
+
+  it('asks once about the figures and still combines the rest of a transaction', async () => {
     const base = await copy(await baseCopy(), [
       `INSERT INTO transactions VALUES ('t', '2026-01-01', 'x', 'BUY', 'Fund', 'IE00TEST', 1, 10, 10,
          0, 0, 'EUR', 0, '', '')`,
     ]);
-    const local = await copy(base, ["UPDATE transactions SET currency = 'USD'"]);
-    const cloud = await copy(base, ['UPDATE transactions SET amount = 12']);
+    const local = await copy(base, ['UPDATE transactions SET fee = 1']);
+    const cloud = await copy(base, ["UPDATE transactions SET fee = 2, note = 'drive'"]);
 
-    const { conflicts } = await mergeCopies(base, local, cloud);
+    const found = await mergeCopies(base, local, cloud);
+    expect(found.conflicts).toMatchObject([{ table: 'transactions', field: 'figures' }]);
+    const [shown] = describeConflicts(found.conflicts, found.sides);
+    expect(shown.local).not.toBe(shown.cloud);
 
-    expect(conflicts).toMatchObject([{ table: 'transactions', field: null }]);
+    const { data } = await mergeCopies(base, local, cloud, { [found.conflicts[0].id]: 'local' });
+    expect(await rows(data!, 'SELECT fee, note FROM transactions')).toEqual([[1, 'drive']]);
   });
 });
