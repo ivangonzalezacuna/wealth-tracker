@@ -35,8 +35,8 @@ test('a draft cannot bring back a goal deleted in the meantime', async ({ page }
   await changeGoalsElsewhere(page, []);
   await page.click('#btn-save-goal');
 
-  await expectToast(page, 'goal-msg', 'Changed elsewhere');
-  await page.click('[data-discard-for="btn-save-goal"]');
+  await expectToast(page, 'goal-msg', 'Goals saved');
+  await expect(page.locator('#settings-goals-tbl')).toContainText('Draft');
   await expect(page.locator('#settings-goals-tbl')).not.toContainText('Deleted');
 });
 

@@ -7,6 +7,18 @@ on the sign-in screen, in the account menu (side bar on wide screens) or under S
 Switching reloads the page. Numbers are written the German way (1.234,56) in every language, and
 names you typed, CSV files, the privacy page and the installed app name are not translated.
 
+## Saving and Google
+
+Editing needs Google once on the device. After that you can open forms and draft
+changes without a connection, and Google is asked only when something is saved:
+**Save**, **Add**, confirming a delete, or saving a settings card. If you close or
+block the sign-in, nothing is saved and what you typed stays. Saving accepts only
+the account the data on the device belongs to; use the sign-in button to switch.
+
+If newer data arrived in the meantime, your input is combined with it. When both
+changed the same value you choose which to keep, and a delete stops if the entry
+changed. Offline, changes stay on the device until you connect again.
+
 ## Typing numbers
 
 Use a comma for cents and decimals: `1234,56`. In money fields a dot groups
