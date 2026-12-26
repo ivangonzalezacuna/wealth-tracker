@@ -1,3 +1,4 @@
+import { rememberPhotoCopy, type Account } from '../auth/google';
 import { t } from '../i18n';
 import { languageToggle } from './languageToggle';
 import { trackOverlay, whenOverlayHistorySettled } from './overlayHistory';
@@ -11,6 +12,71 @@ const THEME_LABELS: Record<UserThemePref, string> = {
   dark: t.shell.theme.dark,
   system: t.shell.theme.system,
 };
+
+function accountInitials({ name, email }: Account): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length ? words.slice(0, 2).map((w) => [...w][0]) : [email.trim()[0] ?? ''];
+  return letters.join('').toUpperCase();
+}
+
+function photoImage(src: string): HTMLImageElement {
+  const img = document.createElement('img');
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.decoding = 'sync';
+  img.src = src;
+  return img;
+}
+
+function copyOf(img: HTMLImageElement): string | null {
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    canvas.getContext('2d')!.drawImage(img, 0, 0, 96, 96);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } catch {
+    return null;
+  }
+}
+
+function renderAvatar(avatar: HTMLElement, account: Account | null): void {
+  const key = account ? JSON.stringify([account.email, account.name, account.photo]) : '';
+  if (avatar.dataset.key === key) return;
+  avatar.dataset.key = key;
+  if (!account) {
+    avatar.innerHTML = USER_ICON;
+    return;
+  }
+  const { photo, copy } = account;
+  if (copy) return avatar.replaceChildren(photoImage(copy));
+  const initials = accountInitials(account);
+  if (!photo) return void (avatar.textContent = initials);
+
+  // Blank while loading, so initials never flash.
+  avatar.replaceChildren();
+  const show = (img: HTMLImageElement) => {
+    if (avatar.dataset.key === key) avatar.replaceChildren(img);
+  };
+  const fail = () => {
+    if (avatar.dataset.key === key) avatar.textContent = initials;
+  };
+  // Only the copy needs CORS; the photo shows without it.
+  const img = document.createElement('img');
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.crossOrigin = 'anonymous';
+  img.addEventListener('load', () => {
+    show(img);
+    const made = copyOf(img);
+    if (made) rememberPhotoCopy(photo, made);
+  });
+  img.addEventListener('error', () => {
+    const plain = photoImage(photo);
+    plain.addEventListener('load', () => show(plain));
+    plain.addEventListener('error', fail);
+  });
+  img.src = photo;
+}
 
 export function headerMenuMarkup(): string {
   const themes = (Object.keys(THEME_LABELS) as UserThemePref[])
@@ -51,7 +117,8 @@ export function headerMenuMarkup(): string {
 export interface HeaderMenu {
   setTheme(pref: UserThemePref): void;
   setSignedIn(signedIn: boolean): void;
-  setAccount(email: string | null): void;
+  setAccount(account: Account | null): void;
+  setConnected(connected: boolean): void;
   close(): void;
 }
 
@@ -59,6 +126,8 @@ export function initHeaderMenu(opts: {
   getTheme: () => UserThemePref;
   onTheme: (pref: UserThemePref) => void;
   onSignOut: () => void;
+  account: Account | null;
+  connected: boolean;
 }): HeaderMenu | null {
   const btn = document.getElementById('btn-header-menu') as HTMLButtonElement | null;
   const menu = document.getElementById('header-menu');
@@ -100,6 +169,14 @@ export function initHeaderMenu(opts: {
     new ResizeObserver(() => {
       dataLine.parentElement?.style.setProperty('--sub-h', `${dataLine.offsetHeight}px`);
     }).observe(dataLine);
+
+  let remembered = opts.account;
+  let connected = opts.connected;
+  const showState = () => {
+    btn.dataset.account = connected ? 'on' : remembered ? 'off' : 'none';
+  };
+  showState();
+  renderAvatar(btn.querySelector<HTMLElement>('.header-menu-avatar')!, remembered);
 
   let releaseHistory: (() => void) | undefined;
 
@@ -207,15 +284,18 @@ export function initHeaderMenu(opts: {
       account.hidden = !signedIn;
       if (sideSigned) sideSigned.hidden = !signedIn;
     },
-    setAccount(email) {
+    setConnected(value) {
+      connected = value;
+      showState();
+    },
+    setAccount(next) {
+      remembered = next;
+      showState();
+      const email = next?.email ?? null;
       const note = account.querySelector<HTMLElement>('.header-menu-note');
       if (!note) return;
       const avatar = btn!.querySelector<HTMLElement>('.header-menu-avatar');
-      const initial = email?.trim()[0]?.toUpperCase();
-      if (avatar) {
-        if (initial) avatar.textContent = initial;
-        else avatar.innerHTML = USER_ICON;
-      }
+      if (avatar) renderAvatar(avatar, next);
       note.textContent = email ? t.shell.signedInAs(email) : t.shell.signedInNote;
       note.title = email ?? '';
       const sideNote = side?.querySelector<HTMLElement>('.side-signed-note');

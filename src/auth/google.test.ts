@@ -395,7 +395,7 @@ describe('GRANTED_KEY prompt selection', () => {
   it('rememberAccount / getRememberedAccount round-trip', async () => {
     const { rememberAccount, getRememberedAccount } = await import('./google');
     expect(getRememberedAccount()).toBeNull();
-    rememberAccount('me@example.com');
+    rememberAccount({ email: 'me@example.com', name: 'Ada', photo: '' });
     expect(getRememberedAccount()).toBe('me@example.com');
   });
 });

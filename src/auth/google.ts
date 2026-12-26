@@ -24,6 +24,7 @@ const SCOPES = 'https://www.googleapis.com/auth/drive.appdata';
 const STORE_KEY = 'gtoken';
 const GRANTED_KEY = 'ggranted';
 const ACCOUNT_KEY = 'gaccount';
+const PROFILE_KEY = 'gprofile';
 
 let _token: StoredToken | null = null;
 let _tokenClient: google.accounts.oauth2.TokenClient | null = null;
@@ -152,9 +153,42 @@ export function getRememberedAccount(): string | null {
   }
 }
 
-export function rememberAccount(email: string): void {
+export interface Account {
+  email: string;
+  name: string;
+  photo: string;
+  /** Data URL, for the first frame and offline. */
+  copy?: string;
+}
+
+export function getRememberedProfile(): Account | null {
+  const email = getRememberedAccount();
+  if (!email) return null;
   try {
+    const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null') as Partial<Account> | null;
+    return { email, name: p?.name ?? '', photo: p?.photo ?? '', copy: p?.copy };
+  } catch {
+    return { email, name: '', photo: '' };
+  }
+}
+
+export function rememberAccount({ email, name, photo }: Account): void {
+  const previous = getRememberedProfile();
+  const copy = previous?.photo === photo ? previous.copy : undefined;
+  try {
+    // A failed write below must not leave the previous account's photo behind.
+    localStorage.removeItem(PROFILE_KEY);
     localStorage.setItem(ACCOUNT_KEY, email);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, photo, copy }));
+  } catch {}
+}
+
+export function rememberPhotoCopy(photo: string, copy: string): void {
+  const profile = getRememberedProfile();
+  // A late load must not restore a signed-out or replaced account.
+  if (profile?.photo !== photo) return;
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name, photo, copy }));
   } catch {}
 }
 
@@ -183,6 +217,7 @@ export function signOut(): void {
   localStorage.removeItem(STORE_KEY);
   localStorage.removeItem(GRANTED_KEY);
   localStorage.removeItem(ACCOUNT_KEY);
+  localStorage.removeItem(PROFILE_KEY);
   _revoke(t);
   window.location.reload();
 }

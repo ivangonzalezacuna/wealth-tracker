@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 
-import { getToken } from '../auth/google';
+import { getToken, type Account } from '../auth/google';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
@@ -180,16 +180,22 @@ export async function getCloudModifiedTime(): Promise<string | null> {
   return file?.modifiedTime ?? null;
 }
 
-export async function fetchAccountEmail(): Promise<string | null> {
+export async function fetchAccount(): Promise<Account | null> {
   try {
     const token = await getToken();
-    const res = await fetch(`${DRIVE_API}/about?fields=user(emailAddress)`, {
+    const res = await fetch(`${DRIVE_API}/about?fields=user(emailAddress,displayName,photoLink)`, {
       headers: { Authorization: 'Bearer ' + token },
     });
     if (!res.ok) return null;
-    const data = await res.json();
-    const email = data?.user?.emailAddress;
-    return typeof email === 'string' && email ? email : null;
+    const user = (await res.json())?.user;
+    const email = user?.emailAddress;
+    if (typeof email !== 'string' || !email) return null;
+    return {
+      email,
+      name: typeof user.displayName === 'string' ? user.displayName : '',
+      // Drive links a 64px image by default, too soft for a phone screen.
+      photo: typeof user.photoLink === 'string' ? user.photoLink.replace(/=s64$/, '=s192') : '',
+    };
   } catch {
     return null;
   }

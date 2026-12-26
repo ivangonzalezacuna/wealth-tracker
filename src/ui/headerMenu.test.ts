@@ -10,7 +10,13 @@ function setup(theme: UserThemePref = 'system') {
   let current = theme;
   const onTheme = vi.fn((t: UserThemePref) => (current = t));
   const onSignOut = vi.fn();
-  const menu = initHeaderMenu({ getTheme: () => current, onTheme, onSignOut })!;
+  const menu = initHeaderMenu({
+    getTheme: () => current,
+    onTheme,
+    onSignOut,
+    account: null,
+    connected: false,
+  })!;
   closeMenus.push(menu.close);
   const btn = document.getElementById('btn-header-menu') as HTMLButtonElement;
   const list = document.getElementById('header-menu')!;
@@ -70,10 +76,42 @@ describe('header menu', () => {
   it('shows the connected account email when known', () => {
     const { menu } = setup();
     const note = document.querySelector<HTMLElement>('.header-menu-note')!;
-    menu.setAccount('me@example.com');
+    menu.setAccount({ email: 'me@example.com', name: '', photo: '' });
     expect(note.textContent).toBe('Signed in as me@example.com');
     menu.setAccount(null);
     expect(note.textContent).toBe('Signed in with Google');
+  });
+
+  it('stays blank while a photo without a saved copy loads', () => {
+    const { menu, btn } = setup();
+    const photo = 'https://lh3.googleusercontent.com/a/x';
+    menu.setAccount({ email: 'me@example.com', name: 'Ada King Lovelace', photo });
+    expect(btn.textContent).toBe('');
+    expect(btn.querySelector('img')).toBeNull();
+  });
+
+  it('draws a saved photo copy at once, and initials without a photo', () => {
+    const { menu, btn } = setup();
+    const account = { email: 'me@example.com', name: 'Ada King Lovelace', photo: '' };
+    menu.setAccount(account);
+    expect(btn.textContent).toBe('AK');
+    const copy = 'data:image/jpeg;base64,AA==';
+    menu.setAccount({ ...account, photo: 'https://lh3.googleusercontent.com/a/x', copy });
+    expect(btn.querySelector('img')?.getAttribute('src')).toBe(copy);
+  });
+
+  it('tells connected, disconnected and never connected apart', () => {
+    const { menu, btn } = setup();
+    expect(btn.dataset.account).toBe('none');
+    menu.setAccount({ email: 'me@example.com', name: '', photo: '' });
+    expect(btn.textContent).toBe('M');
+    expect(btn.dataset.account).toBe('off');
+    menu.setConnected(true);
+    expect(btn.dataset.account).toBe('on');
+    menu.setAccount(null);
+    expect(btn.dataset.account).toBe('on');
+    menu.setConnected(false);
+    expect(btn.dataset.account).toBe('none');
   });
 
   it('arrow keys move between items, Escape closes and refocuses the button', () => {
