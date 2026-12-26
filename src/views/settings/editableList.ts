@@ -97,7 +97,7 @@ export function rowActionsHtml(
 }
 
 // Module level, so a draft keeps its baseline across re-renders.
-const _baselines = new Map<string, string>();
+const _opened = new Map<string, unknown[]>();
 
 const stableJson = (value: unknown) =>
   JSON.stringify(value, (key, v: unknown) =>
@@ -117,14 +117,20 @@ export interface EditableListController<T> {
   items(): T[];
   /** Call before opening anything that edits existing rows. */
   begin(): void;
-  /** Throws when saving would undo a change made since the draft started. */
-  assertUnchanged(): void;
+  /** The stored rows as they were when the draft started, if they have changed since. */
+  openedIfChanged(): T[] | undefined;
   /** False, with a message, if the row has moved or changed. */
   stillAt(index: number, item: T): boolean;
   previewAdd(next: T): T[];
-  previewUpdate(index: number, next: T): T[];
+  /** `from` is the row the edit started on, which newer data may have moved. */
+  previewUpdate(index: number, next: T, from?: T): T[];
   toggleRemoval(index: number): T[];
 }
+
+const identity = (item: object): unknown => {
+  const { id, isin, label } = item as { id?: string; isin?: string; label?: string };
+  return id || isin || label;
+};
 
 export function createEditableListController<T extends object>(opts: {
   getItems: () => T[];
@@ -133,8 +139,8 @@ export function createEditableListController<T extends object>(opts: {
   stored?: () => T[];
 }): EditableListController<T> {
   const begin = () => {
-    if (!opts.getItems().some(hasDraftMark))
-      _baselines.set(opts.msgId, fingerprint(opts.stored?.()));
+    if (opts.stored && !opts.getItems().some(hasDraftMark))
+      _opened.set(opts.msgId, structuredClone(opts.stored()));
   };
   const commit = (updated: T[]) => {
     for (const item of opts.getItems()) _rowErrors.delete(item);
@@ -153,21 +159,27 @@ export function createEditableListController<T extends object>(opts: {
       toastResult(opts.msgId, t.settings.changedElsewhere, 'error');
       return false;
     },
-    assertUnchanged: () => {
-      const baseline = _baselines.get(opts.msgId);
-      if (baseline !== undefined && baseline !== fingerprint(opts.stored?.()))
-        throw new Error(t.settings.changedElsewhere);
+    openedIfChanged: () => {
+      const opened = _opened.get(opts.msgId) as T[] | undefined;
+      return opened && fingerprint(opened) !== fingerprint(opts.stored?.()) ? opened : undefined;
     },
     previewAdd(next) {
       begin();
       _newDrafts.add(next);
       return commit([...opts.getItems(), next]);
     },
-    previewUpdate(index, next) {
-      const prev = opts.getItems()[index];
-      if (prev && _newDrafts.has(prev)) _newDrafts.add(next);
-      else _editedDrafts.add(next);
-      return commit(opts.getItems().map((item, itemIndex) => (itemIndex === index ? next : item)));
+    previewUpdate(index, next, from) {
+      const items = opts.getItems();
+      const at =
+        !from || items[index] === from
+          ? index
+          : items.findIndex((item) => identity(item) === identity(from));
+      const prev = items[at];
+      if (prev && !_newDrafts.has(prev)) _editedDrafts.add(next);
+      else _newDrafts.add(next);
+      return commit(
+        prev ? items.map((item, itemIndex) => (itemIndex === at ? next : item)) : [...items, next],
+      );
     },
     toggleRemoval(index) {
       const items = opts.getItems();

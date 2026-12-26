@@ -45,8 +45,18 @@ import { buildAppSecuritySuggestions } from './securityData';
 import { getNonBaseCurrencies } from '../model/snapshotFx';
 import { APP_CURRENCY } from '../fx';
 import { prefetchMonthEndRates, type FxPrefetchResult } from '../services/fxRateService';
+import { combineDraft } from './combineDraft';
+import { validateFinancialData } from '../db/accountData';
+import {
+  rowsToSnapshot,
+  rowsToTransaction,
+  snapshotRows,
+  transactionFields,
+  transactionRows,
+} from '../sync/entryRows';
 import {
   state,
+  ensureCanDraft,
   ensureWriteAccess,
   runSynchronizedWrite,
   performWriteAction,
@@ -102,9 +112,7 @@ async function saveSnapshot(snap: Snapshot): Promise<boolean | 'cancelled'> {
 }
 
 async function saveMonthlyUpdate(editDate?: string, month?: string, switching = false) {
-  const opening = editDate ?? month ?? lastLoggableMonth();
-  if (!switching && !(await ensureWriteAccess('snap-msg', t.snapshot.openingNext(fmtMon(opening)))))
-    return showLogView('snapshots');
+  if (!switching && !(await ensureCanDraft('snap-msg'))) return showLogView('snapshots');
 
   const accounts = getAccounts();
   if (!editDate && !month) {
@@ -118,13 +126,8 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
     }
   }
   const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
-  const opened = new Map(state.snaps.map((s) => [s.date, anyOrder(s)]));
-  const unlessChanged = (snap: Snapshot) => {
-    const now = state.snaps.find((s) => s.date === snap.date);
-    if (anyOrder(now) === (opened.get(snap.date) ?? anyOrder(undefined))) return saveSnapshot(snap);
-    notify(t.compare.draftStale, { variant: 'error' });
-    return Promise.resolve(false);
-  };
+  const opened = new Map(state.snaps.map((s) => [s.date, { ...s }]));
+  const openedAccounts = accounts.map((a) => a.id || a.key || '');
   const target = month ?? lastLoggableMonth();
 
   await snapshotDialog({
@@ -148,8 +151,58 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
         throw new Error(t.snapshot.mappingBlocked);
       await runSynchronizedWrite({ action: () => saveSnapshotMapping(type, mapping) });
     },
-    onSave: unlessChanged,
+    onSave: (typed) => saveDraft(typed, opened.get(typed.date), openedAccounts),
   });
+}
+
+/** `opened` is the month as it was when the dialog opened. */
+async function saveDraft(
+  typed: Snapshot,
+  opened: Snapshot | undefined,
+  openedAccounts: string[],
+): Promise<boolean | 'cancelled'> {
+  const { date } = typed;
+  let cancelled = false;
+  const next = t.snapshot.savingNext(fmtMon(date));
+  if (!(await ensureWriteAccess('snap-msg', next, () => (cancelled = true))))
+    return cancelled ? 'cancelled' : false;
+
+  // Accounts can change elsewhere even when this month did not.
+  const saveIfItFits = (snapshot: Snapshot) => {
+    if (fitsTogether(snapshot, openedAccounts)) return saveSnapshot(snapshot);
+    notify(t.compare.draftInvalid, { variant: 'error' });
+    return false;
+  };
+  const current = () => state.snaps.find((s) => s.date === date);
+  if (anyOrder(current()) === anyOrder(opened)) return saveIfItFits(typed);
+
+  const rows = await combineDraft(snapshotRows(date, opened), snapshotRows(date, typed), () =>
+    snapshotRows(date, current()),
+  );
+  if (!rows) return false;
+  const combined = rowsToSnapshot(date, rows);
+  if (!combined) {
+    notify(t.compare.deletedElsewhere, { variant: 'error' });
+    return true;
+  }
+  return saveIfItFits(combined);
+}
+
+function fitsTogether(snapshot: Snapshot, openedAccounts: string[]): boolean {
+  const accounts = getAccounts();
+  const kept = new Set(accounts.map((a) => a.id || a.key || ''));
+  const gone = new Set(openedAccounts.filter((id) => !kept.has(id)));
+  const usesGone = Object.entries(snapshot).some(
+    ([key, value]) => value && gone.has(parsePositionKey(key)?.accountId ?? key),
+  );
+  if (usesGone) return false;
+  try {
+    const others = state.snaps.filter((s) => s.date !== snapshot.date);
+    validateFinancialData({ accounts, settings: getSettings(), snapshots: [...others, snapshot] });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function switchMonth(month: string) {
@@ -178,8 +231,20 @@ export function addSnapForMonth(month: string) {
   void saveMonthlyUpdate(undefined, month);
 }
 
+function watchSnapshots(dates: string[]): () => boolean {
+  const read = () =>
+    JSON.stringify(dates.map((date) => anyOrder(state.snaps.find((s) => s.date === date))));
+  const before = read();
+  return () => read() === before;
+}
+
+function refuseDelete(): void {
+  notify(t.compare.changedBeforeDelete, { variant: 'error' });
+}
+
 export async function delSnap(date: string, btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingNext(fmtMon(date))))) return;
+  if (!(await ensureCanDraft('snap-msg'))) return;
+  const unchanged = watchSnapshots([date]);
   const ok = await confirmDialog({
     title: t.snapshot.deleteTitle(fmtMon(date)),
     body: t.snapshot.cannotUndo,
@@ -187,6 +252,8 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
     danger: true,
   });
   if (!ok) return;
+  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingNext(fmtMon(date))))) return;
+  if (!unchanged()) return refuseDelete();
   await performWriteAction({
     msgId: 'snap-msg',
     button: btn,
@@ -212,10 +279,11 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
 }
 
 export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
-  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingManyNext))) return;
+  if (!(await ensureCanDraft('snap-msg'))) return;
   const existingDates = new Set(state.snaps.map((s) => s.date));
   const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
   if (!selectedDates.length) return;
+  const unchanged = watchSnapshots(selectedDates);
   const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
   const summary = t.snapshot.listWithMore(summaryItems.join(', '), selectedDates.length - 3);
   const ok = await confirmDialog({
@@ -225,6 +293,8 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
     danger: true,
   });
   if (!ok) return;
+  if (!(await ensureWriteAccess('snap-msg', t.snapshot.deletingManyNext))) return;
+  if (!unchanged()) return refuseDelete();
   await performWriteAction({
     msgId: 'snap-msg',
     button: btn,
@@ -271,22 +341,23 @@ export async function persistTransactionsState(nextPd: PortfolioData | null): Pr
 const writeProblem = (ledger: Transaction[]): string | null =>
   isSyncBusy() ? t.shell.write.busy : ledgerProblem(ledger);
 
+const txContent = (tx: Transaction | undefined) => tx && JSON.stringify(transactionFields(tx));
+
+/** Row ids can change when newer data arrives; the transaction's own id does not. */
+function txFinder(known: Transaction): () => Transaction | undefined {
+  const content = txContent(known);
+  return () => state.txs.find((tx) => (known.id ? tx.id === known.id : txContent(tx) === content));
+}
+
 export async function addManualTransaction(): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', t.txActions.addingNext))) return;
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      suggestions,
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-      check: (next) => writeProblem([...state.txs, next]),
-    });
-    if (!draft) return;
+  if (!(await ensureCanDraft('tx-msg'))) return;
+  const commit = async (draft: Transaction): Promise<boolean | string> => {
+    if (!(await ensureWriteAccess('tx-msg', t.txActions.addingNext))) return false;
     const candidate = [...state.txs, draft].sort((a, b) => a.date.localeCompare(b.date));
+    const problem = writeProblem(candidate);
+    if (problem) return problem;
     const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
+    return performWriteAction({
       msgId: 'tx-msg',
       action: async () => {
         await insertTransaction(draft);
@@ -296,57 +367,99 @@ export async function addManualTransaction(): Promise<void> {
       },
       successMessage: t.txActions.added,
     });
+  };
+  try {
+    await transactionDialog({
+      suggestions: buildAppSecuritySuggestions(state.txs),
+      currencySuggestions: accountCurrencyList(
+        getAccounts(),
+        state.txs.map((t) => t.currency),
+      ),
+      check: (next) => writeProblem([...state.txs, next]),
+      commit: reportingErrors(commit),
+    });
   } catch (err) {
     showMsg('tx-msg', t.common.errorWith((err as Error).message), false);
   }
 }
 
+function reportingErrors(commit: (draft: Transaction) => Promise<boolean | string>) {
+  return async (draft: Transaction) => {
+    try {
+      return await commit(draft);
+    } catch (err) {
+      showMsg('tx-msg', t.common.errorWith((err as Error).message), false);
+      return false;
+    }
+  };
+}
+
 const anyOrder = (snap: Snapshot | undefined) => JSON.stringify(Object.entries(snap ?? {}).sort());
 
-const bigintText = (_: string, value: unknown) =>
-  typeof value === 'bigint' ? String(value) : value;
-
 export async function editManualTransaction(rowId: bigint): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', t.txActions.openingNext))) return;
-  const existing = state.txs.find((t) => t.rowId === rowId);
-  if (!existing) {
+  if (!(await ensureCanDraft('tx-msg'))) return;
+  const found = state.txs.find((t) => t.rowId === rowId);
+  if (!found) {
     showMsg('tx-msg', t.txActions.notFound, false);
     return;
   }
 
-  const before = JSON.stringify(existing, bigintText);
-  try {
-    const suggestions = buildAppSecuritySuggestions(state.txs);
-    const draft = await transactionDialog({
-      existing,
-      suggestions,
-      check: (next) => writeProblem(state.txs.map((t) => (t.rowId === rowId ? next : t))),
-      currencySuggestions: accountCurrencyList(
-        getAccounts(),
-        state.txs.map((t) => t.currency),
-      ),
-    });
-    if (!draft) return;
-    if (
-      JSON.stringify(
-        state.txs.find((t) => t.rowId === rowId),
-        bigintText,
-      ) !== before
-    ) {
-      showMsg('tx-msg', t.compare.draftStale, false);
-      return;
+  const existing = { ...found };
+  const find = txFinder(existing);
+  const replaced = (next: Transaction) => {
+    const current = find();
+    return current
+      ? state.txs.map((tx) => (tx === current ? { ...next, rowId: current.rowId } : tx))
+      : [...state.txs, next];
+  };
+  const commit = async (draft: Transaction): Promise<boolean | string> => {
+    if (!(await ensureWriteAccess('tx-msg', t.txActions.updatingNext))) return false;
+    let next = draft;
+    if (txContent(find()) !== txContent(existing)) {
+      // The form shows 1 for a rate that was never stored; that is not an edit.
+      const typed =
+        !existing.fxRate && draft.fxRate === 1 ? { ...draft, fxRate: existing.fxRate } : draft;
+      const key = existing.id;
+      const rows = await combineDraft(
+        transactionRows(key, existing),
+        transactionRows(key, typed),
+        () => transactionRows(key, find()),
+      );
+      if (!rows) return false;
+      const combined = rowsToTransaction(key, rows);
+      if (!combined) {
+        notify(t.compare.deletedElsewhere, { variant: 'error' });
+        return true;
+      }
+      next = combined;
     }
-    const candidate = state.txs.map((t) => (t.rowId === rowId ? { ...draft, rowId } : t));
+    const current = find();
+    const candidate = replaced(next);
+    const problem = writeProblem(candidate);
+    if (problem) return problem;
     const nextPd = computePdOrThrow(candidate);
-    await performWriteAction({
+    return performWriteAction({
       msgId: 'tx-msg',
       action: async () => {
-        await updateTransaction(rowId, draft);
+        if (current?.rowId != null) await updateTransaction(current.rowId, next);
+        else await insertTransaction(next);
         scheduleUpload();
         await persistTransactionsState(nextPd);
         renderAll();
       },
       successMessage: t.txActions.updated,
+    });
+  };
+  try {
+    await transactionDialog({
+      existing,
+      suggestions: buildAppSecuritySuggestions(state.txs),
+      check: (next) => writeProblem(replaced(next)),
+      currencySuggestions: accountCurrencyList(
+        getAccounts(),
+        state.txs.map((t) => t.currency),
+      ),
+      commit: reportingErrors(commit),
     });
   } catch (err) {
     showMsg('tx-msg', t.common.errorWith((err as Error).message), false);
@@ -354,13 +467,15 @@ export async function editManualTransaction(rowId: bigint): Promise<void> {
 }
 
 export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElement): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingNext))) return;
+  if (!(await ensureCanDraft('tx-msg'))) return;
   const tx = state.txs.find((t) => t.rowId === rowId);
   if (!tx) {
     showMsg('tx-msg', t.txActions.notFound, false);
     return;
   }
 
+  const find = txFinder(tx);
+  const content = txContent(tx);
   const ok = await confirmDialog({
     title: t.txActions.deleteTitle(fmtDay(tx.date)),
     body: `${txTypeCode(tx.type)} ${tx.isin || tx.name || ''}`.trim() || t.snapshot.cannotUndo,
@@ -368,7 +483,11 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
     danger: true,
   });
   if (!ok) return;
-  const candidate = state.txs.filter((t) => t.rowId !== rowId);
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingNext))) return;
+  const current = find();
+  if (current?.rowId == null || txContent(current) !== content) return refuseDelete();
+  const currentId = current.rowId;
+  const candidate = state.txs.filter((t) => t !== current);
   const problem = ledgerProblem(candidate);
   if (problem) {
     notify(t.txActions.notDeleted(problem), { variant: 'error' });
@@ -382,7 +501,7 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
     keepDisabledOnSuccess: true,
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
-      await deleteTransaction(rowId);
+      await deleteTransaction(currentId);
       scheduleUpload();
       await persistTransactionsState(nextPd);
       renderAll();
@@ -395,7 +514,7 @@ export async function delTransactionsBulk(
   rowIds: bigint[],
   btn?: HTMLButtonElement,
 ): Promise<void> {
-  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingManyNext))) return;
+  if (!(await ensureCanDraft('tx-msg'))) return;
   const selectedKeys = new Set(rowIds.map((id) => id.toString()));
   const selectedTxs = state.txs.filter((tx) => tx.rowId && selectedKeys.has(tx.rowId.toString()));
   const uniqueIds = [
@@ -407,14 +526,7 @@ export async function delTransactionsBulk(
     .map((tx) => `${tx.date} ${txTypeCode(tx.type)}`)
     .join(', ');
   const summary = t.snapshot.listWithMore(summaryItems, selectedTxs.length - 3);
-  const deleteKeys = new Set(uniqueIds.map((id) => id.toString()));
-  const candidate = state.txs.filter((tx) => !tx.rowId || !deleteKeys.has(tx.rowId.toString()));
-  const problem = ledgerProblem(candidate);
-  if (problem) {
-    notify(t.txActions.nothingDeleted(problem), { variant: 'error' });
-    return;
-  }
-  const nextPd = computePdOrThrow(candidate);
+  const watched = selectedTxs.map((tx) => ({ find: txFinder(tx), content: txContent(tx) }));
   const ok = await confirmDialog({
     title: t.txActions.deleteManyTitle(uniqueIds.length),
     body: t.txActions.deleteManyBody(summary),
@@ -422,6 +534,21 @@ export async function delTransactionsBulk(
     danger: true,
   });
   if (!ok) return;
+  if (!(await ensureWriteAccess('tx-msg', t.txActions.deletingManyNext))) return;
+  const current = watched.map(({ find, content }) => {
+    const tx = find();
+    return txContent(tx) === content ? tx : undefined;
+  });
+  if (current.some((tx) => tx?.rowId == null)) return refuseDelete();
+  const currentIds = current.map((tx) => tx!.rowId!);
+  const deleted = new Set(current);
+  const candidate = state.txs.filter((tx) => !deleted.has(tx));
+  const problem = ledgerProblem(candidate);
+  if (problem) {
+    notify(t.txActions.nothingDeleted(problem), { variant: 'error' });
+    return;
+  }
+  const nextPd = computePdOrThrow(candidate);
   await performWriteAction({
     msgId: 'tx-msg',
     button: btn,
@@ -429,7 +556,7 @@ export async function delTransactionsBulk(
     keepDisabledOnSuccess: true,
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
-      await deleteTransactions(uniqueIds);
+      await deleteTransactions(currentIds);
       await persistTransactionsState(nextPd);
       scheduleUpload();
       renderAll();

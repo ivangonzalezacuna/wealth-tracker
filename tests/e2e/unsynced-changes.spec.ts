@@ -21,12 +21,19 @@ async function prepareNotConnected(page: Page): Promise<void> {
 
 const chip = (page: Page) => page.locator('#sync-status');
 
+/** Online, a save needs a connection, so local-only changes are made offline. */
+async function addSnapshotOffline(page: Page, snapshot: Parameters<typeof addSnapshot>[1]) {
+  await page.context().setOffline(true);
+  await addSnapshot(page, snapshot);
+  await page.context().setOffline(false);
+}
+
 test.describe('unsynced changes', () => {
   test('stay on the device and keep showing "Not synced" across reloads', async ({ page }) => {
     await prepareNotConnected(page);
     await gotoApp(page);
     const month = monthOffsetValue(-1);
-    await addSnapshot(page, { month, note: 'Never pushed' });
+    await addSnapshotOffline(page, { month, note: 'Never pushed' });
 
     await expect(chip(page)).toContainText('Not synced');
     await expect(chip(page)).toHaveAttribute('data-action', 'sync');
@@ -43,7 +50,7 @@ test.describe('unsynced changes', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await prepareNotConnected(page);
     await gotoApp(page);
-    await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Phone pending' });
+    await addSnapshotOffline(page, { month: monthOffsetValue(-1), note: 'Phone pending' });
 
     await expect(chip(page)).toBeHidden();
     await expect(page.locator('#sync-sub')).toHaveText('Not synced');
@@ -80,7 +87,7 @@ test.describe('unsynced changes', () => {
   test('going offline keeps saying the changes are not synced', async ({ page, context }) => {
     await prepareNotConnected(page);
     await gotoApp(page);
-    await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Offline pending' });
+    await addSnapshotOffline(page, { month: monthOffsetValue(-1), note: 'Offline pending' });
     await expect(chip(page)).toContainText('Not synced');
 
     await context.setOffline(true);
@@ -91,7 +98,7 @@ test.describe('unsynced changes', () => {
   test('signing out asks first and can be cancelled', async ({ page }) => {
     await prepareNotConnected(page);
     await gotoApp(page);
-    await addSnapshot(page, { month: monthOffsetValue(-1), note: 'Before sign-out' });
+    await addSnapshotOffline(page, { month: monthOffsetValue(-1), note: 'Before sign-out' });
     await expect(chip(page)).toContainText('Not synced');
 
     await signOut(page);

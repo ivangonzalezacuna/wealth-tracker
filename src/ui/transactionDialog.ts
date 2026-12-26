@@ -22,12 +22,15 @@ import { resolveRate } from '../fx';
 
 let _activeExisting: Transaction | undefined = undefined;
 let _activeCheck: TransactionDialogOptions['check'];
+let _activeCommit: TransactionDialogOptions['commit'];
+let _saving = false;
 let _activeSuggestionPairs: SecuritySuggestionPair[] = [];
 const _dialog = createDialogController<Transaction | null>(null, {
   overlaySelector: '.tx-dialog-overlay',
   reset: () => {
     _activeExisting = undefined;
     _activeSuggestionPairs = [];
+    _saving = false;
   },
 });
 
@@ -76,6 +79,8 @@ interface TransactionDialogOptions {
   suggestions?: SecuritySuggestions;
   currencySuggestions?: string[];
   check?: (draft: Transaction) => string | null;
+  /** Saves while the dialog stays open: false keeps it open, a string is shown as the reason. */
+  commit?: (draft: Transaction) => Promise<boolean | string>;
 }
 
 export function transactionDialog(
@@ -85,6 +90,8 @@ export function transactionDialog(
     _dialog.begin(resolve);
     _activeExisting = opts.existing;
     _activeCheck = opts.check;
+    _activeCommit = opts.commit;
+    _saving = false;
     _activeSuggestionPairs = opts.suggestions?.pairs ?? [];
     const existing = opts.existing;
     const today = localToday();
@@ -221,9 +228,9 @@ export function transactionDialog(
       attachCombobox(currencyInput, toComboOptions(opts.currencySuggestions ?? []));
     openDialogShell(_dialog, {
       overlay,
-      onDismiss: () => _dismiss(null),
-      onCancel: () => _dismiss(null),
-      onSubmit: _submit,
+      onDismiss: () => _cancel(),
+      onCancel: () => _cancel(),
+      onSubmit: () => void _submit(),
       cancelSelector: '.js-txd-cancel',
       confirmDiscard,
       submitSelector: '.js-txd-submit',
@@ -254,9 +261,9 @@ export function transactionDialog(
   });
 }
 
-function _submit(): void {
+async function _submit(): Promise<void> {
   const overlay = _dialog.overlay();
-  if (!overlay) return;
+  if (!overlay || _saving) return;
 
   const { get, setErr } = makeDialogHelpers(overlay);
 
@@ -388,14 +395,35 @@ function _submit(): void {
     note: noteVal,
   };
 
-  const problem = _activeCheck?.(draft);
-  if (problem) {
+  const showProblem = (problem: string): void => {
     setErr(sharesVisible ? 'txd-shares' : 'txd-date', problem);
     focusFirstInvalid(overlay);
-    return;
-  }
+  };
+  const problem = _activeCheck?.(draft);
+  if (problem) return showProblem(problem);
+  if (!_activeCommit) return _dismiss(draft);
 
-  _dismiss(draft);
+  const buttons = [...overlay.querySelectorAll<HTMLButtonElement>('.dialog-actions button')];
+  const setSaving = (saving: boolean): void => {
+    _saving = saving;
+    if (saving) overlay.setAttribute('aria-busy', 'true');
+    else overlay.removeAttribute('aria-busy');
+    for (const button of buttons) button.disabled = saving;
+  };
+  setSaving(true);
+  let result: boolean | string = false;
+  try {
+    result = await _activeCommit(draft);
+  } finally {
+    if (_dialog.overlay() === overlay) setSaving(false);
+  }
+  if (_dialog.overlay() !== overlay) return;
+  if (result === true) _dismiss(draft);
+  else if (result) showProblem(result);
+}
+
+function _cancel(): void {
+  if (!_saving) _dismiss(null);
 }
 
 function _dismiss(result: Transaction | null): void {

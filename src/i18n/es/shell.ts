@@ -43,6 +43,8 @@ export const shell: typeof en = {
     loading: 'Obteniendo tus datos más recientes…',
     signingIn: 'Iniciando sesión…',
     cancelled: 'Inicio de sesión cancelado',
+    saveNeedsOwner: (email: string) =>
+      `Inicia sesión como ${email} para guardar. No se ha guardado nada.`,
     blocked: 'Se ha bloqueado la ventana de inicio de sesión de Google. Vuelve a intentarlo.',
     blockedToast:
       'Se ha bloqueado la ventana de inicio de sesión de Google. Pulsa el estado de sincronización para reintentarlo.',
@@ -64,6 +66,8 @@ export const shell: typeof en = {
   },
   write: {
     signInFirst: 'Inicia sesión primero.',
+    notConnected:
+      'Sin conexión con Google, así que no se ha guardado nada. Lo que has escrito se conserva.',
     busy: 'Hay una sincronización o un guardado en curso. Vuelve a intentarlo en un momento.',
     resolveFirst:
       'Resuelve primero el conflicto de sincronización o termina la recuperación y vuelve a guardar. No se ha guardado nada.',

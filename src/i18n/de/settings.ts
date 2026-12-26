@@ -10,7 +10,6 @@ export const settings: typeof En.settings = {
   changedElsewhere: 'Anderswo geändert. Verwirf den Entwurf, um neu zu laden.',
   troubleshooting: 'Fehlerbehebung',
   savingNext: 'Jetzt werden deine Änderungen gespeichert.',
-  openingNext: 'Jetzt werden deine Einstellungen geöffnet.',
   historyLoadFailed: (error) => `Der Änderungsverlauf konnte nicht geladen werden: ${error}`,
   tabs: {
     portfolio: { label: 'Portfolio', desc: 'Konten, Positionen, Immobilien' },
@@ -204,12 +203,6 @@ export const settings: typeof En.settings = {
     save: 'Immobilien speichern',
     count: (n) => `${num(n)} ${plural(n, 'Immobilie', 'Immobilien')}`,
     discardFailed: (error) => `Immobilien konnten nicht verworfen werden: ${error}`,
-    changedBeforeRemove:
-      'Die Immobilien wurden anderswo geändert. Öffne die Immobilie erneut, bevor du sie entfernst.',
-    changedBeforeUpdate:
-      'Die Immobilien wurden anderswo geändert. Brich ab und verwirf den Entwurf, um sie neu zu laden.',
-    changedBeforeSave:
-      'Die Immobilien wurden anderswo geändert. Verwirf den Entwurf, um sie neu zu laden.',
     editFailed: (error) => `Immobilie konnte nicht bearbeitet werden: ${error}`,
     saved: 'Immobilien gespeichert',
     saveFailed: (error) => `Immobilien konnten nicht gespeichert werden: ${error}`,

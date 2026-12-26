@@ -1,3 +1,4 @@
+import { connectForEdit, needsConnect } from '../../app/bridge';
 import { t } from '../../i18n';
 import { forceFullResync, hasSyncConflict, openSyncConflictResolver } from '../../app/bridge';
 import {
@@ -162,6 +163,11 @@ async function guardedImporterWrite(
   if (!done) throw new Error(t.settings.busyRetry);
 }
 
+/** These save from a dialog, outside the cards that connect on Save. */
+function connectImporter(): boolean | Promise<boolean> {
+  return !needsConnect() || connectForEdit('importer-dialog-msg', t.settings.savingNext);
+}
+
 async function resetImporter(type: string, button: HTMLButtonElement): Promise<boolean> {
   const without = () =>
     updateSnapshotMapping(getSettings()[SNAPSHOT_MAPPINGS_KEY], type, null, getAccounts());
@@ -182,7 +188,7 @@ async function resetImporter(type: string, button: HTMLButtonElement): Promise<b
     confirmLabel: t.settings.integrations.resetConfirm,
     danger: true,
   });
-  if (!ok) return false;
+  if (!ok || !(await connectImporter())) return false;
   await guardedImporterWrite(button, () =>
     setSettings({ [SNAPSHOT_MAPPINGS_KEY]: resetAll ? '' : without() }),
   );
@@ -205,6 +211,7 @@ function editImporter(root: HTMLElement, idx: number): void {
     mapping,
     issue,
     onSave: async (next, button) => {
+      if (!(await connectImporter())) throw new Error(t.shell.write.notConnected);
       await guardedImporterWrite(button, () => saveSnapshotMapping(parser.id, next));
       done(t.settings.integrations.mappingSaved);
     },

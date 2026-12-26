@@ -13,7 +13,6 @@ export const app = {
   _lastSyncOkAt: null as number | null,
   _headerMenu: null as HeaderMenu | null,
   _navScrollHint: null as (() => void) | null,
-  _autoConnectDeclined: false,
   _initialLoad: false,
   _connecting: false,
   _renderedSignature: null as string | null,

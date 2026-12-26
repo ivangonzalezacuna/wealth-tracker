@@ -14,17 +14,17 @@ const listOver = (
     stored,
   });
 
-describe('assertUnchanged', () => {
+describe('openedIfChanged', () => {
   it('ignores the order rows are listed in', () => {
     let rows = [{ isin: 'A' }, { isin: 'B' }];
     const controller = listOver(() => rows);
     controller.begin();
 
     rows = [{ isin: 'B' }, { isin: 'A' }];
-    expect(() => controller.assertUnchanged()).not.toThrow();
+    expect(controller.openedIfChanged()).toBeUndefined();
 
     rows = [{ isin: 'B' }];
-    expect(() => controller.assertUnchanged()).toThrow();
+    expect(controller.openedIfChanged()).toEqual([{ isin: 'A' }, { isin: 'B' }]);
   });
 });
 

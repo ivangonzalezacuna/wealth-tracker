@@ -14,7 +14,6 @@ export const snapshot: typeof En.snapshot = {
   futureMonth: 'Zukünftige Monate können nicht erfasst werden.',
   saving: 'Wird gespeichert...',
   savingNext: (month) => `Danach wird ${month} gespeichert.`,
-  openingNext: (month) => `Danach wird ${month} geöffnet.`,
   saved: (month) => `Monatsstand für ${month} gespeichert.`,
   mappingNext: 'Danach wird die Importzuordnung gespeichert.',
   mappingBlocked:
@@ -36,8 +35,8 @@ export const snapshot: typeof En.snapshot = {
 
 export const txActions: typeof En.txActions = {
   addingNext: 'Danach wird eine Transaktion hinzugefügt.',
+  updatingNext: 'Danach wird die Transaktion gespeichert.',
   added: 'Transaktion hinzugefügt.',
-  openingNext: 'Danach wird die Transaktion geöffnet.',
   notFound: 'Transaktion nicht gefunden.',
   updated: 'Transaktion aktualisiert.',
   deletingNext: 'Danach wird die Transaktion gelöscht.',

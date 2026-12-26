@@ -61,11 +61,13 @@ export function renderDraftBar(): void {
   refreshAttention();
 }
 
-const settled = () => !isBusy() && !document.querySelector('.confirm-overlay');
+const asking = () => !!document.querySelector('.confirm-overlay, .review-overlay');
+const settled = () => !isBusy() && !asking();
 
 export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
   save.click();
-  for (let waited = 0; waited < 30_000; waited += 100) {
+  // Time spent answering a dialog does not count against the save.
+  for (let waited = 0; waited < 30_000; waited += asking() ? 0 : 100) {
     await new Promise((resolve) => setTimeout(resolve, 100));
     if (settled()) break;
   }

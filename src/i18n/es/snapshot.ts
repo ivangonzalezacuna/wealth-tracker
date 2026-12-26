@@ -14,7 +14,6 @@ export const snapshot: typeof En.snapshot = {
   futureMonth: 'No se puede registrar un mes futuro.',
   saving: 'Guardando...',
   savingNext: (month) => `A continuación se guardará ${month}.`,
-  openingNext: (month) => `A continuación se abrirá ${month}.`,
   saved: (month) => `Registro de ${month} guardado.`,
   mappingNext: 'A continuación se guardará la asignación de importación.',
   mappingBlocked:
@@ -36,8 +35,8 @@ export const snapshot: typeof En.snapshot = {
 
 export const txActions: typeof En.txActions = {
   addingNext: 'A continuación se añadirá una transacción.',
+  updatingNext: 'A continuación se guardará la transacción.',
   added: 'Transacción añadida.',
-  openingNext: 'A continuación se abrirá la transacción.',
   notFound: 'No se ha encontrado la transacción.',
   updated: 'Transacción actualizada.',
   deletingNext: 'A continuación se eliminará la transacción.',

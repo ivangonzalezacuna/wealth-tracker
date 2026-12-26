@@ -248,10 +248,24 @@ export function canEdit(): boolean {
 }
 
 function needsConnect(): boolean {
-  return canEdit() && !isSignedIn() && !app._autoConnectDeclined && navigator.onLine;
+  return canEdit() && !isSignedIn() && navigator.onLine;
 }
 
-/** All writes go through this; edits land locally first. */
+/** Opening and drafting never ask for Google; only saving does. */
+export async function ensureCanDraft(msgId: string): Promise<boolean> {
+  if (!canEdit()) {
+    showMsg(msgId, t.shell.write.signInFirst, false);
+    return false;
+  }
+  if (!allowSyncWrite()) return false;
+  if (isSyncBusy() && !(await whenSyncIdle())) {
+    showMsg(msgId, t.shell.write.busy, false);
+    return false;
+  }
+  return true;
+}
+
+/** All writes go through this: online writes need a connection, offline ones stay local. */
 export async function ensureWriteAccess(
   msgId: string,
   next?: string,
@@ -264,20 +278,18 @@ export async function ensureWriteAccess(
   if (!allowSyncWrite()) return false;
   if (needsConnect()) {
     let stopped = false;
-    await connectAndSync({ auto: true, next, onStop: () => (stopped = true) });
+    await connectAndSync({ auto: true, next, ownerOnly: true, onStop: () => (stopped = true) });
     // Wait so the next dialog can take its own history entry.
     await whenOverlayHistorySettled();
-    if (stopped) {
+    if (stopped || needsConnect()) {
       onCancel?.();
+      // Settings saves have no message line of their own.
+      if (document.getElementById(msgId)) showMsg(msgId, t.shell.write.notConnected, false);
+      else notify(t.shell.write.notConnected, { variant: 'error', source: msgId });
       return false;
     }
   }
-  if (!allowSyncWrite()) return false;
-  if (isSyncBusy() && !(await whenSyncIdle())) {
-    showMsg(msgId, t.shell.write.busy, false);
-    return false;
-  }
-  return true;
+  return ensureCanDraft(msgId);
 }
 
 async function whenSyncIdle(): Promise<boolean> {
@@ -885,10 +897,9 @@ async function openLocalData(): Promise<void> {
 }
 
 const SIGNIN_TIMEOUT_MS = 90_000;
-const SIGNIN_CANCELLED = new Set(['popup_closed', 'popup_failed_to_open']);
 
 export async function connectAndSync(
-  opts: { auto?: boolean; next?: string; onStop?: () => void } = {},
+  opts: { auto?: boolean; next?: string; ownerOnly?: boolean; onStop?: () => void } = {},
 ): Promise<boolean> {
   if (app._connecting) return false;
   app._connecting = true;
@@ -899,7 +910,6 @@ export async function connectAndSync(
   const stopped = new Promise<false>((resolve) => (stop = resolve));
   showSigninOverlay(() => {
     cancelled = true;
-    if (!signedIn) app._autoConnectDeclined = true;
     setAuthStatus('');
     // An unchecked account could sync into the wrong Drive.
     if (signedIn && !verified) {
@@ -934,15 +944,13 @@ export async function connectAndSync(
       signedIn = true;
       setAuthStatus('');
       setSigninStage(t.shell.signin.checking);
-      const accepted = await verifyAccount(token, () => cancelled);
+      const accepted = await verifyAccount(token, () => cancelled, opts.ownerOnly);
       if (cancelled) return false;
       verified = true;
       if (!accepted) {
-        app._autoConnectDeclined = true;
         updateAuthUI(false);
         return false;
       }
-      app._autoConnectDeclined = false;
       updateAuthUI(true);
       if (!cancelled) setSigninStage(t.shell.signin.loading);
       await whenSyncIdle();
@@ -952,7 +960,6 @@ export async function connectAndSync(
     } catch (err) {
       const msg = (err as Error).message;
       if (cancelled) return false;
-      if (opts.auto || SIGNIN_CANCELLED.has(msg)) app._autoConnectDeclined = true;
       if (msg === 'popup_closed') {
         setAuthStatus(t.shell.signin.cancelled, true);
       } else if (msg === 'popup_failed_to_open') {
@@ -976,7 +983,11 @@ export async function connectAndSync(
   }
 }
 
-async function verifyAccount(token: string, cancelled: () => boolean): Promise<boolean> {
+async function verifyAccount(
+  token: string,
+  cancelled: () => boolean,
+  ownerOnly = false,
+): Promise<boolean> {
   const account = await fetchAccount(token);
   if (cancelled()) return false;
   if (!account) {
@@ -985,7 +996,13 @@ async function verifyAccount(token: string, cancelled: () => boolean): Promise<b
   }
   const { email } = account;
   const owner = getDataOwner();
-  if (owner && owner.toLowerCase() !== email.toLowerCase()) return switchAccount(owner, account);
+  if (owner && owner.toLowerCase() !== email.toLowerCase()) {
+    // Switching reloads the app, which would throw away what is being saved.
+    if (!ownerOnly) return switchAccount(owner, account);
+    dropToken();
+    notify(t.shell.signin.saveNeedsOwner(owner), { variant: 'error', source: 'sync' });
+    return false;
+  }
   confirmAccount(email);
   rememberAccount(account);
   app._headerMenu?.setAccount(account);

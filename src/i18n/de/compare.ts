@@ -22,7 +22,13 @@ export const compare = {
   export: 'Backup exportieren',
   showFull: 'Ganzen Text zeigen',
   showLess: 'Weniger zeigen',
-  draftStale: 'Dies wurde nach dem Öffnen geändert. Schließe es und öffne es erneut.',
+  draftNotice:
+    'Das wurde woanders geändert, während du es bearbeitet hast. Tippe auf den Wert, den du behalten willst.',
+  applySave: 'Übernehmen und speichern',
+  deletedElsewhere: 'Das wurde woanders gelöscht. Es wurde nichts gespeichert.',
+  changedBeforeDelete:
+    'Das wurde woanders geändert, daher wurde nichts gelöscht. Prüfe es und versuche es erneut.',
+  draftInvalid: 'Deine Eingabe passt nicht mehr zu den neueren Daten. Es wurde nichts gespeichert.',
   changedAgain: 'Die Daten haben sich inzwischen geändert. Prüfe die Werte erneut.',
   cannotCombine: 'Diese Auswahl passt nicht zusammen. Wähle stattdessen eine ganze Kopie.',
   snapshot: (month: string) => `Snapshot ${month}`,

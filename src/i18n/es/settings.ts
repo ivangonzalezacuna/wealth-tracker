@@ -10,7 +10,6 @@ export const settings: typeof En.settings = {
   changedElsewhere: 'Se cambió en otro lugar. Descarta el borrador para recargar.',
   troubleshooting: 'Solución de problemas',
   savingNext: 'Ahora se guardan tus cambios.',
-  openingNext: 'Ahora se abren tus ajustes.',
   historyLoadFailed: (error) => `No se ha podido cargar el historial de cambios: ${error}`,
   tabs: {
     portfolio: { label: 'Cartera', desc: 'Cuentas, posiciones, inmuebles' },
@@ -202,12 +201,6 @@ export const settings: typeof En.settings = {
     save: 'Guardar inmuebles',
     count: (n) => `${num(n)} ${plural(n, 'inmueble', 'inmuebles')}`,
     discardFailed: (error) => `No se han podido descartar los inmuebles: ${error}`,
-    changedBeforeRemove:
-      'Los inmuebles se han cambiado en otro sitio. Vuelve a abrir el inmueble antes de eliminarlo.',
-    changedBeforeUpdate:
-      'Los inmuebles se han cambiado en otro sitio. Cancela y descarta este borrador para recargarlos.',
-    changedBeforeSave:
-      'Los inmuebles se han cambiado en otro sitio. Descarta este borrador para recargarlos.',
     editFailed: (error) => `No se ha podido editar el inmueble: ${error}`,
     saved: 'Inmuebles guardados',
     saveFailed: (error) => `No se han podido guardar los inmuebles: ${error}`,

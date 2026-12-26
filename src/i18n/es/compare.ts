@@ -22,7 +22,14 @@ export const compare = {
   export: 'Exportar copia',
   showFull: 'Ver texto completo',
   showLess: 'Ver menos',
-  draftStale: 'Esto cambió después de abrirlo. Ciérralo y vuelve a abrirlo.',
+  draftNotice:
+    'Esto cambió en otro sitio mientras lo editabas. Toca el valor que quieras conservar.',
+  applySave: 'Aplicar y guardar',
+  deletedElsewhere: 'Esto se eliminó en otro sitio. No se ha guardado nada.',
+  changedBeforeDelete:
+    'Esto cambió en otro sitio, así que no se ha eliminado nada. Revísalo e inténtalo de nuevo.',
+  draftInvalid:
+    'Lo que has escrito ya no encaja con los datos más recientes. No se ha guardado nada.',
   changedAgain: 'Los datos han cambiado entretanto. Revisa los valores de nuevo.',
   cannotCombine: 'Estas opciones no encajan entre sí. Elige una copia completa.',
   snapshot: (month: string) => `Registro de ${month}`,
