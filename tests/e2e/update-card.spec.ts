@@ -91,4 +91,18 @@ test('the update card leaves Save all reachable at any scroll position', async (
       })
       .toBeGreaterThan(0);
   }
+  // One card gap between the two, floating or at the end of the page.
+  const cardGap = await bar.evaluate((el) => parseFloat(getComputedStyle(el).marginBottom));
+  for (const fromEnd of [250, 0]) {
+    await page.evaluate(
+      (d) => window.scrollTo(0, document.body.scrollHeight - window.innerHeight - d),
+      fromEnd,
+    );
+    await expect
+      .poll(async () => {
+        const b = (await bar.boundingBox())!;
+        return Math.abs((await card.boundingBox())!.y - (b.y + b.height) - cardGap);
+      })
+      .toBeLessThan(1);
+  }
 });

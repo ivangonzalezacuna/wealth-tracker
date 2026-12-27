@@ -300,6 +300,9 @@
   font-size: var(--fs-8);
 }
 @media (width <= 640px) {
+  :root {
+    --card-gap: 0.75rem;
+  }
   body {
     padding: 1rem 0.75rem;
   }
@@ -327,7 +330,7 @@
   }
   .card {
     padding: 0.85rem 1rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: var(--card-gap);
     border-radius: var(--radius-lg);
   }
   .chart-wrap {
@@ -406,6 +409,9 @@
 }
 
 @media (width <= 480px) {
+  :root {
+    --card-gap: 0.6rem;
+  }
   body {
     padding: 0.75rem 0.5rem;
   }
@@ -447,7 +453,7 @@
   }
   .card {
     padding: 0.75rem 0.75rem;
-    margin-bottom: 0.6rem;
+    margin-bottom: var(--card-gap);
     border-radius: var(--radius-md);
   }
   .card-title {

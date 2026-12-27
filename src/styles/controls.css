@@ -435,8 +435,9 @@ summary.section-label {
   /* Above the tab bar: it stays until reload, so it must not sit over the page. */
   position: fixed;
   z-index: var(--z-toast);
-  left: var(--space-3);
-  right: var(--space-3);
+  /* The same side edges as the page's cards. */
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   bottom: calc(
     var(--space-3) + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset, 0px)
   );

@@ -32,9 +32,12 @@ function reserveSpace(card: HTMLElement): void {
   new ResizeObserver(() => {
     // Zero while a dialog hides the card.
     const height = card.offsetHeight;
-    document.body.style.setProperty(
+    const { style } = document.body;
+    style.setProperty('--update-card-height', `${height}px`);
+    // The Save all bar also keeps one card gap above it.
+    style.setProperty(
       '--update-card-space',
-      height ? `calc(${height}px + var(--space-3))` : '0px',
+      height ? `calc(${height}px + var(--card-gap))` : '0px',
     );
   }).observe(card);
 }
