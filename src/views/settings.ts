@@ -138,6 +138,15 @@ export function applySyncBusyState(): void {
       applySaveDirtyState(btn);
     }
   });
+  const offline = !navigator.onLine;
+  root
+    .querySelectorAll<HTMLElement>('.js-offline-note')
+    .forEach((note) => (note.hidden = !offline));
+  if (!busy) {
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-needs-online]')
+      .forEach((btn) => (btn.disabled = offline));
+  }
   renderDraftBar();
 }
 
@@ -282,6 +291,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
 const DATA_EDIT_CONTROLS = [
   '[id^="btn-save-"]',
   '#btn-delete-all',
+  '#btn-force-resync',
   '#btn-fx-clear-cache',
   '#fx-integration-enabled',
 ].join(', ');

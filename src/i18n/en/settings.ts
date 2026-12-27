@@ -2,6 +2,7 @@ import { num, plural } from '../plural';
 
 export const settings = {
   signInFirst: 'Sign in and load data to manage settings.',
+  offline: 'Unavailable offline. Connect to the internet first.',
   sectionsLabel: 'Settings sections',
   yourData: 'Your data',
   behaviour: 'Behaviour and connections',
@@ -344,7 +345,6 @@ export const settings = {
     resolve: 'Resolve sync conflict',
     resync: 'Force full resync',
     resolverFailed: (error: string) => `Could not open the conflict resolver: ${error}`,
-    offline: 'Unavailable offline. Connect to the internet first.',
     resyncing: 'Resyncing...',
     resynced: 'Full resync complete',
     resyncFailed: (error: string) => `Resync failed: ${error}`,

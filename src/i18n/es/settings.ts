@@ -3,6 +3,7 @@ import type * as En from '../en/settings';
 
 export const settings: typeof En.settings = {
   signInFirst: 'Inicia sesión y carga tus datos para gestionar los ajustes.',
+  offline: 'No disponible sin conexión. Conéctate primero a internet.',
   sectionsLabel: 'Secciones de ajustes',
   yourData: 'Tus datos',
   behaviour: 'Comportamiento y conexiones',
@@ -364,7 +365,6 @@ export const settings: typeof En.settings = {
     resolve: 'Resolver conflicto',
     resync: 'Forzar sincronización completa',
     resolverFailed: (error) => `No se ha podido abrir la resolución del conflicto: ${error}`,
-    offline: 'No disponible sin conexión. Conéctate primero a internet.',
     resyncing: 'Sincronizando...',
     resynced: 'Sincronización completa terminada',
     resyncFailed: (error) => `Error al sincronizar: ${error}`,

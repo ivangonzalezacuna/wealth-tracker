@@ -18,6 +18,8 @@ the account the data on the device belongs to; use the sign-in button to switch.
 If newer data arrived in the meantime, your input is combined with it. When both
 changed the same value you choose which to keep, and a delete stops if the entry
 changed. Offline, changes stay on the device until you connect again.
+**Force full resync** and **Delete all data** need a connection and are disabled
+while offline.
 
 ## Typing numbers
 
