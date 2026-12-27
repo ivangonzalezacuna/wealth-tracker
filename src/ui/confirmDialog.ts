@@ -29,11 +29,13 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay confirm-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card choice-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
-        <div class="dialog-title" id="confirm-title">${esc(opts.title)}</div>
+      <div class="dialog-card dialog-sm" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="dialog-header"><div class="dialog-title" id="confirm-title">${esc(opts.title)}</div></div>
+        <div class="dialog-body">
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
         ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
         ${opts.onExport ? exportRowHtml(t.dialogs.deleteAll.exportFirst) : ''}
+        </div>
         <div class="dialog-actions">
           <button class="btn btn-sm btn-ghost js-confirm-cancel">${esc(opts.cancelLabel || t.common.cancel)}</button>
           <button class="btn btn-sm ${opts.danger ? 'btn-danger' : 'btn-primary'} js-confirm-ok">${esc(opts.confirmLabel || t.common.confirm)}</button>

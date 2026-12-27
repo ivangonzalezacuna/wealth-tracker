@@ -38,16 +38,7 @@ input[type='color'] {
 }
 
 #settings-content .btn,
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  .btn {
+.dialog-card .btn {
   transition-property: color, background-color, border-color, opacity;
 }
 .settings-tabs {

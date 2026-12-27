@@ -54,8 +54,9 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay conflict-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card choice-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
-        <div class="dialog-title" id="conflict-title">${t.dialogs.conflict.title}</div>
+      <div class="dialog-card dialog-sm" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="conflict-title" aria-describedby="conflict-body">
+        <div class="dialog-header"><div class="dialog-title" id="conflict-title">${t.dialogs.conflict.title}</div></div>
+        <div class="dialog-body">
         <p class="confirm-body" id="conflict-body">${body}</p>
         <div class="conflict-choices">
           ${choiceCard(
@@ -72,8 +73,9 @@ export function conflictDialog(opts: ConflictDialogOptions): Promise<ConflictCho
           ${choiceCard('keep-cloud', 'Google Drive', [changed(opts.cloudModifiedTime), t.dialogs.conflict.replaces])}
         </div>
         <div class="choice-export">
-          <button type="button" class="btn btn-sm btn-outline js-export">${t.dialogs.conflict.export}</button>
+          <button type="button" class="btn btn-sm btn-ghost js-export">${t.dialogs.conflict.export}</button>
           <span class="js-export-status" role="status">${t.dialogs.conflict.safety}</span>
+        </div>
         </div>
         <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-conflict-cancel">${t.dialogs.conflict.later}</button>

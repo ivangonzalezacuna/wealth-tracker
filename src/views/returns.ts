@@ -140,13 +140,13 @@ function openYear(year: number): void {
   dialog.begin(() => {});
   const overlay = document.createElement('div');
   overlay.className = 'dialog-overlay returns-dialog-overlay';
-  overlay.innerHTML = `<div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="returns-dialog-title">
+  overlay.innerHTML = `<div class="dialog-card dialog-sm" role="dialog" aria-modal="true" aria-labelledby="returns-dialog-title">
     <div class="dialog-header ret-nav">
       <button type="button" class="btn btn-ghost js-ret-prev" aria-label="${t.dialogs.previousYear}">${ARROW_LEFT_ICON}</button>
       <div class="dialog-title" id="returns-dialog-title" aria-live="polite"></div>
       <button type="button" class="btn btn-ghost js-ret-next" aria-label="${t.dialogs.nextYear}">${ARROW_RIGHT_ICON}</button>
     </div>
-    <div class="js-ret-body"></div>
+    <div class="dialog-body js-ret-body"></div>
     <div class="dialog-actions"><p class="note ret-note js-ret-note"></p><button type="button" class="btn btn-sm btn-ghost js-ret-close">${t.common.close}</button></div>
   </div>`;
   const find = <T extends HTMLElement>(sel: string) => overlay.querySelector<T>(sel)!;

@@ -26,8 +26,9 @@ export function deleteAllDialog(opts: DeleteAllDialogOptions): Promise<boolean> 
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay restore-overlay delete-all-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-all-title">
-        <div class="dialog-title" id="delete-all-title">${t.dialogs.deleteAll.title}</div>
+      <div class="dialog-card dialog-sm" role="alertdialog" aria-modal="true" aria-labelledby="delete-all-title">
+        <div class="dialog-header"><div class="dialog-title" id="delete-all-title">${t.dialogs.deleteAll.title}</div></div>
+        <div class="dialog-body">
         <div class="restore-columns">
           <div class="restore-source">
             <p class="dialog-warning">${t.dialogs.deleteAll.removes} <strong>${t.dialogs.deleteAll.andDrive}</strong>.</p>
@@ -39,6 +40,7 @@ export function deleteAllDialog(opts: DeleteAllDialogOptions): Promise<boolean> 
           </table>
         </div>
         ${exportRowHtml(t.dialogs.deleteAll.exportFirst)}
+        </div>
         <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-delete-cancel">${t.common.cancel}</button>
           <button type="button" class="btn btn-sm btn-danger js-delete-ok">${t.dialogs.deleteAll.next}</button>

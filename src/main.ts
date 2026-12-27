@@ -546,6 +546,9 @@ function initNav() {
     if (btn) showLogView(btn.dataset.logview as LogView);
   });
   initRovingTabindex(logSubnav);
+  document.getElementById('btn-close-import')?.addEventListener('click', () => {
+    setImportPanelOpen(false, true);
+  });
   document.getElementById('btn-toggle-import')?.addEventListener('click', () => {
     setImportPanelOpen(!isImportPanelOpen(), true);
   });

@@ -32,11 +32,6 @@ async function capture(page: Page, info: TestInfo, name: string, selector?: stri
   if (selector?.includes('overlay')) {
     const card = target.locator('.dialog-card');
     const actions = target.locator('.dialog-actions');
-    const sheet = (page.viewportSize()?.width ?? 1280) <= 640;
-    await expect(card).toHaveCSS(
-      'max-width',
-      sheet ? 'none' : selector.includes('snap-dialog') ? '820px' : '640px',
-    );
     await expect(target.locator('.dialog-fields')).toHaveCSS('overflow-y', 'auto');
     await expect(actions).toBeInViewport();
     expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(

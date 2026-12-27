@@ -68,7 +68,7 @@ export function conflictReviewDialog(
       `<button type="button" class="review-value" data-index="${index}" data-side="${side}" aria-pressed="false" aria-label="${esc(`${label}: ${text}`)}">${value(text)}</button>`;
     overlay.innerHTML = `
       <div class="dialog-card review-card" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-hint">
-        <div class="review-header">
+        <div class="dialog-header">
           <div class="dialog-title" id="review-title">${r.title(rows.length)}</div>
           <p class="review-hint" id="review-hint">${opts.notice ?? r.hint}</p>
         </div>
@@ -86,7 +86,7 @@ export function conflictReviewDialog(
           )}
         </div>
         <div class="choice-export">
-          <button type="button" class="btn btn-sm btn-outline js-export">${r.export}</button>
+          <button type="button" class="btn btn-sm btn-ghost js-export">${r.export}</button>
           <span class="js-export-status" role="status"></span>
         </div>
         <div class="dialog-actions">
@@ -157,7 +157,7 @@ export function pendingChangesDialog(
     overlay.className = 'dialog-overlay pending-overlay';
     overlay.innerHTML = `
       <div class="dialog-card review-card" role="dialog" aria-modal="true" aria-labelledby="pending-title">
-        <div class="review-header">
+        <div class="dialog-header">
           <div class="dialog-title" id="pending-title">${r.pendingTitle(rows.length)}</div>
           <p class="review-hint">${rows.length ? r.pendingHint : r.pendingNone}</p>
         </div>

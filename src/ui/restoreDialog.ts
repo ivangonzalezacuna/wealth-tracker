@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import type { BackupSummary } from '../backup/exportImport';
 import { formatDateTime } from '../dateFormat';
 import { esc } from '../utils';
-import { bindExportButton } from './exportButton';
+import { bindExportButton, exportRowHtml } from './exportButton';
 import { createDialogController, openDialogShell } from './modalShell';
 
 interface RestoreDialogOptions {
@@ -37,8 +37,9 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay restore-overlay';
     overlay.innerHTML = `
-      <div class="dialog-card choice-card" role="alertdialog" aria-modal="true" aria-labelledby="restore-title">
-        <div class="dialog-title" id="restore-title">${t.dialogs.restore.title}</div>
+      <div class="dialog-card dialog-sm" role="alertdialog" aria-modal="true" aria-labelledby="restore-title">
+        <div class="dialog-header"><div class="dialog-title" id="restore-title">${t.dialogs.restore.title}</div></div>
+        <div class="dialog-body">
         <div class="restore-columns">
           <div class="restore-source">
             <div class="restore-file"><strong>${esc(opts.fileName)}</strong>${esc(t.dialogs.restore.exported(formatDateTime(opts.exportedAt)))}</div>
@@ -50,9 +51,7 @@ export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
             <tbody>${comparisonRows(opts.device, opts.file)}</tbody>
           </table>
         </div>
-        <div class="choice-export">
-          <button type="button" class="btn btn-sm btn-ghost js-export">${t.dialogs.restore.exportFirst}</button>
-          <span class="js-export-status" role="status"></span>
+        ${exportRowHtml(t.dialogs.restore.exportFirst)}
         </div>
         <div class="dialog-actions">
           <button type="button" class="btn btn-sm btn-ghost js-restore-cancel">${t.common.cancel}</button>

@@ -18,10 +18,12 @@ export function showSigninOverlay(onCancel: () => void, next?: string): void {
   overlay.className = 'dialog-overlay choice-overlay';
   overlay.id = 'signin-overlay';
   overlay.innerHTML = `
-    <div class="dialog-card choice-card" role="dialog" aria-modal="true" aria-labelledby="signin-overlay-title">
-      <div class="dialog-title" id="signin-overlay-title">${t.shell.signin.title}</div>
+    <div class="dialog-card dialog-sm" role="dialog" aria-modal="true" aria-labelledby="signin-overlay-title">
+      <div class="dialog-header"><div class="dialog-title" id="signin-overlay-title">${t.shell.signin.title}</div></div>
+      <div class="dialog-body">
       <p class="confirm-body signin-next"></p>
       <p class="confirm-body signin-wait" role="status"><span class="spinner"></span><span class="signin-stage">${t.shell.signin.waiting}</span></p>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-sm btn-ghost js-signin-cancel">${t.common.cancel}</button>
       </div>

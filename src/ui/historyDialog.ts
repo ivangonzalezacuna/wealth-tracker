@@ -25,9 +25,9 @@ export function historyDialog(items: HistoryItem[]): void {
   overlay.className = 'dialog-overlay history-dialog-overlay';
   overlay.innerHTML = `
     <div class="dialog-card history-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
-      <div class="dialog-title" id="history-title">${t.settings.history.title}</div>
+      <div class="dialog-header"><div class="dialog-title" id="history-title">${t.settings.history.title}</div></div>
       <div class="history-filters">${chipGroupHtml(chips('All'))}</div>
-      <div class="js-history-rows"></div>
+      <div class="dialog-body"><div class="js-history-rows"></div></div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-sm btn-ghost js-history-close">${t.common.close}</button>
       </div>
