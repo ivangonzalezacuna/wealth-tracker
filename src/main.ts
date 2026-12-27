@@ -37,6 +37,7 @@ import {
   hasSyncedCopy,
   listPendingChanges,
   hasPendingChanges,
+  isUploadQueued,
   onPendingChange,
   loadPendingState,
   getSyncStatus,
@@ -473,7 +474,7 @@ initAuth();
 initOnlineListeners();
 initThemeListener();
 initPwaUpdate({
-  isSyncBusy: () => isSyncBusy() || app._connecting,
+  isSyncBusy: () => isSyncBusy() || app._connecting || isUploadQueued(),
   hasConflict: () =>
     !!getPendingSyncConflict() || _conflictRecovery.needsRefresh() || _conflictRecovery.isOpen(),
 });
