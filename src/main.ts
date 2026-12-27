@@ -1,4 +1,4 @@
-import { registerBridge } from './app/bridge';
+import { type ConnectRefusal, registerBridge } from './app/bridge';
 import { describeChanges } from './sync/describe';
 import { pendingChangesDialog } from './ui/reviewDialog';
 import { formatDay } from './dateFormat';
@@ -240,7 +240,8 @@ export function allowSyncWrite(): boolean {
 registerBridge({
   allowSyncWrite,
   needsConnect,
-  connectForEdit: async (msgId, next) => (await ensureWriteAccess(msgId, next)) && isSignedIn(),
+  connectForEdit: async (msgId, next, refused) =>
+    (await ensureWriteAccess(msgId, next, undefined, refused)) && isSignedIn(),
 });
 
 export function canEdit(): boolean {
@@ -270,6 +271,7 @@ export async function ensureWriteAccess(
   msgId: string,
   next?: string,
   onCancel?: () => void,
+  refused?: ConnectRefusal,
 ): Promise<boolean> {
   if (!canEdit()) {
     showMsg(msgId, t.shell.write.signInFirst, false);
@@ -278,14 +280,21 @@ export async function ensureWriteAccess(
   if (!allowSyncWrite()) return false;
   if (needsConnect()) {
     let stopped = false;
-    await connectAndSync({ auto: true, next, ownerOnly: true, onStop: () => (stopped = true) });
+    await connectAndSync({
+      auto: true,
+      next,
+      ownerOnly: true,
+      needsOwner: refused?.needsOwner,
+      onStop: () => (stopped = true),
+    });
     // Wait so the next dialog can take its own history entry.
     await whenOverlayHistorySettled();
     if (stopped || needsConnect()) {
       onCancel?.();
+      const failed = refused?.failed ?? t.shell.write.notConnected;
       // Settings saves have no message line of their own.
-      if (document.getElementById(msgId)) showMsg(msgId, t.shell.write.notConnected, false);
-      else notify(t.shell.write.notConnected, { variant: 'error', source: msgId });
+      if (document.getElementById(msgId)) showMsg(msgId, failed, false);
+      else notify(failed, { variant: 'error', source: msgId });
       return false;
     }
   }
@@ -871,7 +880,13 @@ async function openLocalData(): Promise<void> {
 const SIGNIN_TIMEOUT_MS = 90_000;
 
 export async function connectAndSync(
-  opts: { auto?: boolean; next?: string; ownerOnly?: boolean; onStop?: () => void } = {},
+  opts: {
+    auto?: boolean;
+    next?: string;
+    ownerOnly?: boolean;
+    needsOwner?: ConnectRefusal['needsOwner'];
+    onStop?: () => void;
+  } = {},
 ): Promise<boolean> {
   if (app._connecting) return false;
   app._connecting = true;
@@ -916,7 +931,7 @@ export async function connectAndSync(
       signedIn = true;
       setAuthStatus('');
       setSigninStage(t.shell.signin.checking);
-      const accepted = await verifyAccount(token, () => cancelled, opts.ownerOnly);
+      const accepted = await verifyAccount(token, () => cancelled, opts.ownerOnly, opts.needsOwner);
       if (cancelled) return false;
       verified = true;
       if (!accepted) {
@@ -959,6 +974,7 @@ async function verifyAccount(
   token: string,
   cancelled: () => boolean,
   ownerOnly = false,
+  needsOwner: ConnectRefusal['needsOwner'] = t.shell.signin.saveNeedsOwner,
 ): Promise<boolean> {
   const account = await fetchAccount(token);
   if (cancelled()) return false;
@@ -972,7 +988,7 @@ async function verifyAccount(
     // Switching reloads the app, which would throw away what is being saved.
     if (!ownerOnly) return switchAccount(owner, account);
     dropToken();
-    notify(t.shell.signin.saveNeedsOwner(owner), { variant: 'error', source: 'sync' });
+    notify(needsOwner(owner), { variant: 'error', source: 'sync' });
     return false;
   }
   confirmAccount(email);

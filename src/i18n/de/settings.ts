@@ -11,6 +11,8 @@ export const settings: typeof En.settings = {
   changedElsewhere: 'Anderswo geändert. Verwirf den Entwurf, um neu zu laden.',
   troubleshooting: 'Fehlerbehebung',
   savingNext: 'Jetzt werden deine Änderungen gespeichert.',
+  resyncingNext: 'Danach wird neu synchronisiert.',
+  deletingNext: 'Danach kannst du das Löschen bestätigen.',
   historyLoadFailed: (error) => `Der Änderungsverlauf konnte nicht geladen werden: ${error}`,
   tabs: {
     portfolio: { label: 'Portfolio', desc: 'Konten, Positionen, Immobilien' },

@@ -370,7 +370,7 @@ test('resync with a closed sign-in reports no success', async ({ browser }) => {
   await page.click('#btn-force-resync');
   await signInEnded(page, 1);
 
-  await expectToast(page, 'settings-connect-msg', 'nothing was saved');
+  await expectToast(page, 'settings-connect-msg', 'nothing was synced');
   await expect(page.locator('.toast[data-source="resync-msg"]')).toHaveCount(0);
   await context.close();
 });
@@ -388,5 +388,22 @@ test('a failed resync says so and keeps the data on screen', async ({ browser })
   await openTab(page, 'tab-log');
   await page.click('[data-logview="snapshots"]');
   await expect(snapshotRow(page, month)).toHaveCount(1);
+  await context.close();
+});
+
+test('resync with another Google account is refused in its own words', async ({ browser }) => {
+  const drive = sharedDrive();
+  const { context, page } = await openDevice(browser, drive);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-cache');
+  await page.evaluate(() => localStorage.setItem('gowner', 'owner@example.com'));
+  drive.email = 'other@example.com';
+  await expire(page);
+
+  await page.click('#btn-force-resync');
+  await signInEnded(page, 1);
+
+  await expectToast(page, 'sync', 'Sign in as owner@example.com to sync. Nothing was synced.');
+  await expect(page.locator('.toast[data-source="resync-msg"]')).toHaveCount(0);
   await context.close();
 });

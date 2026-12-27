@@ -10,6 +10,8 @@ export const settings = {
   changedElsewhere: 'Changed elsewhere. Discard this draft to reload.',
   troubleshooting: 'Troubleshooting',
   savingNext: 'Saving your changes next.',
+  resyncingNext: 'Resyncing next.',
+  deletingNext: 'You can confirm the deletion next.',
   historyLoadFailed: (error: string) => `Change history could not be loaded: ${error}`,
   tabs: {
     portfolio: { label: 'Portfolio', desc: 'Accounts, holdings, properties' },

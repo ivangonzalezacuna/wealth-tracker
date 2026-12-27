@@ -11,6 +11,8 @@ export const settings: typeof En.settings = {
   changedElsewhere: 'Se cambió en otro lugar. Descarta el borrador para recargar.',
   troubleshooting: 'Solución de problemas',
   savingNext: 'Ahora se guardan tus cambios.',
+  resyncingNext: 'A continuación se vuelve a sincronizar.',
+  deletingNext: 'A continuación podrás confirmar el borrado.',
   historyLoadFailed: (error) => `No se ha podido cargar el historial de cambios: ${error}`,
   tabs: {
     portfolio: { label: 'Cartera', desc: 'Cuentas, posiciones, inmuebles' },
