@@ -46,7 +46,7 @@ export const log: typeof enLog = {
       ? `${num(count)} ${plural(count, 'transacción', 'transacciones')}`
       : `${num(count)} ${plural(count, 'registro mensual', 'registros mensuales')}`,
   latestMeta: (month, total) => `Último: ${month} · ${total}`,
-  deleteCount: (count) => `Eliminar (${count})`,
+  deleteCount: (count) => `Eliminar (${num(count)})`,
   monthsMissing: (count) =>
     `${plural(count, 'falta', 'faltan')} ${num(count)} ${plural(count, 'mes', 'meses')} antes`,
   firstSnapshot: 'Primer registro',
