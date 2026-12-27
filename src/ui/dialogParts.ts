@@ -66,6 +66,31 @@ export function bindDialogTabs(overlay: HTMLElement): void {
   });
 }
 
+/** `valueHtml` must already be escaped. */
+export function detailFieldHtml(
+  label: string,
+  valueHtml: string,
+  { tone = '', wide = false } = {},
+): string {
+  return `<div${wide ? ' class="snap-detail-note"' : ''}><span class="hold-detail-label">${label}</span><span class="hold-detail-value${tone ? ` ${tone}` : ''}">${valueHtml}</span></div>`;
+}
+
+export interface SummaryItem {
+  name: string;
+  detail?: string;
+  value: string;
+}
+
+export function summaryListHtml(items: SummaryItem[], more?: string): string {
+  const rows = items
+    .map(({ name, detail, value }) => {
+      const extra = detail ? ` <span class="review-detail">${esc(detail)}</span>` : '';
+      return `<div class="review-row"><div class="review-change"><div class="review-name">${esc(name)}${extra}</div><div class="review-change-values"><b><span class="review-text">${esc(value)}</span></b></div></div></div>`;
+    })
+    .join('');
+  return `<div>${rows}</div>${more ? `<p class="note">${esc(more)}</p>` : ''}`;
+}
+
 export function currencyUnit(currency: string): string {
   if (!/^[A-Z]{3}$/i.test(currency)) return currency;
   const parts = new Intl.NumberFormat('de-DE', { style: 'currency', currency }).formatToParts(0);

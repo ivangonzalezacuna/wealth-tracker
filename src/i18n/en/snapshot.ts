@@ -24,10 +24,9 @@ export const snapshot = {
   deleteFailed: 'Delete failed: ',
   deleted: (month: string) => `Snapshot for ${month} deleted.`,
   deletingManyNext: 'Deleting your snapshots next.',
-  listWithMore: (list: string, more: number) => (more > 0 ? `${list} and ${more} more` : list),
+  andMore: (count: number) => `and ${num(count)} more`,
   deleteManyTitle: (count: number) =>
     `Delete ${num(count)} ${plural(count, 'snapshot', 'snapshots')}?`,
-  deleteManyBody: (summary: string) => `This cannot be undone. Selected months: ${summary}.`,
   deletedMany: (count: number) =>
     `${num(count)} ${plural(count, 'snapshot', 'snapshots')} deleted.`,
 };
@@ -39,7 +38,18 @@ export const txActions = {
   notFound: 'Transaction not found.',
   updated: 'Transaction updated.',
   deletingNext: 'Deleting the transaction next.',
-  deleteTitle: (day: string) => `Delete transaction on ${day}?`,
+  deleteTitle: {
+    BUY: 'Delete buy?',
+    SELL: 'Delete sale?',
+    DIVIDEND: 'Delete dividend?',
+    INTEREST: 'Delete interest?',
+    FEE: 'Delete fee?',
+    TAX: 'Delete tax?',
+    DEPOSIT: 'Delete deposit?',
+    WITHDRAWAL: 'Delete withdrawal?',
+    TRANSFER: 'Delete transfer?',
+    SPLIT: 'Delete split?',
+  },
   notDeleted: (problem: string) => `Not deleted. ${problem}`,
   deleting: 'Deleting...',
   deleted: 'Transaction deleted.',
@@ -47,7 +57,6 @@ export const txActions = {
   nothingDeleted: (problem: string) => `Nothing deleted. ${problem}`,
   deleteManyTitle: (count: number) =>
     `Delete ${num(count)} ${plural(count, 'transaction', 'transactions')}?`,
-  deleteManyBody: (summary: string) => `This cannot be undone. Selected transactions: ${summary}.`,
   deletedMany: (count: number) =>
     `${num(count)} ${plural(count, 'transaction', 'transactions')} deleted.`,
 };

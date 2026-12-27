@@ -1634,3 +1634,9 @@ button.dialog-status {
     display: none;
   }
 }
+
+.confirm-overlay .hold-detail {
+  border-top: 0;
+  background: none;
+  padding: 0;
+}
