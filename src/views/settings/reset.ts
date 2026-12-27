@@ -16,8 +16,9 @@ export function renderResetCard(): string {
       ${settingsCardHeader('reset', esc(t.settings.reset.title), t.settings.reset.summary)}
       <div class="card-body">
         <p class="note u-mb-4">${t.settings.reset.intro}</p>
+        <p class="note js-offline-note" hidden>${t.settings.offline}</p>
         <div class="form-actions">
-          <button class="btn btn-danger btn-sm" id="btn-delete-all">${t.settings.reset.action}</button>
+          <button class="btn btn-danger btn-sm" id="btn-delete-all" data-needs-online>${t.settings.reset.action}</button>
           <span id="reset-msg" class="form-msg"></span>
         </div>
       </div>

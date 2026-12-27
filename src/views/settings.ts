@@ -138,6 +138,15 @@ export function applySyncBusyState(): void {
       applySaveDirtyState(btn);
     }
   });
+  const offline = !navigator.onLine;
+  root
+    .querySelectorAll<HTMLElement>('.js-offline-note')
+    .forEach((note) => (note.hidden = !offline));
+  if (!busy) {
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-needs-online]')
+      .forEach((btn) => (btn.disabled = offline));
+  }
   renderDraftBar();
 }
 

@@ -9,7 +9,6 @@ import {
   addManualTransaction,
   ensureCardExpanded,
   openCsvImportPreview,
-  expectToast,
   waitForSyncIdle,
   CSV_FIXTURE,
 } from './helpers';
@@ -70,7 +69,12 @@ test('validation, cancellation, duplicate re-import, and sync-related recovery f
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-cache');
   await context.setOffline(true);
-  await page.click('#btn-force-resync');
-  await expectToast(page, 'resync-msg', 'Unavailable offline');
+  await expect(page.locator('#btn-force-resync')).toBeDisabled();
+  await expect(page.locator('#settings-card-cache .js-offline-note')).toBeVisible();
+  await ensureCardExpanded(page, 'settings-card-reset');
+  await expect(page.locator('#btn-delete-all')).toBeDisabled();
   await context.setOffline(false);
+  await expect(page.locator('#btn-force-resync')).toBeEnabled();
+  await expect(page.locator('#btn-delete-all')).toBeEnabled();
+  await expect(page.locator('#settings-card-cache .js-offline-note')).toBeHidden();
 });

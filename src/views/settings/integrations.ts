@@ -379,9 +379,10 @@ export function renderCacheCard(): string {
       <div class="card-body">
         <p class="note u-mb-4">${t.settings.cache.intro}</p>
         <p class="note js-sync-conflict-note" ${hasConflict ? '' : 'hidden'}>${t.settings.cache.paused}</p>
+        <p class="note js-offline-note" hidden>${t.settings.offline}</p>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-resolve-sync-conflict" ${hasConflict ? '' : 'hidden'}>${t.settings.cache.resolve}</button>
-          <button class="btn btn-outline btn-sm" id="btn-force-resync">${t.settings.cache.resync}</button>
+          <button class="btn btn-outline btn-sm" id="btn-force-resync" data-needs-online>${t.settings.cache.resync}</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
       </div>
@@ -405,10 +406,6 @@ export function attachCacheListeners(root: HTMLElement): void {
     }
   });
   root.querySelector('#btn-force-resync')?.addEventListener('click', async () => {
-    if (!navigator.onLine) {
-      toastResult('resync-msg', t.settings.cache.offline, 'error');
-      return;
-    }
     const btn = root.querySelector('#btn-force-resync') as HTMLButtonElement;
     try {
       await withCardGuard('cache', btn, () => forceFullResync(), {

@@ -650,6 +650,7 @@ export function showLogView(view: LogView): void {
 function initOnlineListeners() {
   window.addEventListener('online', async () => {
     state.offline = false;
+    applySyncBusyState();
     if (getPendingSyncConflict() || _conflictRecovery.needsRefresh()) {
       renderHeaderStatus();
       return;
@@ -665,6 +666,7 @@ function initOnlineListeners() {
   window.addEventListener('offline', () => {
     state.offline = true;
     setSyncStatus('offline');
+    applySyncBusyState();
   });
 
   document.addEventListener('visibilitychange', () => {
