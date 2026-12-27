@@ -1836,6 +1836,10 @@ body.signed-out {
     mask: radial-gradient(farthest-side, #0000 calc(100% - 2.5px), #000 calc(100% - 2px));
     animation: sync-turn 0.7s linear infinite;
   }
+  /* The sync ring sits where the focus outline would. */
+  header .header-menu-btn[data-ring]:not([data-ring='']):focus-visible {
+    outline-offset: 7px;
+  }
   .header-menu-badge {
     position: absolute;
     right: -6px;
