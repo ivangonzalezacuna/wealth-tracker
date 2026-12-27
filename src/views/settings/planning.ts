@@ -1,3 +1,4 @@
+import { fieldErrorHtml, makeDialogHelpers } from '../../ui/modalShell';
 import { t } from '../../i18n';
 import { formatNumberInput, numberFieldError, parseNumberInput } from '../../number';
 import {
@@ -12,7 +13,7 @@ import {
 } from '../../store/config';
 import { isAccountOpenNow } from '../../model/accounts';
 import { INTERVAL_LABELS } from '../../model/contributions';
-import { showMsg, esc, fmtEur } from '../../utils';
+import { esc, fmtEur } from '../../utils';
 import type { Settings } from '../../types';
 import { infoTip } from '../../ui/infoTip';
 import { suffixed } from '../../ui/dialogParts';
@@ -97,6 +98,7 @@ export function renderContributionsCard(_settings: Settings): string {
             value="${esc(formatNumberInput(getContributionBudgetAmount() || null, 'money'))}" placeholder="${t.settings.contributions.amountPlaceholder}">`,
             '€',
           )}
+          ${fieldErrorHtml('set-contrib-budget')}
           ${primaryNote}
         </div>
         <div class="form-group field-row">
@@ -153,7 +155,7 @@ export function attachContributionsListeners(root: HTMLElement): void {
       : formatNumberInput(getContributionBudgetAmount() || null, 'money');
     const budgetError = numberFieldError(budgetRaw, 'money', 0);
     if (budgetError) {
-      showMsg('contributions-msg', budgetError, false);
+      makeDialogHelpers(root).setErr(budgetField.id, budgetError);
       return;
     }
     const budget = budgetRaw.trim() ? String(parseNumberInput(budgetRaw, 'money')) : '';
@@ -212,13 +214,16 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
       ${settingsCardHeader('calc-assumptions', t.settings.assumptions.title, calcAssumptionsSummary())}
       <div class="card-body">
         <div class="card-section-head">${t.settings.assumptions.costBasisHead}</div>
+        <div data-draft-scope>
         <div id="settings-costbasis-fields">${costBasisFieldsHtml(current)}</div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-cost-basis">${t.settings.assumptions.saveCostBasis}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="costbasis-msg" class="form-msg"></span>
         </div>
+        </div>
         <div class="u-mt-7 card-section-head">${t.settings.assumptions.analyticsHead}</div>
+        <div data-draft-scope>
                 <div class="form-group field-row" id="settings-analytics-fields">
           <label class="form-label" for="analytics-risk-free-rate">
             ${t.settings.assumptions.riskFree}
@@ -236,11 +241,13 @@ export function renderCalcAssumptionsCard(settings: Settings): string {
           />`,
             t.settings.assumptions.perYearUnit,
           )}
+          ${fieldErrorHtml('analytics-risk-free-rate')}
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-analytics">${t.settings.assumptions.saveAnalytics}</button>
           <span class="settings-draft-status" role="status"></span>
           <span id="analytics-msg" class="form-msg"></span>
+        </div>
         </div>
       </div>
     </div>`;
@@ -292,7 +299,7 @@ export function attachCalcAssumptionsListeners(root: HTMLElement): void {
     const rfrValue = parseNumberInput(rfrInput.value, 'decimal');
 
     if (isNaN(rfrValue) || rfrValue < 0 || rfrValue > 20) {
-      showMsg('analytics-msg', t.settings.assumptions.riskFreeRange, false);
+      makeDialogHelpers(root).setErr(rfrInput.id, t.settings.assumptions.riskFreeRange);
       return;
     }
 

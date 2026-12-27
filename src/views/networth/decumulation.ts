@@ -1,5 +1,7 @@
 import { t } from '../../i18n';
-import { formatNumberInput, parseNumberInput } from '../../number';
+import { formatNumberInput, numberFieldError, parseNumberInput } from '../../number';
+import { fieldErrorHtml, makeDialogHelpers } from '../../ui/modalShell';
+import { validateMonthInput, wireMonthInputs } from '../../ui/monthInput';
 import { nw } from './state';
 import { fmtEur, fmtEur2, fmtMon, esc, currentMonth } from '../../utils';
 import { shiftMonth } from '../../model/monthCalendar';
@@ -384,7 +386,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         <div class="proj-field">
           <label class="form-label" for="dd-retirement-date">${retired ? t.retirement.retiredSince : t.retirement.start}</label>
           <input id="dd-retirement-date" class="form-input" type="month"
-                 value="${retired ? since : dd.retirementDate}"
+                 data-month-input value="${retired ? since : dd.retirementDate}"
                  ${retired ? `min="${earliestSince}" max="${currentMonth()}"` : `min="${shiftMonth(latestMonth, 1)}"`}
                  aria-label="${retired ? t.retirement.retiredSince : t.retirement.startDate}">
         </div>
@@ -400,6 +402,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
             ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
             ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? t.retirement.resetPlan : t.retirement.resetSuggested) : ''}
           </div>
+          ${fieldErrorHtml('dd-withdrawal')}
         </div>
         <div class="proj-field">
           <label class="form-label" for="dd-return">${t.retirement.returnLabel}</label>
@@ -407,6 +410,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
             ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="${t.retirement.returnAria}">`, t.planning.perYear)}
             ${dd.returnPctManual ? resetBtn('dd-return-reset', t.retirement.resetReturn) : ''}
           </div>
+          ${fieldErrorHtml('dd-return')}
           ${dd.returnPctManual ? '' : `<span class="proj-hint">${t.retirement.fromAccounts}</span>`}
         </div>
       </div>
@@ -446,6 +450,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     disposeChart('c-nw-decumulation');
   }
 
+  wireMonthInputs(el);
+  const { setErr } = makeDialogHelpers(el);
   const dateInput = document.getElementById('dd-retirement-date') as HTMLInputElement | null;
   const withdrawalInput = document.getElementById('dd-withdrawal') as HTMLInputElement | null;
   const returnInput = document.getElementById('dd-return') as HTMLInputElement | null;
@@ -460,7 +466,9 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const release = () =>
         setTimeout(() => {
           pressing = false;
-          if (button.isConnected) rerender();
+          // A rerender would drop the value and the reason it was not taken.
+          const refused = el.querySelector('#dd-withdrawal[aria-invalid="true"]');
+          if (button.isConnected && !refused) rerender();
         });
       window.addEventListener('pointerup', release, { once: true });
     }),
@@ -491,32 +499,34 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     btn.addEventListener('click', () => setRetired(btn.dataset.ddRetired === 'true')),
   );
   const saveManualWithdrawal = (value: string): boolean => {
-    const v = parseNumberInput(value, isPct ? 'decimal' : 'money');
-    if (!isFinite(v) || v <= 0 || (isPct && v > 100)) return false;
-    withdrawalInput?.removeAttribute('aria-invalid');
+    const kind = isPct ? 'decimal' : 'money';
+    const v = parseNumberInput(value, kind);
+    if (!isFinite(v) || v <= 0 || (isPct && v > 100)) {
+      const max = isPct ? 100 : Infinity;
+      setErr('dd-withdrawal', numberFieldError(value, kind, 0.01, max) || t.dialogs.number.enter);
+      return false;
+    }
+    setErr('dd-withdrawal', '');
     typed[dd.strategy] = v;
     _persistDrawdownSetting(keys[dd.strategy], String(v));
     return true;
   };
 
   dateInput?.addEventListener('change', () => {
+    if (!validateMonthInput(dateInput)) return;
     const v = dateInput.value.trim();
-    const valid = retired ? v >= earliestSince && v <= currentMonth() : v > latestMonth;
-    if (/^\d{4}-\d{2}$/.test(v) && valid) {
-      if (retired) dd.retiredSince = v;
-      else dd.retirementDate = v;
-      _persistDrawdownSetting(retired ? 'dd_retired_since' : 'dd_retirement_date', v);
-      rerender();
-    } else {
+    if (!v) {
       dateInput.value = retired ? since : dd.retirementDate;
+      return;
     }
+    if (retired) dd.retiredSince = v;
+    else dd.retirementDate = v;
+    _persistDrawdownSetting(retired ? 'dd_retired_since' : 'dd_retirement_date', v);
+    rerender();
   });
 
   withdrawalInput?.addEventListener('change', () => {
-    if (!saveManualWithdrawal(withdrawalInput.value)) {
-      withdrawalInput.setAttribute('aria-invalid', 'true');
-      return;
-    }
+    if (!saveManualWithdrawal(withdrawalInput.value)) return;
     rerenderUnlessPressing();
   });
 
@@ -529,13 +539,14 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   returnInput?.addEventListener('change', () => {
     const v = parseNumberInput(returnInput.value, 'decimal');
     if (isFinite(v) && v >= 0) {
-      returnInput.removeAttribute('aria-invalid');
+      setErr('dd-return', '');
       dd.returnPct = Math.min(v, 20);
       dd.returnPctManual = true;
       _persistDrawdownSetting('dd_return_pct', String(dd.returnPct));
       rerenderUnlessPressing();
     } else {
-      returnInput.setAttribute('aria-invalid', 'true');
+      const error = numberFieldError(returnInput.value, 'decimal', 0);
+      setErr('dd-return', error || t.dialogs.number.enter);
     }
   });
 
@@ -552,10 +563,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     if (!btn) return;
     const newStrategy = btn.dataset.ddStrategy as DecumulationStrategy;
     if (newStrategy === dd.strategy) return;
-    if (withdrawalInput && !saveManualWithdrawal(withdrawalInput.value)) {
-      withdrawalInput.setAttribute('aria-invalid', 'true');
-      return;
-    }
+    if (withdrawalInput && !saveManualWithdrawal(withdrawalInput.value)) return;
     dd.strategy = newStrategy;
     _persistDrawdownSetting('dd_strategy', dd.strategy);
     rerender();
