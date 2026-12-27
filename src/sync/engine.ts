@@ -100,6 +100,11 @@ export function hasPendingChanges(): boolean {
   return _uploadRequested;
 }
 
+/** An upload that a reload would drop. */
+export function isUploadQueued(): boolean {
+  return _uploadTimer !== null;
+}
+
 export function onPendingChange(fn: (pending: boolean) => void): void {
   _onPendingChange = fn;
 }

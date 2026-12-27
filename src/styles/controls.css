@@ -432,28 +432,29 @@ summary.section-label {
 }
 
 .pwa-update-banner {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index: var(--z-overlay);
+  pointer-events: auto;
+  /* Last in the toast stack, so toasts coming and going do not move it. */
+  order: 1;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-4);
-  flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: var(--radius-md);
   padding: var(--space-4) var(--space-5);
   box-shadow: var(--shadow-lg);
   color: var(--ink);
-  max-width: 480px;
-  margin: 0 auto;
+  font-size: var(--fs-6);
+  line-height: 1.35;
 }
-.pwa-update-banner .pwa-update-msg {
-  font-size: var(--fs-7);
-  color: var(--neg);
-  flex-basis: 100%;
+/* The stack is at the top then. */
+body:has(#settings.active #draft-bar:not([hidden])) .pwa-update-banner {
+  order: -1;
+}
+/* The stack is above dialogs, where the card would cover their buttons. */
+body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
+  display: none;
 }
 
 .spinner {

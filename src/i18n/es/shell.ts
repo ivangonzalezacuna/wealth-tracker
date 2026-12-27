@@ -76,7 +76,6 @@ export const shell: typeof en = {
       ' Guardado solo en este dispositivo. Toca el estado de sincronización para sincronizar con Drive.',
     signInToEdit: 'Inicia sesión para editar',
     syncInProgress: 'Sincronización en curso, vuelve a intentarlo en un momento',
-    saveInProgress: 'Hay un guardado en curso. Vuelve a recargar en un momento.',
   },
   csvZone: {
     signIn: 'Inicia sesión para importar CSV',
@@ -88,7 +87,21 @@ export const shell: typeof en = {
     browse: 'o haz clic para elegirlo',
   },
   readOnlyNote: '📦 Modo de solo lectura. Inicia sesión para añadir registros mensuales.',
-  update: { available: 'Hay una nueva versión de Wealth Tracker.', reload: 'Recargar' },
+  update: {
+    ready: 'Nueva versión lista',
+    readyText: 'Recarga para usarla.',
+    waiting: 'Actualización en espera',
+    reload: 'Recargar',
+    done: 'Actualizado a la última versión.',
+    blocked: {
+      sync: 'Sincronización en curso.',
+      conflict: 'Resuelve el conflicto de sincronización.',
+      drafts: 'Guarda o descarta los cambios.',
+      dialog: 'Cierra la ventana abierta.',
+      typing: 'Termina de escribir.',
+      tabs: 'Cierra las otras pestañas de la app.',
+    },
+  },
   cacheWarning:
     'No se ha podido guardar la caché local. Vuelve a abrir la app con conexión para recargar desde tu copia de seguridad.',
   renderError:

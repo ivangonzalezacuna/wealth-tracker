@@ -572,9 +572,6 @@ html {
   .toast-host {
     bottom: calc(8px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
   }
-  .pwa-update-banner {
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset));
-  }
   .btn-add-snap {
     justify-content: center;
     width: 26px;

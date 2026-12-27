@@ -10,7 +10,7 @@ const TITLES: Record<ToastVariant, string> = {
 
 let host: HTMLElement | null = null;
 
-function ensureHost(): HTMLElement {
+export function toastHost(): HTMLElement {
   if (host?.isConnected) return host;
   host = document.createElement('section');
   host.className = 'toast-host';
@@ -57,6 +57,6 @@ export function notify(
   };
   close.addEventListener('click', dismiss);
   toast.append(body, close);
-  ensureHost().appendChild(toast);
+  toastHost().appendChild(toast);
   timer = setTimeout(dismiss, variant === 'error' ? 8000 : 5000);
 }

@@ -51,6 +51,16 @@ describe('sync engine conflict handling', () => {
     vi.useRealTimers();
   });
 
+  it('reports a queued upload until its timer has run', async () => {
+    vi.useFakeTimers();
+    const engine = await import('./engine');
+    expect(engine.isUploadQueued()).toBe(false);
+    engine.scheduleUpload();
+    expect(engine.isUploadQueued()).toBe(true);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(engine.isUploadQueued()).toBe(false);
+  });
+
   it('publishes pending as soon as an upload is queued', async () => {
     vi.useFakeTimers();
     const engine = await import('./engine');

@@ -37,6 +37,7 @@ import {
   hasSyncedCopy,
   listPendingChanges,
   hasPendingChanges,
+  isUploadQueued,
   onPendingChange,
   loadPendingState,
   getSyncStatus,
@@ -131,7 +132,7 @@ import { refreshAttention, setAttentionSource } from './ui/attention';
 import { notify } from './ui/toast';
 import { withTimeout } from './sync/timeout';
 import { isBusy, onBusyChange, setBusy } from './sync/lock';
-import { registerSW } from 'virtual:pwa-register';
+import { initPwaUpdate } from './app/pwaUpdate';
 import type { Snapshot, Transaction, PortfolioData } from './types';
 import { initCSVDrop } from './app/csvImport';
 import { renderSetupBanner } from './app/setupBanner';
@@ -472,7 +473,11 @@ initLanguageToggles(isSyncBusy);
 initAuth();
 initOnlineListeners();
 initThemeListener();
-initPwaUpdate();
+initPwaUpdate({
+  isSyncBusy: () => isSyncBusy() || app._connecting || isUploadQueued(),
+  hasConflict: () =>
+    !!getPendingSyncConflict() || _conflictRecovery.needsRefresh() || _conflictRecovery.isOpen(),
+});
 
 function initNav() {
   document.querySelectorAll<HTMLElement>('.nav button[data-section]').forEach((btn) => {
@@ -638,45 +643,6 @@ export function showLogView(view: LogView): void {
   if (app._activeSection !== 'log') return;
   updatePageSub();
   replaceRoute(navHash('log', app._logView));
-}
-
-// Prompted: a silent swap mid-edit would bypass the write guards.
-const PWA_UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
-
-function initPwaUpdate(): void {
-  const updateSW = registerSW({
-    immediate: true,
-    onNeedRefresh() {
-      showUpdateBanner(() => {
-        if (isSyncBusy()) {
-          showMsg('pwa-update-msg', t.shell.write.saveInProgress, false);
-          return;
-        }
-        updateSW(true);
-      });
-    },
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-      setInterval(() => registration.update().catch(() => {}), PWA_UPDATE_CHECK_INTERVAL_MS);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') registration.update().catch(() => {});
-      });
-    },
-  });
-}
-
-function showUpdateBanner(onReload: () => void): void {
-  if (document.getElementById('pwa-update-banner')) return;
-  const bar = document.createElement('div');
-  bar.id = 'pwa-update-banner';
-  bar.className = 'pwa-update-banner';
-  bar.innerHTML = `
-    <span>${t.shell.update.available}</span>
-    <button id="pwa-update-reload" class="btn btn-sm btn-primary" type="button">${t.shell.update.reload}</button>
-    <span id="pwa-update-msg" class="pwa-update-msg"></span>
-  `;
-  document.body.appendChild(bar);
-  document.getElementById('pwa-update-reload')?.addEventListener('click', onReload);
 }
 
 function initOnlineListeners() {
