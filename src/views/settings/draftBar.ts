@@ -76,10 +76,11 @@ export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
 }
 
 function reveal(saveId: string): void {
-  const card = document.getElementById(saveId)?.closest('.card');
-  const tab = card?.closest('.settings-group')?.getAttribute('aria-labelledby');
+  const save = document.getElementById(saveId);
+  const tab = save?.closest('.settings-group')?.getAttribute('aria-labelledby');
   if (tab) document.getElementById(tab)?.click();
-  card?.scrollIntoView({ block: 'nearest' });
+  // Centred, so the reason beside Save is not left under the draft bar.
+  save?.parentElement?.scrollIntoView({ block: 'center' });
 }
 
 async function saveAll(): Promise<void> {

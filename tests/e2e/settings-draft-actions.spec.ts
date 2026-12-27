@@ -185,6 +185,7 @@ for (const [name, width, height] of [
 }
 
 test('Save all says which card stopped it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await preparePage(page);
   await gotoApp(page);
   await openTab(page, 'tab-settings');
@@ -197,6 +198,14 @@ test('Save all says which card stopped it', async ({ page }) => {
     'Alerts not saved. 1 saved, the rest is still unsaved.',
   ]);
   await expect(page.locator('#draft-bar')).toContainText('1 unsaved change');
+  const reason = page.getByText('Threshold must be between 1 and 20');
+  await expect
+    .poll(async () => {
+      const bar = (await page.locator('#draft-bar').boundingBox())!;
+      const text = (await reason.boundingBox())!;
+      return bar.y - (text.y + text.height);
+    })
+    .toBeGreaterThan(0);
 });
 
 test('a missing backup shows as a chip on its card, not as a dot on Settings', async ({ page }) => {
