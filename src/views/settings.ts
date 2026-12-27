@@ -282,6 +282,7 @@ export function renderSettings(opts: { preserveDrafts?: boolean } = {}): void {
 const DATA_EDIT_CONTROLS = [
   '[id^="btn-save-"]',
   '#btn-delete-all',
+  '#btn-force-resync',
   '#btn-fx-clear-cache',
   '#fx-integration-enabled',
 ].join(', ');

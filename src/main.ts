@@ -91,7 +91,6 @@ import { monthsBetween } from './model/insights';
 import { navHash, parseNavHash, LOG_VIEWS, type LogView, type SettingsView } from './nav';
 import {
   isCacheValid,
-  clearCache,
   getCachedConfig,
   setCachedConfig,
   getCachedSnapshots,
@@ -1218,7 +1217,8 @@ async function computeAggregatesWithCache(txs: Transaction[]): Promise<Portfolio
   return pd;
 }
 
-async function loadAllData() {
+/** Returns why the load failed, if it did. */
+async function loadAllData(opts: { clearCaches?: boolean } = {}): Promise<string | undefined> {
   app._initialLoad = !state.cacheLoaded;
   setSyncStatus('loading');
   setSyncing(true);
@@ -1230,7 +1230,7 @@ async function loadAllData() {
     }
 
     setSyncStatus('refreshing');
-    await refreshStateFromLocalDb();
+    await refreshStateFromLocalDb(opts);
     registerConfigListener();
     await backupCollapseToSettings();
     settleSyncStatus();
@@ -1238,9 +1238,12 @@ async function loadAllData() {
     if (err instanceof NeedsAuthError) {
       updateAuthUI(false);
       setSyncStatus('');
-    } else if (!handleSyncConflict(err)) {
-      setSyncStatus('error', (err as Error).message);
+      return t.misc.connectFirst;
     }
+    if (handleSyncConflict(err)) return t.settings.resolveFirst;
+    const { message } = err as Error;
+    setSyncStatus('error', message);
+    return message;
   } finally {
     app._initialLoad = false;
     setSyncing(false);
@@ -1271,16 +1274,9 @@ function registerConfigListener(): void {
 
 async function forceFullResync() {
   if (!allowSyncWrite()) return;
-  if (!isSignedIn()) {
-    if (!(await connectAndSync())) return;
-  }
-  await clearCache();
-  state.snaps = [];
-  state.txs = [];
-  state.pd = null;
-  state.importMeta = {};
-  state.cacheLoaded = false;
-  await loadAllData();
+  // Caches are rebuilt only after the download, so a failure keeps what is on screen.
+  const failure = await loadAllData({ clearCaches: true });
+  if (failure) throw new Error(failure);
 }
 registerBridge({ forceFullResync });
 

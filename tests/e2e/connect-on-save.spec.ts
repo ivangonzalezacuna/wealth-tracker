@@ -14,6 +14,7 @@ import {
   saveSettings,
   txRow,
   waitForSynced,
+  snapshotRow,
   type E2EWindow,
 } from './helpers';
 
@@ -338,4 +339,54 @@ test('a settings draft needs no connection until Save, then combines', async ({ 
   }
   await first.context.close();
   await second.context.close();
+});
+
+async function openResync(browser: Browser) {
+  const device = await openDevice(browser, sharedDrive());
+  await addSnapshot(device.page, { month, note: 'Kept' });
+  await waitForSynced(device.page);
+  await openTab(device.page, 'tab-settings');
+  await ensureCardExpanded(device.page, 'settings-card-cache');
+  return device;
+}
+
+test('resync with an expired sign-in connects first, without waiting on itself', async ({
+  browser,
+}) => {
+  const { context, page } = await openResync(browser);
+  await expire(page);
+
+  await page.click('#btn-force-resync');
+
+  await expectToast(page, 'resync-msg', 'Full resync complete');
+  expect(await asked(page)).toBe(1);
+  await context.close();
+});
+
+test('resync with a closed sign-in reports no success', async ({ browser }) => {
+  const { context, page } = await openResync(browser);
+  await expire(page, 'closed');
+
+  await page.click('#btn-force-resync');
+  await signInEnded(page, 1);
+
+  await expectToast(page, 'settings-connect-msg', 'nothing was saved');
+  await expect(page.locator('.toast[data-source="resync-msg"]')).toHaveCount(0);
+  await context.close();
+});
+
+test('a failed resync says so and keeps the data on screen', async ({ browser }) => {
+  const { context, page } = await openResync(browser);
+  await page.route('https://www.googleapis.com/**', (route) => route.abort());
+
+  await page.click('#btn-force-resync');
+
+  await expect(page.locator('.toast[data-source="resync-msg"] .toast-text')).toContainText(
+    'Resync failed',
+    { timeout: 45_000 },
+  );
+  await openTab(page, 'tab-log');
+  await page.click('[data-logview="snapshots"]');
+  await expect(snapshotRow(page, month)).toHaveCount(1);
+  await context.close();
 });
