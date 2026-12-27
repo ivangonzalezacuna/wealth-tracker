@@ -29,6 +29,7 @@ import { loadPageSize, renderPagination, rowsFor, savePageSize } from './paginat
 import { bindExpandableRows, restoreExpandableRows } from './expandableRows';
 import { bindSortedTableHeader, sortAndPaginate, tableEmptyStateHtml } from './tableView';
 import { LOG_VIEWS, type LogView } from '../nav';
+import { detailFieldHtml } from '../ui/dialogParts';
 import { activateModalShell } from '../ui/modalShell';
 import {
   bindChipGroup,
@@ -884,30 +885,26 @@ export function txDetailId(key: string): string {
 }
 
 export function createTxDetail(tx: Transaction, key: string): HTMLElement {
-  const field = (label: string, value: string, cls = '') =>
-    `<div><span class="hold-detail-label">${label}</span><span class="hold-detail-value${cls ? ' ' + cls : ''}">${value}</span></div>`;
   const parts: string[] = [];
-  if (tx.name) parts.push(field(t.log.columns.name, esc(tx.name)));
-  if (tx.isin) parts.push(field(t.log.detail.isin, esc(tx.isin), 'hold-detail-isin'));
+  if (tx.name) parts.push(detailFieldHtml(t.log.columns.name, esc(tx.name)));
+  if (tx.isin)
+    parts.push(detailFieldHtml(t.log.detail.isin, esc(tx.isin), { tone: 'hold-detail-isin' }));
   parts.push(
-    field(
-      t.log.columns.amount,
-      fmtTxMoney(tx.amount || 0, tx.currency),
-      (tx.amount || 0) < 0 ? 'neg' : 'pos',
-    ),
+    detailFieldHtml(t.log.columns.amount, fmtTxMoney(tx.amount || 0, tx.currency), {
+      tone: (tx.amount || 0) < 0 ? 'neg' : 'pos',
+    }),
   );
-  if (tx.shares) parts.push(field(t.log.detail.shares, fmtShares(tx.shares)));
-  if (tx.price) parts.push(field(t.log.detail.price, fmtTxMoney(tx.price, tx.currency)));
-  if (tx.fee) parts.push(field(t.log.detail.fee, fmtTxMoney(tx.fee, tx.currency)));
-  if (tx.tax) parts.push(field(t.log.detail.tax, fmtTxMoney(tx.tax, tx.currency)));
-  if (tx.currency) parts.push(field(t.log.detail.currency, esc(tx.currency.toUpperCase())));
-  if (tx.fxRate && tx.fxRate !== 1) parts.push(field(t.log.detail.fxRate, esc(String(tx.fxRate))));
-  if (tx.source) parts.push(field(t.log.columns.source, esc(sourceLabel(tx.source))));
-  if (tx.category) parts.push(field(t.log.detail.category, esc(tx.category)));
-  if (tx.note)
-    parts.push(
-      `<div class="snap-detail-note"><span class="hold-detail-label">${t.log.columns.note}</span><span class="hold-detail-value">${esc(tx.note)}</span></div>`,
-    );
+  if (tx.shares) parts.push(detailFieldHtml(t.log.detail.shares, fmtShares(tx.shares)));
+  if (tx.price) parts.push(detailFieldHtml(t.log.detail.price, fmtTxMoney(tx.price, tx.currency)));
+  if (tx.fee) parts.push(detailFieldHtml(t.log.detail.fee, fmtTxMoney(tx.fee, tx.currency)));
+  if (tx.tax) parts.push(detailFieldHtml(t.log.detail.tax, fmtTxMoney(tx.tax, tx.currency)));
+  if (tx.currency)
+    parts.push(detailFieldHtml(t.log.detail.currency, esc(tx.currency.toUpperCase())));
+  if (tx.fxRate && tx.fxRate !== 1)
+    parts.push(detailFieldHtml(t.log.detail.fxRate, esc(String(tx.fxRate))));
+  if (tx.source) parts.push(detailFieldHtml(t.log.columns.source, esc(sourceLabel(tx.source))));
+  if (tx.category) parts.push(detailFieldHtml(t.log.detail.category, esc(tx.category)));
+  if (tx.note) parts.push(detailFieldHtml(t.log.columns.note, esc(tx.note), { wide: true }));
   const panel = document.createElement('div');
   panel.className = 'hold-detail tx-detail';
   panel.id = txDetailId(key);
