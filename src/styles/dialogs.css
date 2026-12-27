@@ -174,10 +174,34 @@
   width: 100%;
   box-shadow: var(--shadow-lg);
   margin: auto;
+  max-width: 720px;
   max-height: calc(100dvh - 3rem);
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overscroll-behavior: none;
   position: relative;
+}
+.dialog-sm {
+  max-width: 460px;
+}
+.dialog-card > :is(.dialog-body, .dialog-fields, .snapd-review) {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  margin: 0 -3px;
+  padding: 3px;
+  scroll-padding: 12px;
+}
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.dialog-body > * {
+  flex-shrink: 0;
+  margin-block: 0;
 }
 .dialog-card:focus {
   outline: none;
@@ -190,6 +214,8 @@
   font-weight: 600;
   font-size: var(--fs-11);
   color: var(--ink);
+  margin: 0;
+  line-height: 1.4;
 }
 .dialog-row {
   display: flex;
@@ -377,6 +403,7 @@ input:is([type='date'], [type='month']) {
   justify-content: flex-end;
   gap: var(--space-3);
   margin-top: 1rem;
+  flex-shrink: 0;
 }
 .dialog-actions > .dialog-remove {
   margin-right: auto;
@@ -397,9 +424,6 @@ input:is([type='date'], [type='month']) {
   gap: var(--space-3);
 }
 
-.snap-dialog-card {
-  max-width: 720px;
-}
 .snapd-field-note {
   margin-top: 0;
 }
@@ -418,6 +442,7 @@ input:is([type='date'], [type='month']) {
   align-items: center;
   gap: var(--space-1);
   margin-left: auto;
+  margin-block: -4px;
 }
 .snapd-month {
   position: relative;
@@ -602,17 +627,7 @@ input:is([type='date'], [type='month']) {
   line-height: 1.4;
 }
 .snap-pdf-panel p:empty,
-.snap-pdf-panel .dialog-error:empty,
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  .dialog-error:empty {
+.dialog-card .dialog-error:empty {
   display: none;
 }
 .snap-dialog-overlay input[data-field-status='copied'],
@@ -934,61 +949,7 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
 .month-input-hint {
   color: var(--ink-3);
 }
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  .dialog-card {
-  max-width: 640px;
-  max-height: calc(100dvh - 3rem);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  .dialog-fields {
-  position: relative;
-  overflow-y: auto;
-  overscroll-behavior: none;
-  min-height: 0;
-  padding: 3px;
-  scroll-padding: 12px;
-}
-:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  )
-  .dialog-actions {
-  flex-shrink: 0;
-}
 
-.choice-card {
-  max-width: 460px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.choice-card .dialog-actions {
-  margin-top: 0;
-}
 .choice-export {
   display: flex;
   align-items: center;
@@ -1099,21 +1060,13 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   font-weight: 700;
 }
 @media (max-height: 500px) and (pointer: coarse) {
-  .dialog-overlay:is(
-    .property-dialog-overlay,
-    .acct-dialog-overlay,
-    .hold-dialog-overlay,
-    .goal-dialog-overlay,
-    .tx-dialog-overlay,
-    .settings-dialog-overlay,
-    .snap-dialog-overlay
-  ) {
-    :is(.dialog-fields, .snapd-review) {
+  .dialog-overlay {
+    :is(.dialog-body, .dialog-fields, .snapd-review, .review-scroll, .af-list) {
       overflow: visible;
       flex-shrink: 0;
     }
     /* Specificity: must outrank the phone sheet rule. */
-    &.dialog-overlay > .dialog-card {
+    &.dialog-overlay.dialog-overlay > .dialog-card {
       max-height: 100dvh;
       overflow-y: auto;
       padding-bottom: 0;
@@ -1174,12 +1127,6 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   cursor: pointer;
 }
 
-.af-card {
-  display: flex;
-  flex-direction: column;
-  max-width: 860px;
-  max-height: min(86dvh, 720px);
-}
 .af-toolbar {
   display: flex;
   align-items: center;
@@ -1493,11 +1440,9 @@ button.dialog-status {
 }
 .review-card {
   container-type: inline-size;
-  max-width: 800px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  overflow: hidden;
+}
+.review-card > .choice-export {
+  margin-top: var(--space-4);
 }
 .review-hint {
   margin: 0;

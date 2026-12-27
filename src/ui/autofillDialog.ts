@@ -30,7 +30,7 @@ export function autofillDialog(rows: AutofillRow[], names: string[]) {
     overlay.setAttribute('aria-labelledby', 'af-title');
     overlay.innerHTML = `
       <div class="dialog-card af-card" tabindex="-1">
-        <div class="dialog-title" id="af-title">${t.autofill.title}</div>
+        <div class="dialog-header"><div class="dialog-title" id="af-title">${t.autofill.title}</div></div>
         <div class="af-toolbar">
           <span class="log-panel-meta">${t.autofill.counts(rows.length, existing.length)}</span>
           <button type="button" class="btn btn-ghost btn-sm js-af-all">${t.autofill.selectAll}</button>

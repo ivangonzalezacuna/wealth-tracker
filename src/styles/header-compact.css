@@ -1,13 +1,3 @@
-.snap-dialog-overlay .snap-dialog-card {
-  max-width: 720px;
-}
-.snap-dialog-overlay .snapd-review {
-  position: relative;
-  overflow-y: auto;
-  overscroll-behavior: none;
-  min-height: 0;
-  padding: 3px;
-}
 .dialog-optional > summary {
   font-size: var(--fs-7);
 }
@@ -39,10 +29,6 @@
   font-style: normal;
   line-height: 1.5;
 }
-.settings-dialog-overlay .dialog-title {
-  margin: 0;
-  line-height: 1.4;
-}
 .settings-dialog-overlay .dialog-check {
   align-items: flex-start;
   font-size: var(--fs-7);
@@ -51,9 +37,6 @@
 }
 .settings-dialog-overlay .dialog-check input {
   margin-top: 2px;
-}
-.settings-dialog-overlay .dialog-actions {
-  flex-wrap: wrap;
 }
 .settings-draft-actions {
   display: inline-flex;

@@ -371,9 +371,6 @@
   font-size: var(--fs-7);
 }
 @media (width >= 1000px) and (min-height: 501px) {
-  .snap-dialog-overlay .snap-dialog-card:has(.snapd-live) {
-    max-width: 820px;
-  }
   .snap-dialog-card .dialog-fields:has(.snapd-live):not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 250px;
@@ -1098,24 +1095,27 @@ body.signed-out {
   margin-top: var(--space-3);
 }
 
-.csv-import-dialog {
-  max-width: 980px;
-}
 .csv-import-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
+.csv-import-dialog .tbl {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.csv-import-dialog .import-preview-actions {
+  position: sticky;
+  bottom: -3px;
+  z-index: 5;
+  background: var(--surface);
+}
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
   .csv-import-dialog .import-preview-actions {
-    position: sticky;
-    bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
-    z-index: 5;
     flex-wrap: nowrap;
-    margin: 0.75rem -1.25rem calc(-1rem - env(safe-area-inset-bottom, 0px));
-    padding: var(--space-3) 1.25rem calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-    background: var(--surface);
+    bottom: 0;
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   }
   .csv-import-dialog .import-bar-count {
     display: block;

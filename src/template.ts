@@ -323,6 +323,7 @@ export function appTemplate(): string {
         <div class="dialog-header csv-import-head">
           <div class="dialog-title" id="csv-import-title">${t.log.importCsv}</div>
         </div>
+        <div class="dialog-body">
         <div id="csv-import-panel" class="log-import-panel" hidden>
           <div class="drop-zone" id="drop-zone">
             <input type="file" id="csv-file-input" accept=".csv" aria-label="${t.log.chooseFile}">
@@ -332,6 +333,7 @@ export function appTemplate(): string {
           <p class="note log-import-note">${t.log.importNote}</p>
         </div>
         <div id="import-preview" class="log-panel-body import-preview" hidden></div>
+        </div>
       </div>
     </div>
 
