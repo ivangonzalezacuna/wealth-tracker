@@ -12,6 +12,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   padding: 1.5rem;
+  padding-bottom: calc(1.5rem + var(--update-card-space, 0px));
   max-width: 940px;
   margin: 0 auto;
 }

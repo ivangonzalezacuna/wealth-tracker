@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ensureCardExpanded, gotoApp, openTab, preparePage, type E2EWindow } from './helpers';
+import {
+  addAccount,
+  ensureCardExpanded,
+  gotoApp,
+  openAccountEditor,
+  openTab,
+  preparePage,
+  type E2EWindow,
+} from './helpers';
 
 async function showCardAndToast(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -18,18 +26,19 @@ for (const [name, viewport] of [
   test.describe(name, () => {
     test.use({ viewport });
 
-    test('the update card and toasts stack without overlapping', async ({ page }) => {
+    test('the update card sits at the bottom, clear of toasts', async ({ page }) => {
       await preparePage(page);
       await gotoApp(page);
       await openTab(page, 'tab-settings');
       await showCardAndToast(page);
       const card = page.locator('#pwa-update-banner');
       const toast = page.locator('.toast').last();
-      // The card comes first, so toasts coming and going do not move it.
+      // Toasts are at the top and the card is at the bottom.
       await expect
         .poll(async () => {
           const c = (await card.boundingBox())!;
-          return (await toast.boundingBox())!.y - (c.y + c.height);
+          const b = (await toast.boundingBox())!;
+          return c.y - (b.y + b.height);
         })
         .toBeGreaterThan(0);
     });
@@ -40,7 +49,12 @@ test('the update card leaves the header menu reachable on a phone', async ({ pag
   await page.setViewportSize({ width: 390, height: 780 });
   await preparePage(page);
   await gotoApp(page);
-  await showCardAndToast(page);
+  // The card alone: a toast covers the header until it goes, card or not.
+  await page.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const update = await load<typeof import('../../src/app/pwaUpdate')>('/src/app/pwaUpdate.ts');
+    update.renderUpdateCard(null, () => {});
+  });
   await expect(page.locator('#pwa-update-banner')).toBeVisible();
   await page.locator('#btn-header-menu').click({ trial: true, timeout: 3000 });
 });
@@ -55,4 +69,26 @@ test('the update card is hidden while a dialog is open', async ({ page }) => {
   await expect(page.locator('#pwa-update-banner')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('#pwa-update-banner')).toBeVisible();
+});
+
+test('the update card leaves Save all reachable at any scroll position', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await preparePage(page);
+  await gotoApp(page);
+  await addAccount(page, { label: 'Broker' });
+  await openAccountEditor(page, 0);
+  await page.fill('#acctd-label', 'Renamed');
+  await page.click('.js-acctd-submit');
+  await showCardAndToast(page);
+  const bar = page.locator('#draft-bar');
+  const card = page.locator('#pwa-update-banner');
+  for (const top of [0, 99_999]) {
+    await page.evaluate((y) => window.scrollTo(0, y), top);
+    await expect
+      .poll(async () => {
+        const b = (await bar.boundingBox())!;
+        return (await card.boundingBox())!.y - (b.y + b.height);
+      })
+      .toBeGreaterThan(0);
+  }
 });

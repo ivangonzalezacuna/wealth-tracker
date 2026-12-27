@@ -434,7 +434,8 @@ html {
     --mobile-dock-height: calc(57px + env(safe-area-inset-bottom, 0px));
     --mobile-overlay-offset: 57px;
     padding: max(var(--space-4), env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      calc(var(--mobile-dock-height) + var(--space-3)) max(10px, env(safe-area-inset-left));
+      calc(var(--mobile-dock-height) + var(--space-3) + var(--update-card-space, 0px))
+      max(10px, env(safe-area-inset-left));
   }
   .note,
   .kpi-sub,

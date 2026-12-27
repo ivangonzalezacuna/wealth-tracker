@@ -1,6 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { t } from '../i18n';
-import { notify, toastHost } from '../ui/toast';
+import { notify } from '../ui/toast';
 import { hasDrafts } from '../views/settings/draftBar';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -26,6 +26,19 @@ export async function updateBlocker(guards: UpdateGuards): Promise<Blocker | nul
   return null;
 }
 
+/** Lets the page and the Save all bar make room, at whatever height the text wraps to. */
+function reserveSpace(card: HTMLElement): void {
+  if (typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver(() => {
+    // Zero while a dialog hides the card.
+    const height = card.offsetHeight;
+    document.body.style.setProperty(
+      '--update-card-space',
+      height ? `calc(${height}px + var(--space-3))` : '0px',
+    );
+  }).observe(card);
+}
+
 export function renderUpdateCard(blocker: Blocker | null, onReload: () => void): void {
   let card = document.getElementById('pwa-update-banner');
   if (!card) {
@@ -38,7 +51,8 @@ export function renderUpdateCard(blocker: Blocker | null, onReload: () => void):
       <button class="btn btn-sm btn-primary" type="button">${t.shell.update.reload}</button>
     `;
     card.querySelector('button')!.addEventListener('click', onReload);
-    toastHost().appendChild(card);
+    document.body.appendChild(card);
+    reserveSpace(card);
   }
   const title = blocker ? t.shell.update.waiting : t.shell.update.ready;
   const text = blocker ? t.shell.update.blocked[blocker] : t.shell.update.readyText;
