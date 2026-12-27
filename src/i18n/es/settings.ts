@@ -29,7 +29,7 @@ export const settings: typeof En.settings = {
   draftBar: {
     saved: (n) => `${num(n)} ${plural(n, 'cambio guardado', 'cambios guardados')}`,
     stopped: (name, saved) =>
-      `${name} sin guardar. ${num(saved)} guardados, el resto sigue pendiente.`,
+      `${name} sin guardar. ${num(saved)} ${plural(saved, 'guardado', 'guardados')}, el resto sigue pendiente.`,
     count: (n) => `${num(n)} ${plural(n, 'cambio', 'cambios')}`,
     syncing: 'Sincronizando, un momento',
     accounts: (n) => `${num(n)} ${plural(n, 'cuenta', 'cuentas')}`,

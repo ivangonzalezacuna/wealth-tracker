@@ -448,6 +448,12 @@ summary.section-label {
   font-size: var(--fs-6);
   line-height: 1.35;
 }
+/* Clear of the header, so the account menu stays reachable. */
+@media (width <= 640px) {
+  .pwa-update-banner {
+    margin-top: 4rem;
+  }
+}
 /* The stack is above dialogs, where the card would cover their content. */
 body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
   display: none;

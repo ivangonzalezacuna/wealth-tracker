@@ -104,6 +104,8 @@ function show({ message, variant, source }: Notice): void {
   toast.addEventListener('pointerdown', pause);
   toast.addEventListener('pointerup', resume);
   toast.addEventListener('pointercancel', resume);
+  // A mouse released elsewhere never sends pointerup here.
+  toast.addEventListener('pointerleave', resume);
   bindSwipe(toast, dismiss);
   toast.append(body, close);
   toastHost().appendChild(toast);

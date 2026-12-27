@@ -305,7 +305,9 @@ async function toggleAccountRemoval(
   }
   const refuse = (reason: string) => {
     setRowError(a, reason);
-    rerenderAccountsTable(root, controller.items());
+    // Only the rows, so the search and filter that found this account stay.
+    applyAccountsFilter(root);
+    root.querySelector<HTMLElement>(`.js-del-acct[data-idx="${idx}"]`)?.focus();
   };
   if (a.closedPeriods?.length) return refuse(t.settings.accounts.hasLifecycle);
   const accountKeys = [a?.id, a?.key].filter((k): k is string => !!k && k.trim().length > 0);

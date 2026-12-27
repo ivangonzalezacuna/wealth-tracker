@@ -1979,8 +1979,13 @@ describe('Settings account lifecycle', () => {
     const root = document.getElementById('settings-card-accounts')!;
     const reason = (idx: number) =>
       root.querySelector(`.settings-acct-row[data-idx="${idx}"] [role="alert"]`)?.textContent;
+    const search = root.querySelector<HTMLInputElement>('#settings-acct-search')!;
+    search.value = 'a';
     root.querySelector<HTMLButtonElement>('.js-del-acct[data-idx="1"]')!.click();
     await vi.waitFor(() => expect(reason(1)).toContain('closing history'));
+    expect(search.value).toBe('a');
+    expect(document.activeElement).toBe(root.querySelector('.js-del-acct[data-idx="1"]'));
+    search.value = '';
     vi.mocked(loadSnapshots).mockResolvedValueOnce([
       { date: '2020-01', 'position:acct1:IE00B4L5Y983': 0 },
     ]);

@@ -36,6 +36,15 @@ for (const [name, viewport] of [
   });
 }
 
+test('the update card leaves the header menu reachable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await preparePage(page);
+  await gotoApp(page);
+  await showCardAndToast(page);
+  await expect(page.locator('#pwa-update-banner')).toBeVisible();
+  await page.locator('#btn-header-menu').click({ trial: true, timeout: 3000 });
+});
+
 test('the update card is hidden while a dialog is open', async ({ page }) => {
   await preparePage(page);
   await gotoApp(page);
