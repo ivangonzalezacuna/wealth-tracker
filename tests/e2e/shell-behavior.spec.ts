@@ -245,24 +245,21 @@ test.describe('Phone header', () => {
   });
 });
 
-test.describe('Tablet rail', () => {
-  test.use({ viewport: { width: 800, height: 900 } });
-
-  test('offline changes and waiting ones look different without the label', async ({ page }) => {
-    await preparePage(page);
-    await gotoApp(page);
-    await waitForSyncIdle(page);
-    const borders = await page.evaluate(async () => {
-      const load = (window as unknown as E2EWindow).__wtE2E.load;
-      const header =
-        await load<typeof import('../../src/ui/headerStatus')>('/src/ui/headerStatus.ts');
-      const chip = document.getElementById('sync-status')!;
-      return (['offline', 'pending'] as const).map((status) => {
-        const input = { status, pending: true, busy: false, lastOkAt: null, now: Date.now() };
-        header.renderSyncChip(chip, header.syncChipView(input));
-        return getComputedStyle(chip).borderTopStyle;
-      });
+test('on the tablet rail, only offline states outline the icon', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  const borders = await page.evaluate(async () => {
+    const load = (window as unknown as E2EWindow).__wtE2E.load;
+    const header =
+      await load<typeof import('../../src/ui/headerStatus')>('/src/ui/headerStatus.ts');
+    const chip = document.getElementById('sync-status')!;
+    return (['offline', 'pending'] as const).map((status) => {
+      const input = { status, pending: true, busy: false, lastOkAt: null, now: Date.now() };
+      header.renderSyncChip(chip, header.syncChipView(input));
+      return getComputedStyle(chip).borderTopStyle;
     });
-    expect(borders).toEqual(['dashed', 'none']);
   });
+  expect(borders).toEqual(['dashed', 'none']);
 });
