@@ -26,36 +26,19 @@ export async function updateBlocker(guards: UpdateGuards): Promise<Blocker | nul
   return null;
 }
 
-/** Lets the page and the Save all bar make room, at whatever height the text wraps to. */
-function reserveSpace(card: HTMLElement): void {
-  if (typeof ResizeObserver === 'undefined') return;
-  new ResizeObserver(() => {
-    // Zero while a dialog hides the card.
-    const height = card.offsetHeight;
-    const { style } = document.body;
-    style.setProperty('--update-card-height', `${height}px`);
-    // The Save all bar also keeps one card gap above it.
-    style.setProperty(
-      '--update-card-space',
-      height ? `calc(${height}px + var(--card-gap))` : '0px',
-    );
-  }).observe(card);
-}
-
 export function renderUpdateCard(blocker: Blocker | null, onReload: () => void): void {
   let card = document.getElementById('pwa-update-banner');
   if (!card) {
     card = document.createElement('div');
     card.id = 'pwa-update-banner';
-    card.className = 'pwa-update-banner';
+    card.className = 'card pwa-update-banner';
     card.setAttribute('role', 'status');
     card.innerHTML = `
       <div class="toast-body"><b class="toast-title"></b><span class="toast-text"></span></div>
       <button class="btn btn-sm btn-primary" type="button">${t.shell.update.reload}</button>
     `;
     card.querySelector('button')!.addEventListener('click', onReload);
-    document.body.appendChild(card);
-    reserveSpace(card);
+    (document.getElementById('bottom-stack') ?? document.body).appendChild(card);
   }
   const title = blocker ? t.shell.update.waiting : t.shell.update.ready;
   const text = blocker ? t.shell.update.blocked[blocker] : t.shell.update.readyText;

@@ -432,36 +432,11 @@ summary.section-label {
 }
 
 .pwa-update-banner {
-  /* Above the tab bar: it stays until reload, so it must not sit over the page. */
-  position: fixed;
-  z-index: var(--z-toast);
-  /* The same side edges as the page's cards. */
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
-  bottom: calc(
-    var(--space-3) + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset, 0px)
-  );
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-md);
-  padding: var(--space-4) var(--space-5);
-  box-shadow: var(--shadow-lg);
-  color: var(--ink);
   font-size: var(--fs-6);
   line-height: 1.35;
 }
-@media (width > 640px) {
-  .pwa-update-banner {
-    left: auto;
-    right: var(--space-5);
-    width: min(24rem, calc(100vw - 2 * var(--space-5)));
-  }
-}
-/* The card is above dialogs, where it would cover their content. */
+/* A dialog covers the page, so the card waits behind it. */
 body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
   display: none;
 }

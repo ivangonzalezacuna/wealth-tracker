@@ -12,7 +12,6 @@ body {
   background: var(--bg);
   color: var(--ink);
   padding: 1.5rem;
-  padding-bottom: max(1.5rem, var(--space-3) + var(--update-card-height, 0px));
   max-width: 940px;
   margin: 0 auto;
 }
@@ -609,7 +608,7 @@ code,
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
-  margin-bottom: var(--card-gap);
+  margin-bottom: 1rem;
 }
 .card-title {
   font-size: var(--fs-8);
