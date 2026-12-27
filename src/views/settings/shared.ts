@@ -1,3 +1,4 @@
+import { makeDialogHelpers } from '../../ui/modalShell';
 import { t } from '../../i18n';
 import { inputKey } from '../../ui/numberInput';
 import { allowSyncWrite } from '../../app/bridge';
@@ -160,6 +161,12 @@ export function trackFormDirty(
     const status = btn.closest('.form-actions')?.querySelector('.settings-draft-status');
     if (status) status.textContent = changed ? t.settings.unsaved : '';
   };
+  const { setErr } = makeDialogHelpers(root);
+  const clearError = (field: EventTarget | null) => {
+    const id = (field as HTMLElement | null)?.id;
+    if (id) setErr(id, '');
+  };
+  scope?.addEventListener('input', (e) => clearError(e.target));
   scope?.addEventListener('input', refresh);
   scope?.addEventListener('change', refresh);
   const discardDraft = () => {
@@ -181,6 +188,7 @@ export function trackFormDirty(
       savedFields = capture();
     }
     currentFields.forEach((field) => {
+      clearError(field);
       field.dispatchEvent(new Event('change', { bubbles: true }));
     });
     refresh();

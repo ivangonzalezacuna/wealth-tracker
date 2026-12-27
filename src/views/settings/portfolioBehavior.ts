@@ -1,7 +1,7 @@
+import { fieldErrorHtml, makeDialogHelpers } from '../../ui/modalShell';
 import { t } from '../../i18n';
 import { formatNumberInput, parseNumberInput } from '../../number';
 import { setSettings, getAlertSettings } from '../../store/config';
-import { showMsg } from '../../utils';
 import { infoTip } from '../../ui/infoTip';
 import { suffixed } from '../../ui/dialogParts';
 import { refreshAttention } from '../../ui/attention';
@@ -43,6 +43,7 @@ export function renderPortfolioBehaviorCard(): string {
           />`,
             t.settings.behaviourCard.unit,
           )}
+          ${fieldErrorHtml('alert-drift-threshold')}
         </div>
         <div class="form-actions">
           <button class="btn btn-primary btn-sm" id="btn-save-alerts">${t.settings.behaviourCard.save}</button>
@@ -61,7 +62,7 @@ export function attachPortfolioBehaviorListeners(root: HTMLElement): void {
     const value = parseNumberInput(input.value, 'decimal');
 
     if (isNaN(value) || value < 1 || value > 20) {
-      showMsg('alerts-msg', t.settings.behaviourCard.range, false);
+      makeDialogHelpers(root).setErr(input.id, t.settings.behaviourCard.range);
       return;
     }
 

@@ -230,6 +230,11 @@ function restoreFocus(target: HTMLElement | null): void {
   if (target && document.body.contains(target)) target.focus({ preventScroll: true });
 }
 
+/** The slot `setErr` writes to, placed right under its field. */
+export function fieldErrorHtml(id: string): string {
+  return `<span class="dialog-error dialog-error-compact" id="${id}-err" role="alert"></span>`;
+}
+
 export function makeDialogHelpers(overlay: HTMLElement) {
   const get = (id: string): string =>
     (overlay.querySelector('#' + id) as HTMLInputElement | null)?.value.trim() || '';
