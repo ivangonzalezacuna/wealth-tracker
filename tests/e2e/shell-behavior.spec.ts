@@ -189,7 +189,7 @@ test.describe('Sidebar foot', () => {
 test.describe('Phone header', () => {
   test.use({ viewport: { width: 360, height: 760 } });
 
-  test('after sign-out the status word offers sign-in, with no header button', async ({ page }) => {
+  test('after sign-out the status word says read-only, with no header button', async ({ page }) => {
     await preparePage(page);
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) {
@@ -205,7 +205,11 @@ test.describe('Phone header', () => {
     await page.click('#btn-header-menu');
     await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
 
-    await expect(page.locator('#sync-sub')).toHaveText('Sign in');
+    await expect(page.locator('#sync-sub')).toHaveText('Read-only');
+    const ring = await page
+      .locator('#btn-header-menu')
+      .evaluate((el) => getComputedStyle(el, '::before').borderTopStyle);
+    expect(ring).toBe('dotted');
     await expect(page.locator('#btn-signin-global')).toBeHidden();
   });
 });

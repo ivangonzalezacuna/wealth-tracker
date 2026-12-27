@@ -118,7 +118,7 @@ test.describe('first sign-in on a new browser', () => {
     await openTab(page, 'tab-log');
     await expect(snapshotRow(page, MONTH)).toHaveCount(1, { timeout: 15_000 });
     await expect(page.locator('#sync-status')).toContainText('Synced');
-    await expect(page.locator('#sync-status')).not.toContainText('Sync paused');
+    await expect(page.locator('#sync-status')).not.toContainText('Choose a version');
     expect(uploads).toEqual([]);
   });
 
@@ -189,7 +189,7 @@ test.describe('first sign-in on a new browser', () => {
 
     await openTab(page, 'tab-log');
     await expect(snapshotRow(page, MONTH)).toHaveCount(1, { timeout: 15_000 });
-    await expect(page.locator('#sync-status')).not.toContainText('Sync paused');
+    await expect(page.locator('#sync-status')).not.toContainText('Choose a version');
     expect(uploads).toEqual([]);
   });
 

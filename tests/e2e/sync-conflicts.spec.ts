@@ -205,7 +205,7 @@ test('all dismissal routes preserve data and allow reopening; reload redetects t
     if (dismiss === 'backdrop')
       await page.locator('.conflict-overlay').click({ position: { x: 2, y: 2 } });
     await expect(page.locator('.conflict-overlay')).toHaveCount(0);
-    await expect(page.locator('#sync-status')).toContainText('Sync paused');
+    await expect(page.locator('#sync-status')).toContainText('Choose a version');
     await expect(page.locator('#sync-status')).toHaveAttribute('data-action', 'resolve');
     expect(await snapshots(page)).toEqual(before);
     expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
@@ -526,7 +526,7 @@ test('queued uploads show pending, detect conflict, and stay paused across focus
   });
   await page.clock.fastForward(20_000);
   await expect(page.locator('.conflict-overlay')).toHaveCount(0);
-  await expect(page.locator('#sync-status')).toContainText('Sync paused');
+  await expect(page.locator('#sync-status')).toContainText('Choose a version');
   expect(server.uploads).toBe(0);
   expect(server.downloads).toBe(1);
 });
@@ -573,5 +573,5 @@ test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
       );
   });
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator('#sync-status')).toContainText('Sync paused');
+  await expect(page.locator('#sync-status')).toContainText('Choose a version');
 });

@@ -91,7 +91,7 @@ test.describe('unsynced changes', () => {
     await expect(chip(page)).toContainText('Not synced');
 
     await context.setOffline(true);
-    await expect(chip(page)).toContainText('Not synced');
+    await expect(chip(page)).toContainText('Offline, not synced');
     await context.setOffline(false);
   });
 

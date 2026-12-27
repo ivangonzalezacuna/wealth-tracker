@@ -412,6 +412,10 @@ summary.section-label {
   background: var(--surface-3);
   color: var(--ink-2);
 }
+.status-muted {
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
 .status-warn {
   background: var(--warn-bg);
   color: var(--warn-fg);
