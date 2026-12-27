@@ -54,7 +54,7 @@ export const log = {
   snapshotSearchLabel: 'Search snapshots by month, year or notes',
   tabCountTitle: (count: number, tab: 'transactions' | 'snapshots') => `${num(count)} ${tab}`,
   latestMeta: (month: string, total: string) => `Latest ${month} · ${total}`,
-  deleteCount: (count: number) => `Delete (${count})`,
+  deleteCount: (count: number) => `Delete (${num(count)})`,
   monthsMissing: (count: number) =>
     `${num(count)} ${plural(count, 'month', 'months')} missing before`,
   firstSnapshot: 'First snapshot',

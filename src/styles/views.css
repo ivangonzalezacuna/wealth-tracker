@@ -365,13 +365,12 @@
   #snap-filter-bar .filter-search {
     flex-basis: 120px;
   }
-  #tx-bulk-actions,
-  #snap-bulk-actions {
-    flex-wrap: nowrap;
-    gap: var(--space-2);
+  .log-filter-bar > .bulk-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
-  #snap-bulk-actions {
-    flex-wrap: wrap;
+  .log-filter-bar > .bulk-actions > .btn-danger {
+    grid-column: 1 / -1;
   }
 }
 
