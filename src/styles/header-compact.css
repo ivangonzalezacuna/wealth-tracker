@@ -465,16 +465,6 @@ html {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation: sheet-up var(--dur-base) ease-out;
   }
-  .dialog-overlay.dialog-overlay > .dialog-card::before {
-    content: '';
-    flex: none;
-    align-self: center;
-    width: 36px;
-    height: 4px;
-    margin: -8px auto var(--space-4);
-    border-radius: var(--radius-2xs);
-    background: var(--line-2);
-  }
   body.mobile-nav-hidden,
   body:has(.dialog-overlay:not([hidden])),
   body.chart-expanded-open {
@@ -654,9 +644,6 @@ html {
   color: var(--neg);
 }
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
-  .dialog-card:has(> .sheet-grip)::before {
-    display: none;
-  }
   .sheet-grip {
     display: flex;
     flex: none;
