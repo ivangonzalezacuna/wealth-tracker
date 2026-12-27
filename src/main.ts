@@ -865,6 +865,8 @@ function initAuth() {
         updateAuthUI(true);
         // The token can expire mid-session, and the renewal popup must open within the click.
         preloadGis();
+        // A start from the cache reads no database, and the sync may not get far enough to.
+        await loadPendingState().catch((err) => console.error('[boot] pending state:', err));
         await syncInBackground();
       } else if (hasEverGranted()) {
         preloadGis();
