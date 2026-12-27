@@ -14,7 +14,6 @@ export const common = {
   saveAll: 'Save all',
   discard: 'Discard',
   dismiss: 'Dismiss',
-  done: 'Done',
   somethingWrong: 'Something went wrong',
   closeNotification: 'Close notification',
   clearSearch: 'Clear search',

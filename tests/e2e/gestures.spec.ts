@@ -4,6 +4,7 @@ import {
   addAccount,
   addManualTransaction,
   addSnapshot,
+  ensureCardExpanded,
   gotoApp,
   openTab,
   openTransactionDialog,
@@ -371,4 +372,24 @@ test('real touch: a vertical drag starting on a row still scrolls the page', asy
   const y = (await row.boundingBox())!.y + 20;
   await drag(200, y, 200, y - 150);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
+test('real touch: a swipe dismisses a toast without leaving the tab', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Needs CDP touch input');
+  const { drag } = await realTouch(page);
+  await openTab(page, 'tab-log');
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  await page.fill('#set-contrib-budget', '500');
+  await page.locator('#btn-save-contributions').click();
+  const toast = page.locator('.toast');
+  await expect(toast).toBeVisible();
+  const box = (await toast.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await drag(box.x + 40, y, box.x + 300, y);
+  await expect(toast).toHaveCount(0, { timeout: 2000 });
+  await expect(page.locator('#settings')).toHaveClass(/active/);
 });

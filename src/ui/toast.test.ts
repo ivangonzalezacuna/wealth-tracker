@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { notify } from './toast';
+import { muteSuccessToasts, notify } from './toast';
 
 const toasts = () => Array.from(document.querySelectorAll<HTMLElement>('.toast-host .toast'));
 
@@ -29,12 +29,12 @@ describe('toast notifications', () => {
     expect(toasts()).toEqual([error]);
   });
 
-  it('titles successes and errors and leaves plain notices untitled', () => {
+  it('titles only errors', () => {
     notify('Saved it', { variant: 'success' });
     notify('Broke', { variant: 'error' });
     notify('FYI');
     expect(toasts().map((toast) => toast.querySelector('.toast-title')?.textContent)).toEqual([
-      'Done',
+      undefined,
       'Something went wrong',
       undefined,
     ]);
@@ -49,5 +49,44 @@ describe('toast notifications', () => {
     ]);
     vi.advanceTimersByTime(3000);
     expect(toasts()).toHaveLength(0);
+  });
+
+  const texts = () => toasts().map((toast) => toast.querySelector('.toast-text')?.textContent);
+
+  it('replaces a repeated message and restarts its timer', () => {
+    notify('Failed', { variant: 'error' });
+    vi.advanceTimersByTime(7000);
+    notify('Failed', { variant: 'error' });
+    vi.advanceTimersByTime(7000);
+    expect(texts()).toEqual(['Failed']);
+  });
+
+  it('shows three at most, gives up successes first and keeps errors waiting', () => {
+    notify('Saved', { variant: 'success' });
+    for (const message of ['A', 'B', 'C', 'D', 'D']) notify(message, { variant: 'error' });
+    expect(texts()).toEqual(['A', 'B', 'C']);
+    toasts()[0].querySelector<HTMLButtonElement>('.toast-close')!.click();
+    expect(texts()).toEqual(['B', 'C', 'D']);
+    vi.advanceTimersByTime(16000);
+    expect(toasts()).toHaveLength(0);
+  });
+
+  it('holds its timer while touched', () => {
+    notify('Saved', { variant: 'success' });
+    toasts()[0].dispatchEvent(new Event('pointerdown'));
+    vi.advanceTimersByTime(20000);
+    expect(toasts()).toHaveLength(1);
+    toasts()[0].dispatchEvent(new Event('pointerup'));
+    vi.advanceTimersByTime(5000);
+    expect(toasts()).toHaveLength(0);
+  });
+
+  it('mutes only successes for a batch', async () => {
+    await muteSuccessToasts(async () => {
+      notify('Saved', { variant: 'success' });
+      notify('Failed', { variant: 'error' });
+    });
+    notify('After', { variant: 'success' });
+    expect(texts()).toEqual(['Failed', 'After']);
   });
 });
