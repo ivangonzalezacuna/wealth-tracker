@@ -28,9 +28,11 @@ describe('updateBlocker', () => {
     expect(await updateBlocker(idle)).toBeNull();
   });
 
-  it('holds for sync work and conflicts', async () => {
-    expect(await updateBlocker({ ...idle, isSyncBusy: () => true })).toBe('sync');
-    expect(await updateBlocker({ ...idle, hasConflict: () => true })).toBe('conflict');
+  it.each([
+    ['sync', { isSyncBusy: () => true }],
+    ['conflict', { hasConflict: () => true }],
+  ])('holds for %s', async (blocker, guard) => {
+    expect(await updateBlocker({ ...idle, ...guard })).toBe(blocker);
   });
 
   it('holds for unsaved settings', async () => {
@@ -38,15 +40,13 @@ describe('updateBlocker', () => {
     expect(await updateBlocker(idle)).toBe('drafts');
   });
 
-  it('holds for an open dialog', async () => {
-    document.body.innerHTML = '<div class="dialog-overlay"></div>';
-    expect(await updateBlocker(idle)).toBe('dialog');
-  });
-
-  it('holds while a field has focus', async () => {
-    document.body.innerHTML = '<input />';
-    document.querySelector('input')!.focus();
-    expect(await updateBlocker(idle)).toBe('typing');
+  it.each([
+    ['dialog', '<div class="dialog-overlay"></div>'],
+    ['typing', '<input autofocus />'],
+  ])('holds for %s', async (blocker, html) => {
+    document.body.innerHTML = html;
+    document.querySelector('input')?.focus();
+    expect(await updateBlocker(idle)).toBe(blocker);
   });
 
   it('holds while a second tab is open', async () => {

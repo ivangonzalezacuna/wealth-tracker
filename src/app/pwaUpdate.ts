@@ -9,15 +9,11 @@ const FRESH_OPEN_MS = 8000;
 const UPDATED_KEY = 'wt-updated';
 const TAB_LOCK = 'wt-open';
 
-export type Blocker = 'sync' | 'conflict' | 'drafts' | 'dialog' | 'typing' | 'tabs';
-
-export interface UpdateGuards {
-  isSyncBusy: () => boolean;
-  hasConflict: () => boolean;
-}
+type Blocker = keyof typeof t.shell.update.blocked;
+type UpdateGuards = Record<'isSyncBusy' | 'hasConflict', () => boolean>;
 
 export async function updateBlocker(guards: UpdateGuards): Promise<Blocker | null> {
-  // Queried first, so nothing can start between the checks below and the reload.
+  // The only await, so nothing can start between the checks and the reload.
   const held = (await navigator.locks?.query())?.held ?? [];
   if (guards.isSyncBusy()) return 'sync';
   if (guards.hasConflict()) return 'conflict';
@@ -58,7 +54,7 @@ export function renderUpdateCard(blocker: Blocker | null, onReload: () => void):
 function confirmUpdated(): void {
   if (!sessionStorage.getItem(UPDATED_KEY)) return;
   const show = (): void => {
-    if (document.visibilityState !== 'visible' || !sessionStorage.getItem(UPDATED_KEY)) return;
+    if (document.hidden || !sessionStorage.getItem(UPDATED_KEY)) return;
     sessionStorage.removeItem(UPDATED_KEY);
     document.removeEventListener('visibilitychange', show);
     notify(t.shell.update.done, { variant: 'success' });
@@ -69,7 +65,7 @@ function confirmUpdated(): void {
 
 /** Applies a waiting update when nothing can be lost, and asks otherwise. */
 export function initPwaUpdate(guards: UpdateGuards): void {
-  // Every open tab holds this lock, which is how they are counted.
+  // Held by every open tab, to count them.
   void navigator.locks?.request(TAB_LOCK, { mode: 'shared' }, () => new Promise<void>(() => {}));
   confirmUpdated();
 
@@ -88,12 +84,10 @@ export function initPwaUpdate(guards: UpdateGuards): void {
   };
 
   const check = async (tapped = false): Promise<void> => {
-    if (applied) return;
     const blocker = await updateBlocker(guards);
     if (applied) return;
-    const unseen = document.visibilityState === 'hidden';
     const justOpened = !touched && Date.now() - openedAt < FRESH_OPEN_MS;
-    if (blocker === null && (tapped || unseen || justOpened)) apply();
+    if (blocker === null && (tapped || document.hidden || justOpened)) apply();
     else renderUpdateCard(blocker, () => void check(true));
   };
 

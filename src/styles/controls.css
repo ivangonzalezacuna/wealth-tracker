@@ -452,7 +452,7 @@ summary.section-label {
   font-size: var(--fs-6);
   line-height: 1.35;
 }
-/* As the toasts: down there it would cover Save all. */
+/* Keeps Save all uncovered, as for toasts. */
 body:has(#settings.active #draft-bar:not([hidden])) .pwa-update-banner {
   top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
   bottom: auto;
