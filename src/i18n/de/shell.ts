@@ -45,6 +45,10 @@ export const shell: typeof en = {
     cancelled: 'Anmeldung abgebrochen',
     saveNeedsOwner: (email: string) =>
       `Melde dich zum Speichern als ${email} an. Es wurde nichts gespeichert.`,
+    syncNeedsOwner: (email: string) =>
+      `Melde dich als ${email} an, um zu synchronisieren. Nichts wurde synchronisiert.`,
+    deleteNeedsOwner: (email: string) =>
+      `Melde dich als ${email} an, um zu löschen. Nichts wurde gelöscht.`,
     blocked: 'Das Google-Anmeldefenster wurde blockiert. Bitte versuche es erneut.',
     blockedToast:
       'Das Google-Anmeldefenster wurde blockiert. Wähle den Synchronisierungsstatus, um es erneut zu versuchen.',
@@ -68,6 +72,8 @@ export const shell: typeof en = {
     signInFirst: 'Bitte melde dich zuerst an.',
     notConnected:
       'Nicht mit Google verbunden, daher wurde nichts gespeichert. Deine Eingabe bleibt erhalten.',
+    notSynced: 'Nicht mit Google verbunden, daher wurde nichts synchronisiert.',
+    notDeleted: 'Nicht mit Google verbunden, daher wurde nichts gelöscht.',
     busy: 'Es wird gerade synchronisiert oder gespeichert. Versuche es gleich noch einmal.',
     resolveFirst:
       'Löse zuerst den Synchronisierungskonflikt oder schließe die Wiederherstellung ab und speichere dann erneut. Es wurde nichts gespeichert.',

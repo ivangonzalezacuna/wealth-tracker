@@ -1,8 +1,14 @@
 /** Avoids an import cycle. */
+/** What to say when a connect does not go through, if not the wording for a save. */
+export interface ConnectRefusal {
+  failed: string;
+  needsOwner(email: string): string;
+}
+
 export interface AppBridge {
   allowSyncWrite(): boolean;
   needsConnect(): boolean;
-  connectForEdit(msgId: string, next?: string): Promise<boolean>;
+  connectForEdit(msgId: string, next?: string, refused?: ConnectRefusal): Promise<boolean>;
   hasSyncConflict(): boolean;
   openSyncConflictResolver(): Promise<void>;
   forceFullResync(): Promise<void>;
@@ -38,8 +44,12 @@ export function needsConnect(): boolean {
   return registered.needsConnect?.() ?? false;
 }
 
-export async function connectForEdit(msgId: string, next?: string): Promise<boolean> {
-  return (await registered.connectForEdit?.(msgId, next)) ?? true;
+export async function connectForEdit(
+  msgId: string,
+  next?: string,
+  refused?: ConnectRefusal,
+): Promise<boolean> {
+  return (await registered.connectForEdit?.(msgId, next, refused)) ?? true;
 }
 
 export function hasSyncConflict(): boolean {

@@ -42,6 +42,8 @@ export const shell = {
     signingIn: 'Signing in…',
     cancelled: 'Sign-in cancelled',
     saveNeedsOwner: (email: string) => `Sign in as ${email} to save. Nothing was saved.`,
+    syncNeedsOwner: (email: string) => `Sign in as ${email} to sync. Nothing was synced.`,
+    deleteNeedsOwner: (email: string) => `Sign in as ${email} to delete. Nothing was deleted.`,
     blocked: 'The Google sign-in window was blocked. Please try again.',
     blockedToast: 'The Google sign-in window was blocked. Select the sync status to try again.',
     timedOut: 'Sign-in timed out, please try again',
@@ -63,6 +65,8 @@ export const shell = {
   write: {
     signInFirst: 'Please sign in first.',
     notConnected: 'Not connected to Google, so nothing was saved. Your input is kept.',
+    notSynced: 'Not connected to Google, so nothing was synced.',
+    notDeleted: 'Not connected to Google, so nothing was deleted.',
     busy: 'A sync or save is in progress. Try again in a moment.',
     resolveFirst:
       'Resolve the sync conflict or finish recovery first, then retry saving. Nothing was saved.',

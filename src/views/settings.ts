@@ -1,6 +1,6 @@
 import { combineList } from '../app/combineDraft';
 import { listRows } from '../sync/entryRows';
-import { connectForEdit, needsConnect } from '../app/bridge';
+import { connectForEdit, needsConnect, type ConnectRefusal } from '../app/bridge';
 import { settingsCardHeader } from './settings/shared';
 import { renderDraftBar } from './settings/draftBar';
 import { bindRowGestures } from '../ui/rowGestures';
@@ -296,6 +296,19 @@ const DATA_EDIT_CONTROLS = [
   '#fx-integration-enabled',
 ].join(', ');
 
+function connectText(id: string): { next: string; refused?: ConnectRefusal } {
+  if (id === 'btn-force-resync') {
+    const refused = { failed: t.shell.write.notSynced, needsOwner: t.shell.signin.syncNeedsOwner };
+    return { next: t.settings.resyncingNext, refused };
+  }
+  if (id === 'btn-delete-all') {
+    const { notDeleted: failed } = t.shell.write;
+    const refused = { failed, needsOwner: t.shell.signin.deleteNeedsOwner };
+    return { next: t.settings.deletingNext, refused };
+  }
+  return { next: t.settings.savingNext };
+}
+
 function connectBeforeEdit(event: Event): void {
   const control = (event.target as Element).closest<HTMLElement>(DATA_EDIT_CONTROLS);
   if (!control || !needsConnect()) return;
@@ -303,8 +316,8 @@ function connectBeforeEdit(event: Event): void {
   const wanted = control instanceof HTMLInputElement ? control.checked : null;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const next = t.settings.savingNext;
-  void connectForEdit('settings-connect-msg', next).then((connected) => {
+  const { next, refused } = connectText(control.id);
+  void connectForEdit('settings-connect-msg', next, refused).then((connected) => {
     const target = document.getElementById(control.id);
     // Newer data may already hold the asked state; a click would undo it.
     if (target instanceof HTMLInputElement && target.checked === wanted) return;
