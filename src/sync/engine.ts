@@ -122,7 +122,6 @@ const readStoredChanges = async () =>
   hasStoredChanges(await getLastLocalChangeTimestamp(), await getLastSyncTimestamp());
 
 export async function loadPendingState(): Promise<boolean> {
-  await _localChangeWrite;
   _hasCopy = !!(await loadSyncedCopy().catch(() => null));
   setPending(await readStoredChanges());
   return _uploadRequested;

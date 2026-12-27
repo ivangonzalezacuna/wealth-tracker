@@ -228,15 +228,7 @@ for (const [when, offline] of [
     }
     await page.reload();
 
-    const side = page.locator('#btn-side-changes');
-    const card = page.locator('#btn-changes-card');
-    await expect(card).toBeAttached();
-    if (!(await side.isVisible())) {
-      await page.click('#btn-header-menu');
-      await card.click();
-    } else {
-      await side.click();
-    }
+    await page.click('#btn-side-changes');
     await expect(page.locator('.pending-overlay')).toContainText('1 change waiting');
   });
 }
