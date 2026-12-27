@@ -153,8 +153,8 @@ export const settings: typeof En.settings = {
     newName: 'Neues Konto',
     perYear: (pct) => `${pct}/Jahr`,
     primary: 'Hauptdepot',
-    hasLifecycle:
-      'Ein Konto mit Schließungshistorie kann nicht entfernt werden. Eröffne stattdessen diesen Eintrag wieder.',
+    hasLifecycle: 'Hat eine Schließungshistorie und bleibt.',
+    rowHasHistory: 'Hat eine Historie. Schließe es stattdessen.',
     hasHistory:
       'Dieses Konto kann nicht entfernt werden, weil es Werte in früheren Monatsständen oder zugeordnete Positionen hat. Behalte es und schließe es stattdessen.',
     needsName: 'Jedes Konto braucht einen Namen.',

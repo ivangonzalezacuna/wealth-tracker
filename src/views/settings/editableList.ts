@@ -31,9 +31,15 @@ export function clearDraftMarks(items: object[]): void {
   }
 }
 
+export function setRowError(item: object, error: string): void {
+  _rowErrors.set(item, error);
+}
+
 export function rowErrorHtml(item: object): string {
   const error = _rowErrors.get(item);
-  return error ? `<span class="settings-item-meta settings-item-error">${esc(error)}</span>` : '';
+  return error
+    ? `<span class="settings-item-meta settings-item-error" role="alert">${esc(error)}</span>`
+    : '';
 }
 
 export function blockInvalidRows<T extends object>(opts: {

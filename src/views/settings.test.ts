@@ -1300,10 +1300,9 @@ describe('Button-disable verification: synchronous disable and double-click prev
       await tick();
 
       expect(setAccounts as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
-      expect(notify).toHaveBeenCalledWith(expect.stringContaining('Cannot remove this account'), {
-        variant: 'error',
-        source: 'accts-msg',
-      });
+      expect(document.querySelector('.settings-acct-row [role="alert"]')!.textContent).toBe(
+        'Has history. Close it instead.',
+      );
     });
 
     it('marks the account for removal without writing, and Undo restores it', async () => {
@@ -1377,7 +1376,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
       expect(setAccounts as ReturnType<typeof vi.fn>).toHaveBeenCalled();
       expect(notify).toHaveBeenCalledWith(
         'Accounts saved (will finish reserving removed ids once back online)',
-        { variant: 'success', source: 'accts-msg' },
+        { variant: 'info', source: 'accts-msg' },
       );
       const errorCall = (showMsg as ReturnType<typeof vi.fn>).mock.calls.find(
         (c) => c[0] === 'accts-msg' && c[2] === false,
@@ -1978,25 +1977,15 @@ describe('Settings account lifecycle', () => {
   });
   it('guards permanent removal of lifecycle and scoped ETF history', async () => {
     const root = document.getElementById('settings-card-accounts')!;
+    const reason = (idx: number) =>
+      root.querySelector(`.settings-acct-row[data-idx="${idx}"] [role="alert"]`)?.textContent;
     root.querySelector<HTMLButtonElement>('.js-del-acct[data-idx="1"]')!.click();
-    await Promise.resolve();
-    expect(notify).toHaveBeenLastCalledWith(expect.stringContaining('lifecycle history'), {
-      variant: 'error',
-      source: 'accts-msg',
-    });
+    await vi.waitFor(() => expect(reason(1)).toContain('closing history'));
     vi.mocked(loadSnapshots).mockResolvedValueOnce([
       { date: '2020-01', 'position:acct1:IE00B4L5Y983': 0 },
     ]);
     root.querySelector<HTMLButtonElement>('.js-del-acct[data-idx="0"]')!.click();
-    await vi.waitFor(() =>
-      expect(notify).toHaveBeenLastCalledWith(
-        expect.stringContaining('account-linked holding history'),
-        {
-          variant: 'error',
-          source: 'accts-msg',
-        },
-      ),
-    );
+    await vi.waitFor(() => expect(reason(0)).toBe('Has history. Close it instead.'));
   });
   it('saves staged lifecycle using the atomic account/settings operation', async () => {
     const root = document.getElementById('settings-card-accounts')!;

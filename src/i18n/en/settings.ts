@@ -137,8 +137,8 @@ export const settings = {
     newName: 'New account',
     perYear: (pct: string) => `${pct}/yr`,
     primary: 'Primary',
-    hasLifecycle:
-      'Cannot remove an account with lifecycle history. Reopen this logical record instead.',
+    hasLifecycle: 'Has closing history, so it stays.',
+    rowHasHistory: 'Has history. Close it instead.',
     hasHistory:
       'Cannot remove this account because it has historical snapshot values or account-linked holding history. Keep its identity and use Close instead.',
     needsName: 'Each account needs a name.',

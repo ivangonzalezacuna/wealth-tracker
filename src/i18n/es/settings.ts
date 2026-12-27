@@ -151,8 +151,8 @@ export const settings: typeof En.settings = {
     newName: 'Cuenta nueva',
     perYear: (pct) => `${pct}/año`,
     primary: 'Principal',
-    hasLifecycle:
-      'No se puede eliminar una cuenta con historial de cierres. En su lugar, reabre este registro.',
+    hasLifecycle: 'Tiene historial de cierres y se conserva.',
+    rowHasHistory: 'Tiene historial. Usa Cerrar.',
     hasHistory:
       'No se puede eliminar esta cuenta porque tiene valores en registros anteriores o posiciones vinculadas. Consérvala y usa Cerrar.',
     needsName: 'Cada cuenta necesita un nombre.',
