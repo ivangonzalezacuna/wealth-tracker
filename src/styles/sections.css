@@ -1111,6 +1111,9 @@ body.signed-out {
   z-index: 5;
   background: var(--surface);
 }
+.csv-import-dialog:has(#import-preview:not([hidden])) > .dialog-actions {
+  display: none;
+}
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
   .csv-import-dialog .import-preview-actions {
     flex-wrap: nowrap;
@@ -1120,8 +1123,7 @@ body.signed-out {
   .csv-import-dialog .import-bar-count {
     display: block;
   }
-  .csv-import-dialog .import-btn-count,
-  .csv-import-dialog #btn-cancel-import {
+  .csv-import-dialog .import-btn-count {
     display: none;
   }
   .csv-import-dialog #btn-confirm-import {

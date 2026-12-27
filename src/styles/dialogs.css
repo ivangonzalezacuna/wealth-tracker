@@ -1234,8 +1234,7 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   width: 140px;
 }
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
-  .af-head,
-  .af-actions .js-af-cancel {
+  .af-head {
     display: none;
   }
   .af-summary {
@@ -1264,7 +1263,7 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   .dialog-actions.af-actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
   .af-count {
     display: block;
@@ -1273,6 +1272,9 @@ aside.snapd-live.is-invalid > :is(.snapd-live-label, .snapd-live-total) {
   .dialog-actions.af-actions > .js-af-ok {
     flex: 0 0 auto;
     width: auto;
+  }
+  .af-count {
+    margin-right: auto;
   }
 }
 

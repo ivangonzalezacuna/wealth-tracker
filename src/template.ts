@@ -334,6 +334,7 @@ export function appTemplate(): string {
         </div>
         <div id="import-preview" class="log-panel-body import-preview" hidden></div>
         </div>
+        <div class="dialog-actions"><button type="button" class="btn btn-sm btn-ghost" id="btn-close-import">${t.common.close}</button></div>
       </div>
     </div>
 
