@@ -440,7 +440,7 @@ summary.section-label {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
+  justify-content: space-between;
   background: var(--surface);
   border: 1px solid var(--line-2);
   border-radius: var(--radius-md);
@@ -449,11 +449,13 @@ summary.section-label {
   color: var(--ink);
   max-width: 480px;
   margin: 0 auto;
+  font-size: var(--fs-6);
+  line-height: 1.35;
 }
-.pwa-update-banner .pwa-update-msg {
-  font-size: var(--fs-7);
-  color: var(--neg);
-  flex-basis: 100%;
+/* As the toasts: down there it would cover Save all. */
+body:has(#settings.active #draft-bar:not([hidden])) .pwa-update-banner {
+  top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  bottom: auto;
 }
 
 .spinner {

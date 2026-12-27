@@ -70,7 +70,6 @@ export const shell = {
     deviceOnly: ' Saved on this device only. Tap the sync status to sync to Drive.',
     signInToEdit: 'Sign in to enable editing',
     syncInProgress: 'Sync in progress - try again in a moment',
-    saveInProgress: 'A save is in progress. Try reloading again in a moment.',
   },
   csvZone: {
     signIn: 'Sign in to import CSV',
@@ -82,7 +81,21 @@ export const shell = {
     browse: 'or click to browse',
   },
   readOnlyNote: '📦 Read-only mode. Sign in to log monthly updates.',
-  update: { available: 'A new version of Wealth Tracker is available.', reload: 'Reload' },
+  update: {
+    ready: 'New version ready',
+    readyText: 'Reload to use it.',
+    waiting: 'Update waiting',
+    reload: 'Reload',
+    done: 'Updated to the latest version.',
+    blocked: {
+      sync: 'Sync in progress.',
+      conflict: 'Resolve the sync conflict.',
+      drafts: 'Save or discard changes.',
+      dialog: 'Close the open window.',
+      typing: 'Finish typing.',
+      tabs: 'Close other app tabs.',
+    },
+  },
   cacheWarning:
     'Local cache could not be saved. Reopen the app while online to reload from your backup.',
   renderError:
