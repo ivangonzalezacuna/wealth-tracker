@@ -1710,6 +1710,17 @@ body.signed-out {
 .page-sub-row {
   display: contents;
 }
+/* Turns the arc, not the box: a rotating box pokes past the screen edge and adds a scrollbar. */
+@property --sync-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: -45deg;
+}
+@keyframes sync-turn {
+  to {
+    --sync-angle: 315deg;
+  }
+}
 @media (width <= 640px), (max-height: 500px) and (pointer: coarse) {
   header #auth-bar .sync-chip,
   header #btn-signin-global {
@@ -1820,9 +1831,10 @@ body.signed-out {
     border-width: 4px;
   }
   .header-menu-btn[data-ring='spin']::before {
-    border-color: var(--line-2);
-    border-top-color: var(--brand);
-    animation: spin 0.7s linear infinite;
+    border: 0;
+    background: conic-gradient(from var(--sync-angle), var(--brand) 25%, var(--line-2) 0);
+    mask: radial-gradient(farthest-side, #0000 calc(100% - 2.5px), #000 calc(100% - 2px));
+    animation: sync-turn 0.7s linear infinite;
   }
   .header-menu-badge {
     position: absolute;
