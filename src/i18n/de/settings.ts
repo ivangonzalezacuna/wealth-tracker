@@ -28,6 +28,9 @@ export const settings: typeof En.settings = {
   busyRetry: 'Es läuft gerade ein Sync oder Speichervorgang. Versuche es gleich noch einmal.',
   syncBusyTitle: 'Sync läuft, versuche es gleich noch einmal',
   draftBar: {
+    saved: (n) => `${num(n)} ${plural(n, 'Änderung', 'Änderungen')} gespeichert`,
+    stopped: (name, saved) =>
+      `${name} nicht gespeichert. ${num(saved)} gespeichert, der Rest ist noch offen.`,
     count: (n) => `${num(n)} ${plural(n, 'Änderung', 'Änderungen')}`,
     syncing: 'Sync läuft, einen Moment',
     accounts: (n) => `${num(n)} ${plural(n, 'Konto', 'Konten')}`,
@@ -153,8 +156,8 @@ export const settings: typeof En.settings = {
     newName: 'Neues Konto',
     perYear: (pct) => `${pct}/Jahr`,
     primary: 'Hauptdepot',
-    hasLifecycle:
-      'Ein Konto mit Schließungshistorie kann nicht entfernt werden. Eröffne stattdessen diesen Eintrag wieder.',
+    hasLifecycle: 'Hat eine Schließungshistorie und bleibt.',
+    rowHasHistory: 'Hat eine Historie. Schließe es stattdessen.',
     hasHistory:
       'Dieses Konto kann nicht entfernt werden, weil es Werte in früheren Monatsständen oder zugeordnete Positionen hat. Behalte es und schließe es stattdessen.',
     needsName: 'Jedes Konto braucht einen Namen.',

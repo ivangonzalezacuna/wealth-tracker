@@ -129,7 +129,7 @@ input[type='color'] {
   position: fixed;
   left: var(--space-3);
   right: var(--space-3);
-  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -140,6 +140,7 @@ input[type='color'] {
 .toast {
   --toast-accent: var(--ink-3);
   pointer-events: auto;
+  touch-action: pan-y;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -195,7 +196,7 @@ input[type='color'] {
   .toast-host {
     left: auto;
     right: var(--space-5);
-    bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--space-5) + env(safe-area-inset-top, 0px));
     width: min(24rem, calc(100vw - 2 * var(--space-5)));
   }
 }
@@ -636,11 +637,6 @@ label.settings-row {
   align-items: center;
   gap: var(--space-3);
   box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
-}
-/* A toast down there covers Save all, and a second press after closing it saves. */
-body:has(#settings.active #draft-bar:not([hidden])) .toast-host {
-  top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
-  bottom: auto;
 }
 .draft-bar-text {
   display: flex;

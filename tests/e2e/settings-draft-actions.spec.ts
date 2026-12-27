@@ -154,6 +154,7 @@ test('one bar sums the drafts of every card and saves them all', async ({ page }
   await expect(bar).toContainText('1 account');
   await bar.getByRole('button', { name: 'Save all' }).click();
   await expect(bar).toBeHidden();
+  await expect(page.locator('.toast-text')).toHaveText(['1 change saved']);
   await expect(page.locator('#tab-settings .attn-dot')).toHaveCount(0);
   await expect(page.locator('#settings-card-accounts')).toContainText('Giro');
 });
@@ -182,6 +183,30 @@ for (const [name, width, height] of [
     expect(toast.y + toast.height).toBeLessThan(bar.y);
   });
 }
+
+test('Save all says which card stopped it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  await page.fill('#set-contrib-budget', '500');
+  await ensureCardExpanded(page, 'settings-card-portfolio-behavior');
+  await page.fill('#alert-drift-threshold', '999');
+  await page.locator('#draft-bar').getByRole('button', { name: 'Save all' }).click();
+  await expect(page.locator('.toast-text')).toHaveText([
+    'Alerts not saved. 1 saved, the rest is still unsaved.',
+  ]);
+  await expect(page.locator('#draft-bar')).toContainText('1 unsaved change');
+  const reason = page.getByText('Threshold must be between 1 and 20');
+  await expect
+    .poll(async () => {
+      const bar = (await page.locator('#draft-bar').boundingBox())!;
+      const text = (await reason.boundingBox())!;
+      return bar.y - (text.y + text.height);
+    })
+    .toBeGreaterThan(0);
+});
 
 test('a missing backup shows as a chip on its card, not as a dot on Settings', async ({ page }) => {
   await preparePage(page);

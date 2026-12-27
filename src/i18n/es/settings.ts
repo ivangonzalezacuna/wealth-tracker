@@ -27,6 +27,9 @@ export const settings: typeof En.settings = {
   busyRetry: 'Hay una sincronización o un guardado en curso. Inténtalo de nuevo en un momento.',
   syncBusyTitle: 'Sincronizando, inténtalo de nuevo en un momento',
   draftBar: {
+    saved: (n) => `${num(n)} ${plural(n, 'cambio guardado', 'cambios guardados')}`,
+    stopped: (name, saved) =>
+      `${name} sin guardar. ${num(saved)} ${plural(saved, 'guardado', 'guardados')}, el resto sigue pendiente.`,
     count: (n) => `${num(n)} ${plural(n, 'cambio', 'cambios')}`,
     syncing: 'Sincronizando, un momento',
     accounts: (n) => `${num(n)} ${plural(n, 'cuenta', 'cuentas')}`,
@@ -151,8 +154,8 @@ export const settings: typeof En.settings = {
     newName: 'Cuenta nueva',
     perYear: (pct) => `${pct}/año`,
     primary: 'Principal',
-    hasLifecycle:
-      'No se puede eliminar una cuenta con historial de cierres. En su lugar, reabre este registro.',
+    hasLifecycle: 'Tiene historial de cierres y se conserva.',
+    rowHasHistory: 'Tiene historial. Usa Cerrar.',
     hasHistory:
       'No se puede eliminar esta cuenta porque tiene valores en registros anteriores o posiciones vinculadas. Consérvala y usa Cerrar.',
     needsName: 'Cada cuenta necesita un nombre.',

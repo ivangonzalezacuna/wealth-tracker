@@ -26,7 +26,6 @@ import type { Account, Holding } from '../../types';
 import { accountSuggestions } from '../../model/accountSuggestions';
 import { bindChipGroup, chipButtonsHtml } from '../../ui/filterBar';
 import { bindSearch, matchesQuery, searchHtml, setSearch } from '../../ui/search';
-import { notify } from '../../ui/toast';
 import { accountDialog } from '../../ui/accountDialog';
 import { ACCOUNT_TYPES, shortAccountType } from '../../model/accountTypes';
 import { formatMonth } from '../../dateFormat';
@@ -45,6 +44,7 @@ import { generateId } from './helpers';
 import type { EditableListController } from './editableList';
 import {
   isRemovedDraft,
+  setRowError,
   keptItems,
   clearDraftMarks,
   blockInvalidRows,
@@ -294,6 +294,7 @@ async function hasHistory(accountKeys: string[]): Promise<boolean> {
 async function toggleAccountRemoval(
   controller: EditableListController<Account>,
   idx: number,
+  root: HTMLElement,
 ): Promise<void> {
   if (isCardBusy('accounts')) return;
   const a = controller.items()[idx];
@@ -302,18 +303,15 @@ async function toggleAccountRemoval(
     controller.toggleRemoval(idx);
     return;
   }
-  if (a.closedPeriods?.length) {
-    notify(t.settings.accounts.hasLifecycle, {
-      variant: 'error',
-      source: 'accts-msg',
-    });
-    return;
-  }
+  const refuse = (reason: string) => {
+    setRowError(a, reason);
+    // Only the rows, so the search and filter that found this account stay.
+    applyAccountsFilter(root);
+    root.querySelector<HTMLElement>(`.js-del-acct[data-idx="${idx}"]`)?.focus();
+  };
+  if (a.closedPeriods?.length) return refuse(t.settings.accounts.hasLifecycle);
   const accountKeys = [a?.id, a?.key].filter((k): k is string => !!k && k.trim().length > 0);
-  if (await hasHistory(accountKeys)) {
-    notify(t.settings.accounts.hasHistory, { variant: 'error', source: 'accts-msg' });
-    return;
-  }
+  if (await hasHistory(accountKeys)) return refuse(t.settings.accounts.rowHasHistory);
   controller.toggleRemoval(idx);
 }
 
@@ -415,7 +413,7 @@ export function attachAccountListeners(root: HTMLElement): void {
       existingLabels: accounts.filter((_, i) => i !== idx).map((a) => a.label),
       ...accountDialogSuggestions(accounts),
       onRemove: () => {
-        if (controller.stillAt(idx, existing)) void toggleAccountRemoval(controller, idx);
+        if (controller.stillAt(idx, existing)) void toggleAccountRemoval(controller, idx, root);
       },
     });
     if (!draft) return;
@@ -511,7 +509,9 @@ export function attachAccountListeners(root: HTMLElement): void {
       ss._lifecycleDirty = false;
       rerenderAccountsTable(root, accounts);
       setListDraftState('accts-msg', false);
-      toastResult('accts-msg', message, 'success');
+      // Unfinished work must survive Save all, which mutes successes.
+      const unfinished = message === t.settings.accounts.savedPendingIds;
+      toastResult('accts-msg', message, unfinished ? 'info' : 'success');
     } catch (err) {
       toastResult('accts-msg', t.settings.accounts.saveFailed(errorText(err)), 'error');
     }
@@ -521,7 +521,7 @@ export function attachAccountListeners(root: HTMLElement): void {
     const delBtn = (e.target as Element).closest('.js-del-acct') as HTMLButtonElement | null;
     if (!delBtn) return;
     const idx = parseInt(delBtn.dataset.idx ?? '');
-    if (!isNaN(idx)) void toggleAccountRemoval(controller, idx);
+    if (!isNaN(idx)) void toggleAccountRemoval(controller, idx, root);
   });
 }
 

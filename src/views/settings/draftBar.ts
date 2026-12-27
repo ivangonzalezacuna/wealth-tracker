@@ -2,6 +2,7 @@ import { connectForEdit, needsConnect } from '../../app/bridge';
 import { isBusy } from '../../sync/lock';
 import { isSyncing } from '../../sync/engine';
 import { t } from '../../i18n';
+import { muteSuccessToasts, notify } from '../../ui/toast';
 import { refreshAttention } from '../../ui/attention';
 
 const dirtySaves = (): HTMLButtonElement[] =>
@@ -75,23 +76,36 @@ export async function saveCard(save: HTMLButtonElement): Promise<boolean> {
 }
 
 function reveal(saveId: string): void {
-  const card = document.getElementById(saveId)?.closest('.card');
-  const tab = card?.closest('.settings-group')?.getAttribute('aria-labelledby');
+  const save = document.getElementById(saveId);
+  const tab = save?.closest('.settings-group')?.getAttribute('aria-labelledby');
   if (tab) document.getElementById(tab)?.click();
-  card?.scrollIntoView({ block: 'nearest' });
+  // Centred, so the reason beside Save is not left under the draft bar.
+  save?.parentElement?.scrollIntoView({ block: 'center' });
 }
 
 async function saveAll(): Promise<void> {
   // Sign in up front, or the connecting card reads as a cancelled save.
   if (needsConnect() && !(await connectForEdit('settings-connect-msg', t.settings.savingNext)))
     return;
-  const tried = new Set<string>();
-  for (;;) {
-    const save = dirtySaves().find((b) => !tried.has(b.id));
-    if (!save) return;
-    tried.add(save.id);
-    if (!(await saveCard(save))) return reveal(save.id);
+  let saved = 0;
+  const failed = await muteSuccessToasts(async () => {
+    const tried = new Set<string>();
+    for (;;) {
+      const save = dirtySaves().find((b) => !tried.has(b.id));
+      if (!save) return undefined;
+      tried.add(save.id);
+      const { count } = changes(save);
+      if (!(await saveCard(save))) return save;
+      saved += count;
+    }
+  });
+  if (!failed) {
+    notify(t.settings.draftBar.saved(saved), { variant: 'success' });
+    return;
   }
+  const { name } = t.settings.drafts[failed.id];
+  notify(t.settings.draftBar.stopped(name, saved), { variant: 'error' });
+  reveal(failed.id);
 }
 
 export function initDraftBar(): void {

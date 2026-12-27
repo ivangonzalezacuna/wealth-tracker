@@ -16,7 +16,6 @@ export const common: typeof en = {
   saveAll: 'Guardar todo',
   discard: 'Descartar',
   dismiss: 'Ocultar',
-  done: 'Listo',
   somethingWrong: 'Algo ha fallado',
   closeNotification: 'Cerrar notificación',
   clearSearch: 'Borrar búsqueda',

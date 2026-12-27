@@ -25,6 +25,9 @@ export const settings = {
   busyRetry: 'A sync or save is in progress. Try again in a moment.',
   syncBusyTitle: 'Sync in progress, try again in a moment',
   draftBar: {
+    saved: (n: number) => `${num(n)} ${plural(n, 'change', 'changes')} saved`,
+    stopped: (name: string, saved: number) =>
+      `${name} not saved. ${num(saved)} saved, the rest is still unsaved.`,
     count: (n: number) => `${num(n)} unsaved ${plural(n, 'change', 'changes')}`,
     syncing: 'Syncing, one moment',
     accounts: (n: number) => `${num(n)} ${plural(n, 'account', 'accounts')}`,
@@ -137,8 +140,8 @@ export const settings = {
     newName: 'New account',
     perYear: (pct: string) => `${pct}/yr`,
     primary: 'Primary',
-    hasLifecycle:
-      'Cannot remove an account with lifecycle history. Reopen this logical record instead.',
+    hasLifecycle: 'Has closing history, so it stays.',
+    rowHasHistory: 'Has history. Close it instead.',
     hasHistory:
       'Cannot remove this account because it has historical snapshot values or account-linked holding history. Keep its identity and use Close instead.',
     needsName: 'Each account needs a name.',

@@ -25,23 +25,25 @@ for (const [name, viewport] of [
       await showCardAndToast(page);
       const card = page.locator('#pwa-update-banner');
       const toast = page.locator('.toast').last();
-      const gap = async () => {
-        const c = (await card.boundingBox())!;
-        const t = (await toast.boundingBox())!;
-        return c.y - (t.y + t.height);
-      };
-      await expect.poll(gap).toBeGreaterThan(0);
-
-      await ensureCardExpanded(page, 'settings-card-calc-assumptions');
-      await page.fill('#analytics-risk-free-rate', '4');
-      // With unsaved changes the stack is at the top, the card first.
-      await expect.poll(gap).toBeLessThan(0);
-      const c = (await card.boundingBox())!;
-      const t = (await toast.boundingBox())!;
-      expect(t.y).toBeGreaterThan(c.y + c.height);
+      // The card comes first, so toasts coming and going do not move it.
+      await expect
+        .poll(async () => {
+          const c = (await card.boundingBox())!;
+          return (await toast.boundingBox())!.y - (c.y + c.height);
+        })
+        .toBeGreaterThan(0);
     });
   });
 }
+
+test('the update card leaves the header menu reachable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await preparePage(page);
+  await gotoApp(page);
+  await showCardAndToast(page);
+  await expect(page.locator('#pwa-update-banner')).toBeVisible();
+  await page.locator('#btn-header-menu').click({ trial: true, timeout: 3000 });
+});
 
 test('the update card is hidden while a dialog is open', async ({ page }) => {
   await preparePage(page);
