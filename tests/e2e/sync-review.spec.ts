@@ -204,3 +204,31 @@ test('waiting changes are listed from the account menu or sidebar', async ({ pag
   await dialog.locator('.js-pending-close').click();
   await expect(dialog).toHaveCount(0);
 });
+
+for (const [when, offline] of [
+  ['offline', true],
+  ['with Drive unreachable', false],
+] as const) {
+  test(`waiting changes are still known after a reload ${when}`, async ({ page }) => {
+    await setup(page, { cash: 1500 }, {});
+    // Only a start from the cache skips reading the database.
+    await page.evaluate(async () => {
+      const load = (window as unknown as E2EWindow).__wtE2E.load;
+      const cache = await load<typeof import('../../src/cache/db')>('/src/cache/db.ts');
+      await cache.setCachedConfig({ accounts: [], holdings: [], settings: {} });
+      await cache.setCachedSnapshots([]);
+      await cache.setCachedTransactions([]);
+    });
+    if (offline) {
+      await page.addInitScript(() =>
+        Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }),
+      );
+    } else {
+      await page.route('https://www.googleapis.com/**', (route) => route.abort());
+    }
+    await page.reload();
+
+    await page.click('#btn-side-changes');
+    await expect(page.locator('.pending-overlay')).toContainText('1 change waiting');
+  });
+}
