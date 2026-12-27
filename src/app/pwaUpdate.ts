@@ -1,6 +1,6 @@
 import { registerSW } from 'virtual:pwa-register';
 import { t } from '../i18n';
-import { notify } from '../ui/toast';
+import { notify, toastHost } from '../ui/toast';
 import { hasDrafts } from '../views/settings/draftBar';
 
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -38,7 +38,7 @@ export function renderUpdateCard(blocker: Blocker | null, onReload: () => void):
       <button class="btn btn-sm btn-primary" type="button">${t.shell.update.reload}</button>
     `;
     card.querySelector('button')!.addEventListener('click', onReload);
-    document.body.appendChild(card);
+    toastHost().appendChild(card);
   }
   const title = blocker ? t.shell.update.waiting : t.shell.update.ready;
   const text = blocker ? t.shell.update.blocked[blocker] : t.shell.update.readyText;
