@@ -194,9 +194,7 @@ test('Save all says which card stopped it', async ({ page }) => {
   await ensureCardExpanded(page, 'settings-card-portfolio-behavior');
   await page.fill('#alert-drift-threshold', '999');
   await page.locator('#draft-bar').getByRole('button', { name: 'Save all' }).click();
-  await expect(page.locator('.toast-text')).toHaveText([
-    'Alerts not saved. 1 saved, the rest is still unsaved.',
-  ]);
+  await expect(page.locator('.toast-text')).toHaveText(['Alerts not saved. 1 other change saved.']);
   await expect(page.locator('#draft-bar')).toContainText('1 unsaved change');
   const reason = page.getByText('Threshold must be between 1 and 20');
   await expect
@@ -206,6 +204,31 @@ test('Save all says which card stopped it', async ({ page }) => {
       return bar.y - (text.y + text.height);
     })
     .toBeGreaterThan(0);
+});
+
+test('Save all reports every card with invalid input and saves the rest', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-contributions');
+  await page.fill('#set-contrib-budget', '-12');
+  await ensureCardExpanded(page, 'settings-card-calc-assumptions');
+  await page.selectOption('#set-cost-basis-method', { index: 1 });
+  await ensureCardExpanded(page, 'settings-card-portfolio-behavior');
+  await page.fill('#alert-drift-threshold', '999');
+  for (const card of ['settings-card-contributions', 'settings-card-portfolio-behavior']) {
+    await openTab(page, 'tab-settings');
+    await page.locator(`#${card} .js-card-toggle`).dispatchEvent('click');
+  }
+  await page.locator('#draft-bar').getByRole('button', { name: 'Save all' }).click();
+  await expect(page.locator('.toast-text')).toHaveText([
+    'Contributions and Alerts not saved. 1 other change saved.',
+  ]);
+  for (const card of ['settings-card-contributions', 'settings-card-portfolio-behavior'])
+    await expect(page.locator(`#${card}`)).not.toHaveClass(/collapsed/);
+  await expect(page.locator('#set-contrib-budget-err')).not.toBeEmpty();
+  await expect(page.locator('#alert-drift-threshold-err')).not.toBeEmpty();
+  await expect(page.locator('#draft-bar')).toContainText('2 unsaved changes');
 });
 
 test('a missing backup shows as a chip on its card, not as a dot on Settings', async ({ page }) => {

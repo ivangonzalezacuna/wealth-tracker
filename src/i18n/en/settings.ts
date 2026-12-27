@@ -28,7 +28,9 @@ export const settings = {
   draftBar: {
     saved: (n: number) => `${num(n)} ${plural(n, 'change', 'changes')} saved`,
     stopped: (name: string, saved: number) =>
-      `${name} not saved. ${num(saved)} saved, the rest is still unsaved.`,
+      saved
+        ? `${name} not saved. ${num(saved)} other ${plural(saved, 'change', 'changes')} saved.`
+        : `${name} not saved.`,
     count: (n: number) => `${num(n)} unsaved ${plural(n, 'change', 'changes')}`,
     syncing: 'Syncing, one moment',
     accounts: (n: number) => `${num(n)} ${plural(n, 'account', 'accounts')}`,

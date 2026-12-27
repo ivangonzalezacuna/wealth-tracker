@@ -1,9 +1,15 @@
 import { connectForEdit, needsConnect } from '../../app/bridge';
 import { isBusy } from '../../sync/lock';
 import { isSyncing } from '../../sync/engine';
-import { t } from '../../i18n';
+import { lang, t } from '../../i18n';
 import { muteSuccessToasts, notify } from '../../ui/toast';
 import { refreshAttention } from '../../ui/attention';
+
+const INVALID = '[aria-invalid="true"], .settings-item-error';
+
+/** A card holding two drafts marks each, so one's error is not read as the other's. */
+const invalidIn = (save: HTMLElement | null): Element | null | undefined =>
+  (save?.closest('[data-draft-scope]') ?? save?.closest('.card'))?.querySelector(INVALID);
 
 const dirtySaves = (): HTMLButtonElement[] =>
   Array.from(
@@ -79,8 +85,13 @@ function reveal(saveId: string): void {
   const save = document.getElementById(saveId);
   const tab = save?.closest('.settings-group')?.getAttribute('aria-labelledby');
   if (tab) document.getElementById(tab)?.click();
-  // Centred, so the reason beside Save is not left under the draft bar.
-  save?.parentElement?.scrollIntoView({ block: 'center' });
+  // Centred, so the reason is not left under the draft bar.
+  (invalidIn(save) ?? save?.parentElement)?.scrollIntoView({ block: 'center' });
+}
+
+function expand(save: HTMLElement): void {
+  const card = save.closest('.card.collapsed');
+  card?.querySelector<HTMLElement>('.js-card-toggle')?.click();
 }
 
 async function saveAll(): Promise<void> {
@@ -88,24 +99,31 @@ async function saveAll(): Promise<void> {
   if (needsConnect() && !(await connectForEdit('settings-connect-msg', t.settings.savingNext)))
     return;
   let saved = 0;
-  const failed = await muteSuccessToasts(async () => {
+  const failed: HTMLButtonElement[] = [];
+  await muteSuccessToasts(async () => {
     const tried = new Set<string>();
     for (;;) {
       const save = dirtySaves().find((b) => !tried.has(b.id));
-      if (!save) return undefined;
+      if (!save) return;
       tried.add(save.id);
       const { count } = changes(save);
-      if (!(await saveCard(save))) return save;
-      saved += count;
+      if (await saveCard(save)) {
+        saved += count;
+        continue;
+      }
+      failed.push(save);
+      // Invalid input leaves other cards safe to save. A cancel or failed write does not.
+      if (!invalidIn(save)) return;
     }
   });
-  if (!failed) {
+  if (!failed.length) {
     notify(t.settings.draftBar.saved(saved), { variant: 'success' });
     return;
   }
-  const { name } = t.settings.drafts[failed.id];
-  notify(t.settings.draftBar.stopped(name, saved), { variant: 'error' });
-  reveal(failed.id);
+  const names = new Intl.ListFormat(lang).format(failed.map((b) => t.settings.drafts[b.id].name));
+  notify(t.settings.draftBar.stopped(names, saved), { variant: 'error' });
+  failed.forEach(expand);
+  reveal(failed[0].id);
 }
 
 export function initDraftBar(): void {
