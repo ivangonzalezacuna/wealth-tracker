@@ -1,5 +1,6 @@
+import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { gotoApp, importCsvFixture, preparePage } from './helpers';
+import { gotoApp, importCsvFixture, preparePage, waitForSyncIdle } from './helpers';
 
 test.use({ viewport: { width: 900, height: 800 } });
 
@@ -189,6 +190,18 @@ test.describe('Sidebar foot', () => {
 test.describe('Phone header', () => {
   test.use({ viewport: { width: 360, height: 760 } });
 
+  test('the focus outline clears the sync ring', async ({ page }) => {
+    await preparePage(page);
+    await gotoApp(page);
+    const offset = await page.evaluate(() => {
+      const button = document.getElementById('btn-header-menu')!;
+      button.dataset.ring = 'solid';
+      button.focus({ focusVisible: true } as FocusOptions);
+      return getComputedStyle(button).outlineOffset;
+    });
+    expect(offset).toBe('7px');
+  });
+
   test('the syncing ring never widens the page', async ({ page }) => {
     await preparePage(page);
     await gotoApp(page);
@@ -230,4 +243,23 @@ test.describe('Phone header', () => {
     expect(ring).toBe('dotted');
     await expect(page.locator('#btn-signin-global')).toBeHidden();
   });
+});
+
+test('on the tablet rail, only offline states outline the icon', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  const borders = await page.evaluate(async () => {
+    const load = (window as unknown as E2EWindow).__wtE2E.load;
+    const header =
+      await load<typeof import('../../src/ui/headerStatus')>('/src/ui/headerStatus.ts');
+    const chip = document.getElementById('sync-status')!;
+    return (['offline', 'pending'] as const).map((status) => {
+      const input = { status, pending: true, busy: false, lastOkAt: null, now: Date.now() };
+      header.renderSyncChip(chip, header.syncChipView(input));
+      return getComputedStyle(chip).borderTopStyle;
+    });
+  });
+  expect(borders).toEqual(['dashed', 'none']);
 });

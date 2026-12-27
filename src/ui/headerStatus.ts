@@ -247,6 +247,7 @@ export function renderSyncChip(el: HTMLElement, view: SyncChipView | null): void
   el.innerHTML = `${icon}<span class="sync-chip-label"></span>`;
   el.querySelector('.sync-chip-label')!.textContent = view.label;
   el.title = view.title;
+  el.dataset.ring = view.ring ?? '';
   el.setAttribute('aria-label', view.title);
   el.setAttribute('aria-busy', String(view.busy));
   if (view.action) {

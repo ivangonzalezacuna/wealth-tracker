@@ -169,6 +169,9 @@
 
 @media (width > 640px) and (width < 1000px) and (min-height: 501px),
   (width > 640px) and (width < 1000px) and (pointer: fine) {
+  header .sync-chip[data-ring='dashed'] {
+    border: 1px dashed currentColor;
+  }
   header .sync-chip .sync-chip-label {
     position: absolute;
     width: 1px;
