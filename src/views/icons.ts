@@ -36,21 +36,29 @@ export const ARROW_CIRCLE_ICON = symbol(
 
 const CLOUD = '<path d="M7 18h10a4 4 0 0 0 .6-7.95 6 6 0 0 0-11.5 1.3A3.5 3.5 0 0 0 7 18Z"/>';
 
-export type SyncIconName = 'check' | 'upload' | 'failed' | 'cloud-off' | 'offline' | 'conflict';
+export type SyncIconName =
+  | 'check'
+  | 'upload'
+  | 'failed'
+  | 'device'
+  | 'lock'
+  | 'offline'
+  | 'conflict';
 
 const syncIcon = (body: string) => outline24('sync-chip-icon', body);
+/** Bare marks, drawn heavier so they read at badge size. */
+const syncMark = (body: string) => outline24('sync-chip-icon sync-mark', body);
 
 export const SYNC_ICONS: Record<SyncIconName, string> = {
   check: syncIcon(`${CLOUD}<path d="M9.4 13.2l1.9 1.9 3.4-3.6"/>`),
-  upload: syncIcon(`${CLOUD}<path d="M12 16.2v-5.4M9.7 13l2.3-2.3 2.3 2.3"/>`),
-  failed: syncIcon(`${CLOUD}<path d="M10 11.2l4 4M14 11.2l-4 4"/>`),
-  'cloud-off': syncIcon(`${CLOUD}<path d="M4 4l16 16"/>`),
-  offline: syncIcon(
-    '<path d="M3 9a14 14 0 0 1 18 0M6 12.5a9 9 0 0 1 12 0M9.2 16a4 4 0 0 1 5.6 0M4 4l16 16"/>',
+  upload: syncMark('<path d="M12 20V5M6 11l6-6 6 6"/>'),
+  failed: syncMark('<path d="M12 4v10M12 20h.01"/>'),
+  device: syncMark('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 17h2"/>'),
+  lock: syncMark(
+    '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   ),
-  conflict: syncIcon(
-    '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M6 8c0 3 3 4 10 4"/>',
-  ),
+  offline: syncMark('<circle cx="12" cy="12" r="8"/><path d="M6.4 17.6 17.6 6.4"/>'),
+  conflict: syncMark('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'),
 };
 
 export const USER_ICON = outline24(

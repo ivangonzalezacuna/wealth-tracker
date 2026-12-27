@@ -56,7 +56,7 @@ describe('syncChipView', () => {
     expect(view({ status: 'offline', busy: true })).toMatchObject({ label: 'Offline' });
     expect(view({ status: 'cached' })).toMatchObject({
       label: 'Read-only',
-      short: 'Sign in',
+      icon: 'lock',
       action: 'sync',
     });
     expect(view({ status: 'cached' })!.card?.button).toBe('Sign in');
@@ -69,7 +69,8 @@ describe('syncChipView', () => {
   });
   it('offline and failed states mention changes that are not in Drive yet', () => {
     expect(view({ status: 'offline', pending: true })).toMatchObject({
-      label: 'Not synced',
+      label: 'Offline, not synced',
+      ring: 'dashed',
       action: null,
     });
     expect(view({ status: 'offline', pending: true })!.title).toContain('not in Google Drive yet');
@@ -90,7 +91,10 @@ describe('syncChipView', () => {
     });
   });
   it('conflict resolves; empty status hides the chip', () => {
-    expect(view({ status: 'conflict' })).toMatchObject({ label: 'Sync paused', action: 'resolve' });
+    expect(view({ status: 'conflict' })).toMatchObject({
+      label: 'Choose a version',
+      action: 'resolve',
+    });
     expect(view({ status: '' })).toBeNull();
   });
   it('active conflict resolution is busy and cannot be triggered twice', () => {
@@ -137,6 +141,26 @@ describe('renderSyncChip', () => {
     expect(card.hidden).toBe(true);
   });
 
+  it('gives every resting state its own ring and colour', () => {
+    const states = [
+      view({ status: 'local' }),
+      view({ status: 'cached' }),
+      view({ status: 'offline' }),
+      view({ status: 'offline', pending: true }),
+      view({ status: 'pending' }),
+      view({ status: 'conflict' }),
+      view({ status: 'error' }),
+    ];
+    expect(new Set(states.map((v) => `${v!.ring} ${v!.tone}`)).size).toBe(states.length);
+  });
+
+  it('shows syncing as a ring with no badge', () => {
+    document.body.innerHTML = '<button id="c"></button><button id="btn-header-menu"></button>';
+    renderSyncChip(document.getElementById('c')!, view({ busy: true }));
+    expect(document.getElementById('btn-header-menu')!.dataset.ring).toBe('spin');
+    expect(document.querySelector('.header-menu-badge')).toBeNull();
+  });
+
   it('renders an icon, label and accessible name; disables when there is no action', () => {
     document.body.innerHTML = '<button id="c" hidden></button>';
     const el = document.getElementById('c')!;
@@ -151,7 +175,7 @@ describe('renderSyncChip', () => {
     renderSyncChip(el, view({ status: 'offline' })!);
     expect(el.dataset.action).toBeUndefined();
     expect(el.getAttribute('aria-disabled')).toBe('true');
-    expect(el.className).toContain('status-warn');
+    expect(el.className).toContain('status-muted');
 
     renderSyncChip(el, null);
     expect(el.hidden).toBe(true);

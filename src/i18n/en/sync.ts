@@ -55,6 +55,7 @@ export const sync = {
   failedTitle: (reason: string, pending: boolean, conflict: boolean) =>
     `Sync failed: ${reason}.${pending ? ' Your changes are saved on this device but not in Google Drive yet.' : ''} Select to ${conflict ? 'resolve the pending conflict' : 'retry'}.`,
   offline: 'Offline',
+  offlineUnsynced: 'Offline, not synced',
   offlinePendingTitle:
     'Offline: changes saved on this device are not in Google Drive yet. They sync once you are back online.',
   offlineTitle:
@@ -64,7 +65,7 @@ export const sync = {
   localTitle: 'Editing on this device. Select to connect to Google Drive and sync.',
   pendingTitle:
     'Changes are saved on this device and waiting to upload to Google Drive. Select to sync now.',
-  paused: 'Sync paused',
+  paused: 'Choose a version',
   pausedTitle: 'Sync paused: this device and Google Drive both changed. Select to resolve.',
   toast: {
     recoveryFailed: (message: string) => `Sync recovery failed: ${message}`,

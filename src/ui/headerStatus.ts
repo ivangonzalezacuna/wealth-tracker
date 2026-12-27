@@ -20,11 +20,13 @@ export type SyncStatus =
 
 type SyncChipAction = 'sync' | 'resolve' | 'refresh' | null;
 
+type SyncRing = 'spin' | 'dotted' | 'dashed' | 'solid' | 'double';
+
 interface SyncChipView {
-  tone: 'ok' | 'info' | 'warn' | 'err';
+  tone: 'ok' | 'info' | 'muted' | 'warn' | 'err';
+  ring?: SyncRing;
   icon: 'spinner' | SyncIconName;
   label: string;
-  short?: string;
   title: string;
   action: SyncChipAction;
   busy: boolean;
@@ -133,7 +135,8 @@ export function syncChipView(input: SyncChipInput): SyncChipView | null {
 function baseView(input: SyncChipInput): SyncChipView | null {
   const { status, busy, lastOkAt, now } = input;
   const syncing = (label: string, title: string): SyncChipView => ({
-    tone: 'warn',
+    tone: 'muted',
+    ring: 'spin',
     icon: 'spinner',
     label,
     title,
@@ -163,6 +166,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
       const reason = shortSyncError(input.msg);
       return {
         tone: 'err',
+        ring: 'solid',
         icon: 'failed',
         label: t.sync.failed,
         title: input.refreshRequired
@@ -174,19 +178,20 @@ function baseView(input: SyncChipInput): SyncChipView | null {
     }
     case 'offline':
       return {
-        tone: 'warn',
-        icon: 'offline',
-        label: input.pending ? t.sync.notSynced : t.sync.offline,
+        tone: input.pending ? 'warn' : 'muted',
+        ring: 'dashed',
+        icon: input.pending ? 'upload' : 'offline',
+        label: input.pending ? t.sync.offlineUnsynced : t.sync.offline,
         title: input.pending ? t.sync.offlinePendingTitle : t.sync.offlineTitle,
         action: null,
         busy: false,
       };
     case 'cached':
       return {
-        tone: 'info',
-        icon: 'cloud-off',
+        tone: 'muted',
+        ring: 'dotted',
+        icon: 'lock',
         label: t.sync.readOnly,
-        short: t.sync.signIn,
         title: t.sync.cachedTitle,
         action: 'sync',
         busy: false,
@@ -194,7 +199,8 @@ function baseView(input: SyncChipInput): SyncChipView | null {
     case 'local':
       return {
         tone: 'info',
-        icon: 'cloud-off',
+        ring: 'dotted',
+        icon: 'device',
         label: t.sync.notConnected,
         title: t.sync.localTitle,
         action: 'sync',
@@ -203,6 +209,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
     case 'pending':
       return {
         tone: 'warn',
+        ring: 'solid',
         icon: 'upload',
         label: t.sync.notSynced,
         title: t.sync.pendingTitle,
@@ -212,6 +219,7 @@ function baseView(input: SyncChipInput): SyncChipView | null {
     case 'conflict':
       return {
         tone: 'warn',
+        ring: 'double',
         icon: 'conflict',
         label: t.sync.paused,
         title: t.sync.pausedTitle,
@@ -256,13 +264,14 @@ function renderPhoneStatus(view: SyncChipView | null): void {
   const btn = document.getElementById('btn-header-menu');
   if (btn) {
     btn.dataset.sync = quiet ? '' : tone;
+    btn.dataset.ring = view?.ring ?? '';
     btn.querySelector('.header-menu-badge')?.remove();
-    if (!quiet && view) {
+    // Syncing is the ring alone.
+    if (!quiet && view && view.icon !== 'spinner') {
       const badge = document.createElement('span');
       badge.className = 'header-menu-badge';
       badge.setAttribute('aria-hidden', 'true');
-      badge.innerHTML =
-        view.icon === 'spinner' ? '<span class="spinner"></span>' : SYNC_ICONS[view.icon];
+      badge.innerHTML = SYNC_ICONS[view.icon];
       btn.append(badge);
     }
     btn.setAttribute(
@@ -273,7 +282,7 @@ function renderPhoneStatus(view: SyncChipView | null): void {
   const word = document.getElementById('sync-sub') as HTMLButtonElement | null;
   if (word) {
     word.hidden = quiet;
-    word.textContent = view?.short ?? view?.label ?? '';
+    word.textContent = view?.label ?? '';
     word.dataset.tone = tone;
     word.title = view?.title ?? '';
     word.disabled = !view?.action;

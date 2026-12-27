@@ -189,7 +189,25 @@ test.describe('Sidebar foot', () => {
 test.describe('Phone header', () => {
   test.use({ viewport: { width: 360, height: 760 } });
 
-  test('after sign-out the status word offers sign-in, with no header button', async ({ page }) => {
+  test('the syncing ring never widens the page', async ({ page }) => {
+    await preparePage(page);
+    await gotoApp(page);
+    const overflow = await page.evaluate(async () => {
+      const button = document.getElementById('btn-header-menu')!;
+      button.dataset.sync = 'muted';
+      button.dataset.ring = 'spin';
+      const root = document.documentElement;
+      let widest = 0;
+      for (let frame = 0; frame < 60; frame++) {
+        await new Promise(requestAnimationFrame);
+        widest = Math.max(widest, root.scrollWidth - root.clientWidth);
+      }
+      return widest;
+    });
+    expect(overflow).toBe(0);
+  });
+
+  test('after sign-out the status word says read-only, with no header button', async ({ page }) => {
     await preparePage(page);
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) {
@@ -205,7 +223,11 @@ test.describe('Phone header', () => {
     await page.click('#btn-header-menu');
     await Promise.all([page.waitForEvent('load'), page.click('#btn-signout')]);
 
-    await expect(page.locator('#sync-sub')).toHaveText('Sign in');
+    await expect(page.locator('#sync-sub')).toHaveText('Read-only');
+    const ring = await page
+      .locator('#btn-header-menu')
+      .evaluate((el) => getComputedStyle(el, '::before').borderTopStyle);
+    expect(ring).toBe('dotted');
     await expect(page.locator('#btn-signin-global')).toBeHidden();
   });
 });

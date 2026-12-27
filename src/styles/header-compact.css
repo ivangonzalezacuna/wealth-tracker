@@ -258,6 +258,9 @@ button.sync-chip[data-action] {
   height: 12px;
   flex: none;
 }
+.sync-mark {
+  stroke-width: 3;
+}
 .sync-chip .spinner {
   width: 12px;
   height: 12px;

@@ -63,6 +63,7 @@ export const sync: typeof en = {
   failedTitle: (reason: string, pending: boolean, conflict: boolean) =>
     `Synchronisierung fehlgeschlagen: ${reason}.${pending ? ' Deine Änderungen sind auf diesem Gerät gespeichert, aber noch nicht in Google Drive.' : ''} Auswählen, um ${conflict ? 'den offenen Konflikt zu lösen' : 'es erneut zu versuchen'}.`,
   offline: 'Offline',
+  offlineUnsynced: 'Offline, nicht synchronisiert',
   offlinePendingTitle:
     'Offline: Auf diesem Gerät gespeicherte Änderungen sind noch nicht in Google Drive. Sie werden synchronisiert, sobald du wieder online bist.',
   offlineTitle:
@@ -74,7 +75,7 @@ export const sync: typeof en = {
     'Du bearbeitest auf diesem Gerät. Auswählen, um Google Drive zu verbinden und zu synchronisieren.',
   pendingTitle:
     'Die Änderungen sind auf diesem Gerät gespeichert und warten auf den Upload zu Google Drive. Auswählen, um jetzt zu synchronisieren.',
-  paused: 'Sync pausiert',
+  paused: 'Version wählen',
   pausedTitle:
     'Synchronisierung pausiert: Dieses Gerät und Google Drive haben sich geändert. Auswählen, um den Konflikt zu lösen.',
   toast: {
