@@ -77,6 +77,7 @@ export const log: typeof enLog = {
   edit: 'Editar',
   shareOfPositive: 'Peso sobre los saldos positivos',
   changeVs: (month) => `variación frente a ${month}`,
+  changeSince: (month) => `Cambio respecto a ${month}`,
   changeVsGap: (month, months) => `variación frente a ${month} (${months} meses de diferencia)`,
   noPrior: 'sin registro anterior',
   noSavedValue: 'No hay valor guardado en el mes de comparación',
@@ -93,6 +94,7 @@ export const log: typeof enLog = {
   detail: {
     isin: 'ISIN',
     shares: 'Participaciones',
+    sharesAdded: 'Participaciones añadidas',
     price: 'Precio',
     fee: 'Comisión',
     tax: 'Impuesto',

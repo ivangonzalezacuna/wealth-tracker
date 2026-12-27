@@ -1,5 +1,4 @@
 import { t } from '../i18n';
-import { txTypeCode } from '../views/log';
 import { showStripYear } from '../views/monthStrip';
 import { ledgerProblem } from '../model/ledgerError';
 import { notify } from '../ui/toast';
@@ -27,7 +26,7 @@ import { parsePositionKey } from '../model/snapshotPositions';
 import { isAccountClosedInMonth } from '../model/accounts';
 import { computePD } from '../portfolio';
 import { accountCurrencyList } from '../model/accountSuggestions';
-import { fmtMon, showMsg, currentMonth, fmtDay } from '../utils';
+import { fmtMon, showMsg, currentMonth } from '../utils';
 import { lastLoggableMonth, monthRange } from '../model/monthCalendar';
 import {
   setCachedSnapshots,
@@ -38,6 +37,7 @@ import {
   holdingsSignature,
 } from '../cache/db';
 import { confirmDialog } from '../ui/confirmDialog';
+import { snapDetailsHtml, snapListHtml, txDetailsHtml, txListHtml } from './deleteSummary';
 import { transactionDialog } from '../ui/transactionDialog';
 import { snapshotDialog } from '../ui/snapshotDialog';
 import type { Snapshot, Transaction, PortfolioData } from '../types';
@@ -244,9 +244,12 @@ function refuseDelete(): void {
 
 export async function delSnap(date: string, btn?: HTMLButtonElement) {
   if (!(await ensureCanDraft('snap-msg'))) return;
+  const snap = state.snaps.find((s) => s.date === date);
+  if (!snap) return;
   const unchanged = watchSnapshots([date]);
   const ok = await confirmDialog({
     title: t.snapshot.deleteTitle(fmtMon(date)),
+    detailsHtml: snapDetailsHtml(snap, snapshotBefore(date.slice(0, 7))),
     body: t.snapshot.cannotUndo,
     confirmLabel: t.common.delete,
     danger: true,
@@ -284,11 +287,11 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
   const selectedDates = [...new Set(dates)].sort().filter((date) => existingDates.has(date));
   if (!selectedDates.length) return;
   const unchanged = watchSnapshots(selectedDates);
-  const summaryItems = selectedDates.slice(0, 3).map((date) => fmtMon(date));
-  const summary = t.snapshot.listWithMore(summaryItems.join(', '), selectedDates.length - 3);
+  const selected = state.snaps.filter((s) => selectedDates.includes(s.date));
   const ok = await confirmDialog({
     title: t.snapshot.deleteManyTitle(selectedDates.length),
-    body: t.snapshot.deleteManyBody(summary),
+    detailsHtml: snapListHtml(selected),
+    body: t.snapshot.cannotUndo,
     confirmLabel: t.common.delete,
     danger: true,
   });
@@ -303,8 +306,8 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
       const previous = state.snaps;
-      const selected = new Set(selectedDates);
-      state.snaps = state.snaps.filter((s) => !selected.has(s.date));
+      const removed = new Set(selectedDates);
+      state.snaps = state.snaps.filter((s) => !removed.has(s.date));
       try {
         await saveSnapshots(state.snaps);
         const snapCachedDel = await setCachedSnapshots(state.snaps);
@@ -477,8 +480,9 @@ export async function delManualTransaction(rowId: bigint, btn?: HTMLButtonElemen
   const find = txFinder(tx);
   const content = txContent(tx);
   const ok = await confirmDialog({
-    title: t.txActions.deleteTitle(fmtDay(tx.date)),
-    body: `${txTypeCode(tx.type)} ${tx.isin || tx.name || ''}`.trim() || t.snapshot.cannotUndo,
+    title: t.txActions.deleteTitle[tx.type],
+    detailsHtml: txDetailsHtml(tx),
+    body: t.snapshot.cannotUndo,
     confirmLabel: t.common.delete,
     danger: true,
   });
@@ -521,15 +525,11 @@ export async function delTransactionsBulk(
     ...new Map(selectedTxs.map((tx) => [tx.rowId!.toString(), tx.rowId!])).values(),
   ];
   if (!uniqueIds.length) return;
-  const summaryItems = selectedTxs
-    .slice(0, 3)
-    .map((tx) => `${tx.date} ${txTypeCode(tx.type)}`)
-    .join(', ');
-  const summary = t.snapshot.listWithMore(summaryItems, selectedTxs.length - 3);
   const watched = selectedTxs.map((tx) => ({ find: txFinder(tx), content: txContent(tx) }));
   const ok = await confirmDialog({
     title: t.txActions.deleteManyTitle(uniqueIds.length),
-    body: t.txActions.deleteManyBody(summary),
+    detailsHtml: txListHtml(selectedTxs),
+    body: t.snapshot.cannotUndo,
     confirmLabel: t.common.delete,
     danger: true,
   });

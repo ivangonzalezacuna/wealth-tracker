@@ -85,6 +85,7 @@ export const log = {
   edit: 'Edit',
   shareOfPositive: 'Share of positive account balances',
   changeVs: (month: string) => `change vs ${month}`,
+  changeSince: (month: string) => `Change vs ${month}`,
   changeVsGap: (month: string, months: number) => `change vs ${month} (${months}-month gap)`,
   noPrior: 'no prior snapshot',
   noSavedValue: 'No saved value in the comparison month',
@@ -100,6 +101,7 @@ export const log = {
   detail: {
     isin: 'ISIN',
     shares: 'Shares',
+    sharesAdded: 'Shares added',
     price: 'Price',
     fee: 'Fee',
     tax: 'Tax',

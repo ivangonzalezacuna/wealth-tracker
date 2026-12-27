@@ -25,11 +25,9 @@ export const snapshot: typeof En.snapshot = {
   deleteFailed: 'Löschen fehlgeschlagen: ',
   deleted: (month) => `Monatsstand für ${month} gelöscht.`,
   deletingManyNext: 'Danach werden deine Monatsstände gelöscht.',
-  listWithMore: (list, more) => (more > 0 ? `${list} und ${more} weitere` : list),
+  andMore: (count) => `und ${num(count)} weitere`,
   deleteManyTitle: (count) =>
     `${num(count)} ${plural(count, 'Monatsstand', 'Monatsstände')} löschen?`,
-  deleteManyBody: (summary) =>
-    `Das kann nicht rückgängig gemacht werden. Ausgewählte Monate: ${summary}.`,
   deletedMany: (count) => `${num(count)} ${plural(count, 'Monatsstand', 'Monatsstände')} gelöscht.`,
 };
 
@@ -40,7 +38,18 @@ export const txActions: typeof En.txActions = {
   notFound: 'Transaktion nicht gefunden.',
   updated: 'Transaktion aktualisiert.',
   deletingNext: 'Danach wird die Transaktion gelöscht.',
-  deleteTitle: (day) => `Transaktion vom ${day} löschen?`,
+  deleteTitle: {
+    BUY: 'Kauf löschen?',
+    SELL: 'Verkauf löschen?',
+    DIVIDEND: 'Dividende löschen?',
+    INTEREST: 'Zinsen löschen?',
+    FEE: 'Gebühr löschen?',
+    TAX: 'Steuer löschen?',
+    DEPOSIT: 'Einzahlung löschen?',
+    WITHDRAWAL: 'Auszahlung löschen?',
+    TRANSFER: 'Überweisung löschen?',
+    SPLIT: 'Aktiensplit löschen?',
+  },
   notDeleted: (problem) => `Nicht gelöscht. ${problem}`,
   deleting: 'Wird gelöscht...',
   deleted: 'Transaktion gelöscht.',
@@ -48,8 +57,6 @@ export const txActions: typeof En.txActions = {
   nothingDeleted: (problem) => `Nichts gelöscht. ${problem}`,
   deleteManyTitle: (count) =>
     `${num(count)} ${plural(count, 'Transaktion', 'Transaktionen')} löschen?`,
-  deleteManyBody: (summary) =>
-    `Das kann nicht rückgängig gemacht werden. Ausgewählte Transaktionen: ${summary}.`,
   deletedMany: (count) =>
     `${num(count)} ${plural(count, 'Transaktion', 'Transaktionen')} gelöscht.`,
 };

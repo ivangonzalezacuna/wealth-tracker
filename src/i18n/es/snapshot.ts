@@ -25,10 +25,9 @@ export const snapshot: typeof En.snapshot = {
   deleteFailed: 'No se ha podido eliminar: ',
   deleted: (month) => `Registro de ${month} eliminado.`,
   deletingManyNext: 'A continuación se eliminarán tus registros.',
-  listWithMore: (list, more) => (more > 0 ? `${list} y ${more} más` : list),
+  andMore: (count) => `y ${num(count)} más`,
   deleteManyTitle: (count) =>
     `¿Eliminar ${num(count)} ${plural(count, 'registro mensual', 'registros mensuales')}?`,
-  deleteManyBody: (summary) => `Esta acción no se puede deshacer. Meses seleccionados: ${summary}.`,
   deletedMany: (count) =>
     `${num(count)} ${plural(count, 'registro eliminado', 'registros eliminados')}.`,
 };
@@ -40,7 +39,18 @@ export const txActions: typeof En.txActions = {
   notFound: 'No se ha encontrado la transacción.',
   updated: 'Transacción actualizada.',
   deletingNext: 'A continuación se eliminará la transacción.',
-  deleteTitle: (day) => `¿Eliminar la transacción del ${day}?`,
+  deleteTitle: {
+    BUY: '¿Eliminar la compra?',
+    SELL: '¿Eliminar la venta?',
+    DIVIDEND: '¿Eliminar el dividendo?',
+    INTEREST: '¿Eliminar los intereses?',
+    FEE: '¿Eliminar la comisión?',
+    TAX: '¿Eliminar el impuesto?',
+    DEPOSIT: '¿Eliminar el ingreso?',
+    WITHDRAWAL: '¿Eliminar la retirada?',
+    TRANSFER: '¿Eliminar la transferencia?',
+    SPLIT: '¿Eliminar el split?',
+  },
   notDeleted: (problem) => `No se ha eliminado. ${problem}`,
   deleting: 'Eliminando...',
   deleted: 'Transacción eliminada.',
@@ -48,8 +58,6 @@ export const txActions: typeof En.txActions = {
   nothingDeleted: (problem) => `No se ha eliminado nada. ${problem}`,
   deleteManyTitle: (count) =>
     `¿Eliminar ${num(count)} ${plural(count, 'transacción', 'transacciones')}?`,
-  deleteManyBody: (summary) =>
-    `Esta acción no se puede deshacer. Transacciones seleccionadas: ${summary}.`,
   deletedMany: (count) =>
     `${num(count)} ${plural(count, 'transacción eliminada', 'transacciones eliminadas')}.`,
 };

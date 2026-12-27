@@ -78,6 +78,7 @@ export const log: typeof enLog = {
   edit: 'Bearbeiten',
   shareOfPositive: 'Anteil an den positiven Kontosalden',
   changeVs: (month) => `Veränderung ggü. ${month}`,
+  changeSince: (month) => `Veränderung zu ${month}`,
   changeVsGap: (month, months) => `Veränderung ggü. ${month} (${months} Monate Abstand)`,
   noPrior: 'kein früherer Monatsstand',
   noSavedValue: 'Im Vergleichsmonat ist kein Wert gespeichert',
@@ -94,6 +95,7 @@ export const log: typeof enLog = {
   detail: {
     isin: 'ISIN',
     shares: 'Anteile',
+    sharesAdded: 'Zugebuchte Anteile',
     price: 'Kurs',
     fee: 'Gebühr',
     tax: 'Steuer',

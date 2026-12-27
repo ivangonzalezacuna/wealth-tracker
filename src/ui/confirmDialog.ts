@@ -9,6 +9,8 @@ const _dialog = createDialogController<boolean | null>(null, {
 
 interface ConfirmOptions {
   title: string;
+  /** Trusted markup shown above the body. */
+  detailsHtml?: string;
   body?: string;
   confirmLabel?: string;
   cancelLabel?: string;
@@ -32,6 +34,7 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
       <div class="dialog-card dialog-sm" tabindex="-1" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
         <div class="dialog-header"><div class="dialog-title" id="confirm-title">${esc(opts.title)}</div></div>
         <div class="dialog-body">
+        ${opts.detailsHtml ?? ''}
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
         ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
         ${opts.onExport ? exportRowHtml(t.dialogs.deleteAll.exportFirst) : ''}
