@@ -28,6 +28,9 @@ export const settings: typeof En.settings = {
   busyRetry: 'Es läuft gerade ein Sync oder Speichervorgang. Versuche es gleich noch einmal.',
   syncBusyTitle: 'Sync läuft, versuche es gleich noch einmal',
   draftBar: {
+    saved: (n) => `${num(n)} ${plural(n, 'Änderung', 'Änderungen')} gespeichert`,
+    stopped: (name, saved) =>
+      `${name} nicht gespeichert. ${num(saved)} gespeichert, der Rest ist noch offen.`,
     count: (n) => `${num(n)} ${plural(n, 'Änderung', 'Änderungen')}`,
     syncing: 'Sync läuft, einen Moment',
     accounts: (n) => `${num(n)} ${plural(n, 'Konto', 'Konten')}`,

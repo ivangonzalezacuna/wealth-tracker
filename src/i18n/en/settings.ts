@@ -25,6 +25,9 @@ export const settings = {
   busyRetry: 'A sync or save is in progress. Try again in a moment.',
   syncBusyTitle: 'Sync in progress, try again in a moment',
   draftBar: {
+    saved: (n: number) => `${num(n)} ${plural(n, 'change', 'changes')} saved`,
+    stopped: (name: string, saved: number) =>
+      `${name} not saved. ${num(saved)} saved, the rest is still unsaved.`,
     count: (n: number) => `${num(n)} unsaved ${plural(n, 'change', 'changes')}`,
     syncing: 'Syncing, one moment',
     accounts: (n: number) => `${num(n)} ${plural(n, 'account', 'accounts')}`,
