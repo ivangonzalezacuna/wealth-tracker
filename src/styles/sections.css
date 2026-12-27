@@ -376,10 +376,20 @@
     grid-template-columns: minmax(0, 1fr) 250px;
     align-content: start;
     column-gap: var(--space-5);
+    /* A row gap would also apply between the empty tracks the live panel spans. */
+    row-gap: 0;
   }
   .snap-dialog-card .dialog-fields:has(.snapd-live) > * {
     grid-column: 1;
     min-width: 0;
+  }
+  .snap-dialog-card
+    .dialog-fields:has(.snapd-live)
+    > :not(.snapd-live, #snapd-notes-field, :last-child) {
+    margin-bottom: var(--space-3);
+  }
+  .snap-dialog-card #snapd-review-err {
+    margin-top: var(--space-3);
   }
   .snap-dialog-card .dialog-fields > .snapd-live {
     grid-column: 2;
