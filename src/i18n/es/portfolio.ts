@@ -96,9 +96,9 @@ export const portfolio: typeof En.portfolio = {
     'Lo que pagaste por las participaciones que aún tienes, también llamado coste de compra. No incluye las vendidas.',
   stillOwned: 'participaciones en cartera',
   totalReturnTip:
-    'Plusvalía latente + plusvalía realizada + dividendos e intereses tras retenciones − otros impuestos − comisiones de cuenta.',
+    'Plusvalía latente + plusvalía realizada + dividendos tras retenciones − otros impuestos − comisiones de cuenta. Los intereses de ahorro no se incluyen; consulta Dividendos.',
   totalReturnLongTip:
-    'Plusvalía latente + plusvalía realizada + dividendos e intereses tras retenciones − otros impuestos − comisiones de cuenta. Es un importe de todo el historial, no una rentabilidad anual.',
+    'Plusvalía latente + plusvalía realizada + dividendos tras retenciones − otros impuestos − comisiones de cuenta. Los intereses de ahorro no se incluyen. Es un importe de todo el historial, no una rentabilidad anual.',
   inclIncome: 'incl. ingresos y costes',
   feeDrag: 'Coste anual de fondos',
   feeDragTip:
@@ -113,10 +113,9 @@ export const portfolio: typeof En.portfolio = {
   notInHoldingsTip:
     'Total de la cuenta menos los valores de posiciones registrados. Puede ser efectivo, una liquidación pendiente, redondeo o valores que faltan; no es efectivo confirmado.',
   dividendsGross: 'Dividendos (brutos)',
-  interestGross: 'Intereses cobrados (brutos)',
   feesAndTaxes: 'Comisiones e impuestos',
   feesAndTaxesTip:
-    'Impuestos sobre operaciones, dividendos, intereses de ahorro y apuntes de impuestos aparte, más comisiones de cuenta. Las comisiones de compraventa ya están en el coste de adquisición y en la plusvalía realizada. Una devolución de impuestos suma a tu ganancia, por eso puede ser positivo.',
+    'Impuestos sobre operaciones, dividendos y apuntes de impuestos aparte, más comisiones de cuenta. Las comisiones de compraventa ya están en el coste de adquisición y en la plusvalía realizada. Una devolución de impuestos suma a tu ganancia, por eso puede ser positivo. Las devoluciones de impuestos sobre intereses cuentan como intereses.',
   noOpenPositions: 'Aún no hay posiciones abiertas con coste de adquisición.',
   amount: 'Importe',
   share: 'Peso',

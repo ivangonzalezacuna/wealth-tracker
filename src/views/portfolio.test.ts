@@ -633,7 +633,7 @@ describe('renderPortfolio', () => {
     expect(summary.indexOf('Fees')).toBeLessThan(summary.indexOf('Total return'));
   });
 
-  it('Total return equals unrealized plus realized plus dividends plus interest minus fees', () => {
+  it('Total return equals unrealized plus realized plus dividends minus fees, without savings interest', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD(), [snap]);
     const summary = document.getElementById('port-summary')!.textContent!;
@@ -654,7 +654,7 @@ describe('renderPortfolio', () => {
     expect(summary).not.toContain('223,00 (22,3%)');
   });
 
-  it('shows gross dividend and interest rows so taxes read as separate deductions', () => {
+  it('shows a gross dividend row and no savings interest, so taxes read as separate deductions', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(
       makePD({
@@ -669,8 +669,7 @@ describe('renderPortfolio', () => {
     const summary = document.getElementById('port-summary')!.textContent!;
     expect(summary).toContain('Dividends (gross)');
     expect(summary).toContain('30,00');
-    expect(summary).toContain('Interest received (gross)');
-    expect(summary).toContain('12,00');
+    expect(summary).not.toContain('Interest');
   });
 
   it('creates allocation charts on first render', () => {

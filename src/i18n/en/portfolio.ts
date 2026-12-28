@@ -90,9 +90,9 @@ export const portfolio = {
     'What you paid for the shares you still own, also called cost basis. Sold shares are not included.',
   stillOwned: 'shares still owned',
   totalReturnTip:
-    'Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees.',
+    'Unrealized gain + realized gain + dividends after tax withheld − other taxes − account fees. Savings interest is not included; see Dividends.',
   totalReturnLongTip:
-    'Unrealized gain + realized gain + dividends and interest after tax withheld − other taxes − account fees. An amount over the whole history, not a yearly return.',
+    'Unrealized gain + realized gain + dividends after tax withheld − other taxes − account fees. Savings interest is not included. An amount over the whole history, not a yearly return.',
   inclIncome: 'incl. income and costs',
   feeDrag: 'Annual fee drag',
   feeDragTip:
@@ -107,10 +107,9 @@ export const portfolio = {
   notInHoldingsTip:
     'Account total minus recorded holding values. This may be cash, pending settlement, rounding or missing holding values; it is not confirmed cash.',
   dividendsGross: 'Dividends (gross)',
-  interestGross: 'Interest received (gross)',
   feesAndTaxes: 'Fees and taxes',
   feesAndTaxesTip:
-    'Tax on trades, dividends, savings interest and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive.',
+    'Tax on trades, dividends and separate tax entries, plus account fees. Trading fees are already in purchase cost and realized gain. A tax refund adds to your return, so this can be positive. Tax refunds on cash interest count with interest.',
   noOpenPositions: 'No open positions with a purchase cost yet.',
   amount: 'Amount',
   share: 'Share',

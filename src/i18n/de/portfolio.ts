@@ -93,9 +93,9 @@ export const portfolio: typeof En.portfolio = {
     'Was du für die Anteile bezahlt hast, die du noch besitzt, auch Anschaffungskosten genannt. Verkaufte Anteile zählen nicht.',
   stillOwned: 'Anteile im Bestand',
   totalReturnTip:
-    'Buchgewinn + realisierter Gewinn + Dividenden und Zinsen nach Steuerabzug − sonstige Steuern − Kontogebühren.',
+    'Buchgewinn + realisierter Gewinn + Dividenden nach Steuerabzug − sonstige Steuern − Kontogebühren. Sparzinsen sind nicht enthalten; siehe Dividenden.',
   totalReturnLongTip:
-    'Buchgewinn + realisierter Gewinn + Dividenden und Zinsen nach Steuerabzug − sonstige Steuern − Kontogebühren. Ein Betrag über den gesamten Zeitraum, keine Jahresrendite.',
+    'Buchgewinn + realisierter Gewinn + Dividenden nach Steuerabzug − sonstige Steuern − Kontogebühren. Sparzinsen sind nicht enthalten. Ein Betrag über den gesamten Zeitraum, keine Jahresrendite.',
   inclIncome: 'inkl. Erträge und Kosten',
   feeDrag: 'Fondskosten pro Jahr',
   feeDragTip:
@@ -109,10 +109,9 @@ export const portfolio: typeof En.portfolio = {
   notInHoldingsTip:
     'Kontowert minus erfasste Positionswerte. Das kann Bargeld, eine offene Abrechnung, Rundung oder ein fehlender Positionswert sein; es ist nicht bestätigtes Bargeld.',
   dividendsGross: 'Dividenden (brutto)',
-  interestGross: 'Erhaltene Zinsen (brutto)',
   feesAndTaxes: 'Gebühren und Steuern',
   feesAndTaxesTip:
-    'Steuern auf Trades, Dividenden, Sparzinsen und separate Steuerbuchungen sowie Kontogebühren. Ordergebühren stecken schon im Einstandswert und im realisierten Gewinn. Eine Steuererstattung erhöht den Ertrag, daher kann der Wert positiv sein.',
+    'Steuern auf Trades, Dividenden und separate Steuerbuchungen sowie Kontogebühren. Ordergebühren stecken schon im Einstandswert und im realisierten Gewinn. Eine Steuererstattung erhöht den Ertrag, daher kann der Wert positiv sein. Steuererstattungen auf Zinsen zählen zu den Zinsen.',
   noOpenPositions: 'Noch keine offenen Positionen mit Einstandswert.',
   amount: 'Betrag',
   share: 'Anteil',
