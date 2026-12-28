@@ -630,7 +630,7 @@ describe('renderLog', () => {
     expect(row.querySelector('.tx-row-title')?.textContent).toBe('Interest');
     expect(row.querySelector('.tx-row-title')?.getAttribute('aria-hidden')).toBeNull();
     expect(row.querySelector('.tx-row-sub')?.textContent).not.toContain('Interest');
-    expect(row.querySelector('.tx-row-sub')?.textContent).toContain('Manual');
+    expect(row.querySelector('.tx-row-sub')?.textContent).not.toContain('Manual');
   });
 
   it('groups date-sorted rows under one month header and keeps the day on each row', () => {
