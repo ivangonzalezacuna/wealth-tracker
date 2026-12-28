@@ -330,10 +330,17 @@ describe('decumulationSeries', () => {
 
   it('four-pct SWR: withdrawal is inflation-indexed annually', () => {
     const series = decumulationSeries(1_000_000, 'four-pct', 1_200, 0, 25, '2060-01', 2);
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 12; i++) {
       expect(series[i].withdrawal).toBe(1_200);
     }
-    expect(series[11].withdrawal).toBe(Math.round(1_200 * 1.02));
+    expect(series[12].withdrawal).toBe(Math.round(1_200 * 1.02));
+    expect(series[24].withdrawal).toBe(Math.round(1_200 * 1.02 ** 2));
+  });
+
+  it('four-pct SWR: a December start pays the typed amount first', () => {
+    const series = decumulationSeries(1_000_000, 'four-pct', 1_200, 0, 13, '2060-12', 2);
+    expect(series[0].withdrawal).toBe(1_200);
+    expect(series[12].withdrawal).toBe(Math.round(1_200 * 1.02));
   });
 
   it('four-pct SWR: fixed strategy is NOT inflation-indexed (withdrawals stay flat)', () => {

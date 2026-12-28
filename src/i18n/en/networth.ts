@@ -164,6 +164,7 @@ export const retirement = {
   lockedTip:
     'Money still locked at retirement (e.g. pensions) joins the withdrawal simulation in January of its unlock year, grown at its own return and without further contributions.',
   lockedUntil: (amount: string, year: string) => `${amount} locked until ${year}`,
+  lockedExcluded: 'Break-even and the suggestion leave locked money out.',
   availableToday: (month: string) => `available today (${month})`,
   availableIn: (month: string) => `available in ${month}`,
   rate: 'Withdrawal rate',

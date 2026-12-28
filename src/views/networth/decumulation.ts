@@ -329,8 +329,12 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           `<span class="proj-balance-locked">${t.retirement.lockedUntil(fmtEur(g.corpus), esc(g.unlockYear))}${i === all.length - 1 ? lockedTip : ''}</span>`,
       )
     : [];
+  const excludedNote =
+    lockedParts.length > 0 && dd.strategy !== 'pct'
+      ? `<span>${t.retirement.lockedExcluded}</span>`
+      : '';
   const balanceLine = corpus
-    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> ${retired && startMonth === latestMonth ? t.retirement.availableToday(fmtMon(latestMonth)) : t.retirement.availableIn(fmtMon(startMonth))}</span>${lockedParts.join('')}</div>`
+    ? `<div class="proj-balance"><span><strong>${fmtEur(liquid)}</strong> ${retired && startMonth === latestMonth ? t.retirement.availableToday(fmtMon(latestMonth)) : t.retirement.availableIn(fmtMon(startMonth))}</span>${lockedParts.join('')}${excludedNote}</div>`
     : '';
 
   const isPct = dd.strategy === 'pct';

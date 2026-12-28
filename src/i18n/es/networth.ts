@@ -160,6 +160,7 @@ export const retirement: typeof En.retirement = {
   lockedTip:
     'El dinero aún bloqueado al jubilarte (p. ej. pensiones) entra en la simulación en enero de su año de desbloqueo, con su propia rentabilidad y sin más aportaciones.',
   lockedUntil: (amount, year) => `${amount} bloqueados hasta ${year}`,
+  lockedExcluded: 'El equilibrio y la sugerencia no cuentan el dinero bloqueado.',
   availableToday: (month) => `disponibles hoy (${month})`,
   availableIn: (month) => `disponibles en ${month}`,
   rate: 'Tasa de retirada',

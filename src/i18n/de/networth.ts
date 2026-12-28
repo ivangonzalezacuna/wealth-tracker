@@ -165,6 +165,7 @@ export const retirement: typeof En.retirement = {
   lockedTip:
     'Bei Rentenbeginn noch gebundenes Geld (z. B. Altersvorsorge) kommt im Januar seines Freigabejahres in die Simulation, mit eigener Rendite gewachsen und ohne weitere Einzahlungen.',
   lockedUntil: (amount, year) => `${amount} gebunden bis ${year}`,
+  lockedExcluded: 'Gleichgewicht und Vorschlag rechnen ohne gebundenes Geld.',
   availableToday: (month) => `heute verfügbar (${month})`,
   availableIn: (month) => `verfügbar ab ${month}`,
   rate: 'Entnahmerate',
