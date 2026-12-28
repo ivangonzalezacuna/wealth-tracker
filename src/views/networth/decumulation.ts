@@ -3,7 +3,7 @@ import { formatNumberInput, numberFieldError, parseNumberInput } from '../../num
 import { fieldErrorHtml, makeDialogHelpers } from '../../ui/modalShell';
 import { validateMonthInput, wireMonthInputs } from '../../ui/monthInput';
 import { nw } from './state';
-import { fmtEur, fmtEur2, fmtMon, esc, currentMonth } from '../../utils';
+import { fmtEur, fmtEur2, fmtMon, esc, currentMonth, kpiGroup } from '../../utils';
 import { shiftMonth } from '../../model/monthCalendar';
 import {
   forecastMultiAccountSeries,
@@ -364,22 +364,34 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       ${answerHtml ? `<div class="proj-answer" id="nw-dd-answer">${answerHtml}</div>` : ''}
       ${
         liquid > 0 && withdrawal > 0
-          ? `<div class="proj-stats">
-              <div class="proj-stat">
-                <span class="proj-stat-label">${retired ? t.retirement.next : t.retirement.first}</span>
-                <span class="proj-stat-value">${t.planning.amountPerMonth(fmtEur(firstMonthWithdrawal))}</span>
-                <span class="proj-stat-sub">${esc(withdrawalCaption)}</span>
-              </div>
-              ${
-                liquid > 0 && dd.returnPct > 0 && !isPct
-                  ? `<div class="proj-stat">
-                      <span class="proj-stat-label">${t.retirement.breakEven}${infoTip(t.retirement.breakEvenTip)}</span>
-                      <span class="proj-stat-value">${breakEvenMonthly > 0 ? t.planning.amountPerMonth(fmtEur(breakEvenMonthly)) : t.retirement.none}</span>
-                      <span class="proj-stat-sub">${breakEvenMonthly <= 0 ? t.retirement.belowInflation : withdrawal > breakEvenMonthly ? t.retirement.more : t.retirement.less}</span>
-                    </div>`
-                  : ''
-              }
-            </div>`
+          ? `<div class="kpi-figures dd-figures">${kpiGroup(
+              '',
+              [
+                {
+                  label: retired ? t.retirement.next : t.retirement.first,
+                  value: t.planning.amountPerMonth(fmtEur(firstMonthWithdrawal)),
+                  sub: esc(withdrawalCaption),
+                },
+                ...(dd.returnPct > 0 && !isPct
+                  ? [
+                      {
+                        label: `${t.retirement.breakEven}${infoTip(t.retirement.breakEvenTip)}`,
+                        value:
+                          breakEvenMonthly > 0
+                            ? t.planning.amountPerMonth(fmtEur(breakEvenMonthly))
+                            : t.retirement.none,
+                        sub:
+                          breakEvenMonthly <= 0
+                            ? t.retirement.belowInflation
+                            : withdrawal > breakEvenMonthly
+                              ? t.retirement.more
+                              : t.retirement.less,
+                      },
+                    ]
+                  : []),
+              ],
+              { result: false },
+            )}</div>`
           : ''
       }
       <div class="proj-controls">

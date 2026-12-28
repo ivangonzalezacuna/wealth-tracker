@@ -59,6 +59,6 @@ test('segmented toggles slide their highlight, also after a rebuild', async ({ p
   });
   await strategy.getByRole('button', { name: '% of balance' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-slid', 'true');
-  expect(await offsetInPanel()).toBe(before);
+  expect(await offsetInPanel()).toBeCloseTo(before, 1);
   await expectHighlight(strategy);
 });

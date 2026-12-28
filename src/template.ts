@@ -180,7 +180,7 @@ export function appTemplate(): string {
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
       <div class="card-title">${t.analytics.balanceTitle}</div>
       <p class="note">${t.analytics.balanceScope}</p>
-      <div id="an-kpis-l2"></div>
+      <div class="kpi-figures" id="an-kpis-l2"></div>
     </div>
 
     <!-- Investment returns and allocation -->
@@ -228,7 +228,7 @@ export function appTemplate(): string {
           <div id="an-risk-metrics-note" class="note"></div>
         </div>
         <p class="note an-insight" id="an-insight-risk"></p>
-        <div class="kpi-row kpi-row-groups" id="an-kpis-risk"></div>
+        <div class="kpi-row kpi-row-groups kpi-figures" id="an-kpis-risk"></div>
 
         <div class="analytics-subsection" id="an-drawdown-card">
           <div class="card-title">${t.analytics.drawdownTitle}</div>
@@ -246,7 +246,7 @@ export function appTemplate(): string {
       <div class="card" id="an-income" data-an-panel="income" style="display:none">
         <h2 class="card-title">${t.analytics.incomeTitle}</h2>
         <p class="note analytics-scope-note">${t.analytics.incomeScope}</p>
-        <div id="an-kpis-income"></div>
+        <div class="kpi-figures" id="an-kpis-income"></div>
         <div class="card-title-row"><div class="card-title">${t.analytics.income}</div><div id="c-an-income-period" class="range-toggle segmented" role="group" aria-label="${t.analytics.incomeGroupBy}" style="display:none"></div></div>
         <div class="chart-wrap chart-h-md chart-zoomable"><div id="c-an-income" class="chart-host" role="img" aria-label="${t.analytics.incomeChartLabel}"></div></div>
       </div>
