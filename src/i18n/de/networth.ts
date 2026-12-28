@@ -141,9 +141,8 @@ export const retirement: typeof En.retirement = {
     'four-pct': 'Mit Inflation',
     pct: '% vom Bestand',
   },
-  balanceReal: (rate) => `Portfoliowert (real, ${rate}% Inflation)`,
   balance: 'Portfoliowert',
-  balanceNominal: 'Portfoliowert (nominal)',
+  worthToday: (amount) => `heute ${amount} wert`,
   depleted: 'Aufgebraucht',
   startingBalance: (amount) => `Startkapital ${amount}`,
   monthlyWithdrawal: 'Monatliche Entnahme',
@@ -208,7 +207,7 @@ export const retirement: typeof En.retirement = {
   enterAmount: 'Gib einen Entnahmebetrag ein, um die Prognose zu sehen.',
   preTax: 'Beträge vor Steuern bei fester Jahresrendite.',
   preTaxReal: (rate) =>
-    `Beträge vor Steuern bei fester Jahresrendite; Bestände in heutiger Kaufkraft (${rate}% Inflation).`,
+    `Beträge vor Steuern bei fester jährlicher Rendite. Tippe auf das Diagramm, um den heutigen Wert eines Betrags zu sehen (${rate} % Inflation).`,
   limitsTitle: 'Grenzen des Modells',
   limitPreTax:
     'Entnahmen sind vor Steuern; je nach Steuersituation bleibt dir weniger zum Ausgeben.',

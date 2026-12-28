@@ -140,9 +140,8 @@ export const planning = {
 
 export const retirement = {
   strategies,
-  balanceReal: (rate: number) => `Portfolio balance (real, ${rate}% inflation)`,
   balance: 'Portfolio balance',
-  balanceNominal: 'Portfolio balance (nominal)',
+  worthToday: (amount: string) => `worth ${amount} today`,
   depleted: 'Depleted',
   startingBalance: (amount: string) => `Starting balance ${amount}`,
   monthlyWithdrawal: 'Monthly withdrawal',
@@ -207,7 +206,7 @@ export const retirement = {
   enterAmount: 'Enter a withdrawal amount to see the retirement withdrawal projection.',
   preTax: 'Pre-tax amounts with a fixed yearly return.',
   preTaxReal: (rate: number) =>
-    `Pre-tax amounts with a fixed yearly return; balances in today's euros (${rate}% inflation).`,
+    `Pre-tax amounts with a fixed yearly return. Tap the chart to see what an amount is worth today (${rate}% inflation).`,
   limitsTitle: 'Model limitations',
   limitPreTax:
     'Withdrawals are pre-tax, so spendable income will be lower depending on your tax situation.',

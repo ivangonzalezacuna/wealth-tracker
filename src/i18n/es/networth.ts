@@ -137,9 +137,8 @@ export const planning: typeof En.planning = {
 
 export const retirement: typeof En.retirement = {
   strategies: { fixed: 'Importe fijo', 'four-pct': 'Ajustado a la inflación', pct: '% del saldo' },
-  balanceReal: (rate) => `Saldo de la cartera (real, inflación del ${rate}%)`,
   balance: 'Saldo de la cartera',
-  balanceNominal: 'Saldo de la cartera (nominal)',
+  worthToday: (amount) => `hoy valdría ${amount}`,
   depleted: 'Agotado',
   startingBalance: (amount) => `Saldo inicial ${amount}`,
   monthlyWithdrawal: 'Retirada mensual',
@@ -203,7 +202,7 @@ export const retirement: typeof En.retirement = {
   enterAmount: 'Introduce un importe para ver la proyección de retiradas.',
   preTax: 'Importes antes de impuestos con una rentabilidad anual fija.',
   preTaxReal: (rate) =>
-    `Importes antes de impuestos con una rentabilidad anual fija; saldos en euros de hoy (inflación del ${rate}%).`,
+    `Importes antes de impuestos con una rentabilidad anual fija. Toca el gráfico para ver cuánto vale hoy un importe (${rate} % de inflación).`,
   limitsTitle: 'Limitaciones del modelo',
   limitPreTax:
     'Las retiradas son antes de impuestos, así que podrás gastar menos según tu situación fiscal.',

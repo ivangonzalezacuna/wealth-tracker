@@ -42,6 +42,8 @@ export function axisTooltip(opts: {
   value: (v: number, seriesName: string) => string;
   footer?: (values: number[]) => { label: string; value: string } | null;
   note?: (axisValue: unknown) => string | null | undefined;
+  /** A quieter second line under one series' value. */
+  sub?: (axisValue: unknown, seriesName: string) => string | null | undefined;
   lead?: string;
   sort?: (a: number, b: number) => number;
   title?: (axisLabel: string) => string;
@@ -69,7 +71,11 @@ export function axisTooltip(opts: {
     if (sort) {
       rest = rest.filter((p) => rawValue(p) !== 0).sort((a, b) => sort(rawValue(a), rawValue(b)));
     }
-    const rows = rest.map((p) => row(p)).join('');
+    const subLine = (p: AxisParam) => {
+      const text = opts.sub?.(p.axisValue ?? first.axisValue, p.seriesName ?? '');
+      return text ? `<div class="ec-tt-sub">${esc(text)}</div>` : '';
+    };
+    const rows = rest.map((p) => row(p) + subLine(p)).join('');
     const values = params.map(rawValue).filter((n) => !Number.isNaN(n));
     const f = values.length ? opts.footer?.(values) : null;
     const foot = f
