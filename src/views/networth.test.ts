@@ -850,12 +850,25 @@ describe('renderNW', () => {
       );
     });
 
-    it('keeps nothing of the retirement after switching back', () => {
+    it('keeps your retirement values after switching back', () => {
       open();
       retire();
+      field('dd-withdrawal').value = '900';
+      field('dd-withdrawal').dispatchEvent(new Event('change'));
       press('[data-dd-retired="false"]');
       expect(mockSettings['dd_retired']).toBeUndefined();
-      expect(mockSettings['dd_retired_since']).toBeUndefined();
+      retire();
+      expect(field('dd-withdrawal').value).toBe('900');
+    });
+
+    it('saves no amount of its own until one differs from the suggestion', () => {
+      open();
+      retire();
+      const suggested = field('dd-withdrawal').value;
+      press('[data-dd-strategy="pct"]');
+      press('[data-dd-strategy="fixed"]');
+      field('dd-withdrawal').value = suggested;
+      field('dd-withdrawal').dispatchEvent(new Event('change'));
       expect(mockSettings['dd_retired_withdrawal_fixed']).toBeUndefined();
     });
 
@@ -887,15 +900,18 @@ describe('renderNW', () => {
       expect(mockSettings['dd_retired']).toBe('1');
     });
 
-    it('saves the suggested amount once, apart from the amount in the plan', () => {
+    it('follows the suggestion, apart from the amount in the plan', () => {
       open();
       field('dd-withdrawal').value = '5000';
       field('dd-withdrawal').dispatchEvent(new Event('change'));
       retire();
       expect(field('dd-withdrawal').value).toBe('1.200');
-      expect(mockSettings['dd_retired_withdrawal_fixed']).toBe('1200');
-      press('[data-dd-retired="false"]');
-      expect(field('dd-withdrawal').value).toBe('5.000');
+      expect(mockSettings['dd_retired_withdrawal_fixed']).toBeUndefined();
+      document.body.innerHTML = DOM_FIXTURE;
+      resetPlanningTabForTests();
+      renderNW([makeSnap('2026-01', 600_000, 60_000)]);
+      switchToDrawdownTab();
+      expect(field('dd-withdrawal').value).toBe('2.200');
     });
 
     it('asks once the planned start is reached', () => {

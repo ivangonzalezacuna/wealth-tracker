@@ -87,30 +87,35 @@
   grid-column: 1 / -1;
   grid-row: 1;
 }
+.proj-field-full {
+  grid-column: 1 / -1;
+}
 .proj-field .input-suffix > .form-input {
   flex: 1;
 }
 .proj-field .form-label {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
 }
-.proj-input-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.proj-reset {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
+.proj-suggest-btn {
+  position: relative;
+  margin-left: auto;
   padding: 0;
-  line-height: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-8);
+  color: var(--brand);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A larger touch target than the text. */
+.proj-suggest-btn::after {
+  content: '';
+  position: absolute;
+  inset: -10px -6px -4px;
 }
 .proj-balance {
   display: flex;

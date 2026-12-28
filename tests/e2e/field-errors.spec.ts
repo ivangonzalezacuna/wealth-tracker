@@ -64,13 +64,97 @@ test('the retirement planner says why a value was not taken', async ({ page }) =
   await page.locator('#dd-withdrawal').fill('0');
   await page.locator('#dd-withdrawal').press('Tab');
   await expect(slot(page, 'dd-withdrawal')).not.toBeEmpty();
-  await page.click('[data-dd-strategy="pct"]');
-  await expect(slot(page, 'dd-withdrawal')).not.toBeEmpty();
-  await expect(page.locator('#dd-withdrawal')).toHaveValue('0');
   await page.locator('#dd-return').fill('-1');
   await page.locator('#dd-return').press('Tab');
   await expect(slot(page, 'dd-return')).toHaveText(/at least 0/);
   await page.locator('#dd-retirement-date').fill('2001-01');
   await page.locator('#dd-retirement-date').press('Tab');
   await expect(page.locator('.month-input-error:not(:empty)')).toBeVisible();
+});
+
+async function openPlanner(page: Page): Promise<void> {
+  await addAccount(page, { label: 'Broker' });
+  await addSnapshot(page, { month: '2026-01', accountValues: { Broker: '100000' } });
+  await openTab(page, 'tab-networth');
+  await page.click('[data-planning-tab="drawdown"]');
+}
+
+async function enter(page: Page, id: string, value: string): Promise<void> {
+  await page.locator(`#${id}`).fill(value);
+  await page.locator(`#${id}`).press('Tab');
+}
+
+test('a refused withdrawal stays in the option it was typed in', async ({ page }) => {
+  await openPlanner(page);
+  const input = page.locator('#dd-withdrawal');
+  const pick = async (attr: string, value: string) => {
+    await page.click(`[data-dd-${attr}="${value}"]`);
+    await expect(page.locator(`[data-dd-${attr}="${value}"]`)).toHaveClass(/active/);
+  };
+  const refused = async (value: string) => {
+    await expect(input).toHaveValue(value);
+    await expect(slot(page, 'dd-withdrawal')).not.toBeEmpty();
+  };
+  const accepted = async () => {
+    await expect(slot(page, 'dd-withdrawal')).toBeEmpty();
+    await expect(input).not.toHaveValue(/^(0|-1)$/);
+  };
+
+  await enter(page, 'dd-withdrawal', '0');
+  await pick('strategy', 'pct');
+  await accepted();
+  await enter(page, 'dd-withdrawal', '-1');
+  await pick('strategy', 'fixed');
+  await refused('0');
+  await pick('retired', 'true');
+  await accepted();
+  await enter(page, 'dd-withdrawal', '0');
+  await pick('retired', 'false');
+  await refused('0');
+  await pick('strategy', 'pct');
+  await refused('-1');
+
+  // Leaving "Already retired" keeps what was typed there.
+  await pick('retired', 'true');
+  await pick('strategy', 'fixed');
+  await refused('0');
+
+  await page.click('#dd-withdrawal-reset');
+  await accepted();
+});
+
+test('your own value offers the suggestion without moving the fields', async ({ page }) => {
+  await openPlanner(page);
+  const input = page.locator('#dd-withdrawal');
+  const suggested = await input.inputValue();
+  const height = () =>
+    page.evaluate(() => document.querySelector<HTMLElement>('.proj-controls')!.offsetHeight);
+  const before = await height();
+  await enter(page, 'dd-withdrawal', '1234');
+  await enter(page, 'dd-return', '2');
+  await expect.poll(height).toBe(before);
+  await page.click('#dd-withdrawal-reset');
+  await expect(input).toHaveValue(suggested);
+  await expect.poll(height).toBe(before);
+});
+
+test('a refused return is shared by every option until reset', async ({ page }) => {
+  await openPlanner(page);
+  await enter(page, 'dd-return', '-1');
+  for (const choice of ['[data-dd-strategy="pct"]', '[data-dd-retired="true"]']) {
+    await page.click(choice);
+    await expect(page.locator('#dd-return')).toHaveValue('-1');
+    await expect(slot(page, 'dd-return')).not.toBeEmpty();
+  }
+  await page.click('#dd-return-reset');
+  await expect(slot(page, 'dd-return')).toBeEmpty();
+});
+
+test('a planner suggestion of 0 is never treated as typed', async ({ page }) => {
+  await openPlanner(page);
+  await enter(page, 'dd-retirement-date', '2026-06');
+  await page.click('[data-dd-strategy="four-pct"]');
+  await page.click('[data-dd-strategy="fixed"]');
+  await expect(page.locator('#dd-withdrawal')).toHaveValue('0');
+  await expect(slot(page, 'dd-withdrawal')).toBeEmpty();
 });

@@ -198,7 +198,7 @@ function _loadPersistedState(): void {
   // The old value did not record its unit (€ or %).
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
   const ddRet = Number(s['dd_return_pct']);
-  if (isFinite(ddRet) && ddRet > 0) {
+  if (isFinite(ddRet) && ddRet >= 0) {
     dd.returnPct = Math.min(ddRet, 20);
     dd.returnPctManual = true;
   }
@@ -555,6 +555,7 @@ export function forgetPlanningSettings(): void {
   dd.strategy = 'fixed';
   nw._ddManualWithdrawal = {};
   nw._ddRetiredWithdrawal = {};
+  nw._ddRefused = {};
   dd.returnPct = 0;
   dd.returnPctManual = false;
   dd.retired = false;

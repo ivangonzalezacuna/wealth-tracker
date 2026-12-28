@@ -608,11 +608,6 @@ body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
   flex: 1;
   min-width: 0;
 }
-.proj-hint {
-  font-size: var(--fs-8);
-  color: var(--ink-3);
-  white-space: nowrap;
-}
 .proj-answer-head {
   display: flex;
   align-items: flex-start;

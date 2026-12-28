@@ -223,17 +223,16 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   const plannedDateReached = !retired && dd.retirementDate <= currentMonth();
   const earliestSince = shiftMonth(latestMonth, -468);
 
-  if (!dd.returnPctManual) {
-    let totalValue = 0;
-    let weightedReturn = 0;
-    for (const a of accounts) {
-      const val = (latestSnap[a.id || ''] as number) || 0;
-      totalValue += val;
-      weightedReturn += val * (a.annualReturnPct || 0);
-    }
-    const derived = totalValue > 0 ? Math.round((weightedReturn / totalValue) * 10) / 10 : 0;
-    dd.returnPct = derived > 0 ? derived : 4;
+  let totalValue = 0;
+  let weightedReturn = 0;
+  for (const a of accounts) {
+    const val = (latestSnap[a.id || ''] as number) || 0;
+    totalValue += val;
+    weightedReturn += val * (a.annualReturnPct || 0);
   }
+  const derived = totalValue > 0 ? Math.round((weightedReturn / totalValue) * 10) / 10 : 0;
+  const suggestedReturn = derived > 0 ? derived : 4;
+  if (!dd.returnPctManual) dd.returnPct = suggestedReturn;
 
   const corpus = plannedDateReached ? null : _buildCorpusAtRetirement(snaps, accounts, startMonth);
   const liquid = corpus?.liquidCorpus ?? 0;
@@ -242,16 +241,17 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     dd.strategy === 'pct' ? 4 : liquid > 0 ? Math.round((liquid * 0.04) / 12) : 0;
   const typed = retired ? nw._ddRetiredWithdrawal : nw._ddManualWithdrawal;
   const manualWithdrawal = typed[dd.strategy];
+  const mode = retired ? 'retired' : 'working';
+  const slots = {
+    date: `${mode}:date`,
+    withdrawal: `${mode}:${dd.strategy}`,
+    return: 'return',
+  };
   const fallback =
     retired && dd.strategy === 'pct'
       ? (nw._ddManualWithdrawal.pct ?? suggestedWithdrawal)
       : suggestedWithdrawal;
   const withdrawal = manualWithdrawal ?? fallback;
-  // Retired amounts must not follow the balance, so save the suggestion.
-  if (retired && manualWithdrawal == null && dd.strategy !== 'pct' && withdrawal > 0) {
-    typed[dd.strategy] = withdrawal;
-    _persistDrawdownSetting(DD_RETIRED_WITHDRAWAL_KEYS[dd.strategy], String(withdrawal));
-  }
 
   const unlocks = (corpus?.lockedGroups ?? [])
     .filter((g) => g.atUnlock > 0)
@@ -347,8 +347,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     `<button class="btn btn-sm btn-ghost${dd.strategy === id ? ' active' : ''}" type="button" data-dd-strategy="${id}" aria-pressed="${dd.strategy === id}">${DD_STRATEGY_LABELS[id]}</button>`;
   const statusBtn = (value: boolean, label: string) =>
     `<button class="btn btn-sm btn-ghost${retired === value ? ' active' : ''}" type="button" data-dd-retired="${value}" aria-pressed="${retired === value}">${label}</button>`;
-  const resetBtn = (id: string, title: string) =>
-    `<button id="${id}" class="btn btn-sm btn-ghost proj-reset" type="button" title="${title}" aria-label="${title}">↺</button>`;
+  const suggestion = (id: string, value: string, title: string) =>
+    `<button id="${id}" class="proj-suggest-btn" type="button" title="${title}">${t.retirement.useValue(value)}</button>`;
 
   _setPanelHtml(
     el,
@@ -397,21 +397,37 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           </div>
         </div>
         <div class="proj-field">
-          <label class="form-label" for="dd-withdrawal">${withdrawalLabel}</label>
-          <div class="proj-input-row">
-            ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
-            ${manualWithdrawal != null ? resetBtn('dd-withdrawal-reset', retired && isPct ? t.retirement.resetPlan : t.retirement.resetSuggested) : ''}
-          </div>
-          ${fieldErrorHtml('dd-withdrawal')}
-        </div>
-        <div class="proj-field">
-          <label class="form-label" for="dd-return">${t.retirement.returnLabel}</label>
-          <div class="proj-input-row">
-            ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="${t.retirement.returnAria}">`, t.planning.perYear)}
-            ${dd.returnPctManual ? resetBtn('dd-return-reset', t.retirement.resetReturn) : ''}
-          </div>
+          <span class="form-label"><label for="dd-return">${t.retirement.returnLabel}</label>${infoTip(t.retirement.returnTip)}${
+            (dd.returnPctManual && dd.returnPct !== suggestedReturn) || slots.return in nw._ddRefused
+              ? suggestion(
+                  'dd-return-reset',
+                  `${formatNumberInput(suggestedReturn, 'decimal')} %`,
+                  t.retirement.resetReturn,
+                )
+              : ''
+          }</span>
+          ${suffixed(`<input id="dd-return" data-number="decimal" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(dd.returnPct, 'decimal')}" aria-label="${t.retirement.returnAria}">`, t.planning.perYear)}
           ${fieldErrorHtml('dd-return')}
-          ${dd.returnPctManual ? '' : `<span class="proj-hint">${t.retirement.fromAccounts}</span>`}
+        </div>
+        <div class="proj-field proj-field-full">
+          <span class="form-label"><label for="dd-withdrawal">${withdrawalLabel}</label>${infoTip(
+            !isPct
+              ? t.retirement.amountTip
+              : retired
+                ? t.retirement.rateTipRetired
+                : t.retirement.rateTip,
+          )}${
+            (manualWithdrawal != null && manualWithdrawal !== fallback && fallback > 0) ||
+            slots.withdrawal in nw._ddRefused
+              ? suggestion(
+                  'dd-withdrawal-reset',
+                  isPct ? `${formatNumberInput(fallback, 'decimal')} %` : fmtEur(fallback),
+                  retired && isPct ? t.retirement.resetPlan : t.retirement.resetSuggested,
+                )
+              : ''
+          }</span>
+          ${suffixed(`<input id="dd-withdrawal" data-number="${isPct ? 'decimal' : 'money'}" class="form-input" type="text" inputmode="decimal" value="${formatNumberInput(withdrawal, isPct ? 'decimal' : 'money')}" aria-label="${withdrawalLabel} (${withdrawalUnit})">`, withdrawalUnit)}
+          ${fieldErrorHtml('dd-withdrawal')}
         </div>
       </div>
       ${nearBreakEven ? `<p class="proj-warn" role="note">${t.retirement.nearBreakEven}</p>` : ''}
@@ -466,9 +482,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
       const release = () =>
         setTimeout(() => {
           pressing = false;
-          // A rerender would drop the value and the reason it was not taken.
-          const refused = el.querySelector('#dd-withdrawal[aria-invalid="true"]');
-          if (button.isConnected && !refused) rerender();
+          if (button.isConnected) rerender();
         });
       window.addEventListener('pointerup', release, { once: true });
     }),
@@ -479,41 +493,45 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     });
 
   const keys = retired ? DD_RETIRED_WITHDRAWAL_KEYS : DD_WITHDRAWAL_KEYS;
+  const keep = (slot: string, value: string, refused: boolean) => {
+    if (refused) nw._ddRefused[slot] = value;
+    else delete nw._ddRefused[slot];
+  };
   const setRetired = (value: boolean) => {
     if (value === dd.retired) return;
     dd.retired = value;
     _persistDrawdownSetting('dd_retired', value ? '1' : null);
     if (value) {
-      dd.retiredSince = dd.retirementDate <= currentMonth() ? dd.retirementDate : latestMonth;
+      dd.retiredSince ||= dd.retirementDate <= currentMonth() ? dd.retirementDate : latestMonth;
       _persistDrawdownSetting('dd_retired_since', dd.retiredSince);
-    } else {
-      dd.retiredSince = '';
-      _persistDrawdownSetting('dd_retired_since', null);
-      nw._ddRetiredWithdrawal = {};
-      for (const key of Object.values(DD_RETIRED_WITHDRAWAL_KEYS))
-        _persistDrawdownSetting(key, null);
     }
     renderNW(snaps);
   };
   el.querySelectorAll<HTMLButtonElement>('[data-dd-retired]').forEach((btn) =>
     btn.addEventListener('click', () => setRetired(btn.dataset.ddRetired === 'true')),
   );
+  const kind = isPct ? 'decimal' : 'money';
+  const withdrawalError = (value: string): string =>
+    value.trim()
+      ? numberFieldError(value, kind, 0.01, isPct ? 100 : Infinity)
+      : t.dialogs.number.enter;
   const saveManualWithdrawal = (value: string): boolean => {
-    const kind = isPct ? 'decimal' : 'money';
+    const error = withdrawalError(value);
+    setErr('dd-withdrawal', error);
+    keep(slots.withdrawal, value, !!error);
+    if (error) return false;
     const v = parseNumberInput(value, kind);
-    if (!isFinite(v) || v <= 0 || (isPct && v > 100)) {
-      const max = isPct ? 100 : Infinity;
-      setErr('dd-withdrawal', numberFieldError(value, kind, 0.01, max) || t.dialogs.number.enter);
-      return false;
-    }
-    setErr('dd-withdrawal', '');
-    typed[dd.strategy] = v;
-    _persistDrawdownSetting(keys[dd.strategy], String(v));
+    // Only a value of your own is saved; the suggestion keeps following the plan.
+    if (v === fallback) delete typed[dd.strategy];
+    else typed[dd.strategy] = v;
+    _persistDrawdownSetting(keys[dd.strategy], v === fallback ? null : String(v));
     return true;
   };
 
   dateInput?.addEventListener('change', () => {
-    if (!validateMonthInput(dateInput)) return;
+    const valid = validateMonthInput(dateInput);
+    keep(slots.date, dateInput.value, !valid && dateInput.value !== '');
+    if (!valid) return;
     const v = dateInput.value.trim();
     if (!v) {
       dateInput.value = retired ? since : dd.retirementDate;
@@ -526,32 +544,43 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   });
 
   withdrawalInput?.addEventListener('change', () => {
-    if (!saveManualWithdrawal(withdrawalInput.value)) return;
+    saveManualWithdrawal(withdrawalInput.value);
     rerenderUnlessPressing();
   });
 
   document.getElementById('dd-withdrawal-reset')?.addEventListener('click', () => {
+    keep(slots.withdrawal, '', false);
     delete typed[dd.strategy];
     _persistDrawdownSetting(keys[dd.strategy], null);
     rerender();
   });
 
+  const returnError = (value: string): string =>
+    value.trim() ? numberFieldError(value, 'decimal', 0) : t.dialogs.number.enter;
   returnInput?.addEventListener('change', () => {
-    const v = parseNumberInput(returnInput.value, 'decimal');
-    if (isFinite(v) && v >= 0) {
-      setErr('dd-return', '');
-      dd.returnPct = Math.min(v, 20);
-      dd.returnPctManual = true;
-      _persistDrawdownSetting('dd_return_pct', String(dd.returnPct));
-      rerenderUnlessPressing();
-    } else {
-      const error = numberFieldError(returnInput.value, 'decimal', 0);
-      setErr('dd-return', error || t.dialogs.number.enter);
-    }
+    const error = returnError(returnInput.value);
+    setErr('dd-return', error);
+    keep(slots.return, returnInput.value, !!error);
+    if (error) return rerenderUnlessPressing();
+    dd.returnPct = Math.min(parseNumberInput(returnInput.value, 'decimal'), 20);
+    dd.returnPctManual = dd.returnPct !== suggestedReturn;
+    _persistDrawdownSetting('dd_return_pct', dd.returnPctManual ? String(dd.returnPct) : null);
+    rerenderUnlessPressing();
   });
+
+  const restore = (input: HTMLInputElement | null, slot: string, check: (v: string) => void) => {
+    const value = nw._ddRefused[slot];
+    if (!input || value == null) return;
+    input.value = value;
+    check(value);
+  };
+  restore(dateInput, slots.date, () => validateMonthInput(dateInput!));
+  restore(withdrawalInput, slots.withdrawal, (v) => setErr('dd-withdrawal', withdrawalError(v)));
+  restore(returnInput, slots.return, (v) => setErr('dd-return', returnError(v)));
 
   const resetReturnBtn = document.getElementById('dd-return-reset') as HTMLButtonElement | null;
   resetReturnBtn?.addEventListener('click', () => {
+    keep(slots.return, '', false);
     dd.returnPctManual = false;
     dd.returnPct = 0;
     _persistDrawdownSetting('dd_return_pct', null);
@@ -563,7 +592,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
     if (!btn) return;
     const newStrategy = btn.dataset.ddStrategy as DecumulationStrategy;
     if (newStrategy === dd.strategy) return;
-    if (withdrawalInput && !saveManualWithdrawal(withdrawalInput.value)) return;
+    if (withdrawalInput && withdrawalInput.value !== withdrawalInput.defaultValue)
+      saveManualWithdrawal(withdrawalInput.value);
     dd.strategy = newStrategy;
     _persistDrawdownSetting('dd_strategy', dd.strategy);
     rerender();
