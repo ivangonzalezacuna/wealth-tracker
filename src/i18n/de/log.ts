@@ -183,6 +183,12 @@ export const csv: typeof enCsv = {
     exceedsTitle: 'Verkauft mehr Anteile als vorhanden; zum Fortfahren ausschließen',
     unknown: 'Unbekannte Art',
     unknownTitle: (type) => `Gespeichert als „${type}“`,
+    counted: 'Evtl. schon erfasst',
+    countedTitle:
+      'Ein früherer Import enthält den Betrag eventuell in einer Monatssumme; nur auswählen, wenn er fehlt',
+    typed: 'Mögliches Duplikat',
+    typedTitle:
+      'Ein Eintrag mit gleichem Datum, Art und Betrag wurde schon von Hand erfasst; zum Überspringen abwählen',
     check: 'Werte prüfen',
     checkTitle: 'Eine Zahl war nicht lesbar und wurde auf 0 gesetzt',
     new: 'Neu',
@@ -204,6 +210,8 @@ export const csv: typeof enCsv = {
     `${num(count)} ${plural(count, 'Feld war', 'Felder waren')} nicht als Zahl lesbar und ${plural(count, 'wurde', 'wurden')} auf 0 gesetzt ${list}. Neue Zeilen mit solchen Werten werden nur importiert, wenn du sie auswählst.`,
   changedRows: (count) =>
     `${num(count)} ${plural(count, 'bereits erfasste Zeile weicht von dieser Datei ab. Die gespeicherte Version bleibt', 'bereits erfasste Zeilen weichen von dieser Datei ab. Die gespeicherten Versionen bleiben')} erhalten.`,
+  typedRows: (count) =>
+    `${num(count)} ${plural(count, 'Zeile gleicht einer von Hand erfassten Transaktion. Abwählen', 'Zeilen gleichen von Hand erfassten Transaktionen. Abwählen')}, um nicht doppelt zu zählen.`,
   oversells: (count) =>
     `${num(count)} ${plural(count, 'Verkauf übersteigt den Bestand. Schließe ihn aus', 'Verkäufe übersteigen den Bestand. Schließe sie aus')}, um fortzufahren.`,
   excludeOversells: (count) => plural(count, 'Verkauf ausschließen', 'Verkäufe ausschließen'),

@@ -186,6 +186,11 @@ export const csv: typeof enCsv = {
     exceedsTitle: 'Vende más participaciones de las que tienes; exclúyela para continuar',
     unknown: 'Tipo desconocido',
     unknownTitle: (type) => `Se guarda como «${type}»`,
+    counted: 'Quizá ya contada',
+    countedTitle:
+      'Una importación anterior puede incluirla en un total mensual; márcala solo si falta',
+    typed: 'Posible duplicada',
+    typedTitle: 'Ya has escrito una con la misma fecha, tipo e importe; desmárcala para omitirla',
     check: 'Revisar valores',
     checkTitle: 'No se ha podido leer un número y se ha puesto a 0',
     new: 'Nueva',
@@ -208,6 +213,8 @@ export const csv: typeof enCsv = {
     `${num(count)} ${plural(count, 'celda no se ha podido leer como número y se ha puesto', 'celdas no se han podido leer como número y se han puesto')} a 0 ${list}. Las filas nuevas afectadas no se importan salvo que las marques.`,
   changedRows: (count) =>
     `${num(count)} ${plural(count, 'fila ya registrada difiere de este archivo. Se conserva la versión guardada', 'filas ya registradas difieren de este archivo. Se conservan las versiones guardadas')}.`,
+  typedRows: (count) =>
+    `${num(count)} ${plural(count, 'fila se parece a una transacción que escribiste. Desmárcala', 'filas se parecen a transacciones que escribiste. Desmárcalas')} para no contar dos veces.`,
   oversells: (count) =>
     `${num(count)} ${plural(count, 'venta supera las participaciones que tienes. Exclúyela', 'ventas superan las participaciones que tienes. Exclúyelas')} para continuar.`,
   excludeOversells: (count) => plural(count, 'Excluirla', 'Excluirlas'),

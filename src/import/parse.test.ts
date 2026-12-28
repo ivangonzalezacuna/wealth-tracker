@@ -11,6 +11,7 @@ import {
   isValidIsoDate,
 } from './parse';
 import { tradeRepublicProfile } from './profiles/trade_republic';
+import { classifyPreviewRows } from './previewRows';
 import { n26Profile } from './profiles/n26';
 import { builtInProfiles } from './profiles/index';
 import { parseCSV } from '../csv';
@@ -685,7 +686,7 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
     ].join('\n');
     const { transactions } = parseWithProfile(csv, n26Profile);
     expect(transactions).toHaveLength(1);
-    expect(transactions[0].id).toMatch(/^n26\|2024-01-01\|Interest\|0.75#[a-f0-9]{8}$/);
+    expect(transactions[0].id).toMatch(/^n26\|2024-01-01\|Interest\|0.75#[a-f0-9]{8}~d$/);
     expect(transactions[0].type).toBe(TxType.INTEREST);
     expect(transactions[0].amount).toBeCloseTo(0.55);
     expect(transactions[0].tax).toBeCloseTo(-0.2);
@@ -708,9 +709,57 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
     ]) {
       const csv = [header, '2024-01-01,Savings,Interest,x,5.00', bad].join('\n');
       const { transactions, numberErrorRows } = parseWithProfile(csv, n26Profile);
-      expect(transactions).toHaveLength(1);
-      expect(numberErrorRows?.has(transactions[0])).toBe(true);
+      // Interest on another date is its own row; tax joins the interest it belongs to.
+      expect(transactions).toHaveLength(bad.includes('Interest') ? 2 : 1);
+      expect(numberErrorRows?.has(transactions.at(-1)!)).toBe(true);
     }
+  });
+
+  it('keeps each interest date as its own row, so a fuller file only adds rows', () => {
+    const header = 'Booking Date,Account Name,Type,Payment Reference,Amount (EUR)';
+    const first = ['2026-10-01,Savings,Interest,x,20.00', '2026-10-01,Savings,Tax,x,-5.28'];
+    const later = ['2026-10-31,Savings,Interest,x,18.00', '2026-10-31,Savings,Tax,x,-4.75'];
+    const parse = (rows: string[]) =>
+      parseWithProfile([header, ...rows].join('\n'), n26Profile).transactions;
+    const full = parse([...first, ...later]);
+    expect(full.map((t) => t.amount.toFixed(2))).toEqual(['14.72', '13.25']);
+    for (const part of [first, later]) {
+      const statuses = classifyPreviewRows(parse(part), full).map((r) => r.status);
+      expect(statuses.sort()).toEqual(['duplicate', 'new']);
+    }
+  });
+
+  it('works out which rows an earlier monthly total holds, or asks', () => {
+    const header = 'Booking Date,Account Name,Type,Payment Reference,Amount (EUR)';
+    const parse = (...rows: [string, number][]) =>
+      parseWithProfile(
+        [header, ...rows.map(([d, a]) => `2026-10-${d},Savings,Interest,x,${a}`)].join('\n'),
+        n26Profile,
+      ).transactions;
+    const full = parse(['05', 10], ['12', 5], ['20', 3]);
+    const legacy = [{ ...full[0], id: full[0].id.replace('~d', ''), amount: 15 }];
+    expect(classifyPreviewRows(legacy, full).map((r) => r.status)).toEqual([
+      'duplicate',
+      'duplicate',
+      'new',
+    ]);
+    const later = classifyPreviewRows(legacy, parse(['12', 5], ['20', 3]));
+    expect(later.map((r) => r.maybeStored)).toEqual([true, true]);
+  });
+
+  it('does not add rows for a month already stored as one total', () => {
+    const header = 'Booking Date,Account Name,Type,Payment Reference,Amount (EUR)';
+    const full = parseWithProfile(
+      [header, '2026-10-01,Savings,Interest,x,20.00', '2026-10-31,Savings,Interest,x,18.00'].join(
+        '\n',
+      ),
+      n26Profile,
+    ).transactions;
+    const stored = [{ ...full[0], id: full[0].id.replace('~d', ''), amount: 38 }];
+    expect(classifyPreviewRows(stored, full).map((r) => r.status)).toEqual([
+      'duplicate',
+      'duplicate',
+    ]);
   });
 
   it('mergeTaxIntoInterest folds tax into interest with correct amounts', () => {
@@ -721,7 +770,7 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
     expect(jan.tax).toBeCloseTo(-0.2);
   });
 
-  it('mergeTaxIntoInterest groups by month even when dates differ', () => {
+  it('mergeTaxIntoInterest joins tax booked later in the month to its interest', () => {
     const csv = [
       'Booking Date,Value Date,Partner Name,Partner Iban,Type,Payment Reference,Account Name,Amount (EUR),Original Amount,Original Currency,Exchange Rate',
       '2026-01-01,2026-01-01,,,Interest,,Instant Savings,5.00,,,',
@@ -747,6 +796,17 @@ describe('parseWithProfile – N26 deterministic IDs', () => {
     expect(transactions[0].date).toBe('2026-01-01');
     expect(transactions[0].amount).toBeCloseTo(4);
     expect(transactions[0].tax).toBeCloseTo(-1);
+  });
+
+  it('joins tax booked just before its own month of interest to that interest', () => {
+    const csv = [
+      'Booking Date,Value Date,Partner Name,Partner Iban,Type,Payment Reference,Account Name,Amount (EUR),Original Amount,Original Currency,Exchange Rate',
+      '2025-12-31,2025-12-31,,,Interest,,Instant Savings,5.00,,,',
+      '2026-01-30,2026-01-30,,,Tax,,Instant Savings,-1.00,,,',
+      '2026-01-31,2026-01-31,,,Interest,,Instant Savings,6.00,,,',
+    ].join('\n');
+    const { transactions } = parseWithProfile(csv, n26Profile);
+    expect(transactions.map((t) => t.amount)).toEqual([5, 5]);
   });
 
   it('keeps TAX standalone when no INTEREST exists within ±1 month', () => {
