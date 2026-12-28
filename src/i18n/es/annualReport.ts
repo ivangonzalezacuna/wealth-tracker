@@ -89,9 +89,9 @@ export const annualReport: typeof En.annualReport = {
   costSection: 'Impuestos y comisiones',
   monthSection: 'Patrimonio neto a fin de mes',
   footerMethod: (method) =>
-    `El coste se calcula por ${method}. Las rentabilidades se refieren a las cuentas de inversión y no están anualizadas. Las entradas y salidas de dinero cuentan desde su fecha: compras, ventas y dividendos cuando todas las cuentas de inversión solo contienen valores; si no, ingresos y retiradas. Los valores mensuales se toman como valores a fin de mes.`,
+    `El coste se calcula por ${method}. Las rentabilidades se refieren a las cuentas de inversión y no están anualizadas. Las entradas y salidas de dinero cuentan desde su fecha: compras, ventas y dividendos cuando todas las posiciones tienen valor a fin de mes (entonces no se incluyen el efectivo ni las cuentas sin valores por posición); si no, ingresos y retiradas. Los valores mensuales se toman como valores a fin de mes.`,
   footerPrices:
-    'La variación de precios solo se muestra por separado si todos los meses se han medido a partir de las compras.',
+    'La variación de precios solo se muestra por separado si todos los meses se han medido a partir de las compras y sin excluir ninguna cuenta.',
   footerDisclaimer:
     'Los importes en divisa de las transacciones usan el tipo guardado en cada apunte. Esto es un resumen de tus propios datos, no un certificado fiscal: no calcula Vorabpauschale, Teilfreistellung ni el Sparer-Pauschbetrag del régimen alemán.',
 };

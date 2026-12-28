@@ -1,3 +1,4 @@
+import { interestTaxEntries } from './interestTax';
 import { shiftMonth } from './monthCalendar';
 import { TxType } from '../types';
 import type { Transaction, Snapshot, Holding, Account } from '../types';
@@ -6,7 +7,7 @@ import { toBase } from '../fx';
 import { ACCOUNT_TYPES } from './accountTypes';
 import { aggregatePositionValues } from './snapshotPositions';
 import { allInvestmentAccountsValue } from './accounts';
-import { buildInvestmentPerformanceData, monthsBetween, xirr } from './insights';
+import { buildInvestmentPerformanceData, measureShifts, monthsBetween, xirr } from './insights';
 import { formatDay, formatMonth } from '../dateFormat';
 import { esc } from '../utils';
 import { lang, t } from '../i18n';
@@ -47,6 +48,8 @@ function yearFigures(
   const base = (tx: Transaction, v: number) => toBase(v || 0, tx.currency, tx.fxRate);
   const missingRate = txs.filter((x) => (x.currency || 'EUR') !== 'EUR' && !x.fxRate);
   const usable = txs.filter((x) => !missingRate.includes(x));
+  // Matched over all years: a refund can follow the interest it belongs to into the next one.
+  const interestTaxes = interestTaxEntries(transactions);
 
   const income = (type: string, key: (tx: Transaction) => string) => {
     const out: Record<string, Income> = {};
@@ -62,6 +65,12 @@ function yearFigures(
   };
   const dividends = income(TxType.DIVIDEND, (tx) => tx.isin);
   const interest = income(TxType.INTEREST, (tx) => tx.source || t.annualReport.unknownSource);
+  for (const tx of usable.filter((x) => interestTaxes.has(x))) {
+    const row = (interest[tx.source] ??= { gross: 0, tax: 0, net: 0 });
+    const value = base(tx, tx.tax !== 0 ? tx.tax : tx.amount);
+    row.net += value;
+    row.tax -= value;
+  }
   const total = (rows: Record<string, Income>) =>
     Object.values(rows).reduce(
       (a, r) => ({ gross: a.gross + r.gross, tax: a.tax + r.tax, net: a.net + r.net }),
@@ -77,7 +86,7 @@ function yearFigures(
   let deposits = 0;
   let withdrawals = 0;
   for (const tx of usable) {
-    if (tx.type === TxType.TAX) {
+    if (tx.type === TxType.TAX && !interestTaxes.has(tx)) {
       const paid = -base(tx, tx.tax !== 0 ? tx.tax : tx.amount);
       if (paid > 0) otherTaxPaid += paid;
       else otherTaxRefund -= paid;
@@ -232,7 +241,8 @@ export function buildAnnualReport(
   const complete =
     months.length > 0 &&
     months.length === monthsBetween(countFrom, now.asOf) &&
-    perf.externalCashFlows.length > 0;
+    // Holdings bought once and simply held need no further money in.
+    (perf.externalCashFlows.length > 0 || months.every((m) => m.basis === 'trades'));
   const twr = complete ? months.reduce((g, m) => g * (1 + m.return), 1) - 1 : null;
   let mwr: number | null = null;
   if (complete) {
@@ -240,6 +250,7 @@ export function buildAnnualReport(
     const rate = xirr([
       { date: monthEnd(countFrom), amount: -months[0].startValue },
       ...flows.map((f) => ({ date: f.date, amount: f.amount })),
+      ...measureShifts(months.map((m) => ({ ...m, endMonth: m.date }))),
       { date: monthEnd(now.asOf), amount: months.at(-1)!.endValue },
     ]);
     // Not annualised.
@@ -248,7 +259,13 @@ export function buildAnnualReport(
   }
 
   let priceChange: number | null = null;
-  if (complete && months.every((m) => m.basis === 'trades')) {
+  if (
+    complete &&
+    !perf.periods.some(
+      (p) => p.leftOut.length && p.endMonth > countFrom && p.endMonth <= now.asOf,
+    ) &&
+    months.every((m) => m.basis === 'trades')
+  ) {
     priceChange = 0;
     const lastMeasured = months.at(-1)!.date;
     for (const tx of txs) {

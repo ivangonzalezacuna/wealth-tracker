@@ -310,4 +310,14 @@ describe('report palette', () => {
       expect(m?.[1], name).toBe(value);
     }
   });
+
+  it('counts a refunded interest tax as interest, not as other tax', () => {
+    const rows = [
+      tx({ type: 'INTEREST', date: '2025-01-01', source: 'trade_republic', amount: 9, tax: -3 }),
+      tx({ type: 'TAX', date: '2025-01-12', source: 'trade_republic', amount: 3, tax: 3 }),
+    ];
+    const report = build(2025, [...baseTxs, ...rows]);
+    expect(report.now.int).toMatchObject({ tax: 0, net: 12 });
+    expect(report.now.otherTaxRefund).toBe(0);
+  });
 });

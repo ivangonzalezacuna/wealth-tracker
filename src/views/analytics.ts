@@ -22,15 +22,12 @@ import {
   kpiGroup,
 } from '../utils';
 import {
-  cagr,
   findYoYSnapshot,
   twrFromMonthlyReturns,
   xirr,
   irrCashFlows,
   annualizedVolatilityFromMonthlyReturns,
   drawdownFromMonthlyReturns,
-  totalReturn,
-  ytdReturn,
   ytdBaseline,
   absoluteGain,
   avgDrawdown,
@@ -153,20 +150,20 @@ export function renderAnalytics(
   const total = snapTotal(s);
   const firstTotal = snapTotal(snaps[0]);
   const firstDate = snaps[0]?.date || '';
-  const latestDate = s.date || '';
-  const monthsSpan = monthsBetween(firstDate, latestDate);
 
   const perfData = buildInvestmentPerformanceData(snaps, txs, accounts, {
     combinedAccount: combinedCashAccount(getSettings()[SNAPSHOT_MAPPINGS_KEY]),
   });
-  const monthlySteps = toMonthlySteps(perfData.monthlyReturns);
+  // With no money in recorded, purchases would read as gains, so no return is shown.
+  const noDeposits = lacksExternalFlows(perfData, txs);
+  const returnPoints = noDeposits ? [] : perfData.monthlyReturns;
+  const monthlySteps = toMonthlySteps(returnPoints);
   const investmentReturnCount = monthlySteps.length;
   const sufficientInvestmentHistory = investmentReturnCount >= 24;
 
   const latestInvestmentValue =
     perfData.latestInvestmentValue ?? allInvestmentAccountsValue(s, accounts);
 
-  const totalReturnVal = totalReturn(firstTotal, total);
   const absoluteGainVal =
     pd && pd.totalInv > 0 && latestInvestmentValue !== null
       ? absoluteGain(latestInvestmentValue, pd.totalInv)
@@ -177,21 +174,30 @@ export function renderAnalytics(
   );
   const perPosition = positions.valued.length > 0;
   const gainVal = perPosition ? positions.value - positions.cost : absoluteGainVal;
-  const ytdVal = ytdReturn(snaps);
-  const cagrVal = cagr(firstTotal, total, monthsSpan);
+  const ytdBase = ytdBaseline(snaps);
+  const ytdAbs = ytdBase ? total - snapTotal(ytdBase) : null;
   const yoyData = findYoYSnapshot(snaps);
   const yoyAbs = yoyData ? total - yoyData.total : null;
   const yoyPct =
     yoyData && yoyData.total > 0 ? ((total - yoyData.total) / yoyData.total) * 100 : null;
 
-  const twrVal = twrFromMonthlyReturns(perfData.monthlyReturns);
-  const irrVal = xirr(irrCashFlows(snaps, getAccounts(), perfData));
+  const twrVal = twrFromMonthlyReturns(returnPoints);
+  // A yearly rate from a few months is mostly noise.
+  const irrFlows = irrCashFlows(perfData);
+  const irrMonths = irrFlows.length
+    ? monthsBetween(irrFlows[0].date.slice(0, 7), irrFlows.at(-1)!.date.slice(0, 7))
+    : 0;
+  const irrTooShort = irrMonths < 12;
+  const irrVal = noDeposits || irrTooShort ? null : xirr(irrFlows);
 
   const netWorthGainVal = snaps.length >= 2 ? total - firstTotal : null;
 
-  const noDeposits = lacksExternalFlows(perfData, txs);
   document.getElementById('an-deposits-note')!.hidden = !noDeposits;
   showNote('an-basis-note', noDeposits ? '' : mixedBasisNote(perfData.monthlyReturns, txs));
+  showNote(
+    'an-left-out-note',
+    perfData.leftOut.length ? t.analytics.leftOut(perfData.leftOut.join(', ')) : '',
+  );
   showNote('an-jumps-note', noDeposits ? '' : unexplainedJumpNote(perfData.monthlyReturns));
 
   document.getElementById('an-kpis-l1')!.innerHTML = `
@@ -208,13 +214,22 @@ export function renderAnalytics(
       sub:
         twrVal !== null
           ? t.analytics.twrSub(monthlySteps.length, monthlySteps.length < 24)
-          : t.analytics.noHistory,
+          : noDeposits
+            ? t.analytics.needsMoneyIn
+            : t.analytics.noHistory,
     })}
     ${kpiTile({
       label: `${t.analytics.irr}${infoTip(t.analytics.irrTip)}`,
       value: irrVal !== null ? fmtPctNeg(irrVal * 100) : '-',
       valueClass: irrVal === null ? '' : irrVal >= 0 ? 'pos' : 'neg',
-      sub: irrVal !== null ? t.analytics.irrSub(monthsSpan < 24) : t.analytics.irrNeeds,
+      sub:
+        irrVal !== null
+          ? t.analytics.irrSub(irrMonths < 24)
+          : noDeposits
+            ? t.analytics.needsMoneyIn
+            : irrFlows.length && irrTooShort
+              ? t.analytics.monthsRecorded(irrMonths)
+              : t.analytics.irrNeeds,
     })}
     ${kpiTile({
       label: perPosition
@@ -233,28 +248,10 @@ export function renderAnalytics(
     t.analytics.totalBalance,
     [
       {
-        label: `${t.analytics.balanceChange}${infoTip(t.analytics.balanceChangeTip)}`,
-        value: totalReturnVal !== null ? fmtPctNeg(totalReturnVal * 100) : '-',
-        valueClass: totalReturnVal === null ? '' : totalReturnVal >= 0 ? 'pos' : 'neg',
-        sub: totalReturnVal !== null ? t.analytics.since(fmtMon(firstDate)) : t.analytics.needsTwo,
-      },
-      {
         label: `${t.analytics.changeThisYear}${infoTip(t.analytics.changeThisYearTip)}`,
-        value: ytdVal !== null ? fmtPctNeg(ytdVal * 100) : '-',
-        valueClass: ytdVal === null ? '' : ytdVal >= 0 ? 'pos' : 'neg',
-        sub:
-          ytdVal !== null
-            ? t.analytics.since(fmtMon(ytdBaseline(snaps)!.date))
-            : t.analytics.needsPriorYear,
-      },
-      {
-        label: `${t.analytics.cagr}${infoTip(t.analytics.cagrTip)}`,
-        value: cagrVal !== null ? fmtPctNeg(cagrVal * 100) : '-',
-        valueClass: cagrVal === null ? '' : cagrVal >= 0 ? 'pos' : 'neg',
-        sub:
-          cagrVal !== null
-            ? t.analytics.cagrSub(monthsSpan, monthsSpan < 24)
-            : t.analytics.monthsRecorded(monthsSpan),
+        value: ytdAbs !== null ? fmtEurSigned(ytdAbs, 2) : '-',
+        valueClass: ytdAbs === null ? '' : ytdAbs >= 0 ? 'pos' : 'neg',
+        sub: ytdBase ? t.analytics.since(fmtMon(ytdBase.date)) : t.analytics.needsPriorYear,
       },
       ...(yoyAbs !== null
         ? [
@@ -277,7 +274,7 @@ export function renderAnalytics(
   if (level2) level2.style.display = snaps.length >= 2 ? '' : 'none';
 
   if (snaps.length >= 2) {
-    const growthPoints = perfData.monthlyReturns.map((point) => ({
+    const growthPoints = returnPoints.map((point) => ({
       month: point.date,
       contributed: point.externalFlow,
       market: point.endValue - point.startValue - point.externalFlow,
@@ -290,10 +287,12 @@ export function renderAnalytics(
     if (insightEl) {
       const added = growthPoints.reduce((sum, p) => sum + p.contributed, 0);
       const market = growthPoints.reduce((sum, p) => sum + p.market, 0);
-      insightEl.textContent = t.analytics.gainInsight(fmtEurNeg(added, 0), fmtEurNeg(market, 0));
+      insightEl.textContent = growthPoints.length
+        ? t.analytics.gainInsight(fmtEurNeg(added, 0), fmtEurNeg(market, 0))
+        : '';
     }
 
-    renderReturns(perfData.monthlyReturns);
+    renderReturns(returnPoints);
 
     _renderAllocationDonuts(holdings, pd);
   }
@@ -312,7 +311,9 @@ export function renderAnalytics(
     if (riskMetricsReady) {
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = 'none';
     } else {
-      riskMetricsNoteEl.textContent = t.analytics.riskNeeds(investmentReturnCount);
+      riskMetricsNoteEl.textContent = noDeposits
+        ? t.analytics.depositsNote
+        : t.analytics.riskNeeds(investmentReturnCount);
       if (riskMetricsNoteCardEl) riskMetricsNoteCardEl.style.display = '';
     }
   }

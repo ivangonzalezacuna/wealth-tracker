@@ -88,9 +88,9 @@ export const annualReport: typeof En.annualReport = {
   costSection: 'Steuern und Gebühren',
   monthSection: 'Vermögen zum Monatsende',
   footerMethod: (method) =>
-    `Der Einstandswert wird nach folgender Methode berechnet: ${method}. Die Renditen beziehen sich auf die Depotkonten und sind nicht annualisiert. Ein- und Auszahlungen zählen ab ihrem Datum: Käufe, Verkäufe und Dividenden, wenn alle Depots nur Wertpapiere enthalten, sonst Einzahlungen und Auszahlungen. Monatswerte gelten als Werte zum Monatsende.`,
+    `Der Einstandswert wird nach folgender Methode berechnet: ${method}. Die Renditen beziehen sich auf die Depotkonten und sind nicht annualisiert. Ein- und Auszahlungen zählen ab ihrem Datum: Käufe, Verkäufe und Dividenden, wenn jede Position einen Monatsendwert hat (Bargeld und Depots ohne Positionswerte zählen dann nicht mit), sonst Einzahlungen und Auszahlungen. Monatswerte gelten als Werte zum Monatsende.`,
   footerPrices:
-    'Kursveränderungen werden nur dann getrennt ausgewiesen, wenn jeder Monat anhand der Käufe ermittelt wurde.',
+    'Kursveränderungen werden nur dann getrennt ausgewiesen, wenn jeder Monat anhand der Käufe ermittelt wurde und kein Konto fehlt.',
   footerDisclaimer:
     'Beträge in Fremdwährung aus Transaktionen nutzen den beim Eintrag gespeicherten Kurs. Dies ist eine Zusammenfassung deiner eigenen Aufzeichnungen und keine Steuerbescheinigung: Vorabpauschale, Teilfreistellung und Sparer-Pauschbetrag werden nicht berechnet.',
 };

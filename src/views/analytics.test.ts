@@ -329,10 +329,10 @@ describe('renderAnalytics', () => {
     expect(note().hidden).toBe(true);
   });
 
-  it('shows unchanged balance figures and no percentage-point annual differences', () => {
+  it('shows balance changes in euros and no percentage-point annual differences', () => {
     renderAnalytics(makePd(), [makeSnap('2025-01', 1000), makeSnap('2026-01', 1200)], []);
     expect(document.querySelector('#an-kpis-l1 .kpi-val')!.textContent).toBe('200,00 €');
-    expect(document.querySelector('#an-kpis-l2 .row-val')!.textContent).toBe('20%');
+    expect(document.querySelector('#an-kpis-l2 .row-val')!.textContent).toMatch(/^\+200,00\s€$/);
     renderAnalytics(makePd(), monthlySnaps(2023, 1, 40), []);
     expect(document.getElementById('an-returns')!.textContent).not.toContain(' pp');
   });
@@ -529,7 +529,7 @@ describe('renderAnalytics', () => {
   });
 
   it('uses normalized external cash flows for IRR', () => {
-    const snaps = [makeSnap('2024-01', 1000, 0), makeSnap('2024-02', 1100, 0)];
+    const snaps = [makeSnap('2024-01', 1000, 0), makeSnap('2025-01', 1100, 0)];
     const txs: Transaction[] = [
       {
         id: 'dep-1',
@@ -555,6 +555,65 @@ describe('renderAnalytics', () => {
 
     expect(irrTile?.querySelector('.kpi-val')?.textContent).not.toBe('-');
     expect(irrTile?.querySelector('.kpi-sub')?.textContent).toContain('XIRR, annualized');
+  });
+
+  it('shows no yearly rate before 12 months', () => {
+    const snaps = [makeSnap('2024-01', 1000, 0), makeSnap('2024-02', 1100, 0)];
+    const txs: Transaction[] = [
+      {
+        id: 'dep-1',
+        date: '2024-01-05',
+        source: 'broker',
+        type: 'DEPOSIT',
+        name: 'Funding',
+        isin: '',
+        shares: 0,
+        price: 0,
+        amount: -1000,
+        fee: 0,
+        tax: 0,
+        currency: 'EUR',
+        fxRate: 1,
+      },
+    ];
+
+    renderAnalytics(makePd(), snaps, txs);
+
+    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi'));
+    const irrTile = perfTiles.find((el) => el.textContent?.includes('Your yearly return (IRR)'));
+
+    expect(irrTile?.querySelector('.kpi-val')?.textContent).toBe('-');
+    expect(irrTile?.querySelector('.kpi-sub')?.textContent).toBe('1/12 months recorded');
+  });
+
+  it('shows no returns when no money in is recorded', () => {
+    const snaps = [makeSnap('2024-01', 1000, 0), makeSnap('2025-01', 1100, 0)];
+    const txs: Transaction[] = [
+      {
+        id: 'dep-1',
+        date: '2024-01-05',
+        source: 'broker',
+        type: 'BUY',
+        name: 'Funding',
+        isin: 'IE00B4L5Y983',
+        shares: 0,
+        price: 0,
+        amount: -1000,
+        fee: 0,
+        tax: 0,
+        currency: 'EUR',
+        fxRate: 1,
+      },
+    ];
+
+    renderAnalytics(makePd(), snaps, txs);
+
+    const perfTiles = Array.from(document.querySelectorAll('#an-kpis-l1 .kpi'));
+
+    for (const tile of perfTiles.slice(1, 3)) {
+      expect(tile.querySelector('.kpi-val')?.textContent).toBe('-');
+      expect(tile.querySelector('.kpi-sub')?.textContent).toBe('needs deposits or holding values');
+    }
   });
 
   it('keeps heatmap locked before 24 months and shows long-horizon guidance', () => {

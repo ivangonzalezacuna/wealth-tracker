@@ -1,7 +1,6 @@
 import type { InvestmentReturnPoint } from './insights';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  cagr,
   findYoYSnapshot,
   normalizeExternalCashFlows,
   buildInvestmentPerformanceData,
@@ -27,33 +26,6 @@ import * as utils from '../utils';
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe('cagr', () => {
-  it('returns the correct CAGR for a known case', () => {
-    const result = cagr(10000, 12100, 24);
-    expect(result).toBeCloseTo(0.1, 5);
-  });
-
-  it('returns null for months < 12', () => {
-    expect(cagr(10000, 11000, 6)).toBeNull();
-    expect(cagr(10000, 11000, 11)).toBeNull();
-  });
-
-  it('returns null for first <= 0', () => {
-    expect(cagr(0, 11000, 24)).toBeNull();
-    expect(cagr(-100, 11000, 24)).toBeNull();
-  });
-
-  it('handles exactly 12 months', () => {
-    const result = cagr(10000, 11000, 12);
-    expect(result).toBeCloseTo(0.1, 5);
-  });
-
-  it('handles negative growth', () => {
-    const result = cagr(10000, 9000, 12);
-    expect(result).toBeCloseTo(-0.1, 5);
-  });
 });
 
 describe('findYoYSnapshot', () => {
@@ -637,7 +609,7 @@ describe('irrCashFlows', () => {
       { date: '2026-01', a: 1100 },
     ] as Snapshot[];
     const perf = buildInvestmentPerformanceData(snaps, [], accounts);
-    expect(irrCashFlows(snaps, accounts, perf)).toEqual([
+    expect(irrCashFlows(perf)).toEqual([
       { date: '2025-01-31', amount: -1000 },
       { date: '2026-01-31', amount: 1100 },
     ]);
@@ -729,15 +701,108 @@ describe('money flows from trades', () => {
     expect(feb.return).toBeCloseTo(100 / (1000 + (1000 * 15) / 29), 6);
   });
 
-  it('uses deposits when the account also holds cash', () => {
+  it('leaves cash in the account out once every holding has a value', () => {
     const snaps = [snap('2024-01', 1000, 200), snap('2024-02', 1000, 700)];
-    const [plain] = returns(snaps, [tx('DEPOSIT', '2024-02-29', 500)]);
-    expect(plain).toMatchObject({ basis: 'deposits', externalFlow: 500 });
-    expect(plain.return).toBeCloseTo(0, 6);
+    for (const combined of [undefined, 'etfs']) {
+      const [feb] = returns(snaps, [tx('DEPOSIT', '2024-02-29', 500)], combined);
+      expect(feb).toMatchObject({ basis: 'trades', startValue: 1000, endValue: 1000 });
+      expect(feb.return).toBeCloseTo(0, 6);
+    }
+  });
 
-    const transfer = tx('TRANSFER', '2024-02-29', 500, { isin: '' });
-    const [combined] = returns(snaps, [transfer], 'etfs');
-    expect(combined).toMatchObject({ basis: 'deposits-and-transfers', externalFlow: 500 });
+  it('leaves out an account without holding values and names it', () => {
+    const two: Account[] = [
+      ...accounts,
+      { id: 'us', label: 'US broker', moneyType: 'investment' } as Account,
+    ];
+    const snaps = [
+      { ...snap('2024-01', 1000), us: 500 },
+      { ...snap('2024-02', 1100), us: 9000 },
+    ];
+    const perf = buildInvestmentPerformanceData(snaps, [opening], two);
+    expect(perf.leftOut).toEqual(['US broker']);
+    expect(perf.monthlyReturns[0].return).toBeCloseTo(0.1, 6);
+  });
+
+  it('falls back when one account misses its values for a month', () => {
+    const two: Account[] = [
+      ...accounts,
+      { id: 'b', label: 'B', moneyType: 'investment' } as Account,
+    ];
+    const both = { b: 500, 'position:b:IE00B4L5Y983': 500 };
+    const perf = buildInvestmentPerformanceData(
+      [
+        { ...snap('2024-01', 500), ...both },
+        { ...snap('2024-02', 500), b: 500 },
+      ],
+      [{ ...opening, shares: 10 }],
+      two,
+    );
+    expect(perf.monthlyReturns[0].basis).toBe('deposits');
+  });
+
+  it('falls back when the values cover far fewer shares than were bought', () => {
+    const two: Account[] = [
+      ...accounts,
+      { id: 'b', label: 'B', moneyType: 'investment' } as Account,
+    ];
+    const perf = buildInvestmentPerformanceData(
+      [
+        { ...snap('2024-01', 500), b: 500 },
+        { ...snap('2024-02', 500), b: 500 },
+      ],
+      [{ ...opening, shares: 10 }],
+      two,
+    );
+    expect(perf.monthlyReturns[0].basis).toBe('deposits');
+  });
+
+  it('keeps trades through a price fall and after an account was emptied', () => {
+    const two: Account[] = [
+      ...accounts,
+      { id: 'b', label: 'B', moneyType: 'investment' } as Account,
+    ];
+    const held = { b: 100, 'position:b:IE00B4L5Y983': 100 };
+    const perf = buildInvestmentPerformanceData(
+      [
+        { ...snap('2024-01', 900), ...held },
+        { ...snap('2024-02', 1000), b: 100 },
+        { ...snap('2024-03', 500), b: 100 },
+      ],
+      [{ ...opening, shares: 10 }, tx('SELL', '2024-02-10', 100, { shares: 1 })],
+      two,
+    );
+    expect(perf.monthlyReturns.map((r) => r.basis)).toEqual(['trades', 'trades']);
+  });
+
+  it('shows returns for holdings bought once and held', () => {
+    const txs = [{ ...opening, shares: 10 }];
+    const perf = buildInvestmentPerformanceData(
+      [snap('2024-01', 1000), snap('2024-02', 1100)],
+      txs,
+      accounts,
+    );
+    expect(lacksExternalFlows(perf, txs)).toBe(false);
+  });
+
+  it('uses deposits when something owned has no value that month', () => {
+    const other = tx('BUY', '2024-01-02', -300, { isin: 'IE00BK5BQT80', shares: 3 });
+    const [feb] = returns(
+      [snap('2024-01', 1000, 300), snap('2024-02', 1000, 300)],
+      [{ ...opening, shares: 10 }, other],
+    );
+    expect(feb.basis).toBe('deposits');
+  });
+
+  it('counts a change of measure as money moved, not as return', () => {
+    const snaps = [
+      snap('2024-01', 1000, 500),
+      snap('2024-02', 1000, 500),
+      { date: '2024-03', etfs: 1500 },
+    ];
+    const perf = buildInvestmentPerformanceData(snaps, [{ ...opening, shares: 10 }], accounts);
+    expect(perf.monthlyReturns.map((r) => r.basis)).toEqual(['trades', 'deposits']);
+    expect(xirr(irrCashFlows(perf))).toBeCloseTo(0, 6);
   });
 
   it('uses deposits for a holding without recorded purchases', () => {
@@ -753,7 +818,7 @@ describe('money flows from trades', () => {
     const txs = [tx('SELL', '2024-02-10', 1000), tx('BUY', '2024-03-10', -1000)];
     const perf = buildInvestmentPerformanceData(snaps, [opening, ...txs], accounts);
     expect(perf.monthlyExternalFlows['2024-03']).toBe(1000);
-    expect(xirr(irrCashFlows(snaps, accounts, perf))).toBeCloseTo(0, 6);
+    expect(xirr(irrCashFlows(perf))).toBeCloseTo(0, 6);
   });
 
   it('keeps a large early sale from inflating the month', () => {

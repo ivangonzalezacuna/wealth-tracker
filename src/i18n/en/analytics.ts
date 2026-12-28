@@ -62,6 +62,7 @@ export const analytics = {
   irrTip:
     'Your personal yearly return. Unlike the figure above, it counts when you added or took out money.',
   irrSub: (early: boolean) => `XIRR, annualized${early ? ' (early data)' : ''}`,
+  needsMoneyIn: 'needs deposits or holding values',
   irrNeeds: 'needs external cash flows and terminal value',
   unrealized: 'Unrealized gain',
   unrealizedTip:
@@ -72,17 +73,10 @@ export const analytics = {
   purchaseCost: (amount: string) => `purchase cost ${amount}`,
   importToCalculate: 'import transactions to calculate',
   totalBalance: 'Total balance',
-  balanceChange: 'Balance change',
-  balanceChangeTip:
-    'Percentage balance change from first to latest snapshot. Includes deposits and withdrawals; not cash-flow-adjusted investment performance.',
   changeThisYear: 'Change this year',
   changeThisYearTip:
     'Net worth balance growth since the prior year end, including money added or withdrawn.',
   needsPriorYear: 'needs prior-year snapshot',
-  cagr: 'Growth per year (CAGR)',
-  cagrTip:
-    'Compound annual growth of total net worth, including deposits and withdrawals. Short histories can produce unusually large rates.',
-  cagrSub: (n: number, early: boolean) => `${months(n)}${early ? ' (early data)' : ''}`,
   monthsRecorded: (n: number) => `${n}/12 months recorded`,
   yoy: 'Year-over-year change',
   yoyTip:
@@ -184,9 +178,11 @@ export const analytics = {
     year: "see this year's transactions",
   },
   mixedBasisAll:
-    'Returns use deposits instead of purchases, because month-end values lack position values or include cash. They may be less accurate.',
+    'Returns use deposits instead of purchases, because month-end position values and recorded purchases do not match. They may be less accurate.',
   mixedBasis: (month: string, others: number) =>
-    `Returns for ${month}${others ? ` and ${num(others)} ${plural(others, 'more month', 'more months')}` : ''} use deposits instead of purchases, because month-end values lack position values or include cash. They may be less accurate.`,
+    `Returns for ${month}${others ? ` and ${num(others)} ${plural(others, 'more month', 'more months')}` : ''} use deposits instead of purchases, because month-end position values and recorded purchases do not match. They may be less accurate.`,
+  leftOut: (accounts: string) =>
+    `Returns cover holdings with month-end values. Cash is not counted. Left out: ${accounts}.`,
   jump: (month: string, others: number) =>
     `Your investments grew more than 20% beyond recorded purchases or deposits in ${month}${others ? ` (and ${others} more)` : ''}. If you added money then, record it under Log data, or it counts as return.`,
 };

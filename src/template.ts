@@ -176,6 +176,7 @@ export function appTemplate(): string {
     <div class="kpi-row" id="an-kpis-l1" data-an-panel="returns"></div>
     <p class="note u-mb-4" id="an-deposits-note" data-an-panel="returns" hidden>${t.analytics.depositsNote}</p>
     <p class="note u-mb-4" id="an-basis-note" data-an-panel="returns" hidden></p>
+    <p class="note u-mb-4" id="an-left-out-note" data-an-panel="returns" hidden></p>
     <p class="note u-mb-4" id="an-jumps-note" data-an-panel="returns" hidden></p>
     <div id="an-balance-details" class="analytics-balance-details card" data-an-panel="returns">
       <div class="card-title">${t.analytics.balanceTitle}</div>
