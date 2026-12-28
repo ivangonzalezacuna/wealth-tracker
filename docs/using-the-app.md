@@ -158,8 +158,15 @@ they do not produce account-specific transaction cost basis or P&L.
 
 **Analytics** separates net worth growth from investment performance. TWR is
 cumulative and adjusts for external flows; IRR is annualized and also reflects
-their timing, counting the first recorded balance as the opening investment.
+their timing, counting the first measured value as the opening investment.
 Both require complete balances and cash-flow records.
+Where every holding owned has a month-end value, returns use purchases and sales,
+and leave out cash and accounts without holding values. Otherwise they use
+deposits and withdrawals. No return shows when purchases have no recorded money
+behind them, and IRR waits
+for 12 months. Portfolio's total return does not include savings interest, nor
+N26 tax entries, or a Trade Republic refund that equals the tax taken on an
+interest payment; those count with interest.
 
 Account allocation uses snapshot balances; holding allocation uses purchase
 costs, so their totals differ. Risk summaries require 24 recorded months of
@@ -186,6 +193,8 @@ The **Net worth > Projections** card provides forecast scenarios and retirement
 withdrawals: fixed monthly amounts, inflation-linked amounts or an annual
 percentage of the remaining balance paid monthly. An inflation-linked amount rises
 every 12 months from the start. Withdrawal amounts are pre-tax.
+Amounts are the euros actually paid on each date. With an inflation rate set, the
+chart tooltip adds what an amount is worth today.
 Projections assume fixed returns and do not model sequence-of-returns risk.
 
 ## Charts and navigation
