@@ -158,3 +158,15 @@ test('a planner suggestion of 0 is never treated as typed', async ({ page }) => 
   await expect(page.locator('#dd-withdrawal')).toHaveValue('0');
   await expect(slot(page, 'dd-withdrawal')).toBeEmpty();
 });
+
+for (const id of ['dd-return', 'nw-forecast-inflation']) {
+  test(`${id} refuses more than 20 and keeps what was typed`, async ({ page }) => {
+    await openPlanner(page);
+    await enter(page, id, '50');
+    await expect(slot(page, id)).not.toBeEmpty();
+    await page.click('[data-dd-strategy="pct"]');
+    await expect(page.locator(`#${id}`)).toHaveValue('50');
+    await enter(page, id, '3');
+    await expect(slot(page, id)).toBeEmpty();
+  });
+}

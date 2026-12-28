@@ -593,10 +593,15 @@ body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
 }
 .proj-inflation {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--fs-7);
   color: var(--ink-2);
+}
+.proj-inflation .dialog-error {
+  flex-basis: 100%;
+  text-align: right;
 }
 .proj-inflation .input-suffix {
   flex: none;

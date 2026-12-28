@@ -398,7 +398,8 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
         </div>
         <div class="proj-field">
           <span class="form-label"><label for="dd-return">${t.retirement.returnLabel}</label>${infoTip(t.retirement.returnTip)}${
-            (dd.returnPctManual && dd.returnPct !== suggestedReturn) || slots.return in nw._ddRefused
+            (dd.returnPctManual && dd.returnPct !== suggestedReturn) ||
+            slots.return in nw._ddRefused
               ? suggestion(
                   'dd-return-reset',
                   `${formatNumberInput(suggestedReturn, 'decimal')} %`,
@@ -556,13 +557,13 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   });
 
   const returnError = (value: string): string =>
-    value.trim() ? numberFieldError(value, 'decimal', 0) : t.dialogs.number.enter;
+    value.trim() ? numberFieldError(value, 'decimal', 0, 20) : t.dialogs.number.enter;
   returnInput?.addEventListener('change', () => {
     const error = returnError(returnInput.value);
     setErr('dd-return', error);
     keep(slots.return, returnInput.value, !!error);
     if (error) return rerenderUnlessPressing();
-    dd.returnPct = Math.min(parseNumberInput(returnInput.value, 'decimal'), 20);
+    dd.returnPct = parseNumberInput(returnInput.value, 'decimal');
     dd.returnPctManual = dd.returnPct !== suggestedReturn;
     _persistDrawdownSetting('dd_return_pct', dd.returnPctManual ? String(dd.returnPct) : null);
     rerenderUnlessPressing();
