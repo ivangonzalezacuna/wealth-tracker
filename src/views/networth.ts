@@ -1,5 +1,6 @@
+import { fieldErrorHtml, makeDialogHelpers } from '../ui/modalShell';
 import { t } from '../i18n';
-import { formatNumberInput, parseNumberInput } from '../number';
+import { formatNumberInput, parseNumberInput, numberFieldError } from '../number';
 import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
 import { parseGoalAmount } from '../model/goals';
@@ -198,11 +199,13 @@ function _loadPersistedState(): void {
   // The old value did not record its unit (€ or %).
   if (s['dd_withdrawal_param'] != null) void setSettings({ dd_withdrawal_param: null });
   const ddRet = Number(s['dd_return_pct']);
-  if (isFinite(ddRet) && ddRet > 0) {
+  if (isFinite(ddRet) && ddRet >= 0) {
     dd.returnPct = Math.min(ddRet, 20);
     dd.returnPctManual = true;
   }
 }
+
+const inflationError = (value: string) => numberFieldError(value, 'decimal', 0, 20);
 
 export function _persistDrawdownSetting(key: string, value: string | null): void {
   const storageKey = DD_PENDING_SETTING_PREFIX + key;
@@ -555,6 +558,7 @@ export function forgetPlanningSettings(): void {
   dd.strategy = 'fixed';
   nw._ddManualWithdrawal = {};
   nw._ddRetiredWithdrawal = {};
+  nw._ddRefused = {};
   dd.returnPct = 0;
   dd.returnPctManual = false;
   dd.retired = false;
@@ -888,14 +892,23 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
       <div class="proj-inflation">
         <label for="nw-forecast-inflation">${t.planning.inflation}</label>
         ${suffixed(`<input id="nw-forecast-inflation" data-number="decimal" class="form-input form-input-sm" type="text" inputmode="decimal" aria-label="${t.planning.inflationLabel}">`, t.planning.perYear)}${infoTip(inflTip)}
+        ${fieldErrorHtml('nw-forecast-inflation')}
       </div>
     </div>`;
     attachInfoTips(el);
 
+    const { setErr } = makeDialogHelpers(el);
     const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
     inflInput.addEventListener('change', () => {
+      const error = inflationError(inflInput.value);
+      setErr('nw-forecast-inflation', error);
+      if (error) {
+        nw._ddRefused.inflation = inflInput.value;
+        return;
+      }
+      delete nw._ddRefused.inflation;
       const v = parseNumberInput(inflInput.value, 'decimal');
-      nw._inflationRate = isFinite(v) && v >= 0 ? Math.min(v, 20) : 0;
+      nw._inflationRate = isFinite(v) ? v : 0;
       void setSetting('nw_inflation_rate', String(nw._inflationRate));
       _renderGoalCards();
       _renderPlanningCard(nw._lastSnaps, nw._lastAccounts);
@@ -921,7 +934,12 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
   });
   const inflInput = el.querySelector<HTMLInputElement>('#nw-forecast-inflation')!;
   if (document.activeElement !== inflInput)
-    inflInput.value = formatNumberInput(nw._inflationRate, 'decimal');
+    inflInput.value = nw._ddRefused.inflation ?? formatNumberInput(nw._inflationRate, 'decimal');
+  const refused = nw._ddRefused.inflation;
+  makeDialogHelpers(el).setErr(
+    'nw-forecast-inflation',
+    refused == null ? '' : inflationError(refused),
+  );
   const tip = el.querySelector<HTMLElement>('.proj-inflation .info-tip');
   if (tip) {
     tip.dataset.tip = inflTip;

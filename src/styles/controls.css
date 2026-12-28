@@ -593,10 +593,15 @@ body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
 }
 .proj-inflation {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--fs-7);
   color: var(--ink-2);
+}
+.proj-inflation .dialog-error {
+  flex-basis: 100%;
+  text-align: right;
 }
 .proj-inflation .input-suffix {
   flex: none;
@@ -607,11 +612,6 @@ body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
 .proj-field .input-suffix {
   flex: 1;
   min-width: 0;
-}
-.proj-hint {
-  font-size: var(--fs-8);
-  color: var(--ink-3);
-  white-space: nowrap;
 }
 .proj-answer-head {
   display: flex;

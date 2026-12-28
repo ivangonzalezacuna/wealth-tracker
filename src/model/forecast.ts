@@ -37,8 +37,7 @@ export function decumulationSeries(
 
   let balance = startBalance;
   let [year, mon] = startDate.split('-').map(Number);
-  let swrMonthly = fixedMonthly;
-  let yearsElapsed = 0;
+  const yearlyRaise = strategy === 'four-pct' && annualInflationPct > 0 ? annualInflationPct : 0;
 
   const result: DecumulationPoint[] = [];
 
@@ -47,17 +46,14 @@ export function decumulationSeries(
     if (mon > 12) {
       mon = 1;
       year++;
-      if (strategy === 'four-pct' && annualInflationPct > 0) {
-        yearsElapsed++;
-        swrMonthly = fixedMonthly * Math.pow(1 + annualInflationPct / 100, yearsElapsed);
-      }
     }
 
     balance = balance * (1 + monthlyRate);
     const month = `${year}-${String(mon).padStart(2, '0')}`;
     for (const unlock of unlocks) if (unlock.month === month) balance += unlock.value;
 
-    const monthlyAmount = strategy === 'four-pct' ? swrMonthly : fixedMonthly;
+    // Raised every 12 withdrawals, whatever month the plan starts in.
+    const monthlyAmount = fixedMonthly * Math.pow(1 + yearlyRaise / 100, Math.floor(i / 12));
     const rawWithdrawal = strategy === 'pct' ? balance * monthlyWithdrawalPct : monthlyAmount;
     const actualWithdrawal = Math.min(rawWithdrawal, balance);
     balance = Math.max(0, balance - actualWithdrawal);

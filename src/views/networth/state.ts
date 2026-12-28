@@ -11,6 +11,8 @@ export const nw = {
   _scenarios: [] as ForecastScenario[] as ForecastScenario[],
   _ddManualWithdrawal: {} as Partial<Record<DecumulationStrategy, number>>,
   _ddRetiredWithdrawal: {} as Partial<Record<DecumulationStrategy, number>>,
+  /** Text the planner refused, per field and option. Never saved. */
+  _ddRefused: {} as Record<string, string>,
   _stateLoaded: false,
   _planningTab: 'forecast' as 'forecast' | 'drawdown',
   _showScenarioComparison: false,

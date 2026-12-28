@@ -184,7 +184,8 @@ month end that met it.
 
 The **Net worth > Projections** card provides forecast scenarios and retirement
 withdrawals: fixed monthly amounts, inflation-linked amounts or an annual
-percentage of the remaining balance paid monthly. Withdrawal amounts are pre-tax.
+percentage of the remaining balance paid monthly. An inflation-linked amount rises
+every 12 months from the start. Withdrawal amounts are pre-tax.
 Projections assume fixed returns and do not model sequence-of-returns risk.
 
 ## Charts and navigation
