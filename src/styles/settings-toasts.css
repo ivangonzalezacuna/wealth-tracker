@@ -629,10 +629,23 @@ label.settings-row {
   color: var(--neg);
   border-color: var(--neg);
 }
-.draft-bar {
+.bottom-stack {
   position: sticky;
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset, 0px));
+  bottom: calc(
+    var(--space-3) + env(safe-area-inset-bottom, 0px) + var(--mobile-overlay-offset, 0px)
+  );
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+}
+.bottom-stack > .card:last-child {
+  margin-bottom: 0;
+}
+#settings:not(.active) ~ .bottom-stack .draft-bar {
+  display: none;
+}
+.draft-bar,
+.pwa-update-banner {
   display: flex;
   align-items: center;
   gap: var(--space-3);

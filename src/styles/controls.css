@@ -432,29 +432,11 @@ summary.section-label {
 }
 
 .pwa-update-banner {
-  pointer-events: auto;
-  /* First in the toast stack, so toasts coming and going do not move it. */
-  order: -1;
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-md);
-  padding: var(--space-4) var(--space-5);
-  box-shadow: var(--shadow-lg);
-  color: var(--ink);
   font-size: var(--fs-6);
   line-height: 1.35;
 }
-/* Clear of the header, so the account menu stays reachable. */
-@media (width <= 640px) {
-  .pwa-update-banner {
-    margin-top: 4rem;
-  }
-}
-/* The stack is above dialogs, where the card would cover their content. */
+/* A dialog covers the page, so the card waits behind it. */
 body:has(.dialog-overlay:not([hidden])) .pwa-update-banner {
   display: none;
 }
