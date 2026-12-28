@@ -340,6 +340,12 @@ async function _submit(): Promise<void> {
     setErr('txd-currency', t.txForm.currencyCode);
     valid = false;
   }
+  // A blank rate would save foreign money as euros, one to one.
+  const fxValue = _parseNum(fxRateRaw, 'decimal');
+  if (fxVisible && currencyVal !== 'EUR' && !Number.isNaN(fxValue) && !(fxValue > 0)) {
+    setErr('txd-fxrate', t.txForm.aboveZero);
+    valid = false;
+  }
   for (const [field, required, raw, kind] of [
     ['amount', amountVisible && typeVal in AMOUNT_SIGN, amountRaw, 'money'],
     ['shares', sharesVisible && POSITIVE_SHARES.has(typeVal), sharesRaw, 'decimal'],
@@ -391,7 +397,7 @@ async function _submit(): Promise<void> {
     fee: feeVisible ? _parseNum(feeRaw, 'money') : 0,
     tax: canonicalTax,
     currency: fxVisible ? currencyVal : existing?.currency || 'EUR',
-    fxRate: fxVisible ? _parseNum(fxRateRaw, 'decimal') || 1 : 1,
+    fxRate: fxVisible && currencyVal !== 'EUR' ? _parseNum(fxRateRaw, 'decimal') : 1,
     note: noteVal,
   };
 
