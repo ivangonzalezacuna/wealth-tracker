@@ -1757,7 +1757,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
       registerBridge({
         restoreFromBackup: async (_file, run) => {
           await new Promise<void>((r) => (confirm = r));
-          await run!(() => new Promise((r) => (finish = () => r(true))));
+          await run!(() => new Promise((r) => (finish = () => r('done'))));
           return 'done';
         },
       });
@@ -1783,7 +1783,7 @@ describe('Button-disable verification: synchronous disable and double-click prev
     });
 
     it('writes nothing when a sync starts while the confirmation is open', async () => {
-      const apply = vi.fn(async () => true as const);
+      const apply = vi.fn(async () => 'done' as const);
       registerBridge({
         restoreFromBackup: async (_file, run) => {
           setBusy(true);

@@ -16,8 +16,10 @@ export interface AppBridge {
   deleteAllData(): Promise<boolean>;
   restoreFromBackup(
     file: File,
-    run?: (apply: () => Promise<true>) => Promise<true | undefined>,
-  ): Promise<'cancelled' | 'busy' | 'done'>;
+    run?: (
+      apply: () => Promise<'done' | 'not-uploaded'>,
+    ) => Promise<'done' | 'not-uploaded' | undefined>,
+  ): Promise<'cancelled' | 'busy' | 'done' | 'not-uploaded'>;
 }
 
 const registered: Partial<AppBridge> = {};

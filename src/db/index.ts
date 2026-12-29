@@ -40,7 +40,6 @@ export {
   setLastSyncTimestamp,
   getDriveVersion,
   setDriveVersion,
-  clearSyncMetadata,
   addDeviceOnlyKeys,
 } from './repositories/meta';
 

@@ -82,11 +82,3 @@ export async function addDeviceOnlyKeys(keys: string[]): Promise<void> {
 export async function clearDeviceOnlyKeys(): Promise<void> {
   await deleteMeta('sync:device_only');
 }
-
-export async function clearSyncMetadata(): Promise<void> {
-  await clearDeviceOnlyKeys();
-  await deleteMeta('sync:unsynced');
-  await deleteMeta('sync:last_upload_at');
-  await deleteMeta('sync:drive_version');
-  await deleteMeta('sync:last_local_change_at');
-}

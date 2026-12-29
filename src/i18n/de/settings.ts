@@ -246,6 +246,8 @@ export const settings: typeof En.settings = {
     busy: 'Es läuft gerade ein Sync oder Speichervorgang. Versuche es noch einmal.',
     cancelled: 'Wiederherstellung abgebrochen.',
     complete: 'Wiederherstellung abgeschlossen.',
+    notUploaded:
+      'Auf diesem Gerät wiederhergestellt. Google Drive hat es noch nicht erhalten; die nächste Synchronisierung lädt es hoch.',
     restoreFailed: (error) => `Wiederherstellung fehlgeschlagen: ${error}`,
   },
   reset: {

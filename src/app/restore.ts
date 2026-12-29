@@ -12,7 +12,8 @@ import {
   loadImportMeta,
   restoreAllData,
   logConfigChanges,
-  clearSyncMetadata,
+  getDriveVersion,
+  setDriveVersion,
   loadAllFxRates,
   restoreAllFxRates,
 } from '../db';
@@ -155,12 +156,13 @@ registerBridge({
   hasSyncConflict: () => !!getPendingSyncConflict(),
 });
 
-type RestoreRunner = (apply: () => Promise<true>) => Promise<true | undefined>;
+type Applied = 'done' | 'not-uploaded';
+type RestoreRunner = (apply: () => Promise<Applied>) => Promise<Applied | undefined>;
 
 export async function restoreFromBackup(
   file: File,
   run: RestoreRunner = (apply) => apply(),
-): Promise<'cancelled' | 'busy' | 'done'> {
+): Promise<'cancelled' | 'busy' | Applied> {
   if (!isSignedIn()) throw new Error(t.misc.connectFirst);
   if (!allowSyncWrite()) return 'cancelled';
   let raw: unknown;
@@ -193,11 +195,11 @@ export async function restoreFromBackup(
   if (!ok) return 'cancelled';
   if (!allowSyncWrite()) return 'cancelled';
   const applied = await run(() => applyBackup(backup));
-  return applied ? 'done' : 'busy';
+  return applied ?? 'busy';
 }
 registerBridge({ restoreFromBackup });
 
-async function applyBackup(backup: BackupFile): Promise<true> {
+async function applyBackup(backup: BackupFile): Promise<Applied> {
   setSyncing(true);
   // Never push stale data.
   cancelPendingUpload();
@@ -228,9 +230,11 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     }
 
     if (importMeta.last_import) await saveImportMeta(importMeta.last_import);
-    await clearSyncMetadata();
+    // A device that never finished a sync lets Drive win, which would undo the restore.
+    if (!(await getDriveVersion())) await setDriveVersion('restored');
     markLocalChange();
-    if (!(await overwriteCloudWithLocal())) scheduleUpload();
+    const uploaded = await overwriteCloudWithLocal();
+    if (!uploaded) scheduleUpload();
 
     state.snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
     state.txs = await loadTransactions();
@@ -258,7 +262,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     await setSetting('last_backup_at', new Date().toISOString(), { log: false });
     renderSettings();
     renderAll();
-    return true;
+    return uploaded ? 'done' : 'not-uploaded';
   } finally {
     setSyncing(false);
     app._lastSyncAt = Date.now();

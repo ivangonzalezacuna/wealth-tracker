@@ -229,6 +229,8 @@ export const settings = {
     busy: 'A sync or save is in progress. Try again.',
     cancelled: 'Restore cancelled.',
     complete: 'Restore complete.',
+    notUploaded:
+      'Restored on this device. Google Drive has not received it yet; the next sync uploads it.',
     restoreFailed: (error: string) => `Restore failed: ${error}`,
   },
   reset: {
