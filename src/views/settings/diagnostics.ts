@@ -97,7 +97,7 @@ document.addEventListener(SYNC_CHANGED, () => void refreshDiagnostics());
 export function renderDiagnostics(): string {
   const d = t.settings.diagnostics;
   return `<div id="diagnostics-sync"></div>
-  <details class="settings-details" id="diagnostics" ${open ? 'open' : ''}>
+  <details class="inline-details" id="diagnostics" ${open ? 'open' : ''}>
     <summary>${d.title}</summary>
     <pre class="diagnostics-code" id="diagnostics-body"></pre>
     <div class="form-actions">

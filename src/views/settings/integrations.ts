@@ -44,7 +44,7 @@ export function renderFxIntegrationsCard(settings: Settings): string {
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.cachedRates}</span><span id="fx-status-cache-entries" class="settings-item-value">-</span></div></div>
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.lastFetch}</span><span id="fx-status-last-fetch" class="settings-item-value">-</span></div></div>
         </div>
-        <details class="settings-details">
+        <details class="inline-details">
           <summary>${t.settings.integrations.diagnostics}</summary>
           <div class="settings-items settings-items-compact" id="fx-diagnostics-items">
           <div class="settings-item settings-item-compact"><div class="settings-item-header"><span class="settings-item-label">${t.settings.integrations.lastError}</span><span id="fx-status-last-error" class="settings-item-value settings-item-value-error">-</span></div></div>
