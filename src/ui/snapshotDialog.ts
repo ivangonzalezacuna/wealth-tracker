@@ -20,7 +20,7 @@ import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
 import { fmtDay, currentMonth, fmtEur2, fmtMoney2, fmtMon, safeColor, esc } from '../utils';
-import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
+import { lastLoggableMonth, monthRange, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
 import { validateStatementMonth } from '../import/snapshotDraft';
@@ -554,8 +554,26 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         monthInput.showPicker?.();
       } catch {}
     });
+    // Last month is left out: it is the one Add opens, so it is not overdue yet.
+    const logged = (opts.existingMonths || []).map((m) => m.slice(0, 7)).sort();
+    const missing = logged.length
+      ? monthRange(logged[0]!, shiftMonth(lastLoggableMonth(), -1)).filter(
+          (m) => !logged.includes(m),
+        )
+      : [];
     const updateMonthControls = () => {
       const month = monthInput?.value || '';
+      const isMissing = missing.includes(month);
+      overlay.querySelector('.snapd-month')!.classList.toggle('is-missing', isMissing);
+      monthInput?.setAttribute('aria-label', isMissing ? t.editor.monthMissing : t.editor.month);
+      for (const by of [-1, 1]) {
+        const arrow = overlay.querySelector<HTMLButtonElement>(`[data-month-step="${by}"]`)!;
+        const ahead = !!month && missing.some((m) => (by < 0 ? m < month : m > month));
+        const plain = by < 0 ? t.editor.previousMonth : t.editor.nextMonth;
+        const flagged = by < 0 ? t.editor.previousMissing : t.editor.nextMissing;
+        arrow.classList.toggle('has-missing', ahead);
+        arrow.setAttribute('aria-label', ahead ? flagged : plain);
+      }
       monthLabel.textContent = month ? fmtMon(month) : t.editor.month;
       overlay.querySelector<HTMLButtonElement>('[data-month-step="1"]')!.disabled =
         month >= lastLoggableMonth();

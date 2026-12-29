@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snapshotDialog, type SnapshotDialogFxPrefetchResult } from './snapshotDialog';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { fmtEur2, fmtMoney2 } from '../utils';
+import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
 import { positionKey } from '../model/snapshotPositions';
 import { FAKE_ISINS } from '../../tests/fixtures/snapshot-import/synthetic';
 
@@ -1689,6 +1690,27 @@ describe('snapshotDialog', () => {
     tip.click();
     await reviewDraft();
     expect(document.querySelector('.info-tip-pop')).toBeNull();
+    getCancel()!.click();
+  });
+
+  it('marks the arrow that leads to a missing month, and the missing month itself', () => {
+    const month = (back: number) => shiftMonth(lastLoggableMonth(), -back);
+    snapshotDialog(
+      baseOpts({
+        existingMonths: [month(3), month(1)],
+        prefill: { date: month(0), cash: 0, broker: 900 },
+      }),
+    );
+    const arrow = (by: number) => document.querySelector(`[data-month-step="${by}"]`)!;
+    const picker = () => document.querySelector('.snapd-month')!;
+    expect(arrow(-1).classList).toContain('has-missing');
+    expect(arrow(1).classList).not.toContain('has-missing');
+    expect(picker().classList).not.toContain('is-missing');
+
+    setField('snapd-date', month(2));
+    document.getElementById('snapd-date')!.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(picker().classList).toContain('is-missing');
+    expect(arrow(-1).classList).not.toContain('has-missing');
     getCancel()!.click();
   });
 });
