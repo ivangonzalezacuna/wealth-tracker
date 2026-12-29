@@ -1,12 +1,14 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fakeDrive } from './fixtures/fakeDrive';
 import {
   addAccount,
   ensureCardExpanded,
-  gotoApp,
   importCsvFixture,
+  openApp,
   openCsvImportPreview,
+  openDevice,
   openTab,
+  reload,
   waitForSynced,
   type E2EWindow,
 } from './helpers';
@@ -17,21 +19,6 @@ const transactionCount = (page: Page) =>
     const db = await load<typeof import('../../src/db')>('/src/db/index.ts');
     return (await db.loadTransactions()).length;
   });
-
-async function openDevice(browser: Browser, connect: ReturnType<typeof fakeDrive>) {
-  const context = await browser.newContext();
-  await connect(context);
-  const page = await context.newPage();
-  await gotoApp(page);
-  await page.waitForFunction(() => '__wtE2E' in window);
-  await waitForSynced(page);
-  return page;
-}
-
-async function reload(page: Page) {
-  await page.reload();
-  await page.waitForFunction(() => '__wtE2E' in window);
-}
 
 async function startDelete(page: Page) {
   await openTab(page, 'tab-settings');
@@ -199,10 +186,7 @@ for (const dialog of [false, true]) {
       await openTab(page, 'tab-log');
       await page.click('#btn-add-tx');
     }
-    const other = await page.context().newPage();
-    await gotoApp(other);
-    await other.waitForFunction(() => '__wtE2E' in window);
-    await waitForSynced(other);
+    const other = await openApp(page.context());
 
     await deleteAll(other);
     await page.getByRole('button', { name: 'Use here' }).click();

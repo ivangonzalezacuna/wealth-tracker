@@ -3,7 +3,7 @@ import { renderSettings } from '../views/settings';
 import { ss } from '../views/settings/state';
 import { forgetDeviceData, forgetPlanningSettings } from '../views/networth';
 import { ledgerProblem } from '../model/ledgerError';
-import { registerBridge } from './bridge';
+import { registerBridge, type Applied, type RestoreRunner } from './bridge';
 import { isSignedIn } from '../auth/google';
 import {
   loadSnapshots,
@@ -154,9 +154,6 @@ registerBridge({
   openSyncConflictResolver,
   hasSyncConflict: () => !!getPendingSyncConflict(),
 });
-
-type Applied = 'done' | 'not-uploaded';
-type RestoreRunner = (apply: () => Promise<Applied>) => Promise<Applied | undefined>;
 
 export async function restoreFromBackup(
   file: File,

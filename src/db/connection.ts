@@ -55,15 +55,15 @@ async function idbWrite(write: (store: IDBObjectStore) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     const store = tx.objectStore(IDB_STORE);
-    const fail = (error: unknown) => {
-      db.close();
-      reject(error);
-    };
     tx.oncomplete = () => {
       db.close();
       resolve();
     };
-    tx.onerror = () => fail(tx.error);
+    // Failed writes abort too. Only the abort below comes without an error.
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error ?? new Error(t.misc.openElsewhere));
+    };
     if (!id) return write(store);
     const owner = store.get(OWNER_KEY);
     owner.onsuccess = () => {
@@ -71,7 +71,6 @@ async function idbWrite(write: (store: IDBObjectStore) => void): Promise<void> {
       markTakenOver();
       tx.abort();
     };
-    tx.onabort = () => fail(new Error(t.misc.openElsewhere));
   });
 }
 
