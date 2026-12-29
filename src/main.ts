@@ -148,7 +148,7 @@ import {
   delManualTransaction,
   delTransactionsBulk,
 } from './app/snapshotForm';
-import { app } from './app/state';
+import { app, SYNC_CHANGED } from './app/state';
 import {
   exportBackup,
   refreshStateFromLocalDb,
@@ -742,7 +742,10 @@ function initHeader(): void {
   window.setInterval(() => {
     if (app._syncStatus === 'ok' || hasEverGranted()) renderHeaderStatus();
   }, 60_000);
-  onPendingChange(() => renderHeaderStatus());
+  onPendingChange(() => {
+    renderHeaderStatus();
+    document.dispatchEvent(new Event(SYNC_CHANGED));
+  });
 }
 
 async function confirmSignOut(): Promise<void> {

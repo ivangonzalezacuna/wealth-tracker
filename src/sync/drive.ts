@@ -2,6 +2,7 @@ import { t } from '../i18n';
 
 import { getToken, type Account } from '../auth/google';
 import { ownsDatabase } from '../db/tabOwner';
+import type { SyncStep } from './lastError';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
@@ -19,7 +20,7 @@ const RETRY_BASE_MS = 500;
 // Drive also reports rate limits as 403.
 const RATE_LIMIT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded']);
 
-async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+async function withRetry<T>(step: SyncStep, fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     if (attempt > 0) {
@@ -33,13 +34,17 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
       lastErr = err;
       const isRetryable =
         err instanceof RetryableError || (err instanceof TypeError && attempt < MAX_RETRIES);
-      if (!isRetryable) throw err;
+      if (!isRetryable) throw withStep(err, step);
     }
   }
-  throw lastErr;
+  throw withStep(lastErr, step);
 }
 
-class RetryableError extends Error {
+function withStep(err: unknown, step: SyncStep): unknown {
+  return err instanceof Error ? Object.assign(err, { step }) : err;
+}
+
+class DriveError extends Error {
   constructor(
     public readonly status: number,
     message: string,
@@ -47,6 +52,8 @@ class RetryableError extends Error {
     super(message);
   }
 }
+
+class RetryableError extends DriveError {}
 
 async function isRateLimit(res: Response): Promise<boolean> {
   // Clone so callers can still read other 403 bodies.
@@ -83,14 +90,15 @@ function pickCanonicalDbFile(files: DriveFile[]): DriveFile | null {
 }
 
 export function findDbFile(): Promise<DriveFile | null> {
-  return withRetry(async () => {
+  return withRetry('list', async () => {
     const token = await getToken();
     const query = encodeURIComponent(`name='${DB_FILENAME}' and trashed=false`);
     const url = `${DRIVE_API}/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)`;
     const res = await checkedFetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error(t.misc.driveList(`${res.status} ${await res.text()}`));
+    if (!res.ok)
+      throw new DriveError(res.status, t.misc.driveList(`${res.status} ${await res.text()}`));
     const data = await res.json();
     if (!Array.isArray(data.files)) {
       throw new Error(t.misc.driveListShape(JSON.stringify(data).slice(0, 200)));
@@ -103,7 +111,7 @@ export function findDbFile(): Promise<DriveFile | null> {
 export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime: string } | null> {
   const file = await findDbFile();
   if (!file) return null;
-  return withRetry(async () => {
+  return withRetry('download', async () => {
     const token = await getToken();
     const url = `${DRIVE_API}/files/${file.id}?alt=media`;
     const res = await checkedFetch(url, {
@@ -111,7 +119,7 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
     });
     if (!res.ok) {
       if (res.status === 404) return null;
-      throw new Error(t.misc.driveDownload(`${res.status} ${await res.text()}`));
+      throw new DriveError(res.status, t.misc.driveDownload(`${res.status} ${await res.text()}`));
     }
     const buf = await res.arrayBuffer();
     return { data: new Uint8Array(buf), modifiedTime: file.modifiedTime };
@@ -122,7 +130,7 @@ export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null)
   // Another tab has newer data than this one.
   if (!(await ownsDatabase())) throw new Error(t.misc.openElsewhere);
   if (existing) {
-    return withRetry(async () => {
+    return withRetry('upload', async () => {
       const token = await getToken();
       const url = `${UPLOAD_API}/files/${existing.id}?uploadType=media&fields=id%2CmodifiedTime`;
       const res = await checkedFetch(url, {
@@ -133,12 +141,13 @@ export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null)
         },
         body: data as BodyInit,
       });
-      if (!res.ok) throw new Error(t.misc.driveUpload(`${res.status} ${await res.text()}`));
+      if (!res.ok)
+        throw new DriveError(res.status, t.misc.driveUpload(`${res.status} ${await res.text()}`));
       const result = await res.json();
       return result.modifiedTime || new Date().toISOString();
     });
   } else {
-    return withRetry(async () => {
+    return withRetry('create', async () => {
       const token = await getToken();
       const metadata = JSON.stringify({
         name: DB_FILENAME,
@@ -171,7 +180,8 @@ export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null)
         },
         body: combined as BodyInit,
       });
-      if (!res.ok) throw new Error(t.misc.driveCreate(`${res.status} ${await res.text()}`));
+      if (!res.ok)
+        throw new DriveError(res.status, t.misc.driveCreate(`${res.status} ${await res.text()}`));
       const result = await res.json();
       return result.modifiedTime || new Date().toISOString();
     });

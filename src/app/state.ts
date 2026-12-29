@@ -17,3 +17,6 @@ export const app = {
   _connecting: false,
   _renderedSignature: null as string | null,
 };
+
+/** Views showing sync state listen for this; importing them here would be circular. */
+export const SYNC_CHANGED = 'wt:sync-changed';

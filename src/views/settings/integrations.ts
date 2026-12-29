@@ -24,6 +24,7 @@ import type { FxTelemetry, FxTelemetryMonthly, Settings } from '../../types';
 import { formatDateTime } from '../../dateFormat';
 import { infoTip } from '../../ui/infoTip';
 import { confirmDialog } from '../../ui/confirmDialog';
+import { attachDiagnosticsListeners, renderDiagnostics } from './diagnostics';
 import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
 
 export function renderFxIntegrationsCard(settings: Settings): string {
@@ -385,6 +386,7 @@ export function renderCacheCard(): string {
           <button class="btn btn-outline btn-sm" id="btn-force-resync" data-needs-online>${t.settings.cache.resync}</button>
           <span id="resync-msg" class="form-msg"></span>
         </div>
+        ${renderDiagnostics()}
       </div>
     </div>`;
 }
@@ -398,6 +400,7 @@ export function refreshSyncRecoveryControls(): void {
 }
 
 export function attachCacheListeners(root: HTMLElement): void {
+  attachDiagnosticsListeners(root);
   root.querySelector('#btn-resolve-sync-conflict')?.addEventListener('click', async () => {
     try {
       await openSyncConflictResolver();

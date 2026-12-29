@@ -87,7 +87,7 @@ an empty database.
 If both copies changed, the app compares them with the copy it stored at the last
 sync. Changes to different values are combined. Where the same value changed on
 both sides, sync pauses and you choose each value (this device or Drive). Select
-the chip or use **Settings > Advanced > Cache & sync > Resolve sync conflict** to
+the chip or use **Settings > Advanced > Sync & diagnostics > Resolve sync conflict** to
 reopen the choice. Without a stored copy, after a delete-everything on another
 device, or when the combined data would be invalid, you instead export a backup
 and choose which whole copy to keep. Cancelling preserves both copies. Drafts remain

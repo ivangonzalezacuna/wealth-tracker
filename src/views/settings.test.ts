@@ -189,6 +189,12 @@ vi.mock('../backup/exportImport', () => ({
   isBackupStale: vi.fn(() => true),
 }));
 
+// Reads the real database; covered by tests/e2e/diagnostics.spec.ts.
+vi.mock('./settings/diagnostics', () => ({
+  renderDiagnostics: () => '',
+  attachDiagnosticsListeners: () => {},
+}));
+
 vi.mock('../model/holdings', () => ({
   validateHoldings: vi.fn(() => []),
 }));
