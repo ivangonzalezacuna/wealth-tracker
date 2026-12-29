@@ -63,6 +63,11 @@ export const shell: typeof en = {
     accountUnchecked: 'No se pudo comprobar con qué cuenta de Google iniciaste sesión',
     accountRemoved: (known: string) => `Se eliminaron de este dispositivo los datos de ${known}.`,
   },
+  takenOver: {
+    title: 'Abierto en otra ventana',
+    body: 'Wealth Tracker se ha abierto en otra pestaña o ventana. Esta ha dejado de guardar para que no se sobrescriba nada.',
+    confirm: 'Usar aquí',
+  },
   signOutUnsynced: {
     title: '¿Cerrar sesión con cambios sin sincronizar?',
     body: 'Algunos cambios de este dispositivo aún no están en Google Drive. Se quedan en el dispositivo y se sincronizan la próxima vez que inicies sesión con la misma cuenta. Para mayor seguridad, sincroniza antes.',

@@ -221,6 +221,12 @@ from one side. **Later** keeps sync paused and changes nothing.
 While something is waiting to sync, **See changes** in the account menu (or the
 sidebar on a laptop) shows the old and new values.
 
+## One tab at a time
+
+Each tab works on its own copy of the database, so only the most recently opened
+one saves. Earlier tabs and windows say so and offer **Use here**, which reloads
+them with the current data.
+
 ## Backup and restore
 
 **Settings > Advanced > Backup & restore** exports a human-readable JSON backup

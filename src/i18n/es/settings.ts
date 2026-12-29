@@ -245,6 +245,8 @@ export const settings: typeof En.settings = {
     busy: 'Hay una sincronización o un guardado en curso. Inténtalo de nuevo.',
     cancelled: 'Restauración cancelada.',
     complete: 'Restauración completada.',
+    notUploaded:
+      'Restaurado en este dispositivo. Google Drive aún no lo ha recibido; la próxima sincronización lo subirá.',
     restoreFailed: (error) => `Error al restaurar: ${error}`,
   },
   reset: {

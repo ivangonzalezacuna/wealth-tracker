@@ -5,6 +5,9 @@ export interface ConnectRefusal {
   needsOwner(email: string): string;
 }
 
+export type Applied = 'done' | 'not-uploaded';
+export type RestoreRunner = (apply: () => Promise<Applied>) => Promise<Applied | undefined>;
+
 export interface AppBridge {
   allowSyncWrite(): boolean;
   needsConnect(): boolean;
@@ -14,10 +17,7 @@ export interface AppBridge {
   forceFullResync(): Promise<void>;
   exportBackup(): Promise<void>;
   deleteAllData(): Promise<boolean>;
-  restoreFromBackup(
-    file: File,
-    run?: (apply: () => Promise<true>) => Promise<true | undefined>,
-  ): Promise<'cancelled' | 'busy' | 'done'>;
+  restoreFromBackup(file: File, run?: RestoreRunner): Promise<'cancelled' | 'busy' | Applied>;
 }
 
 const registered: Partial<AppBridge> = {};

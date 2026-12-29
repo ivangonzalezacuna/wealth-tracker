@@ -3,7 +3,7 @@ import { renderSettings } from '../views/settings';
 import { ss } from '../views/settings/state';
 import { forgetDeviceData, forgetPlanningSettings } from '../views/networth';
 import { ledgerProblem } from '../model/ledgerError';
-import { registerBridge } from './bridge';
+import { registerBridge, type Applied, type RestoreRunner } from './bridge';
 import { isSignedIn } from '../auth/google';
 import {
   loadSnapshots,
@@ -12,7 +12,8 @@ import {
   loadImportMeta,
   restoreAllData,
   logConfigChanges,
-  clearSyncMetadata,
+  getDriveVersion,
+  setDriveVersion,
   loadAllFxRates,
   restoreAllFxRates,
 } from '../db';
@@ -64,7 +65,6 @@ import { replaceCollapseState } from '../ui/collapseState';
 import { restoreCollapseFromSettings } from '../ui/collapseSync';
 import { restoreDialog } from '../ui/restoreDialog';
 import { closeAllModals } from '../ui/modalShell';
-import { whenOverlayHistorySettled } from '../ui/overlayHistory';
 import { closeCsvImportPreview } from '../ui/csvImportPanel';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
@@ -155,12 +155,10 @@ registerBridge({
   hasSyncConflict: () => !!getPendingSyncConflict(),
 });
 
-type RestoreRunner = (apply: () => Promise<true>) => Promise<true | undefined>;
-
 export async function restoreFromBackup(
   file: File,
   run: RestoreRunner = (apply) => apply(),
-): Promise<'cancelled' | 'busy' | 'done'> {
+): Promise<'cancelled' | 'busy' | Applied> {
   if (!isSignedIn()) throw new Error(t.misc.connectFirst);
   if (!allowSyncWrite()) return 'cancelled';
   let raw: unknown;
@@ -193,11 +191,11 @@ export async function restoreFromBackup(
   if (!ok) return 'cancelled';
   if (!allowSyncWrite()) return 'cancelled';
   const applied = await run(() => applyBackup(backup));
-  return applied ? 'done' : 'busy';
+  return applied ?? 'busy';
 }
 registerBridge({ restoreFromBackup });
 
-async function applyBackup(backup: BackupFile): Promise<true> {
+async function applyBackup(backup: BackupFile): Promise<Applied> {
   setSyncing(true);
   // Never push stale data.
   cancelPendingUpload();
@@ -228,9 +226,11 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     }
 
     if (importMeta.last_import) await saveImportMeta(importMeta.last_import);
-    await clearSyncMetadata();
+    // A device that never finished a sync lets Drive win, which would undo the restore.
+    if (!(await getDriveVersion())) await setDriveVersion('restored');
     markLocalChange();
-    if (!(await overwriteCloudWithLocal())) scheduleUpload();
+    const uploaded = await overwriteCloudWithLocal();
+    if (!uploaded) scheduleUpload();
 
     state.snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
     state.txs = await loadTransactions();
@@ -258,7 +258,7 @@ async function applyBackup(backup: BackupFile): Promise<true> {
     await setSetting('last_backup_at', new Date().toISOString(), { log: false });
     renderSettings();
     renderAll();
-    return true;
+    return uploaded ? 'done' : 'not-uploaded';
   } finally {
     setSyncing(false);
     app._lastSyncAt = Date.now();
@@ -274,15 +274,6 @@ function dropDrafts(): void {
   ss._lifecycleDirty = false;
 }
 
-/** Other tabs still hold the deleted database and would write it back. */
-const resetChannel =
-  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('wt-data-reset');
-resetChannel?.addEventListener('message', () => {
-  dropDrafts();
-  // Closing a dialog steps back in history, which would cancel an earlier reload.
-  void whenOverlayHistorySettled().then(() => location.reload());
-});
-
 function forgetStoredCopies(): Promise<void> {
   forgetDeviceData();
   clearPendingRetiredIds();
@@ -297,15 +288,9 @@ export async function removeDeviceData(): Promise<void> {
   await destroyDb();
 }
 
-export function reloadOtherTabs(): void {
-  resetChannel?.postMessage('reset');
-}
-
 onDataReset(async () => {
   dropDrafts();
-  // Before the other tabs reload, so none of them boots from the old cache.
   await forgetStoredCopies();
-  reloadOtherTabs();
 });
 
 setMergeGate(() => !document.querySelector('.dialog-overlay:not([hidden])'));

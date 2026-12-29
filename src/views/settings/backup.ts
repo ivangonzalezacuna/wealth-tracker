@@ -75,6 +75,8 @@ export function attachBackupListeners(root: HTMLElement): void {
         toastResult('backup-msg', t.settings.backup.busy, 'error');
       } else if (result === 'cancelled') {
         toastResult('backup-msg', t.settings.backup.cancelled, 'info');
+      } else if (result === 'not-uploaded') {
+        toastResult('backup-msg', t.settings.backup.notUploaded, 'info');
       } else if (result === 'done') {
         toastResult('backup-msg', t.settings.backup.complete, 'success');
       }

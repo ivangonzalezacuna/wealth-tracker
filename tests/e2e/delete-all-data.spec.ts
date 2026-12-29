@@ -1,12 +1,14 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fakeDrive } from './fixtures/fakeDrive';
 import {
   addAccount,
   ensureCardExpanded,
-  gotoApp,
   importCsvFixture,
+  openApp,
   openCsvImportPreview,
+  openDevice,
   openTab,
+  reload,
   waitForSynced,
   type E2EWindow,
 } from './helpers';
@@ -17,21 +19,6 @@ const transactionCount = (page: Page) =>
     const db = await load<typeof import('../../src/db')>('/src/db/index.ts');
     return (await db.loadTransactions()).length;
   });
-
-async function openDevice(browser: Browser, connect: ReturnType<typeof fakeDrive>) {
-  const context = await browser.newContext();
-  await connect(context);
-  const page = await context.newPage();
-  await gotoApp(page);
-  await page.waitForFunction(() => '__wtE2E' in window);
-  await waitForSynced(page);
-  return page;
-}
-
-async function reload(page: Page) {
-  await page.reload();
-  await page.waitForFunction(() => '__wtE2E' in window);
-}
 
 async function startDelete(page: Page) {
   await openTab(page, 'tab-settings');
@@ -190,24 +177,22 @@ test('a delete whose response got lost still counts', async ({ browser }) => {
 });
 
 for (const dialog of [false, true]) {
-  const name = dialog ? 'another tab with an open dialog' : 'another open tab';
-  test(`${name} reloads without the deleted data`, async ({ browser }) => {
+  const name = dialog ? 'a tab with an open dialog' : 'an earlier tab';
+  test(`${name} comes back without the deleted data`, async ({ browser }) => {
     const page = await openDevice(browser, fakeDrive());
     await importCsvFixture(page);
     await waitForSynced(page);
-    const other = await page.context().newPage();
-    await gotoApp(other);
-    await other.waitForFunction(() => '__wtE2E' in window);
-    await waitForSynced(other);
     if (dialog) {
-      await openTab(other, 'tab-log');
-      await other.click('#btn-add-tx');
+      await openTab(page, 'tab-log');
+      await page.click('#btn-add-tx');
     }
+    const other = await openApp(page.context());
 
-    await deleteAll(page);
+    await deleteAll(other);
+    await page.getByRole('button', { name: 'Use here' }).click();
 
-    await expect.poll(() => transactionCount(other).catch(() => -1)).toBe(0);
-    await expect(other.locator('[aria-modal="true"]')).toHaveCount(0);
+    await expect.poll(() => transactionCount(page).catch(() => -1)).toBe(0);
+    await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
     await page.context().close();
   });
 }

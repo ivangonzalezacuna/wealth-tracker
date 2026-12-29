@@ -18,7 +18,6 @@ vi.mock('../db/repositories/meta', () => ({
   getDriveVersion: vi.fn(async () => null),
   getLastLocalChangeTimestamp: vi.fn(async () => null),
   setLastLocalChangeTimestamp: vi.fn(async () => {}),
-  clearSyncMetadata: vi.fn(async () => {}),
   getDeviceOnlyKeys: vi.fn(async () => ['nw_inflation_rate']),
   clearDeviceOnlyKeys: vi.fn(async () => {}),
   hasUnsyncedFlag: vi.fn(async () => false),

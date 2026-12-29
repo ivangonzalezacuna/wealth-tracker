@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import path from 'node:path';
 import type { BackupFile } from '../../src/backup/exportImport';
 
@@ -114,6 +114,29 @@ export async function gotoApp(page: Page): Promise<void> {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', 'true');
   await expect(page.locator('#tab-networth')).toBeVisible();
+}
+
+export async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForFunction(() => '__wtE2E' in window);
+}
+
+export async function openApp(context: BrowserContext): Promise<Page> {
+  const page = await context.newPage();
+  await gotoApp(page);
+  await page.waitForFunction(() => '__wtE2E' in window);
+  await waitForSynced(page);
+  return page;
+}
+
+/** A new browser context connected to the given Drive. */
+export async function openDevice(
+  browser: Browser,
+  connect: (context: BrowserContext) => Promise<void>,
+): Promise<Page> {
+  const context = await browser.newContext();
+  await connect(context);
+  return openApp(context);
 }
 
 export async function waitForSyncIdle(page: Page): Promise<void> {
@@ -458,7 +481,11 @@ export async function pickMonth(page: Page, month: string): Promise<void> {
   await cell.click();
 }
 
-export async function restoreBackup(page: Page, backup: BackupFile): Promise<void> {
+export async function restoreBackup(
+  page: Page,
+  backup: BackupFile,
+  toast = 'Restore complete.',
+): Promise<void> {
   await openTab(page, 'tab-settings');
   await ensureCardExpanded(page, 'settings-card-backup');
   await page.setInputFiles('#backup-file-input', {
@@ -467,6 +494,6 @@ export async function restoreBackup(page: Page, backup: BackupFile): Promise<voi
     buffer: Buffer.from(JSON.stringify(backup)),
   });
   await page.click('.js-restore-ok');
-  await expectToast(page, 'backup-msg', 'Restore complete.');
+  await expectToast(page, 'backup-msg', toast);
   await waitForSyncIdle(page);
 }

@@ -4,7 +4,8 @@ import initSqlJs, { type Database } from 'sql.js';
 import sqlWasmBrowserUrl from 'sql.js/dist/sql-wasm-browser.wasm?url';
 import { SCHEMA_VERSION, SCHEMA_DDL } from './schema';
 import { MIGRATIONS } from './migrations';
-import { IDB_DB_NAME, IDB_KEY, IDB_STORE } from './idbLocation';
+import { IDB_KEY, IDB_STORE } from './idbLocation';
+import { markTakenOver, openIdb, OWNER_KEY, tabId } from './tabOwner';
 import {
   ACCOUNT_COLUMNS,
   ACCOUNT_INSERT,
@@ -33,18 +34,9 @@ function getSqlJs(): ReturnType<typeof initSqlJs> {
   return _sqlPromise;
 }
 
-function openIdb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      req.result.createObjectStore(IDB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
 async function idbGet<T = Uint8Array>(key: string = IDB_KEY): Promise<T | null> {
+  // Reading before the claim is stored could miss the previous tab's last write.
+  await tabId();
   const db = await openIdb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readonly');
@@ -56,21 +48,34 @@ async function idbGet<T = Uint8Array>(key: string = IDB_KEY): Promise<T | null> 
   });
 }
 
-async function idbSet(data: unknown, key: string = IDB_KEY): Promise<void> {
+/** The owner is read in the writing transaction, so a taken over tab cannot slip in. */
+async function idbWrite(write: (store: IDBObjectStore) => void): Promise<void> {
+  const id = await tabId();
   const db = await openIdb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     const store = tx.objectStore(IDB_STORE);
-    store.put(data, key);
     tx.oncomplete = () => {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    // Failed writes abort too. Only the abort below comes without an error.
+    tx.onabort = () => {
       db.close();
-      reject(tx.error);
+      reject(tx.error ?? new Error(t.misc.openElsewhere));
+    };
+    if (!id) return write(store);
+    const owner = store.get(OWNER_KEY);
+    owner.onsuccess = () => {
+      if (owner.result === id) return write(store);
+      markTakenOver();
+      tx.abort();
     };
   });
+}
+
+function idbSet(data: unknown, key: string = IDB_KEY): Promise<void> {
+  return idbWrite((store) => store.put(data, key));
 }
 
 function getDbVersion(db: Database): number {
@@ -451,19 +456,8 @@ export async function destroyDb(): Promise<void> {
     _db.close();
     _db = null;
   }
-  const db = await openIdb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    const store = tx.objectStore(IDB_STORE);
+  await idbWrite((store) => {
     store.delete(IDB_KEY);
     store.delete(SYNCED_KEY);
-    tx.oncomplete = () => {
-      db.close();
-      resolve();
-    };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error);
-    };
   });
 }
