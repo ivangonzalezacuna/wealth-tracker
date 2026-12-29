@@ -115,3 +115,20 @@ test('the allocation view can be switched back and forth', async ({ page }) => {
   await toggle.locator('[data-basis="target"]').click();
   await expect(page.locator('#port-alloc-card')).toHaveAttribute('data-view', 'target');
 });
+
+for (const table of tables) {
+  test(`${table.name} detail panel shares the side inset of its row`, async ({ page }) => {
+    await page.goto(`/${table.hash}`);
+    const row = page.locator(table.row).first();
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expect(row).toBeVisible();
+      if ((await row.getAttribute('aria-expanded')) !== 'true')
+        await row.click({ position: { x: 2, y: 2 } });
+      const inset = await row.evaluate((el) => getComputedStyle(el).paddingLeft);
+      expect(parseFloat(inset)).toBeGreaterThan(0);
+      await expect(page.locator(table.detail)).toHaveCSS('padding-left', inset);
+      await expect(page.locator(table.detail)).toHaveCSS('padding-right', inset);
+    }
+  });
+}

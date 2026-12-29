@@ -378,7 +378,7 @@
   #port-table .hold-row {
     gap: 5px;
     font-size: var(--fs-8);
-    padding: var(--space-2) 2px;
+    padding: var(--space-2) var(--row-inset);
   }
   #port-table .th.hold-row {
     font-size: var(--fs-9);
@@ -696,7 +696,7 @@
     align-items: center;
     row-gap: 1px;
     margin: 0;
-    padding: var(--space-2) 2px;
+    padding: var(--space-2) var(--row-inset);
     min-height: 44px;
     border: 0;
     border-bottom: 1px solid var(--line);
@@ -779,7 +779,7 @@
     top: env(safe-area-inset-top, 0px);
     z-index: 1;
     display: block;
-    padding: 10px 2px var(--space-1);
+    padding: 10px var(--row-inset) var(--space-1);
     border-bottom: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink-3);
@@ -801,7 +801,7 @@
   #snaps-list .snap-row-compact:not(.th) {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--space-1);
-    padding: var(--space-3) 2px;
+    padding: var(--space-3) var(--row-inset);
     border-bottom: 1px solid var(--line);
     font-size: var(--fs-7);
   }
@@ -826,10 +826,6 @@
     border-bottom: 1px solid var(--line);
     border-radius: var(--radius-none);
     background: var(--surface-2);
-  }
-  #tx-ledger-list .snap-detail-actions,
-  #snaps-list .snap-detail-actions {
-    padding-inline: var(--space-3);
   }
 }
 
