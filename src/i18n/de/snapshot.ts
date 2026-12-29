@@ -66,6 +66,9 @@ export const editor: typeof En.editor = {
   editTitle: 'Monatsstand bearbeiten',
   previousMonth: 'Vorheriger Monat',
   nextMonth: 'Nächster Monat',
+  previousMissing: 'Vorheriger Monat, in dieser Richtung fehlt ein Monat',
+  nextMissing: 'Nächster Monat, in dieser Richtung fehlt ein Monat',
+  monthMissing: 'Monat, noch kein Monatsstand',
   month: 'Monat',
   summaryLabel: 'Zusammenfassung dieses Monatsstands',
   notesOptional: 'Notizen (optional)',
@@ -152,6 +155,7 @@ export const editor: typeof En.editor = {
     `${label}: ${value} ist mehr als zehnmal ${higher ? 'höher' : 'niedriger'} als ${previous} im ${month}. Prüfe auf Tippfehler.`,
   copiedUnchanged: (month) =>
     `Aus ${month} übernommen. Die Werte sind unverändert; bitte vor dem Speichern prüfen.`,
+  stillCopied: (month, names) => `Noch aus ${month} übernommen: ${names}.`,
   staleHoldings: (accounts) =>
     `${accounts}: Der Kontostand hat sich geändert, die Positionswerte nicht. Aktualisiere sie, sonst stimmt der Gewinn nicht.`,
   missingValues: (count) =>

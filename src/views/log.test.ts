@@ -9,6 +9,7 @@ import {
   revealSnapshot,
   setImportPanelOpen,
   showTransactions,
+  createTxDetail,
 } from './log';
 import type { Snapshot, Transaction } from '../types';
 
@@ -616,6 +617,14 @@ describe('renderLog', () => {
     expect(ledger.querySelector('[data-ledger-label="Amount"]')?.textContent).toContain('€');
     expect(ledger.querySelector('.tx-row-badge')).toBeNull();
     expect(ledger.querySelector('.tx-row-sub')?.textContent).toContain('Buy');
+  });
+
+  it('shows in the expanded transaction only what the row does not', () => {
+    const panel = createTxDetail(makeTx(11n, { currency: 'EUR', source: 'trade_republic' }), 'k');
+    const text = panel.textContent!;
+    expect(text).toContain('ISIN');
+    expect(text).toContain('Shares');
+    for (const repeated of ['Name', 'Amount', 'Currency']) expect(text).not.toContain(repeated);
   });
 
   it('uses the type as the unnamed transaction title without repeating it in metadata', () => {

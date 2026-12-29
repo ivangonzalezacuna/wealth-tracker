@@ -67,6 +67,9 @@ export const editor: typeof En.editor = {
   editTitle: 'Editar registro mensual',
   previousMonth: 'Mes anterior',
   nextMonth: 'Mes siguiente',
+  previousMissing: 'Mes anterior, falta un mes en esta dirección',
+  nextMissing: 'Mes siguiente, falta un mes en esta dirección',
+  monthMissing: 'Mes, aún sin registro',
   month: 'Mes',
   summaryLabel: 'Resumen de este registro',
   notesOptional: 'Notas (opcional)',
@@ -150,6 +153,7 @@ export const editor: typeof En.editor = {
     `${label}: ${value} es más de 10 veces ${higher ? 'mayor' : 'menor'} que ${previous} en ${month}. Comprueba si hay una errata.`,
   copiedUnchanged: (month) =>
     `Copiado de ${month}. Los valores no han cambiado; compruébalos antes de guardar.`,
+  stillCopied: (month, names) => `Todavía copiado de ${month}: ${names}.`,
   staleHoldings: (accounts) =>
     `${accounts}: el total de la cuenta ha cambiado pero sus posiciones no. Actualízalas o la ganancia saldrá mal.`,
   missingValues: (count) =>

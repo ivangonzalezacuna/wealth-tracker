@@ -20,7 +20,7 @@ import { attachCombobox, type ComboboxHandle } from './combobox';
 import { infoTip, attachInfoTips } from './infoTip';
 import { attachEtfPopovers } from './etfPopover';
 import { fmtDay, currentMonth, fmtEur2, fmtMoney2, fmtMon, safeColor, esc } from '../utils';
-import { lastLoggableMonth, shiftMonth } from '../model/monthCalendar';
+import { lastLoggableMonth, monthRange, shiftMonth } from '../model/monthCalendar';
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
 import { validateStatementMonth } from '../import/snapshotDraft';
@@ -240,6 +240,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     });
     overlay.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
+      target.dataset.touched = '';
       if (!target.value.trim()) delete target.dataset.converted;
       if (target.dataset.pdfCurrency && !target.value.trim()) {
         delete target.dataset.pdfCurrency;
@@ -554,8 +555,26 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         monthInput.showPicker?.();
       } catch {}
     });
+    // Last month is left out: it is the one Add opens, so it is not overdue yet.
+    const logged = (opts.existingMonths || []).map((m) => m.slice(0, 7)).sort();
+    const missing = logged.length
+      ? monthRange(logged[0]!, shiftMonth(lastLoggableMonth(), -1)).filter(
+          (m) => !logged.includes(m),
+        )
+      : [];
     const updateMonthControls = () => {
       const month = monthInput?.value || '';
+      const isMissing = missing.includes(month);
+      overlay.querySelector('.snapd-month')!.classList.toggle('is-missing', isMissing);
+      monthInput?.setAttribute('aria-label', isMissing ? t.editor.monthMissing : t.editor.month);
+      for (const by of [-1, 1]) {
+        const arrow = overlay.querySelector<HTMLButtonElement>(`[data-month-step="${by}"]`)!;
+        const ahead = !!month && missing.some((m) => (by < 0 ? m < month : m > month));
+        const plain = by < 0 ? t.editor.previousMonth : t.editor.nextMonth;
+        const flagged = by < 0 ? t.editor.previousMissing : t.editor.nextMissing;
+        arrow.classList.toggle('has-missing', ahead);
+        arrow.setAttribute('aria-label', ahead ? flagged : plain);
+      }
       monthLabel.textContent = month ? fmtMon(month) : t.editor.month;
       overlay.querySelector<HTMLButtonElement>('[data-month-step="1"]')!.disabled =
         month >= lastLoggableMonth();
@@ -1269,6 +1288,10 @@ async function _submit(): Promise<void> {
       !opts.existing && !replacing && opts.mode !== 'edit' && opts.prefill
         ? accountsWithStaleEtfValues(_getDialogAccounts(opts.accounts), _reviewed, opts.prefill)
         : [];
+    const stillCopied =
+      !opts.existing && !replacing && opts.mode !== 'edit' && !copiedUnchanged
+        ? untouchedCopies(overlay).filter((key) => Number(_reviewed![key]) !== 0)
+        : [];
     // Catches slipped or doubled digits; zero records closed accounts.
     const previous = opts.previousFor?.(date);
     const outliers = numeric.filter(([key, value]) => {
@@ -1325,6 +1348,7 @@ async function _submit(): Promise<void> {
       </div>
       ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${t.editor.outlier(esc(labelFor(key)), fmtEur2(Number(value)), Number(value) > Number(previous![key]), fmtEur2(Number(previous![key])), esc(fmtMon(previous!.date)))}</p>`).join('')}
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">${t.editor.copiedUnchanged(esc(fmtMon(opts.copiedFromMonth!)))}</p>` : ''}
+      ${stillCopied.length && opts.copiedFromMonth ? `<p class="snapd-review-warning" role="status">${t.editor.stillCopied(esc(fmtMon(opts.copiedFromMonth)), esc(stillCopied.map((key) => labelFor(key)).join(', ')))}</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${t.editor.staleHoldings(esc(staleEtfAccounts.join(', ')))}</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${t.editor.missingValues(missingValues)}</p>` : ''}
       ${ratesHtml(result.rates || {}, date)}
@@ -1415,6 +1439,23 @@ function overshoot(total: HTMLInputElement, holdings: Iterable<HTMLInputElement>
   let allocated = 0;
   for (const input of holdings) allocated += Math.max(0, amount(input));
   return allocated - amount(total);
+}
+
+/** Accounts whose balance and holding values are still the copied ones, never edited. */
+function untouchedCopies(overlay: HTMLElement): string[] {
+  const untouched = (input: HTMLInputElement) =>
+    input.dataset.fieldStatus === 'copied' && input.dataset.touched === undefined;
+  return Array.from(overlay.querySelectorAll<HTMLInputElement>('[data-account-key]'))
+    .filter(
+      (input) =>
+        untouched(input) &&
+        Array.from(
+          input
+            .closest('.snap-dialog-account')!
+            .querySelectorAll<HTMLInputElement>('[data-etf-isin]'),
+        ).every((holding) => !holding.value.trim() || untouched(holding)),
+    )
+    .map((input) => input.dataset.accountKey!);
 }
 
 function prefillText(value: unknown): string {

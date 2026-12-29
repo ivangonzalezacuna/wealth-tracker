@@ -448,6 +448,12 @@ input:is([type='date'], [type='month']) {
   position: relative;
   display: inline-flex;
 }
+.snapd-months .has-missing,
+.snapd-month.is-missing > .btn,
+.snapd-month.is-missing.is-text > input {
+  color: var(--warn);
+  border-color: var(--warn);
+}
 .snapd-month > input {
   position: absolute;
   inset: 0;

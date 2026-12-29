@@ -281,4 +281,22 @@ describe('csvImportPanel', () => {
     expect(host.onCancel).toHaveBeenCalled();
     expect(host.confirm).not.toHaveBeenCalled();
   });
+
+  it('flags and leaves unticked N26 interest that a monthly total may already hold', () => {
+    const n26 = builtInProfiles.find((p) => p.id === 'n26')!;
+    const stored = { ...storedBuy, id: 'old', isin: '', name: '', shares: 0, price: 0 };
+    const total = { ...stored, type: 'INTEREST', date: '2026-01-01', amount: 99, source: n26.id };
+    const el = open(
+      [
+        'Booking Date,Value Date,Partner Name,Type,Amount (EUR)',
+        '2026-01-01,2026-01-01,N26,Interest,3.00',
+      ].join('\n'),
+      makeHost([total as Transaction]),
+      n26,
+    );
+    expect(el.textContent).toContain('May be counted');
+    expect(el.querySelector<HTMLInputElement>('.tx-row input[type="checkbox"]')!.checked).toBe(
+      false,
+    );
+  });
 });
