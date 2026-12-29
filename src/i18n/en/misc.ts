@@ -41,6 +41,8 @@ export const misc = {
   unknownCsv: 'Unsupported CSV format: no known profile matches the header.',
   newerToOpen: 'This database needs a newer app version. Update before opening it.',
   newerToImport: 'This database needs a newer app version. Update before importing it.',
+  newerBackup: 'This backup needs a newer app version. Update before restoring it.',
+  newerOnDrive: 'The data in Drive needs a newer app version. Update before syncing.',
   openElsewhere: 'Wealth Tracker is open in another tab or window.',
   keptChanging: 'The database kept changing while saving. Try again.',
   duplicateSnapshots: (month: string) =>

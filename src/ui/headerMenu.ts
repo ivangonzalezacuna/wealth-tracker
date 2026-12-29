@@ -1,3 +1,4 @@
+import { BUILD_COMMIT, BUILD_DATE } from '../buildInfo';
 import { rememberPhotoCopy, type Account } from '../auth/google';
 import { t } from '../i18n';
 import { languageToggle } from './languageToggle';
@@ -98,6 +99,7 @@ export function headerMenuMarkup(): string {
         <div class="header-menu-note">${t.shell.signedInNote}</div>
         <button type="button" id="btn-signout" role="menuitem" class="header-menu-item" tabindex="-1">${SIGN_OUT_ICON}<span>${t.shell.signOut}</span></button>
       </div>
+      <div class="header-menu-note">${t.shell.build(BUILD_DATE, BUILD_COMMIT)}</div>
     </div>
   </div>
   <div class="side-account" role="group" aria-label="${t.shell.theme.menuGroup}">
@@ -112,6 +114,7 @@ export function headerMenuMarkup(): string {
     ${languageToggle('side-lang')}
     <button type="button" id="btn-side-changes" class="btn btn-sm btn-outline" hidden>${t.compare.seeChanges}</button>
     <div class="side-signed" hidden><span class="side-signed-note">${t.shell.sideNote(null)}</span><button type="button" id="btn-side-signout" class="btn btn-sm btn-outline">${t.shell.signOut}</button></div>
+    <div class="side-build">${t.shell.build(BUILD_DATE, BUILD_COMMIT)}</div>
   </div>`;
 }
 

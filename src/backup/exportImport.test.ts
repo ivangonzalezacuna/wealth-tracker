@@ -225,9 +225,9 @@ describe('validateBackup', () => {
     expect(validateBackup(obj)).toBeNull();
   });
 
-  it('too-high schemaVersion returns null', () => {
+  it('a backup from a newer app says so', () => {
     const obj = { ...validBackupObj(), schemaVersion: BACKUP_SCHEMA_VERSION + 1 };
-    expect(validateBackup(obj)).toBeNull();
+    expect(() => validateBackup(obj)).toThrow('needs a newer app version');
   });
 
   it('missing data returns null', () => {

@@ -78,6 +78,18 @@ function idbSet(data: unknown, key: string = IDB_KEY): Promise<void> {
   return idbWrite((store) => store.put(data, key));
 }
 
+let _onNewerData: (() => void) | null = null;
+
+/** Called when a database turns out to be from a newer app than this one. */
+export function onNewerData(fn: () => void): void {
+  _onNewerData = fn;
+}
+
+function newerDataError(message: string): Error {
+  _onNewerData?.();
+  return new Error(message);
+}
+
 function getDbVersion(db: Database): number {
   const result = db.exec("SELECT value FROM meta WHERE key = 'schema_version'");
   if (result.length === 0 || result[0].values.length === 0) return 0;
@@ -108,7 +120,7 @@ async function openDatabase(): Promise<Database> {
     if (existing) {
       const currentVersion = getDbVersion(db);
       if (currentVersion > SCHEMA_VERSION) {
-        throw new Error(t.misc.newerToOpen);
+        throw newerDataError(t.misc.newerToOpen);
       }
       if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
       validateFinancialData(readFinancialData(db));
@@ -229,8 +241,22 @@ export async function atomicFinancialWrite(action: (db: Database) => void): Prom
 
 function assertCurrentSchema(db: Database): void {
   const currentVersion = getDbVersion(db);
-  if (currentVersion > SCHEMA_VERSION) throw new Error(t.misc.newerToImport);
+  if (currentVersion > SCHEMA_VERSION) throw newerDataError(t.misc.newerToImport);
   if (currentVersion < SCHEMA_VERSION) applyMigrations(db, currentVersion);
+}
+
+/** Stops an upload from replacing data that a newer app wrote. Unreadable files pass. */
+export async function assertNotNewer(data: Uint8Array): Promise<void> {
+  const SQL = await getSqlJs();
+  const db = new SQL.Database(data);
+  let version = 0;
+  try {
+    version = getDbVersion(db);
+  } catch {
+  } finally {
+    db.close();
+  }
+  if (version > SCHEMA_VERSION) throw newerDataError(t.misc.newerOnDrive);
 }
 
 export const RESET_KEY = 'reset:id';

@@ -46,6 +46,10 @@ export const misc: typeof En.misc = {
     'Diese Datenbank braucht eine neuere App-Version. Aktualisiere, bevor du sie öffnest.',
   newerToImport:
     'Diese Datenbank braucht eine neuere App-Version. Aktualisiere, bevor du sie importierst.',
+  newerBackup:
+    'Diese Sicherung braucht eine neuere App-Version. Aktualisiere, bevor du sie wiederherstellst.',
+  newerOnDrive:
+    'Die Daten in Drive brauchen eine neuere App-Version. Aktualisiere, bevor du synchronisierst.',
   openElsewhere: 'Wealth Tracker ist in einem anderen Tab oder Fenster geöffnet.',
   keptChanging: 'Die Datenbank hat sich beim Speichern ständig geändert. Versuche es noch einmal.',
   duplicateSnapshots: (month) =>

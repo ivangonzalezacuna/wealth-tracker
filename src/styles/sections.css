@@ -640,6 +640,11 @@ body.signed-out {
     font-size: var(--fs-8);
     color: var(--ink-3);
   }
+  .side-build {
+    font-size: var(--fs-8);
+    line-height: 16px;
+    color: var(--ink-3);
+  }
   .side-signed-note {
     min-width: 0;
     overflow: hidden;
@@ -648,7 +653,7 @@ body.signed-out {
   }
   header #app-sub {
     position: fixed;
-    bottom: calc(var(--space-4) + var(--foot-h, 102px) + var(--space-3));
+    bottom: calc(var(--space-4) + var(--foot-h, 126px) + var(--space-3));
     left: var(--space-4);
     width: calc(var(--sidebar-w) - 2 * var(--space-4));
     margin: 0;
@@ -658,7 +663,7 @@ body.signed-out {
   }
   header #auth-bar {
     bottom: calc(
-      var(--space-4) + var(--foot-h, 102px) + var(--space-3) + var(--sub-h, 16px) + var(--space-1)
+      var(--space-4) + var(--foot-h, 126px) + var(--space-3) + var(--sub-h, 16px) + var(--space-1)
     );
     padding-top: var(--space-3);
     border-top: 1px solid var(--line-2);
@@ -686,13 +691,13 @@ body.signed-out {
     margin: 0;
   }
   body.signed-out header {
-    --foot-h: 62px;
+    --foot-h: 86px;
   }
   header:has(#btn-side-changes:not([hidden])) {
-    --foot-h: 146px;
+    --foot-h: 170px;
   }
   body.signed-out header:has(#btn-side-changes:not([hidden])) {
-    --foot-h: 106px;
+    --foot-h: 130px;
   }
 }
 

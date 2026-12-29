@@ -29,6 +29,7 @@ export const shell: typeof en = {
   },
   accountMenu: 'Menú de cuenta: tema y cerrar sesión',
   accountMenuWith: (status: string) => `Menú de cuenta. ${status}`,
+  build: (date, commit) => `Versión ${date}, ${commit}`,
   signedInNote: 'Sesión iniciada con Google',
   signedInAs: (email: string) => `Sesión iniciada como ${email}`,
   sideNote: () => 'Conectado',

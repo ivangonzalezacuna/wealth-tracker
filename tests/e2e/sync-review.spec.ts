@@ -8,7 +8,12 @@ const NEWER = '2026-01-03T00:00:00.000Z';
 type Values = Record<string, number>;
 
 /** This device and Drive each change the synced copy of one November snapshot. */
-async function setup(page: Page, local: Values, cloud: Values) {
+async function setup(
+  page: Page,
+  local: Values,
+  cloud: Values,
+  { newerCloud = false, copyVersion = SYNCED } = {},
+) {
   await preparePage(page);
   const drive = { data: [] as number[], version: SYNCED, uploads: 0 };
   await page.route('https://www.googleapis.com/**', async (route) => {
@@ -29,7 +34,7 @@ async function setup(page: Page, local: Values, cloud: Values) {
   await gotoApp(page);
   await waitForSyncIdle(page);
   drive.data = await page.evaluate(
-    async ({ local, cloud, synced }) => {
+    async ({ local, cloud, synced, newerCloud, copyVersion }) => {
       const load = (window as unknown as E2EWindow).__wtE2E.load;
       const engine = await load<typeof import('../../src/sync/engine')>('/src/sync/engine.ts');
       const connection =
@@ -61,13 +66,18 @@ async function setup(page: Page, local: Values, cloud: Values) {
       write(start);
       const base = db.export();
       write({ ...start, ...cloud });
+      const version = db.exec("SELECT value FROM meta WHERE key = 'schema_version'")[0];
+      const setVersion = (value: unknown) =>
+        db.run("UPDATE meta SET value = ? WHERE key = 'schema_version'", [String(value)]);
+      if (newerCloud) setVersion(999);
       const onDrive = db.export();
+      setVersion(version.values[0][0]);
       write({ ...start, ...local });
       const onDevice = db.export();
       db.close();
 
       await connection.importDb(onDevice, { preserveLocalTransactions: false });
-      await connection.saveSyncedCopy(base, synced);
+      await connection.saveSyncedCopy(base, copyVersion);
       await meta.setDriveVersion(synced);
       await meta.setLastSyncTimestamp(synced);
       await meta.setLastLocalChangeTimestamp('2026-01-02T00:00:00.000Z');
@@ -75,7 +85,7 @@ async function setup(page: Page, local: Values, cloud: Values) {
       await engine.loadPendingState();
       return Array.from(onDrive);
     },
-    { local, cloud, synced: SYNCED },
+    { local, cloud, synced: SYNCED, newerCloud, copyVersion },
   );
   return drive;
 }
@@ -184,6 +194,30 @@ test('leaving the choice for later changes nothing', async ({ page }) => {
   await expect(page.locator('.review-overlay')).toHaveCount(0);
   expect(await values(page)).toMatchObject({ cash: 1500 });
   expect(drive.uploads).toBe(0);
+});
+
+test('an older app cannot replace newer data in Drive', async ({ page }) => {
+  // No matching synced copy, so only the two whole copies are offered.
+  const drive = await setup(
+    page,
+    { cash: 1500 },
+    { cash: 1700 },
+    { newerCloud: true, copyVersion: 'older' },
+  );
+  drive.version = NEWER;
+  await pull(page);
+  await page.evaluate(async () => {
+    const load = (window as unknown as E2EWindow).__wtE2E.load;
+    const app = await load<typeof import('../../src/app/restore')>('/src/app/restore.ts');
+    void app.openSyncConflictResolver();
+  });
+  await page.click('.js-conflict-keep-local');
+  await page.click('.js-conflict-ok');
+  await page.click('.js-confirm-ok');
+
+  await expect(page.locator('.toast')).toContainText('needs a newer app version');
+  expect(drive.uploads).toBe(0);
+  expect(await values(page)).toMatchObject({ cash: 1500 });
 });
 
 test('waiting changes are listed from the account menu or sidebar', async ({ page }) => {

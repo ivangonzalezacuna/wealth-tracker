@@ -27,6 +27,7 @@ export const shell = {
   },
   accountMenu: 'Account menu: theme and sign out',
   accountMenuWith: (status: string) => `Account menu. ${status}`,
+  build: (date: string, commit: string) => `Build ${date}, ${commit}`,
   signedInNote: 'Signed in with Google',
   signedInAs: (email: string) => `Signed in as ${email}`,
   sideNote: (email: string | null) => (email ? `Signed in as ${email}` : 'Signed in with Google'),

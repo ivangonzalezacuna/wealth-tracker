@@ -6,6 +6,7 @@ import {
   summarizeDb,
   buildEmptyDb,
   unseenResetId,
+  assertNotNewer,
   loadSyncedCopy,
   saveSyncedCopy,
   RESET_KEY,
@@ -43,6 +44,7 @@ let _onDataReset: (() => Promise<void>) | null = null;
 let _hasCopy = false;
 let _mayMerge = () => true;
 let _deferred = false;
+let _summarized = '';
 let _onMerged: (() => Promise<void>) | null = null;
 
 const UPLOAD_DEBOUNCE_MS = 5_000;
@@ -229,6 +231,13 @@ async function keepCopyIfInStep(version: string): Promise<void> {
   if ((await loadSyncedCopy().catch(() => null))?.version !== version) {
     await keepSyncedCopy(data, version);
   }
+}
+
+/** A version already synced or summarised was readable; any other is checked. */
+async function assertMayReplace(cloudTime: string): Promise<void> {
+  if (cloudTime === _summarized || cloudTime === (await getDriveVersion())) return;
+  const cloud = await downloadDbFile();
+  if (cloud) await assertNotNewer(cloud.data);
 }
 
 interface Attempt extends MergeResult {
@@ -479,6 +488,8 @@ export async function pushToCloud(
       return true;
     }
 
+    if (cloudTime) await assertMayReplace(cloudTime);
+
     const data = exportDb();
     if (!data) {
       throw new Error(t.misc.exportFailedForSync);
@@ -559,7 +570,10 @@ export function cancelPendingUpload(): void {
 
 export async function summarizeCloudCopy(): Promise<DbSummary | null> {
   const result = await downloadDbFile();
-  return result && summarizeDb(result.data);
+  if (!result) return null;
+  const summary = await summarizeDb(result.data);
+  _summarized = result.modifiedTime;
+  return summary;
 }
 
 export function summarizeLocalCopy(): Promise<DbSummary | null> {
@@ -605,6 +619,7 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
 /** A failed upload may still have reached Drive, so ask Drive before saying it did not. */
 async function uploadEmptyDb(data: Uint8Array): Promise<string> {
   const fileId = await findDbFile();
+  if (fileId) await assertMayReplace(fileId.modifiedTime);
   try {
     return await uploadDbFile(data, fileId);
   } catch (err) {

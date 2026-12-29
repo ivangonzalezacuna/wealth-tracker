@@ -127,11 +127,11 @@ export function validateBackup(raw: unknown): BackupFile | null {
   if (!isRecord(raw)) return null;
   const b = raw as Partial<BackupFile>;
   if (b.app !== 'wealth-tracker') return null;
+  if (Number(b.schemaVersion) > BACKUP_SCHEMA_VERSION) throw new Error(t.misc.newerBackup);
   if (
     typeof b.schemaVersion !== 'number' ||
     !Number.isInteger(b.schemaVersion) ||
-    b.schemaVersion < 1 ||
-    b.schemaVersion > BACKUP_SCHEMA_VERSION
+    b.schemaVersion < 1
   )
     return null;
   if (!isIsoTimestamp(b.exportedAt)) return null;

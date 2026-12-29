@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { onNewerData } from '../db/connection';
 import { t } from '../i18n';
 import { notify } from '../ui/toast';
 import { hasDrafts } from '../views/settings/draftBar';
@@ -12,11 +13,15 @@ const TAB_LOCK = 'wt-open';
 type Blocker = keyof typeof t.shell.update.blocked;
 type UpdateGuards = Record<'isSyncBusy' | 'hasConflict', () => boolean>;
 
-export async function updateBlocker(guards: UpdateGuards): Promise<Blocker | null> {
+export async function updateBlocker(
+  guards: UpdateGuards,
+  newerData = false,
+): Promise<Blocker | null> {
   // The only await, so nothing can start between the checks and the reload.
   const held = (await navigator.locks?.query())?.held ?? [];
   if (guards.isSyncBusy()) return 'sync';
-  if (guards.hasConflict()) return 'conflict';
+  // With newer data only the update can settle a conflict, and a reload keeps local changes.
+  if (!newerData && guards.hasConflict()) return 'conflict';
   if (hasDrafts()) return 'drafts';
   if (document.querySelector('.dialog-overlay:not([hidden])')) return 'dialog';
   if (document.activeElement?.matches('input:not([type="file"]), textarea, select'))
@@ -76,6 +81,14 @@ export function initPwaUpdate(guards: UpdateGuards): void {
 
   let waiting = false;
   let applied = false;
+  let newerData = false;
+  let worker: ServiceWorkerRegistration | undefined;
+  const lookForUpdate = (): void => void worker?.update().catch(() => {});
+
+  onNewerData(() => {
+    newerData = true;
+    lookForUpdate();
+  });
 
   const apply = (): void => {
     applied = true;
@@ -84,7 +97,7 @@ export function initPwaUpdate(guards: UpdateGuards): void {
   };
 
   const check = async (tapped = false): Promise<void> => {
-    const blocker = await updateBlocker(guards);
+    const blocker = await updateBlocker(guards, newerData);
     if (applied) return;
     const justOpened = !touched && Date.now() - openedAt < FRESH_OPEN_MS;
     if (blocker === null && (tapped || document.hidden || justOpened)) apply();
@@ -102,9 +115,11 @@ export function initPwaUpdate(guards: UpdateGuards): void {
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
-      setInterval(() => registration.update().catch(() => {}), CHECK_INTERVAL_MS);
+      worker = registration;
+      if (newerData) lookForUpdate();
+      setInterval(lookForUpdate, CHECK_INTERVAL_MS);
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') registration.update().catch(() => {});
+        if (document.visibilityState === 'visible') lookForUpdate();
       });
     },
   });
