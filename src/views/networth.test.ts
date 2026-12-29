@@ -702,6 +702,22 @@ describe('renderNW', () => {
     expect(opt.legend.selected?.['Monthly withdrawal']).not.toBe(false);
   });
 
+  it('tells in the tooltip what a paid amount is worth today', () => {
+    mockSettings['nw_inflation_rate'] = '2';
+    mockSettings['dd_retirement_date'] = '2046-01';
+    mockSettings['dd_withdrawal_fixed'] = '7000';
+    renderNW([makeSnap('2026-01', 5000, 2000)]);
+    switchToDrawdownTab();
+    const opt = chartFor('c-nw-decumulation')!.option as AnyRec;
+    const paid = opt.series.find((x: AnyRec) => x.name === 'Monthly withdrawal').data[0];
+    const html = opt.tooltip.formatter([
+      { seriesName: 'Monthly withdrawal', axisValue: paid[0], value: paid },
+    ]);
+    // First payment is Feb 2046, 241 months after the Jan 2026 snapshot.
+    const worth = Math.round(paid[1] / 1.02 ** (241 / 12));
+    expect(html.replace(/[.,\s]/g, '')).toContain(`worth${worth}€today`);
+  });
+
   it('shades the zero-balance zone when the money runs out', () => {
     mockSettings['dd_withdrawal_fixed'] = '5000';
     renderNW([makeSnap('2026-01', 5000, 2000)]);
@@ -730,6 +746,16 @@ describe('renderNW', () => {
     expect(
       parseNumberInput((ddEl.querySelector('#dd-withdrawal') as HTMLInputElement).value, 'money'),
     ).toBe(fixed);
+  });
+
+  it('shows the amount as typed, without converting it to today’s euros', () => {
+    mockSettings['nw_inflation_rate'] = '2';
+    mockSettings['dd_retirement_date'] = '2046-01';
+    mockSettings['dd_withdrawal_fixed'] = '7000';
+    renderNW([makeSnap('2026-01', 5000, 2000)]);
+    const panel = switchToDrawdownTab();
+    expect((panel.querySelector('#dd-withdrawal') as HTMLInputElement).value).toBe('7.000');
+    expect(panel.querySelector('.dd-figures')!.textContent).toMatch(/7\.000\s€/);
   });
 
   it('keeps the Fixed amount after typing a % rate, switching strategy and reloading', () => {

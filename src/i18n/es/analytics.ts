@@ -64,6 +64,7 @@ export const analytics: typeof En.analytics = {
   irrTip:
     'Tu rentabilidad anual personal. A diferencia de la cifra anterior, tiene en cuenta cuándo aportaste o retiraste dinero.',
   irrSub: (early) => `XIRR, anualizada${early ? ' (pocos datos)' : ''}`,
+  needsMoneyIn: 'necesita ingresos o valores por posición',
   irrNeeds: 'faltan flujos de dinero y valor final',
   unrealized: 'Plusvalía latente',
   unrealizedTip:
@@ -74,17 +75,10 @@ export const analytics: typeof En.analytics = {
   purchaseCost: (amount) => `coste de adquisición ${amount}`,
   importToCalculate: 'importa transacciones para calcularlo',
   totalBalance: 'Saldo total',
-  balanceChange: 'Variación del saldo',
-  balanceChangeTip:
-    'Variación porcentual del saldo entre el primer y el último registro mensual. Incluye ingresos y retiradas; no es la rentabilidad ajustada por flujos.',
   changeThisYear: 'Variación este año',
   changeThisYearTip:
     'Crecimiento del patrimonio neto desde el cierre del año anterior, incluido el dinero aportado o retirado.',
   needsPriorYear: 'falta un registro del año anterior',
-  cagr: 'Crecimiento anual (CAGR)',
-  cagrTip:
-    'Crecimiento anual compuesto del patrimonio neto, incluidos ingresos y retiradas. Con historiales cortos pueden salir cifras muy altas.',
-  cagrSub: (n, early) => `${months(n)}${early ? ' (pocos datos)' : ''}`,
   monthsRecorded: (n) => `${n}/12 meses registrados`,
   yoy: 'Variación interanual',
   yoyTip:
@@ -186,9 +180,11 @@ export const analytics: typeof En.analytics = {
     year: 'ver las transacciones de este año',
   },
   mixedBasisAll:
-    'La rentabilidad usa ingresos en lugar de compras, porque a los valores de fin de mes les faltan valores por posición o incluyen efectivo. Puede ser menos precisa.',
+    'La rentabilidad usa ingresos en lugar de compras, porque los valores por posición a fin de mes y las compras registradas no coinciden. Puede ser menos precisa.',
   mixedBasis: (month, others) =>
-    `La rentabilidad de ${month}${others ? ` y ${num(others)} ${plural(others, 'mes más', 'meses más')}` : ''} usa ingresos en lugar de compras, porque a los valores de fin de mes les faltan valores por posición o incluyen efectivo. Puede ser menos precisa.`,
+    `La rentabilidad de ${month}${others ? ` y ${num(others)} ${plural(others, 'mes más', 'meses más')}` : ''} usa ingresos en lugar de compras, porque los valores por posición a fin de mes y las compras registradas no coinciden. Puede ser menos precisa.`,
+  leftOut: (accounts) =>
+    `Las rentabilidades incluyen las posiciones con valor a fin de mes. El efectivo no cuenta. No se incluyen: ${accounts}.`,
   jump: (month, others) =>
     `En ${month}${others ? ` (y ${others} más)` : ''} tus inversiones crecieron más de un 20% por encima de las compras o ingresos registrados. Si aportaste dinero entonces, regístralo en Registrar o contará como rentabilidad.`,
 };

@@ -100,3 +100,35 @@ describe('findOversells', () => {
     expect([...findOversells(stored, [early])]).toEqual([early]);
   });
 });
+
+describe('typed-in duplicates', () => {
+  const buy = {
+    date: '2026-12-02',
+    type: 'BUY',
+    isin: 'IE00B4L5Y983',
+    amount: -630,
+    shares: 6.5,
+    price: 0,
+    fee: 0,
+    tax: 0,
+    currency: 'EUR',
+    fxRate: 1,
+    name: 'Fund',
+    category: '',
+    note: '',
+  } as const;
+  const typed = { ...buy, id: 'manual|1|a', source: 'manual' };
+  const file = { ...buy, id: 'trade_republic|x', source: 'trade_republic' };
+
+  it('flags a new row matching a typed one, once per typed row', () => {
+    const rows = classifyPreviewRows([typed], [file, { ...file, id: 'trade_republic|y' }]);
+    expect(rows.map((r) => [r.status, r.likelyTyped])).toEqual([
+      ['new', true],
+      ['new', false],
+    ]);
+  });
+
+  it('leaves a different amount alone', () => {
+    expect(classifyPreviewRows([typed], [{ ...file, amount: -600 }])[0].likelyTyped).toBe(false);
+  });
+});

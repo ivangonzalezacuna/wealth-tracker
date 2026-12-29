@@ -1,3 +1,4 @@
+import { interestTaxEntries } from './interestTax';
 import { t } from '../i18n';
 import type { Snapshot, Account, Transaction } from '../types';
 import { TxType } from '../types';
@@ -10,11 +11,6 @@ import { shiftMonth } from './monthCalendar';
 interface XirrCashFlow {
   date: string;
   amount: number;
-}
-
-export function cagr(first: number, last: number, months: number): number | null {
-  if (months < 12 || first <= 0 || last < 0) return null;
-  return Math.pow(last / first, 12 / months) - 1;
 }
 
 export function twrFromMonthlyReturns(monthlyReturns: MonthlyReturnPoint[]): number | null {
@@ -89,6 +85,18 @@ interface InvestmentPerformanceData {
   externalCashFlows: NormalizedExternalCashFlow[];
   monthlyReturns: InvestmentReturnPoint[];
   latestInvestmentValue: number | null;
+  /** Value of the measured assets at the start and end of each period. */
+  periods: MeasuredPeriod[];
+  /** Accounts with a balance but no holding values, so trade-based months skip them. */
+  leftOut: string[];
+}
+
+interface MeasuredPeriod {
+  startMonth: string;
+  endMonth: string;
+  startValue: number;
+  endValue: number;
+  leftOut: string[];
 }
 
 function monthKey(date: string): string | null {
@@ -155,24 +163,92 @@ export function normalizeExternalCashFlows(
   return { monthlyExternalFlows, externalCashFlows };
 }
 
-function holdsOnlyTradedSecurities(
+/** Shares per ISIN after all trades up to and including `month`. */
+function sharesHeld(txs: Transaction[], month: string): Map<string, number> {
+  const held = new Map<string, number>();
+  const trades = txs
+    .filter((tx) => tx.isin && tx.date.slice(0, 7) <= month)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  for (const tx of trades) {
+    const shares = held.get(tx.isin!) ?? 0;
+    if (tx.type === TxType.BUY) held.set(tx.isin!, shares + Math.abs(tx.shares || 0));
+    else if (tx.type === TxType.SELL) held.set(tx.isin!, shares - Math.abs(tx.shares || 0));
+    else if (tx.type === TxType.SPLIT && tx.shares > 0) held.set(tx.isin!, shares * tx.shares);
+  }
+  return held;
+}
+
+/** Latest traded price of each ISIN traded in `month`. */
+function lastPrices(txs: Transaction[], month: string): Map<string, number> {
+  const prices = new Map<string, number>();
+  const traded = new Set<string>();
+  for (const tx of [...txs].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (!tx.isin || tx.date.slice(0, 7) > month) continue;
+    if (tx.date.startsWith(month) && (tx.type === TxType.BUY || tx.type === TxType.SELL))
+      traded.add(tx.isin);
+    if (tx.type === TxType.SPLIT && tx.shares > 0) {
+      const price = prices.get(tx.isin);
+      if (price) prices.set(tx.isin, price / tx.shares);
+    } else if ((tx.type === TxType.BUY || tx.type === TxType.SELL) && tx.shares) {
+      const price = Math.abs(toBase(tx.amount || 0, tx.currency, tx.fxRate) / tx.shares);
+      if (price > 0) prices.set(tx.isin, price);
+    }
+  }
+  return new Map([...prices].filter(([isin]) => traded.has(isin)));
+}
+
+/**
+ * The month-end value of the holdings, when trades can explain it: everything owned has a
+ * value and nothing valued lacks a purchase. Cash and accounts without holding values are
+ * outside it. `null` means the month has to be measured by deposits.
+ */
+function tradedValue(
   snap: Snapshot,
+  month: string,
   accounts: Account[],
+  txs: Transaction[],
   bought: Set<string>,
-): boolean {
-  return accounts
-    .filter((account) => (account.moneyType || '').toLowerCase() === 'investment')
-    .every((account) => {
-      const value = sumSnapshotValues(snap, [account]);
-      if (!value) return true;
-      const positions = Object.entries(accountPositionValues(snap, account.id || account.key!));
-      const held = positions.reduce((total, [, v]) => total + v, 0);
-      return (
-        positions.length > 0 &&
-        Math.abs(held - value) <= 1 &&
-        positions.every(([isin, v]) => v === 0 || bought.has(isin))
-      );
-    });
+  lastValued: Map<string, { month: string; isins: string[] }>,
+): { value: number; leftOut: string[] } | null {
+  const valued = new Map<string, number>();
+  const leftOut: string[] = [];
+  let value = 0;
+  for (const account of accounts) {
+    if ((account.moneyType || '').toLowerCase() !== 'investment') continue;
+    const id = account.id || account.key!;
+    const positions = Object.entries(accountPositionValues(snap, id));
+    if (positions.length === 0) {
+      if (sumSnapshotValues(snap, [account])) {
+        // Values that come back later, or vanish with no sale, are a gap in the data.
+        const last = lastValued.get(id);
+        const sold = (isin: string) =>
+          txs.some((tx) => {
+            const m = tx.date.slice(0, 7);
+            return tx.type === TxType.SELL && tx.isin === isin && m > last!.month && m <= month;
+          });
+        if (last && (last.month > month || !last.isins.every(sold))) return null;
+        leftOut.push(account.label);
+      }
+      continue;
+    }
+    for (const [isin, v] of positions) {
+      if (v !== 0 && !bought.has(isin)) return null;
+      valued.set(isin, (valued.get(isin) ?? 0) + v);
+      value += v;
+    }
+  }
+  if (valued.size === 0 && leftOut.length > 0) return null;
+  const prices = leftOut.length ? lastPrices(txs, month) : null;
+  for (const [isin, shares] of sharesHeld(txs, month)) {
+    // Smaller leftovers are rounding, not a holding.
+    if (shares <= 0.001) continue;
+    if (!valued.has(isin)) return null;
+    // Values far below the shares held mean some sit in an account that was left out.
+    // Only checked in trade months, where the price is current and money moves.
+    const price = prices?.get(isin);
+    if (price && valued.get(isin)! < 0.6 * shares * price) return null;
+  }
+  return { value, leftOut };
 }
 
 /** Without deposits, purchases count as performance and overstate TWR/IRR. */
@@ -180,6 +256,8 @@ export function lacksExternalFlows(perf: InvestmentPerformanceData, txs: Transac
   return (
     perf.monthlyReturns.length > 0 &&
     perf.externalCashFlows.length === 0 &&
+    // Holdings bought once and simply held need no further money in.
+    perf.monthlyReturns.some((r) => r.basis !== 'trades') &&
     txs.some((tx) => tx.type === TxType.BUY)
   );
 }
@@ -194,38 +272,62 @@ export function buildInvestmentPerformanceData(
   const cashBasis: FlowBasis = accounts.some((a) => (a.id || a.key) === combinedAccount)
     ? 'deposits-and-transfers'
     : 'deposits';
-  type Point = { month: string; value: number; traded: boolean };
-  const periods: Array<{ start: Point; end: Point }> = [];
+  type Point = { month: string; value: number; traded: ReturnType<typeof tradedValue> };
+  const pairs: Array<{ start: Point; end: Point }> = [];
+  const lastValued = new Map<string, { month: string; isins: string[] }>();
+  for (const snap of snaps)
+    for (const { id, key } of accounts) {
+      const isins = Object.keys(accountPositionValues(snap, id || key!));
+      if (isins.length) lastValued.set(id || key!, { month: snap.date.slice(0, 7), isins });
+    }
   let prev: Point | null = null;
 
   for (const snap of snaps) {
     const month = monthKey(snap.date);
     const value = allInvestmentAccountsValue(snap, accounts);
     if (!month || value === null) continue;
-    const point = { month, value, traded: holdsOnlyTradedSecurities(snap, accounts, bought) };
-    if (prev && monthsBetween(prev.month, month) > 0) periods.push({ start: prev, end: point });
+    const measured = tradedValue(snap, month, accounts, txs, bought, lastValued);
+    // Holdings worth nothing beside a cash balance leave the balance as the measure.
+    const traded = measured && measured.value === 0 && value > 0 ? null : measured;
+    const point = { month, value, traded };
+    if (prev && monthsBetween(prev.month, month) > 0) pairs.push({ start: prev, end: point });
     prev = point;
   }
 
+  const leftOut = new Set<string>();
+  const periods = pairs.map(({ start, end }) => {
+    const trades = start.traded && end.traded;
+    const skipped = trades ? [...new Set([...start.traded!.leftOut, ...end.traded!.leftOut])] : [];
+    skipped.forEach((a) => leftOut.add(a));
+    return {
+      basis: (trades ? 'trades' : cashBasis) as FlowBasis,
+      startMonth: start.month,
+      endMonth: end.month,
+      startValue: trades ? start.traded!.value : start.value,
+      endValue: trades ? end.traded!.value : end.value,
+      leftOut: skipped,
+    };
+  });
+
   const basisByMonth = new Map<string, FlowBasis>();
-  for (const { start, end } of periods) {
-    const basis: FlowBasis = start.traded && end.traded ? 'trades' : cashBasis;
-    for (let back = monthsBetween(start.month, end.month) - 1; back >= 0; back--)
-      basisByMonth.set(shiftMonth(end.month, -back), basis);
+  for (const { basis, startMonth, endMonth } of periods) {
+    for (let back = monthsBetween(startMonth, endMonth) - 1; back >= 0; back--)
+      basisByMonth.set(shiftMonth(endMonth, -back), basis);
   }
   const { monthlyExternalFlows, externalCashFlows } = normalizeExternalCashFlows(
     txs,
     (month) => basisByMonth.get(month) ?? cashBasis,
   );
 
-  const measured = periods.filter(({ start }) => start.value > 0);
-  const monthlyReturns = measured.map(({ start, end }): InvestmentReturnPoint => {
-    const from = Date.parse(monthEndDate(start.month)!);
-    const to = Date.parse(monthEndDate(end.month)!);
+  const measured = periods.filter(({ startValue }) => startValue > 0);
+  const monthlyReturns = measured.map((period): InvestmentReturnPoint => {
+    const { startMonth, endMonth, startValue, endValue } = period;
+    const from = Date.parse(monthEndDate(startMonth)!);
+    const to = Date.parse(monthEndDate(endMonth)!);
     // Netted per day, so reinvested dividends add nothing.
     const byDate = new Map<string, number>();
     for (const flow of externalCashFlows) {
-      if (flow.month <= start.month || flow.month > end.month) continue;
+      if (flow.month <= startMonth || flow.month > endMonth) continue;
       byDate.set(flow.date, (byDate.get(flow.date) || 0) + flow.portfolioFlow);
     }
     // Reusing sale proceeds adds no new money.
@@ -242,17 +344,17 @@ export function buildInvestmentPerformanceData(
       }
     }
     // Modified Dietz, weighted so large sales or late buys cannot distort the base.
-    const invested = start.value + Math.max(addedForTime, added - start.value);
+    const invested = startValue + Math.max(addedForTime, added - startValue);
     const externalFlow = added - takenOut;
-    const gain = end.value - start.value - externalFlow;
+    const gain = endValue - startValue - externalFlow;
     return {
-      date: end.month,
-      startValue: start.value,
-      endValue: end.value,
+      date: endMonth,
+      startValue,
+      endValue,
       externalFlow,
       return: gain / invested,
-      months: monthsBetween(start.month, end.month),
-      basis: basisByMonth.get(end.month)!,
+      months: monthsBetween(startMonth, endMonth),
+      basis: period.basis,
     };
   });
 
@@ -264,27 +366,39 @@ export function buildInvestmentPerformanceData(
     externalCashFlows,
     monthlyReturns,
     latestInvestmentValue,
+    periods,
+    leftOut: [...leftOut],
   };
 }
 
-export function irrCashFlows(
-  snaps: Snapshot[],
-  accounts: Account[],
-  perf: InvestmentPerformanceData,
+/**
+ * Where one period ends on a different value than the next starts on (the measure changed),
+ * the difference counts as money moved in or out, not as performance.
+ */
+export function measureShifts(
+  periods: Array<{ endMonth: string; startValue: number; endValue: number }>,
 ): XirrCashFlow[] {
-  const first = snaps.find((snap) => (allInvestmentAccountsValue(snap, accounts) ?? 0) > 0);
-  const latest = snaps.at(-1);
-  if (!first || !latest || perf.latestInvestmentValue === null) return [];
-  const from = monthKey(first.date);
-  const to = monthKey(latest.date);
-  if (!from || !to || from === to) return [];
+  return periods.slice(1).flatMap((next, i) => {
+    const amount = periods[i].endValue - next.startValue;
+    const date = monthEndDate(periods[i].endMonth)!;
+    return Math.abs(amount) < 0.005 ? [] : [{ date, amount }];
+  });
+}
+
+export function irrCashFlows(perf: InvestmentPerformanceData): XirrCashFlow[] {
+  const from = perf.periods.findIndex((p) => p.startValue > 0);
+  if (from < 0 || perf.latestInvestmentValue === null) return [];
+  const periods = perf.periods.slice(from);
+  const first = periods[0];
+  const last = periods.at(-1)!;
   return [
-    { date: monthEndDate(first.date)!, amount: -allInvestmentAccountsValue(first, accounts)! },
+    { date: monthEndDate(first.startMonth)!, amount: -first.startValue },
     ...perf.externalCashFlows
-      .filter((flow) => flow.month > from && flow.month <= to)
+      .filter((flow) => flow.month > first.startMonth && flow.month <= last.endMonth)
       .map(({ date, amount }) => ({ date, amount })),
-    { date: monthEndDate(latest.date)!, amount: perf.latestInvestmentValue },
-  ];
+    ...measureShifts(periods),
+    { date: monthEndDate(last.endMonth)!, amount: last.endValue },
+  ].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function mixedBasisNote(returns: InvestmentReturnPoint[], txs: Transaction[]): string {
@@ -445,11 +559,6 @@ export function rollingAnnualizedReturnFromMonthlyReturns(
   return result;
 }
 
-export function totalReturn(first: number, current: number): number | null {
-  if (first <= 0) return null;
-  return (current - first) / first;
-}
-
 export function ytdBaseline(snaps: Snapshot[]): Snapshot | null {
   if (snaps.length < 2) return null;
   const latest = snaps[snaps.length - 1];
@@ -471,15 +580,6 @@ export function ytdBaseline(snaps: Snapshot[]): Snapshot | null {
     }
   }
   return ytdSnap;
-}
-
-export function ytdReturn(snaps: Snapshot[]): number | null {
-  const ytdSnap = ytdBaseline(snaps);
-  if (!ytdSnap) return null;
-  const latest = snaps[snaps.length - 1];
-  const ytdTotal = snapTotal(ytdSnap);
-  if (ytdTotal <= 0) return null;
-  return (snapTotal(latest) - ytdTotal) / ytdTotal;
 }
 
 export function absoluteGain(current: number, totalContributed: number): number {
@@ -549,15 +649,29 @@ interface DividendMetrics {
 }
 
 export function dividendMetrics(
-  transactions: Array<{ type: string; date: string; amount: number }>,
+  transactions: Array<{
+    type: string;
+    date: string;
+    amount: number;
+    tax?: number;
+    isin?: string;
+    source?: string;
+  }>,
   currentPortfolioValue: number,
   totalCostBasis: number,
 ): DividendMetrics {
-  const incTxs = transactions.filter((t) => t.type === 'DIVIDEND' || t.type === 'INTEREST');
+  const interestTaxes = interestTaxEntries(transactions);
+  const incTxs = transactions.filter(
+    (t) => t.type === 'DIVIDEND' || t.type === 'INTEREST' || interestTaxes.has(t),
+  );
   const byMonthMap = new Map<string, number>();
   for (const tx of incTxs) {
     const month = tx.date.substring(0, 7);
-    byMonthMap.set(month, (byMonthMap.get(month) || 0) + Math.abs(tx.amount));
+    byMonthMap.set(
+      month,
+      (byMonthMap.get(month) || 0) +
+        (interestTaxes.has(tx) ? tx.tax || tx.amount : Math.abs(tx.amount)),
+    );
   }
   const monthlyBreakdown = Array.from(byMonthMap.entries())
     .sort((a, b) => a[0].localeCompare(b[0]))

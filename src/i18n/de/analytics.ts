@@ -63,6 +63,7 @@ export const analytics: typeof En.analytics = {
   irrTip:
     'Deine persönliche Rendite pro Jahr. Anders als der Wert oben berücksichtigt sie, wann du Geld ein- oder ausgezahlt hast.',
   irrSub: (early) => `XIRR, annualisiert${early ? ' (wenig Daten)' : ''}`,
+  needsMoneyIn: 'benötigt Einzahlungen oder Positionswerte',
   irrNeeds: 'braucht Zahlungsströme und Endwert',
   unrealized: 'Buchgewinn',
   unrealizedTip:
@@ -73,16 +74,9 @@ export const analytics: typeof En.analytics = {
   purchaseCost: (amount) => `Einstandswert ${amount}`,
   importToCalculate: 'Transaktionen importieren, um das zu berechnen',
   totalBalance: 'Gesamtsaldo',
-  balanceChange: 'Saldenveränderung',
-  balanceChangeTip:
-    'Prozentuale Saldenveränderung vom ersten zum neuesten Monatsstand. Enthält Ein- und Auszahlungen; keine bereinigte Anlagerendite.',
   changeThisYear: 'Seit Jahresbeginn',
   changeThisYearTip: 'Vermögenszuwachs seit Ende des Vorjahres, inklusive Ein- und Auszahlungen.',
   needsPriorYear: 'braucht einen Monatsstand aus dem Vorjahr',
-  cagr: 'Wachstum pro Jahr (CAGR)',
-  cagrTip:
-    'Durchschnittliches jährliches Wachstum des Gesamtvermögens, inklusive Ein- und Auszahlungen. Bei kurzer Historie können die Werte ungewöhnlich hoch sein.',
-  cagrSub: (n, early) => `${months(n)}${early ? ' (wenig Daten)' : ''}`,
   monthsRecorded: (n) => `${n}/12 Monate erfasst`,
   yoy: 'Veränderung zum Vorjahr',
   yoyTip:
@@ -185,9 +179,11 @@ export const analytics: typeof En.analytics = {
     year: 'Transaktionen dieses Jahres ansehen',
   },
   mixedBasisAll:
-    'Die Rendite nutzt Einzahlungen statt Käufe, weil den Monatsendwerten Positionswerte fehlen oder sie Bargeld enthalten. Sie kann ungenauer sein.',
+    'Die Rendite nutzt Einzahlungen statt Käufe, weil Positionswerte zum Monatsende und erfasste Käufe nicht zusammenpassen. Sie kann ungenauer sein.',
   mixedBasis: (month, others) =>
-    `Die Rendite für ${month}${others ? ` und ${num(others)} ${plural(others, 'weiteren Monat', 'weitere Monate')}` : ''} nutzt Einzahlungen statt Käufe, weil den Monatsendwerten Positionswerte fehlen oder sie Bargeld enthalten. Sie kann ungenauer sein.`,
+    `Die Rendite für ${month}${others ? ` und ${num(others)} ${plural(others, 'weiteren Monat', 'weitere Monate')}` : ''} nutzt Einzahlungen statt Käufe, weil Positionswerte zum Monatsende und erfasste Käufe nicht zusammenpassen. Sie kann ungenauer sein.`,
+  leftOut: (accounts) =>
+    `Renditen umfassen Positionen mit Monatsendwerten. Bargeld zählt nicht mit. Nicht enthalten: ${accounts}.`,
   jump: (month, others) =>
     `Im ${month}${others ? ` (und ${others} weiteren Monaten)` : ''} sind deine Anlagen um mehr als 20% über die erfassten Käufe oder Einzahlungen hinaus gewachsen. Hast du damals Geld eingezahlt, trage es unter „Erfassen“ ein, sonst zählt es als Rendite.`,
 };

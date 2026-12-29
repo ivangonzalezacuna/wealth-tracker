@@ -886,19 +886,13 @@ export function txDetailId(key: string): string {
 
 export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   const parts: string[] = [];
-  if (tx.name) parts.push(detailFieldHtml(t.log.columns.name, esc(tx.name)));
   if (tx.isin)
     parts.push(detailFieldHtml(t.log.detail.isin, esc(tx.isin), { tone: 'hold-detail-isin' }));
-  parts.push(
-    detailFieldHtml(t.log.columns.amount, fmtTxMoney(tx.amount || 0, tx.currency), {
-      tone: (tx.amount || 0) < 0 ? 'neg' : 'pos',
-    }),
-  );
   if (tx.shares) parts.push(detailFieldHtml(t.log.detail.shares, fmtShares(tx.shares)));
   if (tx.price) parts.push(detailFieldHtml(t.log.detail.price, fmtTxMoney(tx.price, tx.currency)));
   if (tx.fee) parts.push(detailFieldHtml(t.log.detail.fee, fmtTxMoney(tx.fee, tx.currency)));
   if (tx.tax) parts.push(detailFieldHtml(t.log.detail.tax, fmtTxMoney(tx.tax, tx.currency)));
-  if (tx.currency)
+  if (tx.currency && tx.currency.toUpperCase() !== 'EUR')
     parts.push(detailFieldHtml(t.log.detail.currency, esc(tx.currency.toUpperCase())));
   if (tx.fxRate && tx.fxRate !== 1)
     parts.push(detailFieldHtml(t.log.detail.fxRate, esc(String(tx.fxRate))));
@@ -1287,11 +1281,7 @@ function renderTxList(txs: Transaction[]): void {
             : '';
         prevMonth = month;
         const day = byDate ? fmtDay(tx.date).replace(/ \d{4}$/, '') : fmtDay(tx.date);
-        const sub = [
-          day,
-          tx.name ? txTypeLabel(tx.type || '-') : '',
-          tx.source ? sourceLabel(tx.source) : '',
-        ]
+        const sub = [day, tx.name ? txTypeLabel(tx.type || '-') : '']
           .filter(Boolean)
           .map(esc)
           .join(' · ');

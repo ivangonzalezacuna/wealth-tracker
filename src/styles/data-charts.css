@@ -526,6 +526,11 @@ body.chart-expanded-open {
   color: var(--ink);
   font-weight: 600;
 }
+.ec-tt-sub {
+  text-align: right;
+  color: var(--ink-3);
+  font-size: var(--fs-7);
+}
 .ec-tt-foot {
   margin-top: var(--space-1);
   padding-top: var(--space-1);

@@ -164,7 +164,12 @@ export function openCsvImportPreview(
     rows = classifyPreviewRows(host.existing(), parsed.transactions, parsed.numberErrorRows);
     excluded = defaultExcluded(rows);
     review = new Set(
-      rows.filter((r) => r.unmapped || r.numberError || r.status === 'changed').map((r) => r.idx),
+      rows
+        .filter(
+          (r) =>
+            r.unmapped || r.numberError || r.likelyTyped || r.maybeStored || r.status === 'changed',
+        )
+        .map((r) => r.idx),
     );
     const hasNew = rows.some((r) => r.status === 'new');
     statusFilter = hasNew && rows.some((r) => r.status !== 'new') ? 'new' : '';
@@ -216,6 +221,8 @@ export function openCsvImportPreview(
         label: t.csv.status.differs,
         title: t.csv.status.differsTitle,
       };
+    if (r.maybeStored)
+      return { cls: 'status-warn', label: t.csv.status.counted, title: t.csv.status.countedTitle };
     if (excluded.has(r.idx))
       return { cls: 'status-empty', label: t.csv.status.excluded, title: '' };
     if (oversells.has(r.tx))
@@ -228,6 +235,8 @@ export function openCsvImportPreview(
       };
     if (r.numberError)
       return { cls: 'status-warn', label: t.csv.status.check, title: t.csv.status.checkTitle };
+    if (r.likelyTyped)
+      return { cls: 'status-warn', label: t.csv.status.typed, title: t.csv.status.typedTitle };
     return { cls: 'status-ok', label: t.csv.status.new, title: '' };
   }
 
@@ -374,6 +383,8 @@ export function openCsvImportPreview(
       );
     const changed = rows.filter((r) => r.status === 'changed').length;
     if (changed) items.push(`<li>${t.csv.changedRows(changed)}</li>`);
+    const typed = rows.filter((r) => r.likelyTyped && isIncluded(r)).length;
+    if (typed) items.push(`<li>${t.csv.typedRows(typed)}</li>`);
     if (oversells.size)
       items.push(
         `<li class="import-issue-block">${t.csv.oversells(oversells.size)} <button type="button" class="btn-link" id="btn-exclude-oversells">${t.csv.excludeOversells(oversells.size)}</button></li>`,

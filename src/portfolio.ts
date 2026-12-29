@@ -2,6 +2,7 @@ import { DEFAULT_ITEM_COLOR } from './colors';
 import { getHoldings, getISINMap, getMETA } from './store/config';
 import { TxType } from './types';
 import { computeCostBasis } from './model/costbasis';
+import { interestTaxEntries } from './model/interestTax';
 import { toBase } from './fx';
 import type {
   Transaction,
@@ -58,6 +59,8 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       exited: basis.exited,
     };
   }
+
+  const interestTaxes = interestTaxEntries(sorted);
 
   for (const tx of sorted) {
     const isin = tx.isin || '';
@@ -132,7 +135,15 @@ export function computePD(rows: Transaction[], opts: ComputeOptions = {}): Portf
       const taxVal = toBase(canonicalTax, tx.currency, tx.fxRate);
       const src = tx.source || 'unknown';
       taxBySource[src] = (taxBySource[src] || 0) + taxVal;
-      otherTax -= taxVal;
+      if (!interestTaxes.has(tx)) {
+        otherTax -= taxVal;
+      } else {
+        const month = tx.date.slice(0, 7);
+        intByMonth[month] = (intByMonth[month] || 0) + taxVal;
+        intTaxByMonth[month] = (intTaxByMonth[month] || 0) + taxVal;
+        totalInterest += taxVal;
+        interestBySource[src] = (interestBySource[src] || 0) + taxVal;
+      }
     } else if (tx.type === TxType.FEE) {
       const feeValue =
         Math.abs(toBase(tx.amount || 0, tx.currency, tx.fxRate)) +

@@ -297,6 +297,18 @@ describe('transactionDialog', () => {
     expect(tx!.fxRate).toBeCloseTo(0.9);
   });
 
+  it.each(['', '0', '-0.9'])('refuses a foreign transaction with rate "%s"', async (rate) => {
+    const p = transactionDialog();
+    fillRequired();
+    setField('txd-currency', 'USD');
+    (document.querySelector('#txd-currency') as HTMLInputElement).dispatchEvent(new Event('input'));
+    setField('txd-fxrate', rate);
+    getSubmit()!.click();
+    expect(document.querySelector('#txd-fxrate')!.getAttribute('aria-invalid')).toBe('true');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(await p).toBeNull();
+  });
+
   it('stores a typed tax as a charge', async () => {
     const p = transactionDialog();
     fillRequired();

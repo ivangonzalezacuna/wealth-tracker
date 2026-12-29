@@ -32,26 +32,31 @@ import {
   _monthDiff,
   renderNW,
   _persistDrawdownSetting,
-  _deflateByInflation,
   _buildAccountForecastInputs,
   _setPanelHtml,
 } from '../networth';
 
 function _renderDecumulationChart(
   ddSeries: ReturnType<typeof decumulationSeries>,
-  ddRealSeries: Array<{ month: string; value: number }> | null,
   startingCorpus: number,
   endMonth: string | null,
+  offsetMonths: number,
 ): void {
   const times = ddSeries.map((p) => monthToTime(p.month));
-  const balanceName = ddRealSeries
-    ? t.retirement.balanceReal(nw._inflationRate)
-    : t.retirement.balance;
-  const balance = (ddRealSeries ?? ddSeries).map((p, i) => [times[i], p.value] as Pt);
+  const balance = ddSeries.map((p, i) => [times[i], p.value] as Pt);
   const last = times[times.length - 1];
   const depletion = endMonth ? monthToTime(endMonth) : null;
   const refill = endMonth ? ddSeries.find((p) => p.month > endMonth && p.value > 0) : undefined;
   const depletedEnd = refill ? monthToTime(refill.month) : last;
+
+  const worth = (time: unknown, seriesName: string): string | null => {
+    const i = times.indexOf(Number(time));
+    const p = ddSeries[i];
+    if (!p || nw._inflationRate <= 0) return null;
+    const amount = seriesName === t.retirement.balance ? p.value : p.withdrawal;
+    const prices = Math.pow(1 + nw._inflationRate / 100, (offsetMonths + i + 1) / 12);
+    return t.retirement.worthToday(fmtEur(amount / prices));
+  };
 
   renderChart(
     'c-nw-decumulation',
@@ -60,7 +65,7 @@ function _renderDecumulationChart(
       tooltip: {
         trigger: 'axis',
         confine: true,
-        formatter: axisTooltip({ value: (v) => fmtEur2(v) }),
+        formatter: axisTooltip({ value: (v) => fmtEur(v), sub: worth }),
       },
       xAxis: monthTimeAxis(),
       yAxis: [
@@ -75,7 +80,7 @@ function _renderDecumulationChart(
       ],
       series: [
         {
-          name: balanceName,
+          name: t.retirement.balance,
           type: 'line',
           z: 3,
           data: balance,
@@ -108,19 +113,6 @@ function _renderDecumulationChart(
             data: [{ yAxis: startingCorpus }],
           },
         },
-        ...(ddRealSeries
-          ? [
-              {
-                name: t.retirement.balanceNominal,
-                type: 'line' as const,
-                data: ddSeries.map((p, i) => [times[i], p.value] as Pt),
-                showSymbol: false,
-                smooth: 0.3,
-                lineStyle: { width: 1.25, type: [5, 3], color: c.ink3 },
-                itemStyle: { color: c.ink3 },
-              },
-            ]
-          : []),
         {
           name: t.retirement.monthlyWithdrawal,
           type: 'line',
@@ -264,7 +256,7 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   let answerHtml = '';
 
   if (liquid > 0 && withdrawal > 0) {
-    // Nominal here; inflating would double-count with _deflateByInflation.
+    // Amounts actually paid; only the chart tooltip converts to today's euros.
     ddSeries = decumulationSeries(
       liquid,
       dd.strategy,
@@ -312,9 +304,6 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
           ? t.retirement.rises(nw._inflationRate)
           : t.retirement.setInflation
         : t.retirement.sameAmount;
-
-  const ddShowReal = nw._inflationRate > 0 && ddSeries.length > 0;
-  const ddRealSeries = ddShowReal ? _deflateByInflation(ddSeries, nw._inflationRate) : null;
 
   const indexedBy = dd.strategy === 'four-pct' ? nw._inflationRate : 0;
   const breakEvenMonthly = Math.max(
@@ -478,7 +467,13 @@ export function _renderDecumulationCard(snaps: Snapshot[], accounts: Account[]):
   );
 
   if (ddSeries.length > 0 && liquid > 0) {
-    _renderDecumulationChart(ddSeries, ddRealSeries, liquid, endMonth);
+    _renderDecumulationChart(
+      ddSeries,
+      liquid,
+      endMonth,
+      // Today's money is the latest snapshot's, not the start of retirement.
+      Math.max(0, _monthDiff(latestMonth, startMonth)),
+    );
   } else {
     disposeChart('c-nw-decumulation');
   }

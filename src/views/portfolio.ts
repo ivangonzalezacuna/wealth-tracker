@@ -833,7 +833,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   const gainLabel =
     snapMarketValue !== null ? t.portfolio.unrealizedGainPositions : t.portfolio.unrealizedGain;
   const totalDivGross = pd.totalDivNet + pd.totalTax;
-  const totalInterestGross = pd.totalIntGross || pd.totalInterest - pd.totalIntTax;
   const unrealized = hasKnownPositionValues ? gain : summaryGain;
   const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
   const unrealizedBasis = hasKnownPositionValues
@@ -844,12 +843,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       ? t.portfolio.fromBalance
       : '';
   const totalReturn =
-    (unrealized ?? 0) +
-    pd.realizedPnL +
-    pd.totalDivNet +
-    pd.totalInterest -
-    pd.standaloneFees -
-    pd.otherTax;
+    (unrealized ?? 0) + pd.realizedPnL + pd.totalDivNet - pd.standaloneFees - pd.otherTax;
   const unrealizedTip = hasKnownPositionValues
     ? t.portfolio.unrealizedTipHoldings
     : t.portfolio.unrealizedTipBalance;
@@ -995,7 +989,7 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
   // foldInto has never run on a real event; check Realized gain by hand (README, fund mergers).
   const phoneRow = (label: string, value: string) =>
     `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
-  const costsNet = -pd.totalTax - pd.totalIntTax - pd.otherTax - pd.standaloneFees;
+  const costsNet = -pd.totalTax - pd.otherTax - pd.standaloneFees;
   const unrealizedRow =
     unrealized !== null
       ? `<div class="row"><div class="row-label">${gainLabel} ${infoTip(unrealizedTip)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div><div class="row-val ${toneOf(unrealized)}">${fmtEurSigned(unrealized, 2) || fmtEur2(0)}</div></div>`
@@ -1004,7 +998,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     ${unrealizedRow}
     ${summaryRow(`${t.portfolio.realizedGain} ${infoTip(t.portfolio.realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
     ${summaryRow(t.portfolio.dividendsGross, fmtEur2(totalDivGross))}
-    ${summaryRow(t.portfolio.interestGross, fmtEur2(totalInterestGross))}
     ${summaryRow(`${t.portfolio.feesAndTaxes} ${infoTip(t.portfolio.feesAndTaxesTip)}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
     ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
     <div class="sum-recon">${phoneRow(t.portfolio.purchaseCost, fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow(t.portfolio.feeDrag, fmtEur2(feeDrag.annualCost)) : ''}</div>

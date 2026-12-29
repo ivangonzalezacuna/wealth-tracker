@@ -382,56 +382,53 @@ export function parseWithProfile(text: string, profile: ImportProfile): ParseRes
     const fold = (into: Transaction, row: Transaction) => {
       if (numberErrorRows.has(row)) numberErrorRows.add(into);
     };
-    const interestByMonth: Record<string, Transaction> = {};
-    const taxRowsByMonth: Record<string, Transaction[]> = {};
+    // One row per booking date, so a later file with more of the month adds rows, not totals.
+    const interestByDate = new Map<string, Transaction>();
+    const taxes: Transaction[] = [];
     const rest: Transaction[] = [];
 
     for (const tx of filtered) {
       if (tx.type === 'INTEREST') {
-        const month = tx.date.slice(0, 7);
-        if (interestByMonth[month]) {
-          interestByMonth[month].amount += tx.amount;
-          fold(interestByMonth[month], tx);
+        const interest = interestByDate.get(tx.date);
+        if (interest) {
+          interest.amount += tx.amount;
+          fold(interest, tx);
         } else {
-          interestByMonth[month] = tx;
+          interestByDate.set(tx.date, tx);
         }
       } else if (tx.type === 'TAX') {
-        const month = tx.date.slice(0, 7);
-        (taxRowsByMonth[month] ??= []).push(tx);
+        taxes.push(tx);
       } else {
         rest.push(tx);
       }
     }
 
-    const unmatchedTaxRows: Transaction[] = [];
-    for (const [month, taxes] of Object.entries(taxRowsByMonth)) {
-      const interest = interestByMonth[month];
+    const dates = [...interestByDate.keys()].sort();
+    // Tax follows interest: the latest one already booked, so a longer file cannot move it.
+    for (const tax of taxes) {
+      const month = tax.date.slice(0, 7);
+      const before = [month, shiftMonth(month, -1)];
+      const after = [month, shiftMonth(month, 1)];
+      const soon = new Date(Date.parse(tax.date) + 3 * 86_400_000).toISOString().slice(0, 10);
+      const date =
+        dates.filter((d) => d <= tax.date && d.startsWith(month)).at(-1) ??
+        // Booked a few days ahead of its own month's interest.
+        dates.find((d) => d > tax.date && d <= soon && d.startsWith(month)) ??
+        dates.filter((d) => d <= tax.date && before.includes(d.slice(0, 7))).at(-1) ??
+        dates.find((d) => d > tax.date && after.includes(d.slice(0, 7)));
+      const interest = date ? interestByDate.get(date) : undefined;
       if (interest) {
-        for (const tax of taxes) {
-          interest.tax = (interest.tax || 0) + tax.amount;
-          interest.amount += tax.amount;
-          fold(interest, tax);
-        }
-      } else {
-        unmatchedTaxRows.push(...taxes);
-      }
-    }
-
-    for (const tax of unmatchedTaxRows) {
-      const taxMonth = tax.date.slice(0, 7);
-      const prevMonth = shiftMonth(taxMonth, -1);
-      const nextMonth = shiftMonth(taxMonth, 1);
-      const candidate = interestByMonth[prevMonth] || interestByMonth[nextMonth];
-      if (candidate) {
-        candidate.tax = (candidate.tax || 0) + tax.amount;
-        candidate.amount += tax.amount;
-        fold(candidate, tax);
+        interest.tax = (interest.tax || 0) + tax.amount;
+        interest.amount += tax.amount;
+        fold(interest, tax);
       } else {
         rest.push(tax);
       }
     }
 
-    filtered = [...Object.values(interestByMonth), ...rest];
+    // Marks rows stored per booking date; earlier ids stood for a whole month.
+    for (const interest of interestByDate.values()) interest.id += '~d';
+    filtered = [...interestByDate.values(), ...rest];
   }
 
   const unmapped: UnmappedType[] = Object.entries(unmappedCounts)

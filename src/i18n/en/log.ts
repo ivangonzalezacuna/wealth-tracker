@@ -190,6 +190,12 @@ export const csv = {
     exceedsTitle: 'Sells more shares than held; exclude it to continue',
     unknown: 'Unknown type',
     unknownTitle: (type: string) => `Stored as "${type}"`,
+    counted: 'May be counted',
+    countedTitle:
+      'An earlier import may include this in a monthly total; tick it only if it is missing',
+    typed: 'Possible duplicate',
+    typedTitle:
+      'You already typed in one with the same date, type and amount; untick this one to skip it',
     check: 'Check values',
     checkTitle: 'A number could not be read and was set to 0',
     new: 'New',
@@ -211,6 +217,8 @@ export const csv = {
     `${num(count)} ${plural(count, 'cell', 'cells')} could not be read as numbers and were set to 0 ${list}. New rows with them are left out unless you tick them.`,
   changedRows: (count: number) =>
     `${num(count)} ${plural(count, 'row already in the ledger differs from this file. The stored version is', 'rows already in the ledger differ from this file. The stored versions are')} kept.`,
+  typedRows: (count: number) =>
+    `${num(count)} ${plural(count, 'row looks like a transaction you typed in. Untick it', 'rows look like transactions you typed in. Untick them')} to avoid counting twice.`,
   oversells: (count: number) =>
     `${num(count)} ${plural(count, 'sell exceeds the shares held. Exclude it', 'sells exceed the shares held. Exclude them')} to continue.`,
   excludeOversells: (count: number) => plural(count, 'Exclude it', 'Exclude them'),

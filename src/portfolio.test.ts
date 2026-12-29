@@ -122,9 +122,16 @@ describe('computePD', () => {
 
   it('keeps a dividend tax refund negative and counts separate tax entries', () => {
     const refund = { ...divTx('X', '2025-01-01', 10), tax: 2 };
-    const entry = { ...interestTx('2025-02-01', 0), type: TxType.TAX, tax: 20 };
+    const entry = {
+      ...interestTx('2025-02-01', 0),
+      source: 'n26' as const,
+      type: TxType.TAX,
+      tax: 20,
+    };
     const pd = computePD([refund, entry])!;
-    expect([pd.totalTax, pd.otherTax]).toEqual([-2, -20]);
+    expect([pd.totalTax, pd.otherTax]).toEqual([-2, 0]);
+    // Booked by the bank on no holding, the entry is interest tax.
+    expect([pd.totalInterest, pd.intHist[0].gross, pd.intHist[0].tax]).toEqual([20, 0, -20]);
   });
 
   it('accumulates dividends and tax', () => {

@@ -88,9 +88,9 @@ export const annualReport = {
   costSection: 'Taxes and fees',
   monthSection: 'Net worth at month end',
   footerMethod: (method: string) =>
-    `Cost is calculated by ${method}. Returns cover investment accounts and are not annualised. Money in and out counts from its date: purchases, sales and dividends where all investment accounts hold only securities, otherwise deposits and withdrawals. Month values are read as month-end values.`,
+    `Cost is calculated by ${method}. Returns cover investment accounts and are not annualised. Money in and out counts from its date: purchases, sales and dividends where every holding has a month-end value (cash and accounts without holding values are then left out), otherwise deposits and withdrawals. Month values are read as month-end values.`,
   footerPrices:
-    'Price changes are not shown separately unless every month was measured from purchases.',
+    'Price changes are not shown separately unless every month was measured from purchases, with no account left out.',
   footerDisclaimer:
     'Foreign amounts in transactions use the rate stored with each entry. This is a summary of your own records, not a tax certificate: it does not calculate Vorabpauschale, Teilfreistellung or the Sparer-Pauschbetrag.',
 };
