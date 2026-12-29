@@ -50,15 +50,28 @@ test('segmented toggles slide their highlight, also after a rebuild', async ({ p
       return top('dd-strategy-toggle') - top('nw-planning-card');
     });
   const before = await offsetInPanel();
-  await page.evaluate(() => {
-    document.addEventListener('transitionrun', (e) => {
-      const el = e.target as HTMLElement;
-      if (e.pseudoElement === '::before' && el.id === 'dd-strategy-toggle')
-        document.body.dataset.slid = 'true';
-    });
+  // Slow the slide so it is still running whenever the test looks.
+  await page.addStyleTag({
+    content: '.tab-indicator-animate::before { transition-duration: 60s !important; }',
   });
+  await page.evaluate(() => {
+    let last = document.getElementById('dd-strategy-toggle');
+    new MutationObserver(() => {
+      const el = document.getElementById('dd-strategy-toggle');
+      if (el === last) return;
+      last = el;
+      document.body.dataset.rebuilds = String(Number(document.body.dataset.rebuilds ?? 0) + 1);
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  const highlightX = () =>
+    strategy.evaluate((el) => new DOMMatrix(getComputedStyle(el, '::before').transform).m41);
+  const start = await highlightX();
   await strategy.getByRole('button', { name: '% of balance' }).click();
-  await expect(page.locator('body')).toHaveAttribute('data-slid', 'true');
-  expect(await offsetInPanel()).toBeCloseTo(before, 1);
+  // The click redraws the panel, and saving the choice redraws it again.
+  await expect(page.locator('body')).toHaveAttribute('data-rebuilds', '2');
   await expectHighlight(strategy);
+  const end = await strategy.evaluate((el) => parseFloat(el.style.getPropertyValue('--tab-x')));
+  await expect.poll(highlightX).toBeGreaterThan(start);
+  expect(await highlightX()).toBeLessThan(end);
+  expect(await offsetInPanel()).toBeCloseTo(before, 1);
 });
