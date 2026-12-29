@@ -29,6 +29,7 @@ export const shell: typeof en = {
   },
   accountMenu: 'Kontomenü: Design und Abmelden',
   accountMenuWith: (status: string) => `Kontomenü. ${status}`,
+  build: (date, commit) => `Stand ${date}, ${commit}`,
   signedInNote: 'Mit Google angemeldet',
   signedInAs: (email: string) => `Angemeldet als ${email}`,
   sideNote: () => 'Angemeldet',
