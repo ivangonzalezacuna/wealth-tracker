@@ -1713,4 +1713,32 @@ describe('snapshotDialog', () => {
     expect(arrow(-1).classList).not.toContain('has-missing');
     getCancel()!.click();
   });
+
+  it('names the copied balances that were never edited', async () => {
+    snapshotDialog(
+      baseOpts({
+        prefill: { date: '2024-06', cash: 100, broker: 900 },
+        copiedFromMonth: '2024-05',
+      }),
+    );
+    setField('snapd-acc-cash', '250');
+    await reviewDraft();
+    const review = document.querySelector('.snapd-review')!.textContent!;
+    expect(review).toContain('Still copied from May 2024: Broker.');
+    getCancel()!.click();
+  });
+
+  it('does not name a copied balance that was typed again unchanged', async () => {
+    snapshotDialog(
+      baseOpts({
+        prefill: { date: '2024-06', cash: 100, broker: 900 },
+        copiedFromMonth: '2024-05',
+      }),
+    );
+    setField('snapd-acc-cash', '250');
+    setField('snapd-acc-broker', '900');
+    await reviewDraft();
+    expect(document.querySelector('.snapd-review')!.textContent).not.toContain('Still copied');
+    getCancel()!.click();
+  });
 });

@@ -240,6 +240,7 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
     });
     overlay.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
+      target.dataset.touched = '';
       if (!target.value.trim()) delete target.dataset.converted;
       if (target.dataset.pdfCurrency && !target.value.trim()) {
         delete target.dataset.pdfCurrency;
@@ -1287,6 +1288,10 @@ async function _submit(): Promise<void> {
       !opts.existing && !replacing && opts.mode !== 'edit' && opts.prefill
         ? accountsWithStaleEtfValues(_getDialogAccounts(opts.accounts), _reviewed, opts.prefill)
         : [];
+    const stillCopied =
+      !opts.existing && !replacing && opts.mode !== 'edit' && !copiedUnchanged
+        ? untouchedCopies(overlay).filter((key) => Number(_reviewed![key]) !== 0)
+        : [];
     // Catches slipped or doubled digits; zero records closed accounts.
     const previous = opts.previousFor?.(date);
     const outliers = numeric.filter(([key, value]) => {
@@ -1343,6 +1348,7 @@ async function _submit(): Promise<void> {
       </div>
       ${outliers.map(([key, value]) => `<p class="snapd-review-warning" role="alert">${t.editor.outlier(esc(labelFor(key)), fmtEur2(Number(value)), Number(value) > Number(previous![key]), fmtEur2(Number(previous![key])), esc(fmtMon(previous!.date)))}</p>`).join('')}
       ${copiedUnchanged ? `<p class="snapd-review-warning" role="status">${t.editor.copiedUnchanged(esc(fmtMon(opts.copiedFromMonth!)))}</p>` : ''}
+      ${stillCopied.length && opts.copiedFromMonth ? `<p class="snapd-review-warning" role="status">${t.editor.stillCopied(esc(fmtMon(opts.copiedFromMonth)), esc(stillCopied.map((key) => labelFor(key)).join(', ')))}</p>` : ''}
       ${staleEtfAccounts.length ? `<p class="snapd-review-warning" role="status">${t.editor.staleHoldings(esc(staleEtfAccounts.join(', ')))}</p>` : ''}
       ${missingValues ? `<p class="snapd-review-warning" role="status">${t.editor.missingValues(missingValues)}</p>` : ''}
       ${ratesHtml(result.rates || {}, date)}
@@ -1433,6 +1439,23 @@ function overshoot(total: HTMLInputElement, holdings: Iterable<HTMLInputElement>
   let allocated = 0;
   for (const input of holdings) allocated += Math.max(0, amount(input));
   return allocated - amount(total);
+}
+
+/** Accounts whose balance and holding values are still the copied ones, never edited. */
+function untouchedCopies(overlay: HTMLElement): string[] {
+  const untouched = (input: HTMLInputElement) =>
+    input.dataset.fieldStatus === 'copied' && input.dataset.touched === undefined;
+  return Array.from(overlay.querySelectorAll<HTMLInputElement>('[data-account-key]'))
+    .filter(
+      (input) =>
+        untouched(input) &&
+        Array.from(
+          input
+            .closest('.snap-dialog-account')!
+            .querySelectorAll<HTMLInputElement>('[data-etf-isin]'),
+        ).every((holding) => !holding.value.trim() || untouched(holding)),
+    )
+    .map((input) => input.dataset.accountKey!);
 }
 
 function prefillText(value: unknown): string {

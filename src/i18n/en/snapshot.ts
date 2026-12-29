@@ -151,6 +151,7 @@ export const editor = {
     `${label}: ${value} is over 10 times ${higher ? 'higher' : 'lower'} than ${previous} in ${month}. Check for a typo.`,
   copiedUnchanged: (month: string) =>
     `Copied from ${month}. Values are unchanged; check before saving.`,
+  stillCopied: (month: string, names: string) => `Still copied from ${month}: ${names}.`,
   staleHoldings: (accounts: string) =>
     `${accounts}: the account total changed but its holding values did not. Update them, or the gain will be off.`,
   missingValues: (count: number) =>

@@ -155,6 +155,7 @@ export const editor: typeof En.editor = {
     `${label}: ${value} ist mehr als zehnmal ${higher ? 'höher' : 'niedriger'} als ${previous} im ${month}. Prüfe auf Tippfehler.`,
   copiedUnchanged: (month) =>
     `Aus ${month} übernommen. Die Werte sind unverändert; bitte vor dem Speichern prüfen.`,
+  stillCopied: (month, names) => `Noch aus ${month} übernommen: ${names}.`,
   staleHoldings: (accounts) =>
     `${accounts}: Der Kontostand hat sich geändert, die Positionswerte nicht. Aktualisiere sie, sonst stimmt der Gewinn nicht.`,
   missingValues: (count) =>
