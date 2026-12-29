@@ -63,6 +63,11 @@ export const shell: typeof en = {
     accountUnchecked: 'Das angemeldete Google-Konto konnte nicht geprüft werden',
     accountRemoved: (known: string) => `Die Daten von ${known} wurden von diesem Gerät entfernt.`,
   },
+  takenOver: {
+    title: 'In einem anderen Fenster geöffnet',
+    body: 'Wealth Tracker wurde in einem anderen Tab oder Fenster geöffnet. Dieses hier speichert nicht mehr, damit nichts überschrieben wird.',
+    confirm: 'Hier verwenden',
+  },
   signOutUnsynced: {
     title: 'Mit nicht synchronisierten Änderungen abmelden?',
     body: 'Einige Änderungen auf diesem Gerät sind noch nicht in Google Drive. Sie bleiben auf dem Gerät und werden synchronisiert, sobald du dich wieder mit demselben Konto anmeldest. Synchronisiere sicherheitshalber vorher.',

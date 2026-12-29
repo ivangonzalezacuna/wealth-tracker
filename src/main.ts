@@ -113,6 +113,8 @@ import { loadCollapseState } from './ui/collapseState';
 import { restoreCollapseFromSettings, backupCollapseToSettings } from './ui/collapseSync';
 import { renderSignature } from './renderSignature';
 import { confirmDialog } from './ui/confirmDialog';
+import { takenOverDialog } from './ui/takenOverDialog';
+import { claimDatabase, isTakenOver } from './db/tabOwner';
 import { showSigninOverlay, hideSigninOverlay, setSigninStage } from './ui/signinOverlay';
 import { initHeaderMenu } from './ui/headerMenu';
 import {
@@ -154,7 +156,6 @@ import {
   setSyncStatus,
   settleSyncStatus,
   removeDeviceData,
-  reloadOtherTabs,
 } from './app/restore';
 export { exportBackup, restoreFromBackup } from './app/restore';
 export { computePdOrThrow, persistTransactionsState } from './app/snapshotForm';
@@ -464,6 +465,10 @@ export function isInitialLoad(): boolean {
 }
 
 logEnvironment();
+claimDatabase(() => {
+  cancelPendingUpload();
+  void takenOverDialog().then(() => location.reload());
+});
 if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
 document.getElementById('app')!.innerHTML = appTemplate();
 injectEnvBanner();
@@ -1025,7 +1030,6 @@ async function switchAccount(owner: string, account: Account): Promise<boolean> 
   confirmAccount(email);
   rememberAccount(account);
   sessionStorage.setItem(REMOVED_ACCOUNT_KEY, owner);
-  reloadOtherTabs();
   await whenOverlayHistorySettled();
   location.reload();
   // Never resolves, so no pending action runs against the removed data.
@@ -1123,7 +1127,7 @@ async function bootFromCache() {
 }
 
 async function syncInBackground({ userInitiated = false } = {}) {
-  if (isSyncBusy()) return;
+  if (isTakenOver() || isSyncBusy()) return;
   if (getPendingSyncConflict() || _conflictRecovery.needsRefresh()) {
     if (userInitiated) await openSyncConflictResolver();
     return;

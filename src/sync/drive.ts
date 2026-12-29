@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 
 import { getToken, type Account } from '../auth/google';
+import { ownsDatabase } from '../db/tabOwner';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
@@ -117,7 +118,9 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
   });
 }
 
-export function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Promise<string> {
+export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Promise<string> {
+  // Another tab has newer data than this one.
+  if (!(await ownsDatabase())) throw new Error(t.misc.openElsewhere);
   if (existing) {
     return withRetry(async () => {
       const token = await getToken();

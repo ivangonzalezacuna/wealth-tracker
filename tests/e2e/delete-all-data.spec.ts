@@ -190,24 +190,25 @@ test('a delete whose response got lost still counts', async ({ browser }) => {
 });
 
 for (const dialog of [false, true]) {
-  const name = dialog ? 'another tab with an open dialog' : 'another open tab';
-  test(`${name} reloads without the deleted data`, async ({ browser }) => {
+  const name = dialog ? 'a tab with an open dialog' : 'an earlier tab';
+  test(`${name} comes back without the deleted data`, async ({ browser }) => {
     const page = await openDevice(browser, fakeDrive());
     await importCsvFixture(page);
     await waitForSynced(page);
+    if (dialog) {
+      await openTab(page, 'tab-log');
+      await page.click('#btn-add-tx');
+    }
     const other = await page.context().newPage();
     await gotoApp(other);
     await other.waitForFunction(() => '__wtE2E' in window);
     await waitForSynced(other);
-    if (dialog) {
-      await openTab(other, 'tab-log');
-      await other.click('#btn-add-tx');
-    }
 
-    await deleteAll(page);
+    await deleteAll(other);
+    await page.getByRole('button', { name: 'Use here' }).click();
 
-    await expect.poll(() => transactionCount(other).catch(() => -1)).toBe(0);
-    await expect(other.locator('[aria-modal="true"]')).toHaveCount(0);
+    await expect.poll(() => transactionCount(page).catch(() => -1)).toBe(0);
+    await expect(page.locator('[aria-modal="true"]')).toHaveCount(0);
     await page.context().close();
   });
 }

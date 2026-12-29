@@ -65,7 +65,6 @@ import { replaceCollapseState } from '../ui/collapseState';
 import { restoreCollapseFromSettings } from '../ui/collapseSync';
 import { restoreDialog } from '../ui/restoreDialog';
 import { closeAllModals } from '../ui/modalShell';
-import { whenOverlayHistorySettled } from '../ui/overlayHistory';
 import { closeCsvImportPreview } from '../ui/csvImportPanel';
 import { type SyncStatus } from '../ui/headerStatus';
 import { app } from './state';
@@ -278,15 +277,6 @@ function dropDrafts(): void {
   ss._lifecycleDirty = false;
 }
 
-/** Other tabs still hold the deleted database and would write it back. */
-const resetChannel =
-  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('wt-data-reset');
-resetChannel?.addEventListener('message', () => {
-  dropDrafts();
-  // Closing a dialog steps back in history, which would cancel an earlier reload.
-  void whenOverlayHistorySettled().then(() => location.reload());
-});
-
 function forgetStoredCopies(): Promise<void> {
   forgetDeviceData();
   clearPendingRetiredIds();
@@ -301,15 +291,9 @@ export async function removeDeviceData(): Promise<void> {
   await destroyDb();
 }
 
-export function reloadOtherTabs(): void {
-  resetChannel?.postMessage('reset');
-}
-
 onDataReset(async () => {
   dropDrafts();
-  // Before the other tabs reload, so none of them boots from the old cache.
   await forgetStoredCopies();
-  reloadOtherTabs();
 });
 
 setMergeGate(() => !document.querySelector('.dialog-overlay:not([hidden])'));

@@ -57,6 +57,11 @@ export const shell = {
     accountUnchecked: 'Could not check which Google account you signed in with',
     accountRemoved: (known: string) => `Removed the data of ${known} from this device.`,
   },
+  takenOver: {
+    title: 'Open in another window',
+    body: 'Wealth Tracker was opened in another tab or window. This one has stopped saving, so nothing gets overwritten.',
+    confirm: 'Use here',
+  },
   signOutUnsynced: {
     title: 'Sign out with unsynced changes?',
     body: 'Some changes on this device are not in Google Drive yet. They stay on this device and sync the next time you sign in with the same account. Sync first to be safe.',

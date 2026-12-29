@@ -1640,3 +1640,8 @@ button.dialog-status {
   background: none;
   padding: 0;
 }
+
+/* A grip would suggest it can be swiped away. */
+.taken-over-overlay .sheet-grip {
+  visibility: hidden;
+}

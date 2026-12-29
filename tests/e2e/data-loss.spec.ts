@@ -37,6 +37,54 @@ async function addEntry(page: Page, note: string): Promise<void> {
   await waitForSynced(page);
 }
 
+const takenOver = (page: Page) => page.getByRole('alertdialog', { name: 'Open in another window' });
+
+test('two windows on one device keep both entries', async ({ browser }) => {
+  const connect = fakeDrive();
+  const { context, page: first } = await device(browser, connect);
+  const second = await openApp(context);
+
+  await expect(takenOver(first)).toBeVisible();
+  await first.keyboard.press('Escape');
+  await expect(takenOver(first)).toBeVisible();
+  await addEntry(second, 'from second');
+
+  await first.getByRole('button', { name: 'Use here' }).click();
+  await first.waitForFunction(() => '__wtE2E' in window);
+  await expect(takenOver(second)).toBeVisible();
+  await expect(takenOver(first)).toHaveCount(0);
+  await waitForSynced(first);
+  await addEntry(first, 'from first');
+
+  const phone = await device(browser, connect);
+  expect(await notes(phone.page)).toEqual(['from first', 'from second']);
+  await context.close();
+  await phone.context.close();
+});
+
+test('a window that was taken over can no longer save', async ({ browser }) => {
+  const { context, page: first } = await device(browser, fakeDrive());
+  await addEntry(first, 'kept');
+  const second = await openApp(context);
+  await expect(takenOver(first)).toBeVisible();
+
+  const failed = await first.evaluate(async () => {
+    const { load } = (window as unknown as E2EWindow).__wtE2E;
+    const db = await load<typeof import('../../src/db')>('/src/db/index.ts');
+    const [tx] = await db.loadTransactions();
+    return db.deleteTransaction(tx.rowId!).then(
+      () => false,
+      () => true,
+    );
+  });
+
+  expect(failed).toBe(true);
+  await second.reload();
+  await second.waitForFunction(() => '__wtE2E' in window);
+  expect(await notes(second)).toEqual(['kept']);
+  await context.close();
+});
+
 for (const elsewhere of [false, true]) {
   const name = elsewhere
     ? 'is merged with a later change on Drive'
