@@ -27,7 +27,7 @@ import { isAccountClosedInMonth } from '../model/accounts';
 import { computePD } from '../portfolio';
 import { accountCurrencyList } from '../model/accountSuggestions';
 import { fmtMon, showMsg, currentMonth } from '../utils';
-import { lastLoggableMonth, monthRange } from '../model/monthCalendar';
+import { lastLoggableMonth } from '../model/monthCalendar';
 import {
   setCachedSnapshots,
   setCachedTransactions,
@@ -116,14 +116,8 @@ async function saveMonthlyUpdate(editDate?: string, month?: string, switching = 
 
   const accounts = getAccounts();
   if (!editDate && !month) {
-    const saved = state.snaps.map((s) => s.date.slice(0, 7));
     const last = lastLoggableMonth();
-    if (saved.includes(last)) {
-      month = monthRange(saved[0]!, last)
-        .reverse()
-        .find((m) => !saved.includes(m));
-      if (!month) editDate = state.snaps.find((s) => s.date.startsWith(last))?.date;
-    }
+    editDate = state.snaps.find((s) => s.date.startsWith(last))?.date;
   }
   const existing = editDate ? state.snaps.find((s) => s.date === editDate) : undefined;
   const opened = new Map(state.snaps.map((s) => [s.date, { ...s }]));

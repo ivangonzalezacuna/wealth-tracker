@@ -49,7 +49,9 @@ test('choosing another month in the offered edit opens that month instead', asyn
   await expect(page.locator('#snapd-date-err')).toContainText('Save or close');
 });
 
-test('a missing month is filled from the month before it, not a later one', async ({ page }) => {
+test('add opens last month, and a missing month is filled from the month before it', async ({
+  page,
+}) => {
   await preparePage(page);
   await gotoApp(page);
   await addAccount(page, { label: 'Giro' });
@@ -58,7 +60,8 @@ test('a missing month is filled from the month before it, not a later one', asyn
   await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Giro: '900' } });
   await openTab(page, 'tab-log');
   await page.click('#btn-add-snap');
-  await expect(page.locator('#snapd-date')).toHaveValue(monthOffsetValue(-2));
+  await expect(page.locator('#snapd-date')).toHaveValue(monthOffsetValue(-1));
+  await page.locator('#snapd-date').fill(monthOffsetValue(-2));
   await expect(page.locator('[data-account-key]')).toHaveValue('300');
   await expect(page.locator('#snap-dialog-title')).toHaveText('Add snapshot');
   await page.locator('#snapd-date').fill(monthOffsetValue(-7));
