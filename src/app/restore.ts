@@ -67,7 +67,7 @@ import { restoreDialog } from '../ui/restoreDialog';
 import { closeAllModals } from '../ui/modalShell';
 import { closeCsvImportPreview } from '../ui/csvImportPanel';
 import { type SyncStatus } from '../ui/headerStatus';
-import { app } from './state';
+import { app, SYNC_CHANGED } from './state';
 import { isDevelopment } from '../env';
 import {
   state,
@@ -321,6 +321,7 @@ export function setSyncStatus(status: SyncStatus, msg = '') {
   app._syncStatus = status;
   app._syncStatusMsg = msg;
   refreshConflictAccess();
+  document.dispatchEvent(new Event(SYNC_CHANGED));
 }
 
 export function settleSyncStatus(): void {

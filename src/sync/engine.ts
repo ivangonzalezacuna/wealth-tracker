@@ -28,6 +28,7 @@ import {
 } from '../db/repositories/meta';
 import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
+import { recordSyncError, type SyncStep } from './lastError';
 import { diffCopies, mergeCopies, type MergeResult, type Side } from './merge';
 
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -149,8 +150,9 @@ function setStatus(s: SyncStatus, detail?: string): void {
   else _onSyncStatusChange?.(s);
 }
 
-function reportError(context: string, err: unknown): void {
+function reportError(context: string, err: unknown, step: SyncStep): void {
   console.error(context, err);
+  recordSyncError(err, step);
   _error = err instanceof Error ? err.message : String(err);
   setStatus('error');
 }
@@ -326,7 +328,7 @@ export async function applyReview(
     if (!attempt.data) return 'invalid';
     return (await commitMerge(attempt)) ? 'done' : 'changed';
   } catch (err) {
-    reportError('[sync] applying the choices failed:', err);
+    reportError('[sync] applying the choices failed:', err, 'review');
     setStatus('error', err instanceof Error ? err.message : String(err));
     throw err;
   } finally {
@@ -433,7 +435,7 @@ export async function pullFromCloud(): Promise<boolean> {
       setStatus('idle');
       throw err;
     }
-    reportError('[sync] pull failed:', err);
+    reportError('[sync] pull failed:', err, 'pull');
     throw err;
   } finally {
     _syncing = false;
@@ -506,7 +508,7 @@ export async function pushToCloud(
       setStatus('idle');
       return false;
     }
-    reportError('[sync] push failed:', err);
+    reportError('[sync] push failed:', err, 'push');
     if (opts.throwOnError) throw err;
     return false;
   } finally {
@@ -538,7 +540,8 @@ function armUpload(): void {
     }
     _deferred = false;
     void pushToCloud().catch((err: unknown) => {
-      if (!(err instanceof SyncConflictError)) reportError('[sync] scheduled upload failed:', err);
+      if (!(err instanceof SyncConflictError))
+        reportError('[sync] scheduled upload failed:', err, 'push');
     });
   }, UPLOAD_DEBOUNCE_MS);
 }
@@ -553,7 +556,7 @@ export function markLocalChange(): void {
   };
   _localChangeWrite = _localChangeWrite.then(write, write);
   void _localChangeWrite.catch((err: unknown) =>
-    reportError('[sync] local change marker failed:', err),
+    reportError('[sync] local change marker failed:', err, 'mark'),
   );
 }
 
@@ -607,7 +610,7 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
     });
     return true;
   } catch (err) {
-    reportError('[sync] conflict download failed:', err);
+    reportError('[sync] conflict download failed:', err, 'download');
     throw err;
   } finally {
     _syncing = false;
@@ -651,7 +654,7 @@ export async function deleteAllData(): Promise<boolean> {
     });
     return true;
   } catch (err) {
-    reportError('[sync] delete failed:', err);
+    reportError('[sync] delete failed:', err, 'delete');
     throw err;
   } finally {
     _syncing = false;
