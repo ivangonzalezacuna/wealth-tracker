@@ -376,8 +376,8 @@ html {
 }
 .tab-indicator-animate::before {
   transition:
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--tab-delay, 0ms),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--tab-delay, 0ms);
 }
 .nav.tab-indicator::before {
   height: 2px;

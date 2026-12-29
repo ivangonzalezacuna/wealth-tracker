@@ -6,6 +6,7 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
   const observed = new WeakSet<Element>();
   const resize = new ResizeObserver(() => schedule());
   const lastPlaced = new Map<string, string[]>();
+  const slides = new Map<string, { from: string[]; at: number }>();
   const lastActive = new WeakMap<Element, Element>();
 
   function schedule(): void {
@@ -31,15 +32,22 @@ export function initTabIndicators(root: HTMLElement = document.body): void {
     const next = [active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight].map(
       (px) => `${px}px`,
     );
-    const previous = isNew ? lastPlaced.get(key) : undefined;
-    if (previous) {
-      place(list, previous);
-      void getComputedStyle(list, '::before').transform;
-      list.classList.add('tab-indicator-animate');
-    }
+    const last = lastPlaced.get(key);
+    const previous = isNew ? last : undefined;
     const resized =
       lastActive.get(list) === active &&
       next.some((value, i) => list.style.getPropertyValue(VARS[i]) !== value);
+    if (!resized && last?.some((value, i) => value !== next[i]))
+      slides.set(key, { from: last, at: performance.now() });
+    list.style.removeProperty('--tab-delay');
+    if (previous) {
+      // A save can rebuild the toggle mid-slide: restart it, then skip the time already spent.
+      const slide = slides.get(key);
+      place(list, slide?.from ?? previous);
+      void getComputedStyle(list, '::before').transform;
+      if (slide) list.style.setProperty('--tab-delay', `${slide.at - performance.now()}ms`);
+      list.classList.add('tab-indicator-animate');
+    }
     const animated = resized && list.classList.contains('tab-indicator-animate');
     if (animated) list.classList.remove('tab-indicator-animate');
     place(list, next);
