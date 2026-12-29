@@ -97,10 +97,14 @@ Holding subtotals may be below their account balance, but not above it. A remain
 could be cash or unrecorded positions; it is not automatically classified as
 cash. Blank holding fields are omitted, not saved as zero. Amber/green field
 indicators and Review hints distinguish missing/copied values from edits.
+Review also names the accounts still holding a copied balance you never edited.
 
 The month identifies the valuation date, not the entry date: record October's
 closing balances as October even when entering them in November. Snapshot
 position changes include trades and transfers, so they are not investment returns.
+
+The **+** button opens last month. In the dialog, a month without a snapshot and
+the arrow leading to it are shown in the warning colour.
 
 ### Import values from a statement PDF
 
