@@ -1042,6 +1042,11 @@ body.signed-out {
   border-top: 1px solid var(--line-2);
 }
 
+/* The class pair outranks the generic `.tbl-row` padding. */
+.tbl-row:is(.tx-row, .hold-row) {
+  padding-inline: var(--row-inset);
+}
+
 .tbl-row.th,
 .th,
 .sortable-th,
@@ -1329,49 +1334,6 @@ body.signed-out {
   .rebalance-plan-row {
     grid-template-columns: minmax(0, 1fr) auto 52px;
     column-gap: var(--space-2);
-  }
-}
-
-.hold-detail {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: var(--space-2) var(--space-4);
-  background: var(--surface-2);
-  border-radius: var(--radius-none);
-  border-top: 1px solid var(--line-2);
-  padding: var(--space-2) var(--space-2) var(--space-3);
-  margin: 0;
-}
-.hold-detail > div {
-  min-width: 0;
-}
-.hold-detail-label {
-  font-size: var(--fs-8);
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--ink-3);
-  margin-bottom: 0;
-}
-.hold-detail-value {
-  font-size: var(--fs-7);
-  font-weight: 400;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.hold-detail-isin {
-  font-size: var(--fs-8);
-}
-.hold-detail > .hold-detail-accounts,
-.hold-detail > .snap-detail-note,
-.hold-detail > .snap-detail-actions,
-.hold-detail > .snap-detail-positions {
-  grid-column: 1 / -1;
-}
-@media (width <= 640px) {
-  .hold-detail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-inline: 0;
   }
 }
 
