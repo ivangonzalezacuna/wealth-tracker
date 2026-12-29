@@ -44,6 +44,10 @@ export const misc: typeof En.misc = {
     'Esta base de datos necesita una versión más nueva de la aplicación. Actualiza antes de abrirla.',
   newerToImport:
     'Esta base de datos necesita una versión más nueva de la aplicación. Actualiza antes de importarla.',
+  newerBackup:
+    'Esta copia necesita una versión más nueva de la aplicación. Actualiza antes de restaurarla.',
+  newerOnDrive:
+    'Los datos de Drive necesitan una versión más nueva de la aplicación. Actualiza antes de sincronizar.',
   openElsewhere: 'Wealth Tracker está abierto en otra pestaña o ventana.',
   keptChanging: 'La base de datos no dejaba de cambiar al guardar. Inténtalo de nuevo.',
   duplicateSnapshots: (month) =>
