@@ -531,9 +531,7 @@ test('queued uploads show pending, detect conflict, and stay paused across focus
   expect(server.downloads).toBe(1);
 });
 
-test('a successful CSV push clears its uploading chip when the import releases the lock', async ({
-  page,
-}) => {
+test('a CSV import ends up synced', async ({ page }) => {
   await preparePage(page);
   await gotoApp(page);
   await openCsvImportPreview(page);
@@ -545,7 +543,9 @@ test('a successful CSV push clears its uploading chip when the import releases t
   await expect(page.locator('#sync-status')).toContainText('Synced');
 });
 
-test('the CSV dialog closes while the upload to Drive is still running', async ({ page }) => {
+test('a CSV import closes its dialog and uploads in the background like other saves', async ({
+  page,
+}) => {
   await preparePage(page);
   await gotoApp(page);
   await waitForSyncIdle(page);
@@ -557,9 +557,12 @@ test('the CSV dialog closes while the upload to Drive is still running', async (
     await route.fallback();
   });
   await openCsvImportPreview(page);
+  await page.clock.install();
   await page.click('#btn-confirm-import');
-  await expect.poll(() => uploads).toBe(1);
   await expect(page.locator('#import-preview')).toBeHidden();
+  expect(uploads).toBe(0);
+  await page.clock.fastForward(5_000);
+  await expect.poll(() => uploads).toBe(1);
   await expect(page.locator('#sync-status')).toContainText('Uploading');
   upload.resolve();
   await expect(page.locator('#sync-status')).toContainText('Synced');

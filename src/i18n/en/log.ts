@@ -253,5 +253,4 @@ export const csv = {
     `${num(count)} ${plural(count, 'transaction', 'transactions')} imported.`,
   alreadyThere: (count: number) => `${num(count)} ${plural(count, 'was', 'were')} already there.`,
   leftOut: (count: number) => `${num(count)} ${plural(count, 'was', 'were')} left out.`,
-  savedSyncFailed: (message: string) => `Saved locally, but sync failed: ${message}`,
 };

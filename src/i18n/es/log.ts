@@ -251,5 +251,4 @@ export const csv: typeof enCsv = {
   alreadyThere: (count) => `${num(count)} ya ${plural(count, 'estaba', 'estaban')}.`,
   leftOut: (count) =>
     `${num(count)} ${plural(count, 'se ha dejado fuera', 'se han dejado fuera')}.`,
-  savedSyncFailed: (message) => `Guardado en local, pero la sincronización ha fallado: ${message}`,
 };

@@ -245,6 +245,4 @@ export const csv: typeof enCsv = {
   imported: (count) => `${num(count)} ${plural(count, 'Transaktion', 'Transaktionen')} importiert.`,
   alreadyThere: (count) => `${num(count)} ${plural(count, 'war', 'waren')} bereits vorhanden.`,
   leftOut: (count) => `${num(count)} ${plural(count, 'wurde', 'wurden')} ausgelassen.`,
-  savedSyncFailed: (message) =>
-    `Lokal gespeichert, aber die Synchronisierung ist fehlgeschlagen: ${message}`,
 };
