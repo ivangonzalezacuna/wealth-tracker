@@ -545,6 +545,26 @@ test('a successful CSV push clears its uploading chip when the import releases t
   await expect(page.locator('#sync-status')).toContainText('Synced');
 });
 
+test('the CSV dialog closes while the upload to Drive is still running', async ({ page }) => {
+  await preparePage(page);
+  await gotoApp(page);
+  await waitForSyncIdle(page);
+  const upload = deferred();
+  let uploads = 0;
+  await page.route('https://www.googleapis.com/upload/**', async (route) => {
+    uploads++;
+    await upload.promise;
+    await route.fallback();
+  });
+  await openCsvImportPreview(page);
+  await page.click('#btn-confirm-import');
+  await expect.poll(() => uploads).toBe(1);
+  await expect(page.locator('#import-preview')).toBeHidden();
+  await expect(page.locator('#sync-status')).toContainText('Uploading');
+  upload.resolve();
+  await expect(page.locator('#sync-status')).toContainText('Synced');
+});
+
 test('conflict recovery fits a narrow mobile viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page);

@@ -142,14 +142,12 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
     if (result.duplicateCount) parts.push(t.csv.alreadyThere(result.duplicateCount));
     if (result.excludedCount) parts.push(t.csv.leftOut(result.excludedCount));
     notify(parts.join(' ') + syncNote(), { variant: 'success' });
-    // Push now so a reload can't pull the older cloud DB over the new rows.
     markLocalChange();
-    try {
-      await pushToCloud();
-    } catch (err) {
+    // Not awaited: the rows are saved and marked unsynced, and the dialog waits on this function.
+    void pushToCloud().catch((err: unknown) => {
       if (!handleSyncConflict(err))
         showMsg('import-msg', t.csv.savedSyncFailed((err as Error).message), false);
-    }
+    });
     return true;
   } catch (err) {
     showMsg('import-msg', t.common.errorWith((err as Error).message), false);
