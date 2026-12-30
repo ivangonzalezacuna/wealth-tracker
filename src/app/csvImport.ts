@@ -1,5 +1,5 @@
 import { mergeTransactions, selectNewTransactions, saveImportMeta } from '../db';
-import { pushToCloud, markLocalChange } from '../sync/engine';
+import { scheduleUpload } from '../sync/engine';
 import { detectProfile } from '../import/parse';
 import { t } from '../i18n';
 import { builtInProfiles } from '../import/profiles/index';
@@ -15,7 +15,6 @@ import {
   isSyncBusy,
   canEdit,
   ensureWriteAccess,
-  handleSyncConflict,
   isReadOnly,
   computePdOrThrow,
   persistTransactionsState,
@@ -142,14 +141,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
     if (result.duplicateCount) parts.push(t.csv.alreadyThere(result.duplicateCount));
     if (result.excludedCount) parts.push(t.csv.leftOut(result.excludedCount));
     notify(parts.join(' ') + syncNote(), { variant: 'success' });
-    // Push now so a reload can't pull the older cloud DB over the new rows.
-    markLocalChange();
-    try {
-      await pushToCloud();
-    } catch (err) {
-      if (!handleSyncConflict(err))
-        showMsg('import-msg', t.csv.savedSyncFailed((err as Error).message), false);
-    }
+    scheduleUpload();
     return true;
   } catch (err) {
     showMsg('import-msg', t.common.errorWith((err as Error).message), false);
