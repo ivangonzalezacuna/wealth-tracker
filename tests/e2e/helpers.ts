@@ -1,4 +1,10 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import path from 'node:path';
 import type { BackupFile } from '../../src/backup/exportImport';
 
@@ -69,6 +75,11 @@ export function formatUiDay(day: string): string {
     month: 'short',
     year: 'numeric',
   }).format(new Date(`${day}T12:00:00`));
+}
+
+/** Fakes that keep the uploaded database must not take a restore point for it. */
+export function isPointUpload(request: Request): boolean {
+  return !!request.postDataBuffer()?.includes('"name":"restore-point-');
 }
 
 export async function preparePage(page: Page): Promise<void> {

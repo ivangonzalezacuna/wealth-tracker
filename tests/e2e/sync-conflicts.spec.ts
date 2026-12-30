@@ -6,6 +6,7 @@ import {
   waitForSyncIdle,
   ensureCardExpanded,
   openCsvImportPreview,
+  isPointUpload,
 } from './helpers';
 
 function deferred() {
@@ -54,6 +55,7 @@ async function setup(page: Page, contributionBudget?: { local: string; cloud: st
     downloading: Promise.resolve(),
   };
   await page.route('https://www.googleapis.com/**', async (route) => {
+    if (isPointUpload(route.request())) return route.fulfill({ json: { id: 'point' } });
     const url = route.request().url();
     if (url.includes('/upload/drive/')) {
       server.uploads++;
@@ -239,7 +241,8 @@ test('keep local explains checking and uploading until the operation really comp
   await expect(page.locator('#sync-status')).toContainText('Synced');
   await expect(page.locator('#sync-status')).toHaveAttribute('aria-busy', 'false');
   expect((await snapshots(page)).some((row) => row.notes?.includes('local-only'))).toBe(true);
-  expect(server.downloads).toBe(1);
+  // Once to compare, once to keep the replaced copy as a restore point.
+  expect(server.downloads).toBe(2);
 });
 
 test('going offline during recovery stays offline after successful completion', async ({
@@ -343,7 +346,7 @@ test('failed uploads and missing cloud copies remain actionable conflicts', asyn
   await resolveWith(page, 'cloud');
   await expect(page.locator('#sync-status')).toContainText('Sync failed');
   expect((await snapshots(page)).length).toBe(1);
-  expect(server.downloads).toBe(1);
+  expect(server.downloads).toBe(2);
   server.deleted = false;
   server.uploadFailure = false;
   await page.click('#sync-status');

@@ -94,12 +94,14 @@ export const misc: typeof En.misc = {
     resetKeep: 'Daten dieses Geräts behalten',
     overwriteTitle: 'Kopie in Drive überschreiben?',
     replaceTitle: 'Daten auf diesem Gerät ersetzen?',
-    overwriteBody: (date) =>
+    overwriteResetBody: (date) =>
       `Die Kopie in Google Drive vom ${date} wird verworfen. Die Daten dieses Geräts ersetzen sie.`,
+    overwriteBody: (date) =>
+      `Die Daten dieses Geräts ersetzen die Google-Drive-Kopie vom ${date}. Diese wird vorher als Wiederherstellungspunkt gesichert.`,
     replaceBodySince: (since, date) =>
-      `Änderungen auf diesem Gerät seit ${since} gehen verloren. An ihre Stelle tritt die Kopie in Google Drive vom ${date}.`,
+      `Die Google-Drive-Kopie vom ${date} ersetzt deine Änderungen hier seit ${since}. Die Daten dieses Geräts werden vorher als Wiederherstellungspunkt gesichert.`,
     replaceBody: (date) =>
-      `Noch nicht synchronisierte Änderungen auf diesem Gerät gehen verloren. An ihre Stelle tritt die Kopie in Google Drive vom ${date}.`,
+      `Die Google-Drive-Kopie vom ${date} ersetzt die nicht synchronisierten Änderungen auf diesem Gerät. Sie werden vorher als Wiederherstellungspunkt gesichert.`,
     noBackup: 'Bei diesem Konflikt wurde noch keine Sicherung exportiert.',
     overwrite: 'Drive überschreiben',
     replace: 'Gerätedaten ersetzen',

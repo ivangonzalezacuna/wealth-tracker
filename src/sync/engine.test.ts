@@ -26,6 +26,12 @@ vi.mock('../db/repositories/meta', () => ({
   setUnsyncedFlag: vi.fn(async () => {}),
 }));
 
+vi.mock('./restorePoints', () => ({
+  keepPoint: vi.fn(),
+  keepMonth: vi.fn(),
+  noteUpload: vi.fn(),
+  dropQueuedMonths: vi.fn(),
+}));
 vi.mock('./drive', () => ({
   downloadDbFile: vi.fn(async () => null),
   uploadDbFile: vi.fn(async () => '2026-01-01T00:00:00.000Z'),
@@ -135,6 +141,22 @@ describe('sync engine conflict handling', () => {
     expect(drive.uploadDbFile).not.toHaveBeenCalled();
     expect(await engine.overwriteCloudWithLocal()).toBe(true);
     expect(engine.getPendingSyncConflict()).toBeNull();
+  });
+
+  it('does not overwrite a Drive copy that could not be downloaded to keep', async () => {
+    const meta = await import('../db/repositories/meta');
+    const drive = await import('./drive');
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile('2026-01-03'));
+    vi.mocked(meta.getLastSyncTimestamp).mockResolvedValue('2026-01-01');
+    vi.mocked(meta.getLastLocalChangeTimestamp).mockResolvedValue('2026-01-02');
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValue('2026-01-03');
+    const engine = await import('./engine');
+    await expect(engine.pullFromCloud()).rejects.toBeInstanceOf(engine.SyncConflictError);
+    vi.mocked(drive.downloadDbFile).mockRejectedValueOnce(new Error('Download failed'));
+    expect(await engine.overwriteCloudWithLocal()).toBe(false);
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+    expect(engine.getPendingSyncConflict()).not.toBeNull();
+    expect(engine.getSyncError()).toBe('Download failed');
   });
 
   it('retains the conflict after upload or replacement failure', async () => {
@@ -533,6 +555,24 @@ describe('sync engine conflict handling', () => {
     expect(meta.setLastLocalChangeTimestamp as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
       '2026-01-03T00:00:00.000Z',
     );
+  });
+
+  it('says unsent changes were given up only when there were some', async () => {
+    const drive = await import('./drive');
+    vi.mocked(drive.downloadDbFile).mockResolvedValue({
+      data: new Uint8Array([9]),
+      modifiedTime: '2026-01-03T00:00:00.000Z',
+    });
+    const engine = await import('./engine');
+    const { dropQueuedMonths } = await import('./restorePoints');
+    vi.mocked(dropQueuedMonths).mockClear();
+
+    await engine.replaceLocalWithCloud();
+    expect(dropQueuedMonths).not.toHaveBeenCalled();
+
+    engine.markLocalChange();
+    await engine.replaceLocalWithCloud();
+    expect(dropQueuedMonths).toHaveBeenCalledOnce();
   });
 
   it('does not upload again because the chosen cloud database contains an old device dirty marker', async () => {

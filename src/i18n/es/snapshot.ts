@@ -20,6 +20,7 @@ export const snapshot: typeof En.snapshot = {
     'Resuelve los conflictos de sincronización pendientes, inicia sesión y espera a que termine la sincronización o el guardado antes de guardar la asignación.',
   deletingNext: (month) => `A continuación se eliminará ${month}.`,
   deleteTitle: (month) => `¿Eliminar el registro de ${month}?`,
+  keptFirst: 'Antes se guarda un punto de restauración.',
   cannotUndo: 'Esta acción no se puede deshacer.',
   removing: 'Eliminando...',
   deleteFailed: 'No se ha podido eliminar: ',

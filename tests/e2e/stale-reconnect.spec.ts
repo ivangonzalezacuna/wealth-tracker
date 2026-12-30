@@ -7,6 +7,7 @@ import {
   preparePage,
   snapshotRow,
   waitForSyncIdle,
+  isPointUpload,
 } from './helpers';
 
 function sharedDrive() {
@@ -18,6 +19,7 @@ async function openDevice(browser: Browser, drive: ReturnType<typeof sharedDrive
   const page = await context.newPage();
   await preparePage(page);
   await page.route('https://www.googleapis.com/**', async (route) => {
+    if (isPointUpload(route.request())) return route.fulfill({ json: { id: 'point' } });
     const request = route.request();
     const url = request.url();
     if (url.includes('/upload/')) {

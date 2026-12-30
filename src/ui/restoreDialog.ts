@@ -12,6 +12,7 @@ interface RestoreDialogOptions {
   file: BackupSummary;
   developmentFile: boolean;
   onExport: () => Promise<void>;
+  point?: boolean;
 }
 
 const ROWS = Object.entries(t.dialogs.restore.rows) as [keyof BackupSummary, string][];
@@ -30,24 +31,31 @@ function comparisonRows(device: BackupSummary, file: BackupSummary): string {
 export function restoreDialog(opts: RestoreDialogOptions): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     _dialog.begin(resolve);
+    const text = t.dialogs.restore;
 
     const developmentNote = opts.developmentFile
       ? `<p class="dialog-warning js-restore-dev">${t.dialogs.restore.developmentFile}</p>`
+      : '';
+    // An empty device has nothing to keep.
+    const { latestSnapshot: _latest, ...counts } = opts.device;
+    const keptNote = Object.values(counts).some(Boolean)
+      ? `<p class="note">${text.keptFirst}</p>`
       : '';
     const overlay = document.createElement('div');
     overlay.className = 'dialog-overlay restore-overlay';
     overlay.innerHTML = `
       <div class="dialog-card dialog-sm" role="alertdialog" aria-modal="true" aria-labelledby="restore-title">
-        <div class="dialog-header"><div class="dialog-title" id="restore-title">${t.dialogs.restore.title}</div></div>
+        <div class="dialog-header"><div class="dialog-title" id="restore-title">${opts.point ? text.pointTitle : text.title}</div></div>
         <div class="dialog-body">
         <div class="restore-columns">
           <div class="restore-source">
-            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>${esc(t.dialogs.restore.exported(formatDateTime(opts.exportedAt)))}</div>
+            <div class="restore-file"><strong>${esc(opts.fileName)}</strong>${esc((opts.point ? text.saved : text.exported)(formatDateTime(opts.exportedAt)))}</div>
             <p class="dialog-warning">${t.dialogs.restore.replaces} <strong>${t.dialogs.restore.andDrive}</strong>.</p>
+            ${keptNote}
             ${developmentNote}
           </div>
           <table class="restore-table">
-            <thead><tr><td></td><th scope="col">${t.dialogs.restore.thisDevice}</th><th scope="col">${t.dialogs.restore.backupFile}</th></tr></thead>
+            <thead><tr><td></td><th scope="col">${t.dialogs.restore.thisDevice}</th><th scope="col">${opts.point ? text.pointColumn : text.backupFile}</th></tr></thead>
             <tbody>${comparisonRows(opts.device, opts.file)}</tbody>
           </table>
         </div>

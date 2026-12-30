@@ -52,6 +52,7 @@ export function conflictReviewDialog(
   rows: ConflictRow[],
   opts: {
     onExport: () => Promise<void>;
+    keepsPoint?: boolean;
     notice?: string;
     applyLabel?: string;
     laterLabel?: string;
@@ -89,6 +90,7 @@ export function conflictReviewDialog(
           <button type="button" class="btn btn-sm btn-ghost js-export">${r.export}</button>
           <span class="js-export-status" role="status"></span>
         </div>
+        ${opts.keepsPoint ? `<p class="note">${r.keptFirst}</p>` : ''}
         <div class="dialog-actions">
           <span class="review-count" role="status"></span>
           <button type="button" class="btn btn-sm btn-ghost js-review-later">${opts.laterLabel ?? r.later}</button>

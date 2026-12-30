@@ -92,12 +92,14 @@ export const misc: typeof En.misc = {
     resetKeep: 'Conservar los de este dispositivo',
     overwriteTitle: '¿Sobrescribir la copia de Drive?',
     replaceTitle: '¿Sustituir los datos de este dispositivo?',
-    overwriteBody: (date) =>
+    overwriteResetBody: (date) =>
       `Se descartará la copia de Google Drive del ${date}. La sustituyen los datos de este dispositivo.`,
+    overwriteBody: (date) =>
+      `Los datos de este dispositivo reemplazan la copia de Google Drive del ${date}, que antes se guarda como punto de restauración.`,
     replaceBodySince: (since, date) =>
-      `Se perderán los cambios hechos aquí desde ${since}. Los sustituye la copia de Google Drive del ${date}.`,
+      `La copia de Google Drive del ${date} reemplaza tus cambios hechos aquí desde ${since}. Antes se guardan los datos de este dispositivo como punto de restauración.`,
     replaceBody: (date) =>
-      `Se perderán los cambios sin sincronizar de este dispositivo. Los sustituye la copia de Google Drive del ${date}.`,
+      `La copia de Google Drive del ${date} reemplaza los cambios sin sincronizar de este dispositivo. Antes se guardan como punto de restauración.`,
     noBackup: 'No se ha exportado ninguna copia al resolver este conflicto.',
     overwrite: 'Sobrescribir Drive',
     replace: 'Sustituir datos del dispositivo',

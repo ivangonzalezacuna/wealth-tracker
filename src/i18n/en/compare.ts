@@ -18,6 +18,7 @@ export const compare = {
   apply: 'Apply and sync',
   later: 'Later',
   syncNow: 'Sync now',
+  keptFirst: 'What you replace is saved as a restore point.',
   export: 'Export backup',
   showFull: 'Show full text',
   showLess: 'Show less',

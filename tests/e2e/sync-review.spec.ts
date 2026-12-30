@@ -1,6 +1,6 @@
 import type { E2EWindow } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
-import { preparePage, gotoApp, waitForSyncIdle } from './helpers';
+import { isPointUpload, preparePage, gotoApp, waitForSyncIdle } from './helpers';
 
 const SYNCED = '2026-01-01T00:00:00.000Z';
 const NEWER = '2026-01-03T00:00:00.000Z';
@@ -17,6 +17,7 @@ async function setup(
   await preparePage(page);
   const drive = { data: [] as number[], version: SYNCED, uploads: 0 };
   await page.route('https://www.googleapis.com/**', async (route) => {
+    if (isPointUpload(route.request())) return route.fulfill({ json: { id: 'point' } });
     const url = route.request().url();
     if (url.includes('/upload/drive/')) {
       drive.uploads++;
