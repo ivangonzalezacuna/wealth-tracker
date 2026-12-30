@@ -530,6 +530,36 @@ label.settings-row {
   padding: 0;
   border-bottom: 1px solid var(--line);
 }
+.point-row {
+  display: block;
+  width: 100%;
+  border-width: 0 0 1px;
+  padding: var(--space-3) 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.point-row.settings-item-compact .settings-item-header {
+  min-height: 0;
+  padding: 0;
+  align-items: baseline;
+}
+.point-row .settings-item-label {
+  white-space: normal;
+}
+.point-row .settings-item-value {
+  flex: none;
+}
+.point-row:disabled:not([aria-busy]) {
+  opacity: 0.5;
+}
+.point-change {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-8);
+  color: var(--ink-3);
+}
 .settings-item-compact:last-child {
   border-bottom: none;
 }

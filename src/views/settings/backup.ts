@@ -7,8 +7,15 @@ import type { Settings } from '../../types';
 import { backupFilename, isBackupStale } from '../../backup/exportImport';
 import { formatDate } from '../../dateFormat';
 import { isDevelopment } from '../../env';
-import { settingsCardHeader, toastResult, errorText, withCardGuard } from './shared';
+import {
+  settingsCardHeader,
+  restoreResultToast,
+  toastResult,
+  errorText,
+  withCardGuard,
+} from './shared';
 import { refreshBackupData } from '../settings';
+import { attachRestorePoints, restorePointsHtml } from './restorePoints';
 
 export function backupStatusHtml(settings: Settings): string {
   const lastBackupAt = settings['last_backup_at'] ?? undefined;
@@ -33,11 +40,13 @@ export function renderBackupCard(): string {
           <button class="btn btn-ghost btn-sm" id="btn-restore-backup">${t.settings.backup.restore}</button>
           <input type="file" id="backup-file-input" accept="application/json" style="display:none">
         </div>
+        ${restorePointsHtml()}
       </div>
     </div>`;
 }
 
 export function attachBackupListeners(root: HTMLElement): void {
+  attachRestorePoints(root);
   root.querySelector('#btn-export-backup')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-export-backup') as HTMLButtonElement;
     try {
@@ -80,17 +89,7 @@ export async function restoreFromFile(file: File): Promise<void> {
         allowDuringConflict: true,
       }),
     );
-    if (result === 'busy') {
-      toastResult('backup-msg', t.settings.backup.busy, 'error');
-    } else if (result === 'cancelled') {
-      toastResult('backup-msg', t.settings.backup.cancelled, 'info');
-    } else if (result === 'not-replaced') {
-      toastResult('backup-msg', t.settings.newerDrive.notReplaced, 'error');
-    } else if (result === 'not-uploaded') {
-      toastResult('backup-msg', t.settings.backup.notUploaded, 'info');
-    } else if (result === 'done') {
-      toastResult('backup-msg', t.settings.backup.complete, 'success');
-    }
+    restoreResultToast(result);
   } catch (err) {
     toastResult('backup-msg', t.settings.backup.restoreFailed(errorText(err)), 'error');
   }

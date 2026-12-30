@@ -1,3 +1,4 @@
+import type { Applied } from '../../app/bridge';
 import { makeDialogHelpers } from '../../ui/modalShell';
 import { t } from '../../i18n';
 import { inputKey } from '../../ui/numberInput';
@@ -352,3 +353,13 @@ export type CardKey =
   | 'reports'
   | 'config-history'
   | 'reset';
+
+export function restoreResultToast(result: 'busy' | 'cancelled' | Applied): void {
+  const text = t.settings.backup;
+  if (result === 'busy') toastResult('backup-msg', text.busy, 'error');
+  else if (result === 'cancelled') toastResult('backup-msg', text.cancelled, 'info');
+  else if (result === 'not-replaced') {
+    toastResult('backup-msg', t.settings.newerDrive.notReplaced, 'error');
+  } else if (result === 'not-uploaded') toastResult('backup-msg', text.notUploaded, 'info');
+  else toastResult('backup-msg', text.complete, 'success');
+}

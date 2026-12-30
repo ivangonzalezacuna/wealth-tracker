@@ -67,7 +67,8 @@ WASM, the same-origin PDF worker, Google APIs and `api.frankfurter.dev`.
 - **Working data:** sql.js runs SQLite in the browser; writes are persisted in
   IndexedDB. A separate IndexedDB cache accelerates startup.
 - **Cloud copy:** the SQLite file syncs to your Google Drive AppData folder.
-  Writes are local first and upload automatically when connected.
+  Writes are local first and upload automatically when connected. Earlier copies
+  are kept beside it as restore points.
 - **Optional FX lookup:** Frankfurter receives currency codes and dates, not
   balances, transactions or documents. Results are cached locally.
 - **Statement PDFs:** processed locally with PDF.js; documents and extracted
