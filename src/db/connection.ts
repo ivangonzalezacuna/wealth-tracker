@@ -477,6 +477,67 @@ function mergeLocalSettings(db: Database, rows: unknown[][]): void {
   stmt.free();
 }
 
+const POINT_QUEUE_KEY = 'restore-queue';
+
+export async function loadPointQueue<T>(): Promise<T[]> {
+  return (await idbGet<T[]>(POINT_QUEUE_KEY)) ?? [];
+}
+
+/** Read and write share one transaction, so entries added meanwhile are kept. */
+export function updatePointQueue<T>(change: (queue: T[]) => T[]): Promise<void> {
+  return idbWrite((store) => {
+    const request = store.get(POINT_QUEUE_KEY);
+    request.onsuccess = () => store.put(change(request.result ?? []), POINT_QUEUE_KEY);
+  });
+}
+
+export async function currentResetId(): Promise<string> {
+  return readResetId(await getDb());
+}
+
+/** Settings the app writes by itself, which is no change to the person's data. */
+const OWN_SETTINGS = "'last_backup_at', 'ui_collapse_state'";
+
+export const AREAS = ['accounts', 'holdings', 'snapshots', 'transactions', 'settings'] as const;
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Reads without migrating, so a copy from a newer version can still be kept. */
+export async function inspectCopy(data: Uint8Array) {
+  const SQL = await getSqlJs();
+  const db = new SQL.Database(data);
+  try {
+    const count = (from: string) => Number(db.exec(`SELECT COUNT(*) FROM ${from}`)[0].values[0][0]);
+    const transactions = count('transactions');
+    const snapshots = count('snapshots');
+    const rest = count('accounts') + count('holdings') + count("settings WHERE key = 'properties'");
+    // One short hash per area, in any row order. Bookkeeping and caches are left out.
+    const parts = await Promise.all(
+      AREAS.map(async (area) => {
+        const where = area === 'settings' ? ` WHERE key NOT IN (${OWN_SETTINGS})` : '';
+        const found = db.exec(`SELECT * FROM ${area}${where}`)[0]?.values ?? [];
+        const sorted = found.map((row) => JSON.stringify(row)).sort();
+        return (await sha256(sorted.join())).slice(0, 16);
+      }),
+    );
+    return {
+      parts: parts.join(),
+      accounts: count('accounts'),
+      holdings: count('holdings'),
+      resetId: readResetId(db),
+      schema: getDbVersion(db),
+      transactions,
+      snapshots,
+      empty: !(transactions + snapshots + rest),
+    };
+  } finally {
+    db.close();
+  }
+}
+
 export async function destroyDb(): Promise<void> {
   // So no handle to deleted data gets published.
   if (_openPromise) await _openPromise.catch(() => undefined);
@@ -487,5 +548,6 @@ export async function destroyDb(): Promise<void> {
   await idbWrite((store) => {
     store.delete(IDB_KEY);
     store.delete(SYNCED_KEY);
+    store.delete(POINT_QUEUE_KEY);
   });
 }

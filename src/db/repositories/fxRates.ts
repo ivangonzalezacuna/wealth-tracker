@@ -1,3 +1,4 @@
+import type { Database } from 'sql.js';
 import { getDb, persistDb } from '../connection';
 import type { FxRateRecord } from '../../types';
 
@@ -62,7 +63,10 @@ export async function restoreAllFxRates(records: FxRateRecord[]): Promise<void> 
 }
 
 export async function loadAllFxRates(): Promise<FxRateRecord[]> {
-  const db = await getDb();
+  return readFxRates(await getDb());
+}
+
+export function readFxRates(db: Database): FxRateRecord[] {
   try {
     const result = db.exec(
       'SELECT base, target, date, rate, effective_date, fetched_at FROM fx_rates',

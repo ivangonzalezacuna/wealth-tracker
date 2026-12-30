@@ -175,3 +175,25 @@ describe('403 responses', () => {
     },
   );
 });
+
+describe('restore point files', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('never deletes anything that is not a restore point', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const { deletePointFile } = await import('./restoreDrive');
+    await deletePointFile({
+      id: 'db',
+      name: 'wealth-tracker.db',
+      appProperties: { app: 'restorepoint' },
+    });
+    await deletePointFile({
+      id: 'other',
+      name: 'restore-point-before-x.db.gz',
+      appProperties: {},
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
