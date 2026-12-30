@@ -200,9 +200,6 @@ input[type='color'] {
     width: min(24rem, calc(100vw - 2 * var(--space-5)));
   }
 }
-.settings-details {
-  margin-top: 0.75rem;
-}
 .diagnostics-code {
   font-family: var(--font-mono);
   font-size: var(--fs-8);
@@ -214,16 +211,11 @@ input[type='color'] {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.settings-details > summary {
-  font-size: var(--fs-6);
-}
-.settings-details > summary,
 .dialog-optional > summary {
   cursor: pointer;
   color: var(--ink-2);
   padding: var(--space-2) 0;
 }
-.settings-details > summary:focus-visible,
 .dialog-optional > summary:focus-visible {
   outline: 2px solid var(--brand-border);
 }
