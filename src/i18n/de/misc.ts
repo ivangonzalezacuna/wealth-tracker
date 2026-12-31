@@ -120,8 +120,6 @@ export const misc: typeof En.misc = {
     goToBackup: 'Zur Sicherung',
   },
   driftSummary: (threshold) => `Abweichungshinweis · ${threshold} PP`,
-  devBannerLabel: 'Hinweis auf Entwicklungsumgebung',
-  devBanner: 'ENTWICKLUNG: nur Testdaten',
   storageFull: (pct, used, total) =>
     `Der Speicher ist zu ${pct} % belegt (${used} MB von ${total} MB). Exportiere eine Sicherung, um Datenverlust zu vermeiden.`,
   storageDismiss: 'Speicherwarnung schließen',

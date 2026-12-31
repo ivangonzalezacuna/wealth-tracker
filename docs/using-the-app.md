@@ -238,7 +238,7 @@ The app flags backups older than 30 days.
 When this device and Drive both changed, sync pauses and asks which copy to keep.
 Pick one, then confirm. You can export a backup from the same dialog first.
 
-Exports from a build with `VITE_APP_ENV=DEVELOPMENT` are named
+Exports from a development build are named
 `wealth-tracker-backup-dev-<date>.json`, and restoring one into a production
 build shows a warning.
 

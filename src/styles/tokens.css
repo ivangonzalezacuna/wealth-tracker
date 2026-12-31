@@ -95,7 +95,7 @@
   --z-overlay: 1000;
   --z-overlay-popover: 1100;
   --z-banner: 9999;
-  --z-env-banner: 99999;
+  --z-env-line: 99999;
   --z-toast: 100000;
   --dur-fast: 0.15s;
   --dur-base: 0.25s;
