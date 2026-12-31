@@ -102,7 +102,10 @@ export function renderLegend(
       btn.addEventListener('pointerleave', (e) => {
         if (e.pointerType === 'mouse') o.onHover(item.name, false);
       });
-      btn.addEventListener('focus', () => o.onHover(item.name, true));
+      // A tap focuses the button too, and would leave the highlight on.
+      btn.addEventListener('focus', () => {
+        if (btn.matches(':focus-visible')) o.onHover(item.name, true);
+      });
       btn.addEventListener('blur', () => o.onHover(item.name, false));
       return btn;
     }),

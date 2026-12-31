@@ -330,7 +330,7 @@ describe('renderChart', () => {
     expect(chart.actions.at(-1)).toEqual({ type: 'legendToggleSelect', name: 'B' });
     chart.trigger('legendselectchanged', { selected: { A: true, B: false, C: true } });
     expect(items[1].getAttribute('aria-pressed')).toBe('false');
-    items[0].dispatchEvent(new FocusEvent('focus'));
+    (items[0] as HTMLButtonElement).focus();
     expect(chart.actions.at(-1)).toEqual({ type: 'highlight', seriesName: 'A' });
 
     renderChart('c-test', build);
