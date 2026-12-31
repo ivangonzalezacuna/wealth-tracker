@@ -52,23 +52,25 @@
   }
 }
 
-@media (width > 640px) {
-  .hold-detail-mobile-only {
+.hold-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(8ch, 1fr)) minmax(7ch, 1fr);
+}
+@media (width < 1200px) {
+  #port-table [data-mobile-hidden='1'] {
     display: none;
   }
 }
-
-.hold-grid {
-  display: grid;
-  grid-template-columns:
-    minmax(8ch, 1fr)
-    minmax(8ch, 1fr)
-    minmax(8ch, 1fr)
-    minmax(7ch, 1fr)
-    minmax(9ch, 1fr)
-    minmax(7ch, 1fr)
-    minmax(9ch, 1fr)
-    minmax(9ch, 1fr);
+@media (width >= 1200px) {
+  .hold-detail-mobile-only {
+    display: none;
+  }
+  .hold-grid {
+    grid-template-columns: minmax(16ch, 1.8fr) repeat(7, minmax(7ch, 1fr));
+  }
+  .hold-grid.hold-grid--no-values {
+    grid-template-columns: repeat(6, minmax(8ch, 1fr));
+  }
 }
 #port-table .hold-row {
   grid-template-columns: subgrid;
