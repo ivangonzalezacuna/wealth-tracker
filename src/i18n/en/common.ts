@@ -23,6 +23,7 @@ export const common = {
     confirm: 'Discard',
     keep: 'Keep editing',
   },
+  none: 'None',
   clearFilters: 'Clear filters',
   filterStatus: (shown: string, total: string, list: string) => `${shown} of ${total} ${list}`,
   pagination: {

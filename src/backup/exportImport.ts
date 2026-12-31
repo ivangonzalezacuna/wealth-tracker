@@ -204,7 +204,7 @@ export function summarizeData(
           month: 'short',
           year: 'numeric',
         })
-      : 'None',
+      : t.common.none,
   };
 }
 

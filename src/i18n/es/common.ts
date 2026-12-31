@@ -25,6 +25,7 @@ export const common: typeof en = {
     confirm: 'Descartar',
     keep: 'Seguir editando',
   },
+  none: 'Ninguno',
   clearFilters: 'Quitar filtros',
   filterStatus: (shown: string, total: string, list: string) => `${shown} de ${total} ${list}`,
   pagination: {
