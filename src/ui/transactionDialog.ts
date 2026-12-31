@@ -148,7 +148,7 @@ export function transactionDialog(
               ${suffixed(
                 `<input type="text" inputmode="decimal" id="txd-amount" data-number="money" class="form-input"
                 value="${esc(formatNumberInput(existing && AMOUNT_SIGN[existing.type] ? Math.abs(existing.amount) : existing?.amount, 'money'))}"
-                placeholder="0.00">`,
+                placeholder="0">`,
                 '€',
                 'txd-amount-unit',
               )}
