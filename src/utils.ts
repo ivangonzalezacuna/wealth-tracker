@@ -38,8 +38,13 @@ export function fmt(n: number, d = 0): string {
 export const fmtEur = (n: number) => fmt(n);
 export const fmtEur2 = (n: number) => fmt(Math.abs(n) < 0.005 ? 0 : n, 2);
 
+const signOf = (n: number, d: number): number => Math.sign(Number(n.toFixed(d))) || 0;
+
+export const toneClass = (n: number, d: number): 'pos' | 'neg' =>
+  signOf(n, d) < 0 ? 'neg' : 'pos';
+
 export function fmtEurNeg(n: number, d = 0): string {
-  return n < 0 ? '\u2212' + fmt(Math.abs(n), d) : fmt(n, d);
+  return signOf(n, d) < 0 ? '\u2212' + fmt(Math.abs(n), d) : fmt(Math.abs(n), d);
 }
 
 export function fmtPctNeg(n: number, d = 1): string {
@@ -47,16 +52,18 @@ export function fmtPctNeg(n: number, d = 1): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: d,
   });
-  return n < 0 ? '\u2212' + abs + '%' : abs + '%';
+  return signOf(n, d) < 0 ? '\u2212' + abs + '%' : abs + '%';
 }
 
 export function fmtEurSigned(n: number, d = 0): string {
-  const sign = n > 0 ? '+' : n < 0 ? '\u2212' : '';
+  const s = signOf(n, d);
+  const sign = s > 0 ? '+' : s < 0 ? '\u2212' : '';
   return sign + fmt(Math.abs(n), d);
 }
 
 export function fmtPctSigned(n: number, d = 1): string {
-  const sign = n > 0 ? '+' : n < 0 ? '\u2212' : '';
+  const s = signOf(n, d);
+  const sign = s > 0 ? '+' : s < 0 ? '\u2212' : '';
   const abs = Math.abs(n).toLocaleString('de-DE', {
     minimumFractionDigits: 0,
     maximumFractionDigits: d,
