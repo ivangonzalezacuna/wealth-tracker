@@ -29,6 +29,7 @@ const TX_TYPE_NAMES = {
 export const log = {
   typeCodes: TX_TYPE_CODES,
   typeNames: TX_TYPE_NAMES,
+  categories: { TRADING: 'Trading', CASH: 'Cash' },
   subnavLabel: 'Log data views',
   transactions: 'Transactions',
   snapshots: 'Snapshots',

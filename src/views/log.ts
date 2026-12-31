@@ -897,7 +897,13 @@ export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   if (tx.fxRate && tx.fxRate !== 1)
     parts.push(detailFieldHtml(t.log.detail.fxRate, esc(String(tx.fxRate))));
   if (tx.source) parts.push(detailFieldHtml(t.log.columns.source, esc(sourceLabel(tx.source))));
-  if (tx.category) parts.push(detailFieldHtml(t.log.detail.category, esc(tx.category)));
+  if (tx.category)
+    parts.push(
+      detailFieldHtml(
+        t.log.detail.category,
+        esc((t.log.categories as Record<string, string>)[tx.category] ?? tx.category),
+      ),
+    );
   if (tx.note) parts.push(detailFieldHtml(t.log.columns.note, esc(tx.note), { wide: true }));
   const panel = document.createElement('div');
   panel.className = 'hold-detail tx-detail';

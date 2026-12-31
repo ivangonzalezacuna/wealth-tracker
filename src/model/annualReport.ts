@@ -1,3 +1,4 @@
+import { sourceLabel } from '../import/profiles/index';
 import { interestTaxEntries } from './interestTax';
 import { shiftMonth } from './monthCalendar';
 import { TxType } from '../types';
@@ -411,7 +412,10 @@ ${stat(returnsSince ? text.mwrSince(returnsSince) : text.mwr, pct(report.mwr))}
   const held = report.holdings.reduce((n, h) => n + (h.value ?? 0), 0);
   const incomeRows = [
     ...Object.entries(now.dividends).map(([isin, d]) => [esc(report.name(isin)), d]),
-    ...Object.entries(now.interest).map(([src, d]) => [text.interestFrom(esc(src)), d]),
+    ...Object.entries(now.interest).map(([src, d]) => [
+      text.interestFrom(esc(sourceLabel(src))),
+      d,
+    ]),
   ] as [string, Income][];
   const list = (rows: [string, string, string, string][]) =>
     `<div class="list">${rows.map(([a, b, c, d]) => `<div class="item"><div><b>${a}</b><span>${b}</span></div><div class="num"><b>${c}</b><span>${d}</span></div></div>`).join('')}</div>`;
