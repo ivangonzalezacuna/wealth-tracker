@@ -15,7 +15,7 @@ import {
 } from './modalShell';
 import { confirmDiscard } from './discardDialog';
 import { t } from '../i18n';
-import { txTypeCode } from '../views/log';
+import { txTypeLabel } from '../model/txTypeLabel';
 import { attachSecurityAutocomplete } from './securityAutocomplete';
 import { attachCombobox, toComboOptions } from './combobox';
 import { resolveRate } from '../fx';
@@ -120,7 +120,7 @@ export function transactionDialog(
               <select id="txd-type" class="form-input">
                 ${TX_TYPES.map(
                   (type) =>
-                    `<option value="${esc(type)}" ${type === (existing?.type || TxType.BUY) ? 'selected' : ''}>${esc(txTypeCode(type))}</option>`,
+                    `<option value="${esc(type)}" ${type === (existing?.type || TxType.BUY) ? 'selected' : ''}>${esc(txTypeLabel(type))}</option>`,
                 ).join('')}
               </select>
               <span class="dialog-error dialog-error-compact" id="txd-type-err"></span>
