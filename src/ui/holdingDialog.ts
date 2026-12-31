@@ -312,8 +312,10 @@ function _bindRealtimeIsinValidation(overlay: HTMLElement): void {
   const validate = (mode: 'input' | 'blur'): void => {
     const isin = normalizeISIN(isinInput.value);
     if (!isin) {
-      if (mode === 'blur') setErr('holdd-isin', t.dialogs.holding.isinRequired);
-      else setErr('holdd-isin', '');
+      if (mode === 'blur') {
+        const kind = overlay.querySelector<HTMLSelectElement>('#holdd-kind')!.value as HoldingKind;
+        setErr('holdd-isin', t.dialogs.holding.required(KINDS[kind].identifierLabel));
+      } else setErr('holdd-isin', '');
       return;
     }
     if (!isValidIdentifier(isin)) {

@@ -177,7 +177,6 @@ export const dialogs: typeof En.dialogs = {
       'Freitext: Indexwechsel, Fusionen, Erinnerungen oder anderer Kontext zu dieser Position.',
     notesPlaceholder: 'z. B. Indexwechsel von MSCI World zu FTSE All-World im Oktober 2024',
     required: (field) => `Bitte ausfüllen: ${field}.`,
-    isinRequired: 'Bitte gib eine ISIN ein.',
     isinTaken: 'Diese ISIN hat bereits eine andere Position.',
     shortNameRequired: 'Bitte gib einen Kurznamen ein.',
     notSet: 'Nicht festgelegt',

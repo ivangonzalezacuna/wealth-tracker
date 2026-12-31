@@ -172,7 +172,6 @@ export const dialogs: typeof En.dialogs = {
       'Texto libre: cambios de índice, fusiones, recordatorios o cualquier contexto sobre esta posición.',
     notesPlaceholder: 'p. ej. Cambio de índice de MSCI World a FTSE All-World en octubre de 2024',
     required: (field) => `Falta rellenar: ${field}.`,
-    isinRequired: 'El ISIN es obligatorio.',
     isinTaken: 'Ya hay otra posición con este ISIN.',
     shortNameRequired: 'El alias es obligatorio.',
     notSet: 'Sin definir',
