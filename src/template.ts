@@ -193,7 +193,7 @@ export function appTemplate(): string {
       </div>
 
       <div class="card an-returns-card" data-an-panel="returns">
-        <div class="card-title ret-title">${t.analytics.returnsTitle}<span class="ret-legend" id="an-returns-legend" role="img" aria-label="${t.analytics.legendLabel}">${t.analytics.loss}<span class="ret-gradient"></span>${t.analytics.gain}</span><span class="info-tip" data-tip="${t.analytics.returnsTip}" data-tip-variant="" aria-label="${t.analytics.returnsTip}" tabindex="0">?</span></div>
+        <div class="card-title">${t.analytics.returnsTitle}<span class="ret-legend" id="an-returns-legend" role="img" aria-label="${t.analytics.legendLabel}">${t.analytics.loss}<span class="ret-gradient"></span>${t.analytics.gain}</span><span class="info-tip" data-tip="${t.analytics.returnsTip}" data-tip-variant="" aria-label="${t.analytics.returnsTip}" tabindex="0">?</span></div>
         <div id="an-returns"></div>
         <div id="an-returns-pagination" class="pagination"></div>
       </div>
