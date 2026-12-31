@@ -94,7 +94,7 @@ function _renderDecumulationChart(
               ? {
                   silent: true,
                   itemStyle: { color: toRgba(c.neg, 0.07) },
-                  label: { show: true, position: 'inside', color: c.neg, fontSize: 10 },
+                  label: { show: true, position: 'insideTopRight', color: c.neg, fontSize: 10 },
                   data: [
                     [{ name: t.retirement.depleted, xAxis: depletion }, { xAxis: depletedEnd }],
                   ],

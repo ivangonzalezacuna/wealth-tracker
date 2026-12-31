@@ -1905,3 +1905,29 @@ body.signed-out {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+@media (width <= 640px) {
+  .property-form .dialog-row:has(#property-use) > * {
+    flex-basis: 100%;
+  }
+  .settings-item-compact .settings-item-label {
+    white-space: normal;
+  }
+}
+@media (width <= 360px) {
+  #log-content .log-filter-bar .filter-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  #log-subnav > .btn {
+    padding-inline: var(--space-1);
+  }
+  .log-toolbar {
+    column-gap: var(--space-1);
+  }
+  nav.nav button {
+    padding-inline: 0;
+    font-size: var(--fs-10);
+    letter-spacing: -0.01em;
+  }
+}
