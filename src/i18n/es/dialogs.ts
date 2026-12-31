@@ -230,7 +230,7 @@ export const dialogs: typeof En.dialogs = {
     next: 'Continuar',
     sureTitle: '¿Eliminarlo todo?',
     sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
-      `Cuentas: ${n.accounts}, instantáneas: ${n.snapshots}, transacciones: ${n.transactions}. Sin un archivo de copia no hay forma de recuperarlos.`,
+      `Cuentas: ${n.accounts}, registros mensuales: ${n.snapshots}, transacciones: ${n.transactions}. Sin un archivo de copia no hay forma de recuperarlos.`,
     sureConfirm: 'Eliminar todos los datos',
   },
   number: {

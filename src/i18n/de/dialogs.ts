@@ -231,11 +231,11 @@ export const dialogs: typeof En.dialogs = {
     otherDevices:
       'Deine anderen Geräte löschen ihre beim nächsten Synchronisieren. Du bleibst angemeldet, Sprache und Design bleiben.',
     column: 'Wird gelöscht',
-    exportFirst: 'Zuerst Backup exportieren',
+    exportFirst: 'Zuerst Sicherung exportieren',
     next: 'Weiter',
     sureTitle: 'Alles löschen?',
     sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
-      `Konten: ${n.accounts}, Snapshots: ${n.snapshots}, Transaktionen: ${n.transactions}. Ohne Backup-Datei lässt sich das nicht wiederherstellen.`,
+      `Konten: ${n.accounts}, Monatsstände: ${n.snapshots}, Transaktionen: ${n.transactions}. Ohne Sicherungsdatei lässt sich das nicht wiederherstellen.`,
     sureConfirm: 'Alle Daten löschen',
   },
   number: {
