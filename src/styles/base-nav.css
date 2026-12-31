@@ -429,7 +429,7 @@ code,
 }
 .ret-row {
   display: grid;
-  grid-template-columns: 2.6rem repeat(12, minmax(0, 1fr)) 3.6rem;
+  grid-template-columns: 2.9rem repeat(12, minmax(0, 1fr)) 3.6rem;
   gap: 2px;
   align-items: center;
   width: 100%;
@@ -465,17 +465,12 @@ code,
   color: var(--ink-3);
   white-space: nowrap;
 }
-.ret-title {
-  display: flex;
-  align-items: center;
-}
 .ret-legend {
   display: flex;
-  flex: 0 0 30%;
+  flex: 1 0 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-1);
-  margin-left: auto;
-  margin-right: var(--space-2);
   font-size: var(--fs-9);
   font-weight: 400;
   letter-spacing: normal;
@@ -486,7 +481,7 @@ code,
   visibility: hidden;
 }
 .ret-gradient {
-  flex: 1;
+  flex: 0 0 4rem;
   height: 8px;
   border-radius: var(--radius-xs);
   background: linear-gradient(
@@ -582,7 +577,7 @@ code,
 }
 @media (width <= 640px) {
   .ret-row {
-    grid-template-columns: 2.2rem repeat(12, minmax(0, 1fr)) 3.2rem;
+    grid-template-columns: 2.9rem repeat(12, minmax(0, 1fr)) 3.2rem;
   }
   .ret-year .ret-cell {
     height: 22px;
