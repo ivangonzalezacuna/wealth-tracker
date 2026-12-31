@@ -111,6 +111,11 @@
   font-weight: 600;
   padding: 5px var(--space-4);
 }
+@media (width > 640px) and (min-height: 501px), (width > 640px) and (pointer: fine) {
+  #storage-warn-banner {
+    left: var(--sidebar-w);
+  }
+}
 #storage-warn-banner ~ #app {
   margin-top: 30px;
 }
