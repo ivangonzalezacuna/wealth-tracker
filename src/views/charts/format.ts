@@ -4,12 +4,18 @@ const COMPACT = new Intl.NumberFormat('en-US', {
   compactDisplay: 'short',
   maximumFractionDigits: 1,
 });
+const COMPACT_MILLIONS = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  compactDisplay: 'short',
+  maximumFractionDigits: 2,
+});
 
 export function fmtEurCompact(value: number): string {
   const n = Number(value);
   if (!isFinite(n)) return '–';
   if (n === 0) return '0\u00A0€';
-  const body = COMPACT.format(Math.abs(n)).replace('K', 'k').replace('.', ',');
+  const format = Math.abs(n) >= 1e6 ? COMPACT_MILLIONS : COMPACT;
+  const body = format.format(Math.abs(n)).replace('K', 'k').replace('.', ',');
   return `${n < 0 ? '\u2212' : ''}${body}\u00A0€`;
 }
 

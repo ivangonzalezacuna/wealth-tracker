@@ -156,7 +156,7 @@ describe('chart formatters', () => {
     expect(fmtEurCompact(1200)).toBe('1,2k\u00A0€');
     expect(fmtEurCompact(1400)).toBe('1,4k\u00A0€');
     expect(fmtEurCompact(120000)).toBe('120k\u00A0€');
-    expect(fmtEurCompact(1_250_000)).toBe('1,3M\u00A0€');
+    expect(fmtEurCompact(1_250_000)).toBe('1,25M\u00A0€');
     expect(fmtEurCompact(-3400)).toBe('\u22123,4k\u00A0€');
   });
 
