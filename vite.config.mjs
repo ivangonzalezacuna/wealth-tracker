@@ -14,12 +14,8 @@ function buildCommit() {
   }
 }
 
-/**
- * @param {string} command
- * @param {string} mode
- */
+/** @param {string} command @param {string} mode */
 function appEnvDefine(command, mode) {
-  // Tests stub the variable themselves.
   if (mode === 'test') return {};
   const appEnv = resolveAppEnv({
     explicit: loadEnv(mode, process.cwd()).VITE_APP_ENV,

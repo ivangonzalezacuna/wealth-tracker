@@ -190,16 +190,19 @@
   background: var(--warn);
   pointer-events: none;
 }
-:root[data-env='development'] .page-title::after {
-  content: 'Dev';
-  display: inline-block;
-  margin-left: var(--space-3);
-  padding: 1px var(--space-3);
+:root[data-env='development'] :is(.page-title, header h1)::after {
+  padding: 0 var(--space-3);
   border-radius: 999px;
   background: var(--warn-bg);
   color: var(--warn-fg);
   font-size: var(--fs-8);
   font-weight: 700;
+  line-height: 16px;
+}
+:root[data-env='development'] .page-title::after {
+  content: 'Dev';
+  display: inline-block;
+  margin-left: var(--space-3);
   vertical-align: middle;
 }
 
@@ -213,12 +216,5 @@
     position: absolute;
     top: 100%;
     left: 0;
-    padding: 0 var(--space-3);
-    border-radius: 999px;
-    background: var(--warn-bg);
-    color: var(--warn-fg);
-    font-size: var(--fs-8);
-    line-height: 16px;
-    font-weight: 700;
   }
 }

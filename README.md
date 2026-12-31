@@ -54,9 +54,6 @@ Keep local configuration in the git-ignored `.env.local`; see [.env.example](.en
 | `VITE_GOOGLE_CLIENT_ID` | Public OAuth Client ID                           |
 | `VITE_APP_ENV`          | Optional override: `DEVELOPMENT` or `PRODUCTION` |
 
-Unset, `VITE_APP_ENV` is `DEVELOPMENT` on the local dev server and on
-non-production Netlify deploys, and `PRODUCTION` otherwise.
-
 Deploy to any static host with build command `yarn build` and output directory
 `dist/`. Set the environment variables in the host's settings and authorize its
 origin in Google Cloud.

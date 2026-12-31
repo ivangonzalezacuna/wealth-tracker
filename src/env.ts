@@ -15,6 +15,5 @@ export function markDevelopment(): void {
     document.title = `[DEV] ${document.title}`;
   }
 
-  // The stylesheet draws the line and the label from this.
   document.documentElement.dataset.env = 'development';
 }
