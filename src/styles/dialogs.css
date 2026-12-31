@@ -95,26 +95,6 @@
     opacity: 1;
   }
 }
-#env-banner {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: var(--z-env-banner);
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-  text-align: center;
-  font-size: var(--fs-8);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 3px 0;
-  user-select: none;
-  pointer-events: none;
-}
-#env-banner ~ #app {
-  margin-top: 22px;
-}
-
 #storage-warn-banner {
   position: fixed;
   top: 0;

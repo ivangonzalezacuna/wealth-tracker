@@ -111,8 +111,6 @@ export const misc = {
     goToBackup: 'Go to backup',
   },
   driftSummary: (threshold: string) => `Drift alert · ${threshold} pp`,
-  devBannerLabel: 'Development environment indicator',
-  devBanner: 'DEVELOPMENT: test data only',
   storageFull: (pct: number, used: string, total: string) =>
     `Storage is ${pct}% full (${used} MB of ${total} MB). Export a backup to avoid data loss.`,
   storageDismiss: 'Dismiss storage warning',

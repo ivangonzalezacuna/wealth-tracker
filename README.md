@@ -43,16 +43,19 @@ Open `http://localhost:5173` and sign in with Google.
 Only the hidden app-data folder is accessible, not ordinary Drive files, Sheets,
 email or contacts. Each Google account has its own data. Use separate Google
 Cloud projects and OAuth clients for development and production to isolate their
-Drive data; the development banner alone does not prevent sync.
+Drive data; the development marks alone do not prevent sync.
 
 ### Environment and deployment
 
 Keep local configuration in the git-ignored `.env.local`; see [.env.example](.env.example).
 
-| Variable                | Purpose                                             |
-| ----------------------- | --------------------------------------------------- |
-| `VITE_GOOGLE_CLIENT_ID` | Public OAuth Client ID                              |
-| `VITE_APP_ENV`          | `DEVELOPMENT` shows a banner; `PRODUCTION` hides it |
+| Variable                | Purpose                                          |
+| ----------------------- | ------------------------------------------------ |
+| `VITE_GOOGLE_CLIENT_ID` | Public OAuth Client ID                           |
+| `VITE_APP_ENV`          | Optional override: `DEVELOPMENT` or `PRODUCTION` |
+
+Unset, `VITE_APP_ENV` is `DEVELOPMENT` on the local dev server and on
+non-production Netlify deploys, and `PRODUCTION` otherwise.
 
 Deploy to any static host with build command `yarn build` and output directory
 `dist/`. Set the environment variables in the host's settings and authorize its

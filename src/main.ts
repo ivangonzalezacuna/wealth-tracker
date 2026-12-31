@@ -5,7 +5,7 @@ import { formatDay } from './dateFormat';
 import './styles.css';
 import './ui/numberInput';
 import { initLanguageToggles } from './ui/languageToggle';
-import { logEnvironment, injectEnvBanner } from './env';
+import { logEnvironment, markDevelopment } from './env';
 import { checkStorageQuota } from './storage';
 import { t } from './i18n';
 import { appTemplate } from './template';
@@ -471,7 +471,7 @@ claimDatabase(() => {
 });
 if (import.meta.env.MODE === 'e2e') void import('./e2e/hooks').then((m) => m.installE2EHooks());
 document.getElementById('app')!.innerHTML = appTemplate();
-injectEnvBanner();
+markDevelopment();
 setUserTheme(getUserThemePref());
 initHeader();
 const mobileNavigation = initMobileNavigation();

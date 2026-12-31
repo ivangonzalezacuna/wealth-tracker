@@ -118,8 +118,6 @@ export const misc: typeof En.misc = {
     goToBackup: 'Ir a la copia',
   },
   driftSummary: (threshold) => `Aviso de desviación · ${threshold} pp`,
-  devBannerLabel: 'Indicador de entorno de desarrollo',
-  devBanner: 'DESARROLLO: solo datos de prueba',
   storageFull: (pct, used, total) =>
     `El almacenamiento está al ${pct} % (${used} MB de ${total} MB). Exporta una copia para no perder datos.`,
   storageDismiss: 'Cerrar el aviso de almacenamiento',

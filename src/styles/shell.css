@@ -180,3 +180,45 @@
     clip-path: inset(50%);
   }
 }
+
+:root[data-env='development']::after {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-env-line);
+  height: 3px;
+  background: var(--warn);
+  pointer-events: none;
+}
+:root[data-env='development'] .page-title::after {
+  content: 'Dev';
+  display: inline-block;
+  margin-left: var(--space-3);
+  padding: 1px var(--space-3);
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--fs-8);
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* With the sidebar, the label sits under the logo instead. */
+@media (width > 640px) and (min-height: 501px), (width > 640px) and (pointer: fine) {
+  :root[data-env='development'] .page-title::after {
+    content: none;
+  }
+  :root[data-env='development'] header h1::after {
+    content: 'Dev';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    padding: 0 var(--space-3);
+    border-radius: 999px;
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    font-size: var(--fs-8);
+    line-height: 16px;
+    font-weight: 700;
+  }
+}
