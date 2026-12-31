@@ -181,6 +181,7 @@ export const drift: typeof En.drift = {
 };
 
 export const contributions: typeof En.contributions = {
+  includesAfter: (month: string) => `mit Käufen nach ${month}`,
   costTip:
     'Was du für die Anteile bezahlt hast, die du noch besitzt, auch Anschaffungskosten genannt.',
   latestMonth: 'Letzter Monat',

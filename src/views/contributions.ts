@@ -32,7 +32,7 @@ import { TxType } from '../types';
 
 let _dcaFcMonths = 60;
 
-export function renderDCA(pd: PortfolioData | null): void {
+export function renderDCA(pd: PortfolioData | null, since = ''): void {
   const ISIN_ORDER = getISIN_ORDER();
   const ISIN = getISINMap();
   const META = getMETA();
@@ -47,7 +47,7 @@ export function renderDCA(pd: PortfolioData | null): void {
   const lastAmt = pd.monthly[lastM] || 0;
 
   document.getElementById('dca-kpis')!.innerHTML = `
-    ${kpiTile({ label: `${t.portfolio.purchaseCost}${infoTip(t.contributions.costTip)}`, value: fmtEur2(total), sub: t.portfolio.stillOwned })}
+    ${kpiTile({ label: `${t.portfolio.purchaseCost}${infoTip(t.contributions.costTip)}`, value: fmtEur2(total), sub: since ? t.contributions.includesAfter(since) : t.portfolio.stillOwned })}
     ${kpiTile({ label: t.contributions.latestMonth, value: fmtEur2(lastAmt), sub: t.contributions.purchasesIn(fmtMon(lastM)) })}
     ${
       getMonthlyContribBudget() > 0
