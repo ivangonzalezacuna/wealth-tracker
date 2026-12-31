@@ -944,6 +944,9 @@ body.signed-out {
   :is(#port-kpis, #div-kpis) > .kpi:first-child {
     flex-basis: 100%;
   }
+  #port-kpis > .kpi:not(:first-child) {
+    flex-basis: 40%;
+  }
   .hold-sub {
     display: none;
   }
@@ -1920,4 +1923,10 @@ body.signed-out {
 .settings-lang-card .card-title,
 .settings-lang-card .segmented {
   margin: 0;
+}
+
+@media (width >= 1000px) and (width < 1200px) {
+  #port-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
