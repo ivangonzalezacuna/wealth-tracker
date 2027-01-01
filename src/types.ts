@@ -118,6 +118,8 @@ export interface NamedGoal {
   targetNetWorth: string;
   targetDate: string;
   milestones?: GoalMilestone[];
+  /** Month of the latest snapshot when the goal was added; older months never reach it. */
+  since?: string;
 }
 
 export interface FxRateRecord {

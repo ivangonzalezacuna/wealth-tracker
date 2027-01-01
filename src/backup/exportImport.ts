@@ -1,3 +1,4 @@
+import { goalStartMonth, parseGoals } from '../model/goals';
 import { t } from '../i18n';
 import type { Account, FxRateRecord, Holding, Settings, Snapshot, Transaction } from '../types';
 import { isRecord } from '../model/guards';
@@ -7,7 +8,7 @@ import { ETF_VALUATION_SCHEMA, validateSnapshotPositions } from '../model/snapsh
 import { parseProperties, PROPERTIES_KEY } from '../model/properties';
 import { holdingFieldsValid, legacyHolding } from '../model/holdingKinds';
 
-export const BACKUP_SCHEMA_VERSION = 8;
+export const BACKUP_SCHEMA_VERSION = 9;
 
 export interface BackupFile {
   schemaVersion: number;
@@ -93,6 +94,12 @@ export const MIGRATIONS: Record<number, Migration> = {
         : t,
     );
     return { ...data, transactions };
+  },
+  8: (data) => {
+    if (typeof data.settings.goals !== 'string') return data;
+    const since = goalStartMonth(data.snapshots);
+    const goals = parseGoals(data.settings.goals).map((goal) => ({ since, ...goal }));
+    return { ...data, settings: { ...data.settings, goals: JSON.stringify(goals) } };
   },
 };
 

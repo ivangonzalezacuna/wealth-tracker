@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
+import { lastLoggableMonth } from './monthCalendar';
 import type { GoalMilestone, NamedGoal } from '../types';
 
 export function parseGoals(raw: string): NamedGoal[] {
@@ -9,6 +10,11 @@ export function parseGoals(raw: string): NamedGoal[] {
   } catch {
     return [];
   }
+}
+
+export function goalStartMonth(snaps: { date: string }[]): string {
+  const latest = snaps.reduce((max, s) => (s.date > max ? s.date : max), '');
+  return latest.slice(0, 7) || lastLoggableMonth();
 }
 
 export function parseGoalAmount(raw: string | undefined): number {

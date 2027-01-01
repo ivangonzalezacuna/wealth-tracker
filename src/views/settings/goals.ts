@@ -2,7 +2,8 @@ import { combineList } from '../../app/combineDraft';
 import { listRows } from '../../sync/entryRows';
 import { t } from '../../i18n';
 import { setSettings, getGoals } from '../../store/config';
-import { parseGoalAmount, validateGoalLabels } from '../../model/goals';
+import { goalStartMonth, parseGoalAmount, validateGoalLabels } from '../../model/goals';
+import { loadSnapshots } from '../../db';
 import { fmtEur } from '../../utils';
 import type { Settings, NamedGoal } from '../../types';
 import { formatMonth } from '../../dateFormat';
@@ -117,7 +118,7 @@ export function attachGoalListeners(root: HTMLElement): void {
       existingLabels: controller.items().map((goal) => goal.label),
     });
     if (!draft) return;
-    controller.previewAdd(draft);
+    controller.previewAdd({ ...draft, since: goalStartMonth(await loadSnapshots()) });
   });
 
   root.querySelector('#settings-goals-tbl')?.addEventListener('click', async (e) => {
@@ -137,7 +138,7 @@ export function attachGoalListeners(root: HTMLElement): void {
           },
         });
         if (!draft) return;
-        controller.previewUpdate(idx, draft, existing);
+        controller.previewUpdate(idx, { ...draft, since: existing.since }, existing);
       }
       return;
     }
