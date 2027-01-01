@@ -256,6 +256,8 @@
 .chart-host {
   position: absolute;
   inset: 0;
+  /* The tooltip must not move a page that is scrolled to the end. */
+  contain: layout;
 }
 .chart-empty {
   display: grid;
