@@ -252,7 +252,12 @@ code,
   border-radius: var(--radius-md);
   padding: 0.85rem 1rem;
   min-width: 0;
-  container-type: inline-size;
+  /* Neighbouring tiles share the label, value and sub rows. */
+  display: grid;
+  grid-template: subgrid / minmax(0, 1fr);
+  grid-row: span 3;
+  row-gap: 0;
+  align-content: start;
 }
 .kpi-lead {
   grid-column: 1 / -1;
@@ -283,14 +288,18 @@ code,
   font-size: var(--fs-1);
   font-weight: 500;
   white-space: nowrap;
+  container-type: inline-size;
+}
+.kpi-val > span {
+  display: block;
 }
 @container (max-width: 175px) {
-  .kpi-val {
+  .kpi-val > span {
     font-size: var(--fs-3);
   }
 }
 @container (max-width: 145px) {
-  .kpi-val {
+  .kpi-val > span {
     font-size: var(--fs-11);
   }
 }

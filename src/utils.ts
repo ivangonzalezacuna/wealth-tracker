@@ -199,7 +199,7 @@ export function kpiTile(opts: {
     tipIdx >= 0
       ? `<span class="kpi-label-text">${opts.label.slice(0, tipIdx)}</span>${opts.label.slice(tipIdx)}`
       : `<span class="kpi-label-text">${opts.label}</span>`;
-  return `<div class="kpi${opts.lead ? ' kpi-lead' : ''}"><div class="kpi-label">${labelHtml}</div><div class="kpi-val${cls}">${opts.value}</div>${sub}</div>`;
+  return `<div class="kpi${opts.lead ? ' kpi-lead' : ''}"><div class="kpi-label">${labelHtml}</div><div class="kpi-val${cls}"><span>${opts.value}</span></div>${sub}</div>`;
 }
 
 export function kpiGroup(

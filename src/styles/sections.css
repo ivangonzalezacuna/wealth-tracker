@@ -699,6 +699,10 @@ body.signed-out {
   box-shadow: none;
   min-width: 140px;
 }
+/* Flex items size to their value here, so it cannot be a size container. */
+#nw-kpis .kpi-val {
+  container-type: normal;
+}
 #nw-kpis > .kpi-lead {
   flex: 1 1 100%;
 }
@@ -921,14 +925,10 @@ body.signed-out {
 
 @media (width > 640px) and (width < 1000px) {
   #div-kpis {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  #div-kpis > .kpi {
-    flex: 1 1 140px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #div-kpis > .kpi:first-child {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
   #tx-ledger-list {
     grid-template-columns:
@@ -1303,7 +1303,7 @@ body.signed-out {
 }
 
 @container (min-width: 200px) {
-  :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val {
+  :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val > span {
     font-size: var(--fs-1);
     font-weight: 400;
     letter-spacing: -0.01em;

@@ -421,11 +421,6 @@
   .kpi-val {
     font-size: var(--fs-3);
   }
-  @container (max-width: 145px) {
-    .kpi-val {
-      font-size: var(--fs-11);
-    }
-  }
   .kpi-sub {
     font-size: var(--fs-8);
   }
