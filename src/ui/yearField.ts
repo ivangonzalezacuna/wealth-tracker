@@ -1,3 +1,4 @@
+import { CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON } from '../views/icons';
 import { t } from '../i18n';
 import { closeOnScroll, stackAboveLayer } from './popoverLayer';
 
@@ -32,9 +33,9 @@ export function bindYearField(input: HTMLInputElement, range: [number, number]):
       (y) => y >= range[0] && y <= range[1],
     );
     pop.innerHTML = `<div class="year-grid-head">
-        <button type="button" class="btn btn-ghost btn-sm" data-page="-1" aria-label="${t.dialogs.earlierYears}" ${start <= range[0] ? 'disabled' : ''}>‹</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-page="-1" aria-label="${t.dialogs.earlierYears}" ${start <= range[0] ? 'disabled' : ''}>${CHEVRON_LEFT_ICON}</button>
         <strong>${years[0]} – ${years[years.length - 1]}</strong>
-        <button type="button" class="btn btn-ghost btn-sm" data-page="1" aria-label="${t.dialogs.laterYears}" ${start + PAGE > range[1] ? 'disabled' : ''}>›</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-page="1" aria-label="${t.dialogs.laterYears}" ${start + PAGE > range[1] ? 'disabled' : ''}>${CHEVRON_RIGHT_ICON}</button>
       </div>
       <div class="year-grid">${years
         .map(

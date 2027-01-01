@@ -1,3 +1,4 @@
+import { X_ICON } from '../icons';
 import { t } from '../../i18n';
 import { trackOverlay } from '../../ui/overlayHistory';
 import { fmtEur, fmtEur2, fmtMon } from '../../utils';
@@ -171,7 +172,7 @@ function ensureExpandedBar(target: HTMLElement, dom: HTMLElement): void {
   close.type = 'button';
   close.className = 'chart-dataview-close';
   close.setAttribute('aria-label', t.charts.closeFullScreen);
-  close.textContent = '\u00d7';
+  close.innerHTML = X_ICON;
   close.addEventListener('click', () => toggleExpanded(dom));
   bar.append(title, close);
   target.prepend(bar);
@@ -194,7 +195,7 @@ export function openDataTable(host: HTMLElement, option: unknown, valueFormatter
   close.className = 'chart-dataview-close';
   close.setAttribute('aria-label', t.charts.closeTable);
   close.title = t.common.close;
-  close.textContent = '\u00d7';
+  close.innerHTML = X_ICON;
   const opener = document.activeElement as HTMLElement | null;
   const dismiss = (): void => {
     closeDataTable(host);

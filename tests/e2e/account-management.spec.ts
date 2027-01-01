@@ -6,6 +6,7 @@ import {
   openTab,
   preparePage,
   waitForSyncIdle,
+  reload,
 } from './helpers';
 import { expectToast, openDialogTab } from './helpers';
 import { seedAppDatabase } from './fixtures/seededDatabase';
@@ -141,4 +142,29 @@ test('account group field saves and persists after reload', async ({ page }) => 
   await openDialogTab(page, 'appearance');
   await expect(page.locator('#acctd-group')).toHaveValue('Retirement');
   await page.click('.js-acctd-cancel');
+});
+
+test('a country typed in German is saved in English', async ({ page }) => {
+  await gotoApp(page);
+  await page.evaluate(() => localStorage.setItem('wt-lang', 'de'));
+  await reload(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await page.click('#btn-add-acct');
+  await page.fill('#acctd-label', 'German Broker');
+  await page.fill('#acctd-country', 'Deutschland');
+  await page.click('.js-acctd-submit');
+  await page.click('#btn-save-accts');
+  await expect(page.locator('#btn-save-accts')).toBeDisabled();
+
+  await page.locator('.js-edit-acct').first().click();
+  await expect(page.locator('#acctd-country')).toHaveValue('Deutschland');
+  await page.click('.js-acctd-cancel');
+
+  await page.evaluate(() => localStorage.setItem('wt-lang', 'en'));
+  await reload(page);
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-accounts');
+  await page.locator('.js-edit-acct').first().click();
+  await expect(page.locator('#acctd-country')).toHaveValue('Germany');
 });

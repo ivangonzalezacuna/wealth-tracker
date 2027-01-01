@@ -19,7 +19,7 @@ import {
 import { confirmDiscard } from './discardDialog';
 import { infoTip, attachInfoTips } from './infoTip';
 import { validateMonthInput, wireMonthInputs } from './monthInput';
-import { CLEAR_ICON, DELETE_ICON } from '../views/icons';
+import { DELETE_ICON, X_ICON } from '../views/icons';
 
 interface GoalDialogOptions {
   existing?: NamedGoal;
@@ -69,7 +69,7 @@ function _renderMilestoneRows(container: HTMLElement, goalDate?: string): void {
                 ${!hasGoalDate ? `disabled title="${t.dialogs.goal.needsGoalDate}"` : ''}
                 aria-label="${t.dialogs.goal.deadlineLabel(i + 1)}" aria-describedby="goald-ms-err">
               <button type="button" class="btn btn-sm btn-ghost btn-icon ms-date-clear-btn js-ms-date-clear"
-                ${dateVal ? '' : 'hidden'} data-ms-idx="${i}" aria-label="${t.dialogs.goal.clearDeadlineN(i + 1)}" title="${t.dialogs.goal.clearDeadline}">${CLEAR_ICON}</button>
+                ${dateVal ? '' : 'hidden'} data-ms-idx="${i}" aria-label="${t.dialogs.goal.clearDeadlineN(i + 1)}" title="${t.dialogs.goal.clearDeadline}">${X_ICON}</button>
               </span>
             </div>
           </div>
@@ -154,7 +154,7 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
                 <input id="goald-date" class="form-input ms-date" type="month" value="${esc(existingDate)}"
                   data-month-input aria-label="${t.dialogs.goal.dateLabel}">
                 <button type="button" class="btn btn-sm btn-ghost btn-icon ms-date-clear-btn js-goal-date-clear"
-                  ${existingDate ? '' : 'hidden'} aria-label="${t.dialogs.goal.clearDate}" title="${t.dialogs.goal.clearDate}">${CLEAR_ICON}</button>
+                  ${existingDate ? '' : 'hidden'} aria-label="${t.dialogs.goal.clearDate}" title="${t.dialogs.goal.clearDate}">${X_ICON}</button>
                 </span>
               </div>
             </div>

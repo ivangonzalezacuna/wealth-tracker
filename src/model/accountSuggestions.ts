@@ -5,7 +5,9 @@ import {
   countryCode,
   defaultCurrencyForCountry,
   normalizeCountry,
+  countryLabel,
 } from './countryCurrency';
+import { lang } from '../i18n/lang';
 
 function uniqueSorted(accounts: Account[], pick: (a: Account) => string): string[] {
   return [...new Set(accounts.map(pick).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -69,13 +71,19 @@ export function currencyForCountry(
 export function countryOptions(
   stored: string[],
   links: Record<string, string> = {},
+  language: string = lang,
 ): { value: string; hint?: string }[] {
+  const option = (name: string, currency: string | undefined) => ({
+    value: countryLabel(name, language),
+    hint: currency,
+  });
   const covered = new Set(stored.map((name) => countryCode(name)).filter(Boolean));
   return [
-    ...stored.map((value) => ({ value, hint: currencyForCountry(value, links) })),
+    ...stored.map((name) => option(name, currencyForCountry(name, links))),
     ...builtInCountries()
       .filter((c) => !covered.has(c.code))
-      .map((c) => ({ value: c.name, hint: c.currency })),
+      .map((c) => option(c.name, c.currency))
+      .sort((a, b) => a.value.localeCompare(b.value, language)),
   ];
 }
 interface AccountSuggestions {

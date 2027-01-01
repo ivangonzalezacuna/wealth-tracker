@@ -487,10 +487,10 @@
   margin-inline: auto var(--space-3);
   flex: none;
 }
-@media (width >= 1000px) and (min-height: 501px) {
+@media (width >= 1200px) and (min-height: 501px) {
   #settings-content:has(.settings-tabs) {
     display: grid;
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: fit-content(230px) minmax(0, 1fr);
     column-gap: var(--space-5);
     align-content: start;
     align-items: start;
@@ -1213,9 +1213,6 @@ body.signed-out {
   margin-top: 0;
 }
 
-:root {
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 2.5 3.5 3.5-3.5 3.5'/%3E%3C/svg%3E");
-}
 .rebalance-collapsible {
   margin-top: var(--space-3);
   padding-top: var(--space-1);
@@ -1237,8 +1234,8 @@ body.signed-out {
   width: 12px;
   height: 12px;
   background: var(--ink-3);
-  -webkit-mask: var(--chevron) center / contain no-repeat;
-  mask: var(--chevron) center / contain no-repeat;
+  -webkit-mask: var(--chevron-right) center / contain no-repeat;
+  mask: var(--chevron-right) center / contain no-repeat;
   transition: transform var(--dur-fast);
 }
 .rebalance-collapsible[open] .rebalance-summary::before {

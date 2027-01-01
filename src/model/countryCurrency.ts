@@ -1,3 +1,5 @@
+import { lang } from '../i18n/lang';
+
 const EURO = 'AD AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MC ME MT NL PT SI SK SM VA XK';
 
 const OTHER =
@@ -109,6 +111,24 @@ export function defaultCurrencyForCountry(country: string): string | undefined {
   return code ? CURRENCY_BY_CODE[code] : undefined;
 }
 
+function englishName(code: string): string {
+  return DISPLAY_OVERRIDES[code] ?? displayNames('en')?.of(code) ?? code;
+}
+
+/** What gets saved: the English name for a known country, otherwise the text as typed. */
+export function canonicalCountry(input: string): string {
+  const code = countryCode(input);
+  return code ? englishName(code) : input.trim();
+}
+
+/** A saved country in the app's language, for display only. */
+export function countryLabel(stored: string, language: string = lang): string {
+  const name = canonicalCountry(stored);
+  const code = countryCode(name);
+  if (!code || language === 'en') return name;
+  return displayNames(language)?.of(code) ?? name;
+}
+
 interface BuiltInCountry {
   code: string;
   name: string;
@@ -119,12 +139,11 @@ let _builtIns: BuiltInCountry[] | null = null;
 
 export function builtInCountries(): BuiltInCountry[] {
   if (_builtIns) return _builtIns;
-  const names = displayNames('en');
   _builtIns = Object.entries(CURRENCY_BY_CODE)
     .map(([code, currency]) => ({
       code,
       currency,
-      name: DISPLAY_OVERRIDES[code] ?? names?.of(code) ?? code,
+      name: englishName(code),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return _builtIns;

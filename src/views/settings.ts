@@ -333,7 +333,7 @@ function attachSettingsGroupNavListeners(root: HTMLElement): void {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-settings-view]');
     if (btn) selectSettingsView(btn.dataset.settingsView as SettingsView);
   });
-  const rail = globalThis.matchMedia?.('(width >= 1000px) and (min-height: 501px)');
+  const rail = globalThis.matchMedia?.('(width >= 1200px) and (min-height: 501px)');
   const orient = () =>
     tablist.setAttribute('aria-orientation', rail?.matches ? 'vertical' : 'horizontal');
   orient();

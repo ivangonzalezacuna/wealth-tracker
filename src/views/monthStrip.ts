@@ -1,3 +1,4 @@
+import { CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON } from './icons';
 import { formatDate } from '../dateFormat';
 import { t } from '../i18n';
 import { dueMonths, monthStrip, stripYearRange, type MonthCell } from '../model/monthCalendar';
@@ -58,7 +59,7 @@ export function renderMonthStrip(
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn btn-ghost btn-sm month-strip-nav';
-    b.textContent = glyph;
+    b.innerHTML = glyph;
     b.disabled = disabled;
     b.setAttribute('aria-label', dir < 0 ? t.log.previousYear : t.log.nextYear);
     b.addEventListener('click', () => {
@@ -70,7 +71,11 @@ export function renderMonthStrip(
   const title = document.createElement('span');
   title.className = 'month-strip-year';
   title.textContent = String(year);
-  head.append(mk(-1, '‹', year <= range.first), title, mk(1, '›', year >= range.last));
+  head.append(
+    mk(-1, CHEVRON_LEFT_ICON, year <= range.first),
+    title,
+    mk(1, CHEVRON_RIGHT_ICON, year >= range.last),
+  );
 
   const grid = document.createElement('div');
   grid.className = 'month-strip-grid';

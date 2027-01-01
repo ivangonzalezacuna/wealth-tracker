@@ -1,5 +1,6 @@
 /** Rows store keys and raw values so they render in any language. */
 
+import { countryLabel } from './countryCurrency';
 import { formatMonth } from '../dateFormat';
 import { t } from '../i18n';
 import type { Account, GoalMilestone, Holding, HoldingKind, NamedGoal, Settings } from '../types';
@@ -24,7 +25,17 @@ export interface ConfigChange {
 export type ChangeValue =
   | string
   | [
-      'yesNo' | 'month' | 'interval' | 'method' | 'strategy' | 'accountType' | 'kind' | 'status',
+      (
+        | 'yesNo'
+        | 'month'
+        | 'interval'
+        | 'method'
+        | 'strategy'
+        | 'accountType'
+        | 'country'
+        | 'kind'
+        | 'status'
+      ),
       string,
       string?,
     ]
@@ -89,6 +100,8 @@ function valueText(value: ChangeValue): string {
       return (DD_STRATEGY_LABELS as Record<string, string>)[raw] ?? raw;
     case 'accountType':
       return shortAccountType(raw);
+    case 'country':
+      return countryLabel(raw);
     case 'kind':
       return KINDS[raw as HoldingKind]?.label ?? raw;
     case 'status':
@@ -221,7 +234,7 @@ const ACCOUNT_FIELDS: [keyof typeof t.changes.fields, (a: Account) => ChangeValu
   ['name', (a) => a.label],
   ['type', (a) => ['accountType', a.moneyType || '']],
   ['institution', (a) => a.institution || ''],
-  ['country', (a) => a.country || ''],
+  ['country', (a) => ['country', a.country || '']],
   ['group', (a) => a.group || ''],
   ['colour', (a) => a.color || ''],
   ['primary', (a) => yesNo(a.isPrimaryInvestment)],

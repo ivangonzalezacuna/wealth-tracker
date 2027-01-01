@@ -24,7 +24,12 @@ import { lastLoggableMonth, monthRange, shiftMonth } from '../model/monthCalenda
 import type { Account, Holding, PortfolioData, Snapshot } from '../types';
 import { mountSnapshotImport } from './snapshotImportPanel';
 import { validateStatementMonth } from '../import/snapshotDraft';
-import { DELETE_ICON, ROW_DISCLOSURE_ICON } from '../views/icons';
+import {
+  CHEVRON_LEFT_ICON,
+  CHEVRON_RIGHT_ICON,
+  DELETE_ICON,
+  ROW_DISCLOSURE_ICON,
+} from '../views/icons';
 import { ACCOUNT_TYPES, shortAccountType } from '../model/accountTypes';
 import { chipButtonsHtml } from './filterBar';
 import type { SnapshotMapping } from '../import/snapshotMapping';
@@ -122,13 +127,13 @@ export function snapshotDialog(opts: SnapshotDialogOptions): Promise<Snapshot | 
         <div class="dialog-header snapd-header">
           <div class="dialog-title" id="snap-dialog-title">${title}</div>
           <div class="snapd-months">
-            <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-month-step="-1" aria-label="${t.editor.previousMonth}">‹</button>
+            <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-month-step="-1" aria-label="${t.editor.previousMonth}">${CHEVRON_LEFT_ICON}</button>
             <span class="snapd-month">
               <span class="btn btn-ghost btn-sm" aria-hidden="true"></span>
               <input type="month" id="snapd-date" class="form-input" aria-label="${t.editor.month}"
                 value="${esc(draft?.date || lastLoggableMonth())}" max="${lastLoggableMonth()}" aria-describedby="snapd-month-note snapd-date-err">
             </span>
-            <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-month-step="1" aria-label="${t.editor.nextMonth}">›</button>
+            <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-month-step="1" aria-label="${t.editor.nextMonth}">${CHEVRON_RIGHT_ICON}</button>
           </div>
           <span class="dialog-error dialog-error-compact" id="snapd-date-err"></span>
         </div>

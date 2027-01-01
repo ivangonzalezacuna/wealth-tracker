@@ -1,3 +1,4 @@
+import { X_ICON } from './views/icons';
 import { type ConnectRefusal, registerBridge } from './app/bridge';
 import { describeChanges } from './sync/describe';
 import { pendingChangesDialog } from './ui/reviewDialog';
@@ -1570,7 +1571,7 @@ export function showCacheWriteWarning(): void {
   const banner = document.createElement('div');
   banner.id = 'cache-warn-banner';
   banner.className = 'status-bar status-warn cache-warn-banner';
-  banner.innerHTML = `${t.shell.cacheWarning}<button class="cache-warn-dismiss" aria-label="${t.common.dismiss}">&#x2715;</button>`;
+  banner.innerHTML = `${t.shell.cacheWarning}<button class="cache-warn-dismiss" aria-label="${t.common.dismiss}">${X_ICON}</button>`;
   banner.querySelector('button')?.addEventListener('click', () => banner.remove());
   const main = document.querySelector('main') || document.body;
   main.prepend(banner);

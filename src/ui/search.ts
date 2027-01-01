@@ -1,3 +1,4 @@
+import { X_ICON } from '../views/icons';
 import { t } from '../i18n';
 import { esc } from '../utils';
 
@@ -7,7 +8,7 @@ export function searchHtml(o: {
   ariaLabel: string;
   value?: string;
 }): string {
-  return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value ?? '')}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="${t.common.clearSearch}">&times;</button></span>`;
+  return `<span class="filter-search"><input type="search" id="${esc(o.id)}" class="form-input form-input-sm" placeholder="${esc(o.placeholder)}" aria-label="${esc(o.ariaLabel)}" value="${esc(o.value ?? '')}" autocomplete="off"><button type="button" class="filter-clear" data-clear-search aria-label="${t.common.clearSearch}">${X_ICON}</button></span>`;
 }
 
 export function matchesQuery(fields: readonly (string | undefined)[], query: string): boolean {

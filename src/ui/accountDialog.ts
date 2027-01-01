@@ -27,7 +27,7 @@ import {
   type ComboOption,
 } from './combobox';
 import { countryOptions, currencyForCountry } from '../model/accountSuggestions';
-import { normalizeCountry } from '../model/countryCurrency';
+import { canonicalCountry, countryLabel, normalizeCountry } from '../model/countryCurrency';
 
 interface AccountDialogOptions {
   existing?: Account;
@@ -137,7 +137,7 @@ export function accountDialog(opts: AccountDialogOptions = {}): Promise<Account 
                   ${t.dialogs.account.country}${infoTip(t.dialogs.account.countryTip)}
                 </label>
                 <input type="text" id="acctd-country" class="form-input"
-                  value="${esc(existing?.country || '')}" placeholder="${t.dialogs.account.countryPlaceholder}"
+                  value="${esc(countryLabel(existing?.country || ''))}" placeholder="${t.dialogs.account.countryPlaceholder}"
                   autocomplete="off">
               </div>
               <div class="dialog-field">
@@ -439,7 +439,7 @@ function _submit(): void {
     label: labelVal,
     moneyType: typeVal,
     institution: institutionVal,
-    country: countryVal,
+    country: canonicalCountry(countryVal),
     group: groupVal,
     color: /^#[0-9a-fA-F]{6}$/.test(colorVal) ? colorVal : existing?.color || DEFAULT_ITEM_COLOR,
     isPrimaryInvestment: isPrimary,

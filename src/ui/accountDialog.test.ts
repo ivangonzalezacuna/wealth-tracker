@@ -112,9 +112,9 @@ describe('accountDialog', () => {
   it('lists your countries first, then built-in countries with their currency', () => {
     accountDialog({ countrySuggestions: ['Deutschland'], countryLinks: { Deutschland: 'USD' } });
     const values = pickFirst(field('acctd-country'));
-    expect(values[0]).toBe('Deutschland');
+    expect(values[0]).toBe('Germany');
     expect(values).toContain('Switzerland');
-    expect(values).not.toContain('Germany');
+    expect(values).not.toContain('Deutschland');
     expect(field('acctd-currency').value).toBe('USD');
   });
 

@@ -369,3 +369,24 @@ test.describe('touch screens', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 });
+
+test.describe('Spanish phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } });
+
+  test('a tap at the end of the page does not scroll it', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('wt-lang', 'es'));
+    await page.reload();
+    await page.waitForSelector('html[data-app-ready="true"]');
+    await openTab(page, 'tab-portfolio');
+    await showChart(page, 'c-port-drift');
+    const scrolled = await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+      return window.scrollY;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    const box = (await page.locator('#c-port-drift').boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + 47);
+    await expect(page.locator('#c-port-drift [data-chart-drill]')).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  });
+});

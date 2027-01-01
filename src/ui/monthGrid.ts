@@ -1,3 +1,4 @@
+import { CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON } from '../views/icons';
 import { t } from '../i18n';
 import { shortMonths } from '../dateFormat';
 import { esc, fmtMon } from '../utils';
@@ -36,9 +37,9 @@ export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [n
         : `<div class="form-label">${esc(active.label)}</div>`
     }
       <div class="month-strip-head">
-        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="-1" aria-label="${t.dialogs.previousYear}" ${year <= years[0] ? 'disabled' : ''}>‹</button>
+        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="-1" aria-label="${t.dialogs.previousYear}" ${year <= years[0] ? 'disabled' : ''}>${CHEVRON_LEFT_ICON}</button>
         <span class="month-strip-year">${year}</span>
-        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="1" aria-label="${t.dialogs.nextYear}" ${year >= years[1] ? 'disabled' : ''}>›</button>
+        <button type="button" class="btn btn-ghost btn-sm month-strip-nav" data-year="1" aria-label="${t.dialogs.nextYear}" ${year >= years[1] ? 'disabled' : ''}>${CHEVRON_RIGHT_ICON}</button>
       </div>
       <div class="month-strip-grid" role="group" aria-label="${esc(active.label)}">${cells}</div>`;
     if (focus) host.querySelector<HTMLElement>(focus)?.focus();
