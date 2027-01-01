@@ -44,6 +44,7 @@ function renderGoalRow(goal: NamedGoal, idx: number): string {
       sub: [date, milestones].filter(Boolean).join(' \u00B7 '),
       cols: [date, milestones, ''],
       primary: title !== target ? target : '',
+      note: goal.counts === 'cash' ? t.accountTypes.cash : '',
     },
     goal,
     idx,

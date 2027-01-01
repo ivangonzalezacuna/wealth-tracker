@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { formatNumberInput, numberError, parseNumberInput, UNCLEAR_NUMBER } from '../number';
 import { lastLoggableMonth } from './monthCalendar';
-import type { GoalMilestone, NamedGoal } from '../types';
+import type { Account, GoalMilestone, NamedGoal, Snapshot } from '../types';
 
 export function parseGoals(raw: string): NamedGoal[] {
   try {
@@ -24,6 +24,33 @@ export function parseGoalAmount(raw: string | undefined): number {
 export function normalizeGoalAmount(raw: string): string {
   const value = parseGoalAmount(raw);
   return Number.isFinite(value) ? formatNumberInput(value, 'money').replace(/\./g, '') : raw;
+}
+
+/** Accounts a goal draws on: unlocked ones, and only cash and savings if it says so. */
+export function goalAccounts(goal: Pick<NamedGoal, 'counts'>, accounts: Account[]): Account[] {
+  const year = new Date().getFullYear();
+  return accounts.filter(
+    (a) =>
+      (!a.locked || (!!a.lockedUntil && parseInt(a.lockedUntil, 10) <= year)) &&
+      (goal.counts !== 'cash' || ['cash', 'savings'].includes((a.moneyType || '').toLowerCase())),
+  );
+}
+
+export function accountsTotal(snap: Snapshot, accounts: Account[]): number {
+  return accounts.reduce((sum, a) => sum + ((snap[a.id || ''] as number) || 0), 0);
+}
+
+/** A goal stays reached once a snapshot since its start got there, even if spent later. */
+export function firstMonthReached(
+  snaps: Snapshot[],
+  accounts: Account[],
+  amount: number,
+  since = '',
+): string | null {
+  const met = snaps.find(
+    (snap) => snap.date.slice(0, 7) >= since && accountsTotal(snap, accounts) >= amount,
+  );
+  return met?.date ?? null;
 }
 
 export function validateGoalLabels(goals: NamedGoal[]): string | null {

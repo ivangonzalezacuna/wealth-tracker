@@ -125,6 +125,11 @@ export const dialogs = {
     dateTip: 'Optional. Leave empty to track progress and ETA without a deadline.',
     dateLabel: 'Goal target date',
     clearDate: 'Clear target date',
+    counts: 'Counts',
+    countsTip:
+      'Cash and savings leaves out investments and pensions, for something you want to pay without selling.',
+    countsAll: 'All money',
+    countsCash: 'Cash and savings',
     milestonesTip:
       'Optional intermediate targets. Each amount must be less than the goal target. They appear as tick marks on the progress bar.',
     addMilestone: '+ Add milestone',

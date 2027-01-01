@@ -11,6 +11,7 @@ export const changes: typeof En.changes = {
   propertyRemoved: (name) => `Immobilie entfernt: ${name}`,
   field: (name, field) => `${name}: ${field}`,
   fields: {
+    counts: 'Anrechnung',
     name: 'Name',
     shortName: 'Kurzname',
     type: 'Art',

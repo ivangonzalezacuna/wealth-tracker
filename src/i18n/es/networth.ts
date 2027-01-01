@@ -25,6 +25,7 @@ export const networth: typeof En.networth = {
   goal: 'Objetivo',
   numberedGoal: (n) => `Objetivo ${n}`,
   goals: 'Objetivos',
+  cashOnly: 'Solo efectivo y ahorro',
   goalReached: (target, met, now) =>
     `Objetivo de ${target}${met ? ` · alcanzado por primera vez en ${met}` : ' · ya alcanzado al crearlo'} · ahora ${now}`,
   onTrack: (month) => `En plazo para ${month}`,

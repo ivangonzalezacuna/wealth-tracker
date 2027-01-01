@@ -764,6 +764,10 @@ body.signed-out {
   font-size: var(--fs-6);
   font-weight: 600;
 }
+.goal-tag {
+  margin-left: var(--space-2);
+  vertical-align: 1px;
+}
 .goal-head strong {
   font-size: var(--fs-11);
   font-weight: 500;

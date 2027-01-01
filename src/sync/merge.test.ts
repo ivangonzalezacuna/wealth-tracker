@@ -101,7 +101,7 @@ describe('mergeCopies', () => {
       setting(
         'goals',
         JSON.stringify([
-          { label: 'A', targetNetWorth: a },
+          { label: 'A', targetNetWorth: a, since: '2026-11', counts: 'cash' },
           { label: 'B', targetNetWorth: b },
         ]),
       );
@@ -118,6 +118,7 @@ describe('mergeCopies', () => {
     expect(
       JSON.parse(saved.goals).map((g: { targetNetWorth: number }) => g.targetNetWorth),
     ).toEqual([10, 20]);
+    expect(JSON.parse(saved.goals)[0]).toMatchObject({ since: '2026-11', counts: 'cash' });
     expect(JSON.parse(saved.retired_account_ids).sort()).toEqual(['x', 'y']);
   });
 

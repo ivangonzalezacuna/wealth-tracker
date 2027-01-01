@@ -120,6 +120,8 @@ export interface NamedGoal {
   milestones?: GoalMilestone[];
   /** Month of the latest snapshot when the goal was added; older months never reach it. */
   since?: string;
+  /** Absent: every account counts. */
+  counts?: 'cash';
 }
 
 export interface FxRateRecord {

@@ -193,6 +193,8 @@ function goalList(raw: string): string {
 function fieldValue(find: Find, at: At, value: unknown, row: Fields | undefined): string {
   const r = t.compare;
   const { table, field, key } = at;
+  if (field === 'counts')
+    return value === 'cash' ? t.dialogs.goal.countsCash : t.dialogs.goal.countsAll;
   if (value === undefined || value === null || value === '') return r.empty;
   if (field === 'milestones') return milestoneList(value) || r.empty;
   if (field === 'mortgageTerms') {

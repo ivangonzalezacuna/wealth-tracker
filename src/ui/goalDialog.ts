@@ -159,6 +159,17 @@ export function goalDialog(opts: GoalDialogOptions = {}): Promise<NamedGoal | nu
               </div>
             </div>
           </div>
+          <div class="dialog-row">
+            <div class="dialog-field dialog-field-wide">
+              <label class="form-label" for="goald-counts">
+                ${t.dialogs.goal.counts}${infoTip(t.dialogs.goal.countsTip)}
+              </label>
+              <select id="goald-counts" class="form-input">
+                <option value="">${t.dialogs.goal.countsAll}</option>
+                <option value="cash" ${existing?.counts === 'cash' ? 'selected' : ''}>${t.dialogs.goal.countsCash}</option>
+              </select>
+            </div>
+          </div>
           </div>
           <div class="dialog-panel" data-panel="milestones" hidden>
           <div class="dialog-row">
@@ -338,6 +349,7 @@ function _submit(msList: HTMLElement): void {
     label,
     targetNetWorth: normalizeGoalAmount(targetNetWorth),
     targetDate,
+    ...(get('goald-counts') === 'cash' ? { counts: 'cash' as const } : {}),
     milestones:
       filledMilestones.length > 0
         ? filledMilestones.map((m) => ({

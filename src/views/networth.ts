@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { formatNumberInput, parseNumberInput, numberFieldError } from '../number';
 import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
-import { parseGoalAmount } from '../model/goals';
+import { accountsTotal, firstMonthReached, goalAccounts, parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
   fmtEur,
@@ -406,16 +406,7 @@ function _renderGoalCards(): void {
   if (snaps.length === 0) return;
   const s = snaps[snaps.length - 1];
 
-  const currentYear = new Date().getFullYear();
-  const liquidAccounts = accounts.filter(
-    (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= currentYear : false),
-  );
-  const liquidIn = (snap: Snapshot): number =>
-    liquidAccounts.reduce((sum, a) => sum + ((snap[a.id || ''] as number) || 0), 0);
-  const liquidTotal = liquidIn(s);
-  const allTotal = snapTotal(s);
-  const lockedTotal = allTotal - liquidTotal;
-  const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
+  const lockedTotal = snapTotal(s) - accountsTotal(s, goalAccounts({}, accounts));
 
   const goalEl = document.getElementById('nw-goal');
   if (!goalEl) return;
@@ -426,21 +417,25 @@ function _renderGoalCards(): void {
   }
 
   const panels: string[] = [];
+  const used = new Set<Account>();
   let open = false;
 
   for (const goal of goals) {
     const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
-    const since = goal.since ?? '';
+    const counted = goalAccounts(goal, accounts);
+    const liquidTotal = accountsTotal(s, counted);
     const firstMet = (amount: number): string | null =>
-      snaps.find((snap) => snap.date.slice(0, 7) >= since && liquidIn(snap) >= amount)?.date ??
-      null;
-    // A goal stays reached once a snapshot since its start got there, even if spent later.
+      firstMonthReached(snaps, counted, amount, goal.since);
+    const tag =
+      goal.counts === 'cash'
+        ? ` <span class="badge b-closed goal-tag" title="${t.networth.cashOnly}">${t.accountTypes.cash}<span class="sr-only">: ${t.networth.cashOnly}</span></span>`
+        : '';
     const title = goal.label ? esc(goal.label) : t.networth.goal;
     const met = firstMet(target);
     if (met) {
       panels.push(`<section class="goal-block">
-        <div class="goal-head"><h3>${title}</h3><strong class="pos">${t.networth.reached}</strong></div>
+        <div class="goal-head"><h3>${title}${tag}</h3><strong class="pos">${t.networth.reached}</strong></div>
         <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
         <p class="note">${t.networth.goalReached(
           fmtEur(target),
@@ -452,6 +447,8 @@ function _renderGoalCards(): void {
     }
 
     open = true;
+    counted.forEach((a) => used.add(a));
+    const accountInputs = _buildAccountForecastInputs(s, counted);
     const ratio = Math.max(0, Math.min(100, (liquidTotal / target) * 100));
     const pctComplete = Math.round(ratio);
     const remaining = Math.max(0, target - liquidTotal);
@@ -496,7 +493,7 @@ function _renderGoalCards(): void {
       })
       .join('');
     panels.push(`<section class="goal-block">
-      <div class="goal-head"><h3>${title}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
+      <div class="goal-head"><h3>${title}${tag}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
       <div class="goal-progress" aria-hidden="true">
         <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>
       </div>
@@ -511,7 +508,8 @@ function _renderGoalCards(): void {
     return;
   }
 
-  const monthly = Math.round(accountInputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
+  const inputs = _buildAccountForecastInputs(s, [...used]);
+  const monthly = Math.round(inputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
   const assumption =
     monthly > 0 ? t.networth.assumePlanned(fmtEur(monthly)) : t.networth.assumeNone;
   const nominal = nw._inflationRate > 0 ? ` ${t.networth.ignoreInflation}` : '';

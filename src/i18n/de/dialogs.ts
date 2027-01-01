@@ -132,6 +132,11 @@ export const dialogs: typeof En.dialogs = {
     dateTip: 'Optional. Ohne Termin werden Fortschritt und voraussichtlicher Zeitpunkt verfolgt.',
     dateLabel: 'Zieldatum',
     clearDate: 'Zieldatum löschen',
+    counts: 'Zählt',
+    countsTip:
+      '„Bargeld und Sparkonten“ lässt Depot und Altersvorsorge weg, für etwas, das du ohne Verkauf bezahlen willst.',
+    countsAll: 'Alles Geld',
+    countsCash: 'Bargeld und Sparkonten',
     milestonesTip:
       'Optionale Zwischenziele. Jeder Betrag muss unter dem Zielbetrag liegen. Sie erscheinen als Markierungen auf dem Fortschrittsbalken.',
     addMilestone: '+ Etappenziel hinzufügen',
