@@ -89,20 +89,19 @@ export function appTemplate(): string {
       <p class="note u-mb-4" id="port-asof-note" hidden></p>
       <div class="u-mb-3 status-bar status-warn" id="port-balance-note" hidden></div>
       <div class="kpi-row" id="port-kpis"></div>
-      <div class="two-col port-two">
-        <div class="card" id="port-return-card">
-          <div class="card-title">${t.portfolio.totalReturnCard}</div>
-          <div id="port-summary"></div>
+      <div class="card analytics-balance-details" id="port-return-card">
+        <div class="card-title">${t.portfolio.totalReturnCard}</div>
+        <div class="kpi-figures" id="port-summary"></div>
+        <p class="note" id="port-value-note"></p>
+      </div>
+      <div class="card" id="port-alloc-card" data-view="target">
+        <div class="card-title port-alloc-title">${t.portfolio.allocation}</div>
+        <div class="range-toggle segmented" id="port-alloc-basis" role="group" aria-label="${t.portfolio.allocationView}" hidden>
+          <button type="button" class="btn btn-sm btn-ghost active" data-basis="target" aria-pressed="true">${t.portfolio.marketVsTarget}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-basis="cost" aria-pressed="false">${t.portfolio.purchaseCost}</button>
         </div>
-        <div class="card" id="port-alloc-card" data-view="target">
-          <div class="card-title port-alloc-title">${t.portfolio.allocation}</div>
-          <div class="range-toggle segmented" id="port-alloc-basis" role="group" aria-label="${t.portfolio.allocationView}" hidden>
-            <button type="button" class="btn btn-sm btn-ghost active" data-basis="target" aria-pressed="true">${t.portfolio.marketVsTarget}</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-basis="cost" aria-pressed="false">${t.portfolio.purchaseCost}</button>
-          </div>
-          <div id="port-drift"></div>
-          <div class="chart-wrap chart-h-sm chart-h-fit" id="port-alloc-cost"><div id="c-port-donut" class="chart-host" role="img" aria-label="${t.portfolio.costChartLabel}"></div></div>
-        </div>
+        <div id="port-drift"></div>
+        <div class="chart-wrap chart-h-sm chart-h-fit" id="port-alloc-cost"><div id="c-port-donut" class="chart-host" role="img" aria-label="${t.portfolio.costChartLabel}"></div></div>
       </div>
       <div class="card">
         <div class="card-title">${t.portfolio.holdingsTab}</div>

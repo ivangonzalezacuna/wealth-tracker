@@ -22,7 +22,6 @@ export const portfolio: typeof En.portfolio = {
   avgPrice: 'Precio medio',
   realizedGain: 'Plusvalía realizada',
   unrealizedGain: 'Plusvalía latente',
-  unrealizedGainPositions: 'Plusvalía latente (posiciones)',
   divNet: 'Div. (neto)',
   marketValue: 'Valor de mercado',
   totalReturn: 'Ganancia total',
@@ -96,8 +95,6 @@ export const portfolio: typeof En.portfolio = {
     'Lo que pagaste por las participaciones que aún tienes, también llamado coste de compra. No incluye las vendidas.',
   stillOwned: 'participaciones en cartera',
   totalReturnTip:
-    'Plusvalía latente + plusvalía realizada + dividendos tras retenciones − otros impuestos − comisiones de cuenta. Los intereses de ahorro no se incluyen; consulta Dividendos.',
-  totalReturnLongTip:
     'Plusvalía latente + plusvalía realizada + dividendos tras retenciones − otros impuestos − comisiones de cuenta. Los intereses de ahorro no se incluyen. Es un importe de todo el historial, no una rentabilidad anual.',
   inclIncome: 'incl. ingresos y costes',
   feeDrag: 'Coste anual de fondos',

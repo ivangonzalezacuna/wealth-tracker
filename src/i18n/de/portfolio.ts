@@ -22,7 +22,6 @@ export const portfolio: typeof En.portfolio = {
   avgPrice: 'Ø Kaufkurs',
   realizedGain: 'Realisierter Gewinn',
   unrealizedGain: 'Buchgewinn',
-  unrealizedGainPositions: 'Buchgewinn (Positionen)',
   divNet: 'Div. (netto)',
   marketValue: 'Marktwert',
   totalReturn: 'Gesamtertrag',
@@ -93,8 +92,6 @@ export const portfolio: typeof En.portfolio = {
     'Was du für die Anteile bezahlt hast, die du noch besitzt, auch Anschaffungskosten genannt. Verkaufte Anteile zählen nicht.',
   stillOwned: 'Anteile im Bestand',
   totalReturnTip:
-    'Buchgewinn + realisierter Gewinn + Dividenden nach Steuerabzug − sonstige Steuern − Kontogebühren. Sparzinsen sind nicht enthalten; siehe Dividenden.',
-  totalReturnLongTip:
     'Buchgewinn + realisierter Gewinn + Dividenden nach Steuerabzug − sonstige Steuern − Kontogebühren. Sparzinsen sind nicht enthalten. Ein Betrag über den gesamten Zeitraum, keine Jahresrendite.',
   inclIncome: 'inkl. Erträge und Kosten',
   feeDrag: 'Fondskosten pro Jahr',

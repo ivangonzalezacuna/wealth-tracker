@@ -21,7 +21,6 @@ export const portfolio = {
   avgPrice: 'Avg price',
   realizedGain: 'Realized gain',
   unrealizedGain: 'Unrealized gain',
-  unrealizedGainPositions: 'Unrealized gain (positions)',
   divNet: 'Div (net)',
   marketValue: 'Market value',
   totalReturn: 'Total return',
@@ -90,8 +89,6 @@ export const portfolio = {
     'What you paid for the shares you still own, also called cost basis. Sold shares are not included.',
   stillOwned: 'shares still owned',
   totalReturnTip:
-    'Unrealized gain + realized gain + dividends after tax withheld − other taxes − account fees. Savings interest is not included; see Dividends.',
-  totalReturnLongTip:
     'Unrealized gain + realized gain + dividends after tax withheld − other taxes − account fees. Savings interest is not included. An amount over the whole history, not a yearly return.',
   inclIncome: 'incl. income and costs',
   feeDrag: 'Annual fee drag',
