@@ -955,7 +955,8 @@ function _renderPlanningCard(snaps: Snapshot[], accounts: Account[]): void {
 
   if (nw._planningTab === 'forecast') {
     _renderForecastChart(snaps, accounts);
-  } else {
+  } else if (!document.querySelector('#nw-dd-panel input:focus')) {
+    // Saving a setting redraws later, which would replace the field being typed in.
     _renderDecumulationCard(snaps, accounts);
   }
 }
