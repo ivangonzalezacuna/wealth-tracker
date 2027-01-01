@@ -672,10 +672,10 @@ label.settings-row {
   --row-cols: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.6fr) minmax(0, 0.8fr)
     74px;
 }
-@media (width >= 1000px) and (width < 1200px) {
+@media (width > 640px) and (width < 1000px) {
   .settings-grid {
-    --row-cols: minmax(0, 1.8fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 0.7fr)
-      74px;
+    --row-cols: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1.3fr)
+      minmax(0, 0.8fr) 74px;
   }
 }
 #settings-properties-tbl.settings-grid {

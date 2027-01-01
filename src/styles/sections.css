@@ -487,10 +487,10 @@
   margin-inline: auto var(--space-3);
   flex: none;
 }
-@media (width >= 1000px) and (min-height: 501px) {
+@media (width >= 1200px) and (min-height: 501px) {
   #settings-content:has(.settings-tabs) {
     display: grid;
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: fit-content(230px) minmax(0, 1fr);
     column-gap: var(--space-5);
     align-content: start;
     align-items: start;
