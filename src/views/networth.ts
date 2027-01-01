@@ -368,9 +368,10 @@ function _renderMilestonesSection(
       const metIn = firstMet(msAmt);
       const reached = metIn !== null;
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
-      let status: string;
+      // Parts stay whole when a narrow row wraps.
+      let status: string[];
       if (reached) {
-        status = `<span class="pos">${t.networth.reached}</span>`;
+        status = [`<span class="pos">${t.networth.reached}</span>`, fmtMon(metIn)];
       } else {
         const etaMonths = forecastMonthsToTargetMulti(accountInputs, msAmt);
         if (etaMonths !== null) {
@@ -379,21 +380,22 @@ function _renderMilestonesSection(
           const etaStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           if (validDate) {
             const diff = _monthDiff(validDate, etaStr);
-            status =
+            const [tone, label] =
               diff <= 0
-                ? `<span class="pos">${fmtMon(etaStr)} · ${_monthsLabel(-diff, t.networth.early)}</span>`
-                : `<span class="neg">${fmtMon(etaStr)} · ${_monthsLabel(diff, t.networth.late)}</span>`;
+                ? ['pos', _monthsLabel(-diff, t.networth.early)]
+                : ['neg', _monthsLabel(diff, t.networth.late)];
+            status = [fmtMon(etaStr), label].map((part) => `<span class="${tone}">${part}</span>`);
           } else {
-            status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths));
+            status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths)).split(' · ');
           }
         } else {
-          status = `<span class="note">${t.networth.noEta}</span>`;
+          status = [`<span class="note">${t.networth.noEta}</span>`];
         }
       }
       return `<li class="goal-ms${reached ? ' is-reached' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
-        <span class="goal-ms-status">${status}${metIn ? ` · ${fmtMon(metIn)}` : ''}</span>
+        <span class="goal-ms-status">${status.map((part) => `<span class="goal-ms-part">${part}</span>`).join(' · ')}</span>
       </li>`;
     })
     .join('');
