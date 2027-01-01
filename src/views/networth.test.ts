@@ -686,6 +686,15 @@ describe('renderNW', () => {
     expect(dateInput?.value).toMatch(/^2046-/);
   });
 
+  it('does not replace a focused planner field when the view redraws', () => {
+    const snaps = [makeSnap('2026-01', 5000, 2000)];
+    renderNW(snaps);
+    const input = switchToDrawdownTab().querySelector<HTMLInputElement>('#dd-withdrawal')!;
+    input.focus();
+    renderNW(snaps);
+    expect(input.isConnected).toBe(true);
+  });
+
   it('decumulation card leads with how long the money lasts, then first withdrawal and break-even', () => {
     const snaps = [makeSnap('2026-01', 5000, 2000)];
     renderNW(snaps);
