@@ -633,11 +633,8 @@ function renderSnapList(
   });
 
   if (filtered.length === 0) {
-    el.innerHTML = tableEmptyStateHtml(
-      `<p class="note">${t.log.noMatchingSnapshots} <button type="button" class="btn-link filter-clear-all js-clear-snap-filters">${t.common.clearFilters}</button></p>`,
-    );
+    el.innerHTML = tableEmptyStateHtml(`<p class="note">${t.log.noMatchingSnapshots}</p>`);
     hidePagination();
-    el.querySelector('.js-clear-snap-filters')?.addEventListener('click', clearSnapFilters);
     _updateBulkControls('snap');
     return;
   }
@@ -897,7 +894,13 @@ export function createTxDetail(tx: Transaction, key: string): HTMLElement {
   if (tx.fxRate && tx.fxRate !== 1)
     parts.push(detailFieldHtml(t.log.detail.fxRate, esc(String(tx.fxRate))));
   if (tx.source) parts.push(detailFieldHtml(t.log.columns.source, esc(sourceLabel(tx.source))));
-  if (tx.category) parts.push(detailFieldHtml(t.log.detail.category, esc(tx.category)));
+  if (tx.category)
+    parts.push(
+      detailFieldHtml(
+        t.log.detail.category,
+        esc((t.log.categories as Record<string, string>)[tx.category] ?? tx.category),
+      ),
+    );
   if (tx.note) parts.push(detailFieldHtml(t.log.columns.note, esc(tx.note), { wide: true }));
   const panel = document.createElement('div');
   panel.className = 'hold-detail tx-detail';
@@ -1056,12 +1059,6 @@ function attachTxListeners(): void {
     renderTxList(_txs);
   };
   bindFilterStatus(document.getElementById('tx-filter-status'), clearTxFilters);
-  if (listEl && !listEl.dataset.clearBound) {
-    listEl.dataset.clearBound = '1';
-    listEl.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-clear-filters]')) clearTxFilters();
-    });
-  }
   if (addBtn && !addBtn._bound) {
     addBtn._bound = true;
     addBtn.addEventListener('click', () => {
@@ -1208,9 +1205,7 @@ function renderTxList(txs: Transaction[]): void {
   });
 
   if (!filtered.length) {
-    listEl.innerHTML = tableEmptyStateHtml(
-      `<p class="note">${t.log.noMatchingTransactions} <button type="button" class="btn-link filter-clear-all" data-clear-filters>${t.common.clearFilters}</button></p>`,
-    );
+    listEl.innerHTML = tableEmptyStateHtml(`<p class="note">${t.log.noMatchingTransactions}</p>`);
     if (paginationEl) paginationEl.innerHTML = '';
     _updateBulkControls('tx');
     return;

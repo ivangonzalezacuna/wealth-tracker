@@ -172,7 +172,6 @@ export const dialogs: typeof En.dialogs = {
       'Texto libre: cambios de índice, fusiones, recordatorios o cualquier contexto sobre esta posición.',
     notesPlaceholder: 'p. ej. Cambio de índice de MSCI World a FTSE All-World en octubre de 2024',
     required: (field) => `Falta rellenar: ${field}.`,
-    isinRequired: 'El ISIN es obligatorio.',
     isinTaken: 'Ya hay otra posición con este ISIN.',
     shortNameRequired: 'El alias es obligatorio.',
     notSet: 'Sin definir',
@@ -230,7 +229,7 @@ export const dialogs: typeof En.dialogs = {
     next: 'Continuar',
     sureTitle: '¿Eliminarlo todo?',
     sureBody: (n: { accounts: number; snapshots: number; transactions: number }) =>
-      `Cuentas: ${n.accounts}, instantáneas: ${n.snapshots}, transacciones: ${n.transactions}. Sin un archivo de copia no hay forma de recuperarlos.`,
+      `Cuentas: ${n.accounts}, registros mensuales: ${n.snapshots}, transacciones: ${n.transactions}. Sin un archivo de copia no hay forma de recuperarlos.`,
     sureConfirm: 'Eliminar todos los datos',
   },
   number: {

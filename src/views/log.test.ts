@@ -923,7 +923,7 @@ describe('snapshot list regressions', () => {
       expect(status.textContent).not.toContain('From chart');
       const empty = document.querySelector('#snaps-list .tbl-empty-state')!;
       expect(empty.textContent).toContain('No matching snapshots');
-      empty.querySelector<HTMLButtonElement>('.js-clear-snap-filters')!.click();
+      status.querySelector<HTMLButtonElement>('[data-clear-filters]')!.click();
       expect(search.value).toBe('');
       expect(status.hidden).toBe(true);
       expect(document.querySelector('.snap-row-compact:not(.th)')).not.toBeNull();

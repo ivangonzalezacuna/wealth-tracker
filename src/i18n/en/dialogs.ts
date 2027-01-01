@@ -170,7 +170,6 @@ export const dialogs = {
       'Free-text notes: index changes, mergers, reminders, or any context about this holding.',
     notesPlaceholder: 'e.g. Switched index from MSCI World to FTSE All-World in Oct 2024',
     required: (field: string) => `${field} is required.`,
-    isinRequired: 'ISIN is required.',
     isinTaken: 'This ISIN is already defined in another holding.',
     shortNameRequired: 'Short name is required.',
     notSet: 'Not set',

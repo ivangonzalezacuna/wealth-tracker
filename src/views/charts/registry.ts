@@ -154,6 +154,8 @@ function zoomComponents(entry: Entry): DataZoomComponentOption[] {
       filterMode: 'filter',
       height: touch ? SLIDER_H_TOUCH : SLIDER_H,
       bottom: 0,
+      // Room for the handle's date, which is drawn outside the handle while dragging.
+      ...(touch ? { left: 56, right: 56 } : {}),
       brushSelect: false,
       labelFormatter: sliderLabel(entry) as unknown as string,
       ...win,

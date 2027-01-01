@@ -1414,8 +1414,11 @@ function renderPortfolioSubview(sub: string): void {
   if (sub === 'holdings') {
     const { pd, note } = valuation();
     renderPortfolio(pd, state.snaps, note);
-  } else if (sub === 'contributions') renderDCA(state.pd);
-  else if (sub === 'dividends') renderDividends(state.pd, state.txs);
+  } else if (sub === 'contributions') {
+    const { month } = throughLatestSnapshot(state.txs, state.snaps);
+    const lastBuy = state.pd?.months.at(-1);
+    renderDCA(state.pd, month && lastBuy && lastBuy > month ? fmtMon(month) : '');
+  } else if (sub === 'dividends') renderDividends(state.pd, state.txs);
 }
 
 function renderSection(id: string, changed?: ConfigChangeKind): void {

@@ -12,6 +12,7 @@ import {
   fmtMon,
   fmtEurNeg,
   fmtPctNeg,
+  toneClass,
   fmtEurSigned,
   fmtPctSigned,
   fmtPctVal,
@@ -204,13 +205,13 @@ export function renderAnalytics(
     ${kpiTile({
       label: `${t.analytics.netWorthChange}${infoTip(t.analytics.netWorthChangeTip)}`,
       value: netWorthGainVal !== null ? fmtEurNeg(netWorthGainVal, 2) : '-',
-      valueClass: netWorthGainVal === null ? '' : netWorthGainVal >= 0 ? 'pos' : 'neg',
+      valueClass: netWorthGainVal === null ? '' : toneClass(netWorthGainVal, 2),
       sub: netWorthGainVal !== null ? t.analytics.since(fmtMon(firstDate)) : t.analytics.needsTwo,
     })}
     ${kpiTile({
       label: `${t.analytics.twr}${infoTip(t.analytics.twrTip)}`,
       value: twrVal !== null ? fmtPctNeg(twrVal * 100) : '-',
-      valueClass: twrVal === null ? '' : twrVal >= 0 ? 'pos' : 'neg',
+      valueClass: twrVal === null ? '' : toneClass(twrVal * 100, 1),
       sub:
         twrVal !== null
           ? t.analytics.twrSub(monthlySteps.length, monthlySteps.length < 24)
@@ -221,7 +222,7 @@ export function renderAnalytics(
     ${kpiTile({
       label: `${t.analytics.irr}${infoTip(t.analytics.irrTip)}`,
       value: irrVal !== null ? fmtPctNeg(irrVal * 100) : '-',
-      valueClass: irrVal === null ? '' : irrVal >= 0 ? 'pos' : 'neg',
+      valueClass: irrVal === null ? '' : toneClass(irrVal * 100, 1),
       sub:
         irrVal !== null
           ? t.analytics.irrSub(irrMonths < 24)
@@ -236,7 +237,7 @@ export function renderAnalytics(
         ? `${t.analytics.unrealized}${infoTip(t.analytics.unrealizedTip)}`
         : `${t.analytics.aboveCost}${infoTip(t.analytics.aboveCostTip)}`,
       value: gainVal !== null ? fmtEurNeg(gainVal, 2) : '-',
-      valueClass: gainVal === null ? '' : gainVal >= 0 ? 'pos' : 'neg',
+      valueClass: gainVal === null ? '' : toneClass(gainVal, 2),
       sub:
         gainVal !== null
           ? t.analytics.purchaseCost(fmtEur2(perPosition ? positions.cost : pd!.totalInv))
@@ -250,7 +251,7 @@ export function renderAnalytics(
       {
         label: `${t.analytics.changeThisYear}${infoTip(t.analytics.changeThisYearTip)}`,
         value: ytdAbs !== null ? fmtEurSigned(ytdAbs, 2) : '-',
-        valueClass: ytdAbs === null ? '' : ytdAbs >= 0 ? 'pos' : 'neg',
+        valueClass: ytdAbs === null ? '' : toneClass(ytdAbs, 2),
         sub: ytdBase ? t.analytics.since(fmtMon(ytdBase.date)) : t.analytics.needsPriorYear,
       },
       ...(yoyAbs !== null
@@ -258,7 +259,7 @@ export function renderAnalytics(
             {
               label: `${t.analytics.yoy}${infoTip(t.analytics.yoyTip)}`,
               value: fmtEurSigned(yoyAbs, 2),
-              valueClass: yoyAbs >= 0 ? 'pos' : 'neg',
+              valueClass: toneClass(yoyAbs, 2),
               sub: t.analytics.versus(
                 yoyPct !== null ? fmtPctSigned(yoyPct) : '-',
                 fmtMon(yoyData!.snap.date),

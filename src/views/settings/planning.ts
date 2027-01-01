@@ -142,6 +142,14 @@ export function attachContributionsListeners(root: HTMLElement): void {
     'contributions',
     '#settings-card-contributions .card-body',
   );
+  const budgetInput = root.querySelector<HTMLInputElement>('#set-contrib-budget');
+  const checkBudget = (error: string) =>
+    makeDialogHelpers(root).setErr('set-contrib-budget', error);
+  budgetInput?.addEventListener('blur', () =>
+    checkBudget(numberFieldError(budgetInput.value, 'money', 0)),
+  );
+  budgetInput?.addEventListener('input', () => checkBudget(''));
+
   root.querySelector('#btn-save-contributions')?.addEventListener('click', async () => {
     const btn = root.querySelector('#btn-save-contributions') as HTMLButtonElement;
     const [budgetField, intervalField, planField] = [

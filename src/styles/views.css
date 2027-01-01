@@ -369,12 +369,6 @@
   .snap-row-selectable .snap-segbar {
     width: 28px;
   }
-  .hold-grid {
-    grid-template-columns:
-      minmax(8ch, 1fr)
-      minmax(8ch, 1fr)
-      minmax(7ch, 1fr);
-  }
   #port-table .hold-row {
     gap: 5px;
     font-size: var(--fs-8);
@@ -498,12 +492,6 @@
     -webkit-overflow-scrolling: touch;
     margin: 0 -0.75rem;
     padding: 0 0.75rem;
-  }
-  .hold-grid {
-    grid-template-columns:
-      minmax(8ch, 1fr)
-      minmax(8ch, 1fr)
-      minmax(7ch, 1fr);
   }
   #port-table .hold-row {
     gap: var(--space-1);
@@ -840,11 +828,6 @@
   display: none;
 }
 
-@media (width > 640px) {
-  .hold-grid.hold-grid--no-values {
-    grid-template-columns: repeat(6, minmax(8ch, 1fr));
-  }
-}
 .settings-attn-note {
   display: flex;
   flex-wrap: wrap;

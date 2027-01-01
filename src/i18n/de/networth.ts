@@ -76,7 +76,7 @@ export const networth: typeof En.networth = {
 export const planning: typeof En.planning = {
   title: 'Prognose',
   tabsLabel: 'Prognosen',
-  forecast: 'Vermögen',
+  forecast: 'Prognose',
   retirement: 'Ruhestand',
   inflation: 'Inflationsbereinigung',
   inflationLabel: 'Jährliche Inflationsrate für die reale Prognose',

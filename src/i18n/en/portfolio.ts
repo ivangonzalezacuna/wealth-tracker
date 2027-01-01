@@ -185,6 +185,7 @@ export const drift = {
 };
 
 export const contributions = {
+  includesAfter: (month: string) => `includes purchases after ${month}`,
   costTip: 'What you paid for the shares you still own, also called cost basis.',
   latestMonth: 'Latest month',
   purchasesIn: (month: string) => `purchases in ${month}`,

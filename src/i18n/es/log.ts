@@ -17,6 +17,7 @@ const TX_TYPES = {
 export const log: typeof enLog = {
   typeCodes: TX_TYPES,
   typeNames: TX_TYPES,
+  categories: { TRADING: 'Operativa', CASH: 'Efectivo' },
   subnavLabel: 'Vistas de registro',
   transactions: 'Transacciones',
   snapshots: 'Registros mensuales',

@@ -19,7 +19,7 @@ export const compare = {
   apply: 'Anwenden und synchronisieren',
   later: 'Später',
   syncNow: 'Jetzt synchronisieren',
-  export: 'Backup exportieren',
+  export: 'Sicherung exportieren',
   showFull: 'Ganzen Text zeigen',
   showLess: 'Weniger zeigen',
   draftNotice:
@@ -31,7 +31,7 @@ export const compare = {
   draftInvalid: 'Deine Eingabe passt nicht mehr zu den neueren Daten. Es wurde nichts gespeichert.',
   changedAgain: 'Die Daten haben sich inzwischen geändert. Prüfe die Werte erneut.',
   cannotCombine: 'Diese Auswahl passt nicht zusammen. Wähle stattdessen eine ganze Kopie.',
-  snapshot: (month: string) => `Snapshot ${month}`,
+  snapshot: (month: string) => `Monatsstand ${month}`,
   transactions: 'Transaktionen',
   accounts: 'Konten',
   holdings: 'Positionen',

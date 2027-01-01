@@ -20,7 +20,7 @@ export function monthGrid(host: HTMLElement, fields: MonthGridField[], years: [n
     const tabs = fields
       .map(
         (field, i) =>
-          `<button type="button" class="btn btn-sm ${field === active ? 'btn-primary' : 'btn-outline'}" data-field="${i}" aria-pressed="${field === active}"><span>${esc(field.label)}</span><strong>${field.input.value ? fmtMon(field.input.value) : 'None'}</strong></button>`,
+          `<button type="button" class="btn btn-sm ${field === active ? 'btn-primary' : 'btn-outline'}" data-field="${i}" aria-pressed="${field === active}"><span>${esc(field.label)}</span><strong>${field.input.value ? fmtMon(field.input.value) : t.common.none}</strong></button>`,
       )
       .join('');
     const cells = shortMonths()

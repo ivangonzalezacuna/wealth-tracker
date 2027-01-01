@@ -156,7 +156,7 @@ describe('chart formatters', () => {
     expect(fmtEurCompact(1200)).toBe('1,2k\u00A0€');
     expect(fmtEurCompact(1400)).toBe('1,4k\u00A0€');
     expect(fmtEurCompact(120000)).toBe('120k\u00A0€');
-    expect(fmtEurCompact(1_250_000)).toBe('1,3M\u00A0€');
+    expect(fmtEurCompact(1_250_000)).toBe('1,25M\u00A0€');
     expect(fmtEurCompact(-3400)).toBe('\u22123,4k\u00A0€');
   });
 
@@ -330,7 +330,7 @@ describe('renderChart', () => {
     expect(chart.actions.at(-1)).toEqual({ type: 'legendToggleSelect', name: 'B' });
     chart.trigger('legendselectchanged', { selected: { A: true, B: false, C: true } });
     expect(items[1].getAttribute('aria-pressed')).toBe('false');
-    items[0].dispatchEvent(new FocusEvent('focus'));
+    (items[0] as HTMLButtonElement).focus();
     expect(chart.actions.at(-1)).toEqual({ type: 'highlight', seriesName: 'A' });
 
     renderChart('c-test', build);

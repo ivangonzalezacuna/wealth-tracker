@@ -545,7 +545,7 @@ export function openCsvImportPreview(
     profileSelect.disabled = saving;
     let hint: string;
     if (missing.length) hint = '';
-    else if (!parsed) hint = t.csv.hintChoose;
+    else if (!parsed) hint = source.csvText.trim() ? t.csv.hintChoose : '';
     else if (blockedReason) hint = blockedReason;
     else if (oversells.size) hint = t.csv.hintOversells;
     else if (!rows.length) hint = t.csv.hintNothing;

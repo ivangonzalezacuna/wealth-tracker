@@ -4,6 +4,7 @@ import {
   fmtEur2,
   fmtShares,
   fmtEurNeg,
+  toneClass,
   fmtPctNeg,
   fmtEurSigned,
   fmtPctSigned,
@@ -206,5 +207,18 @@ describe('esc', () => {
     expect(esc(null)).toBe('');
     expect(esc(undefined)).toBe('');
     expect(esc('')).toBe('');
+  });
+});
+
+describe('fmtEurNeg near zero', () => {
+  it('drops the sign from a value that rounds to zero', () => {
+    expect(fmtEurNeg(-0.2)).toBe(fmtEurNeg(0));
+  });
+});
+
+describe('toneClass', () => {
+  it('is not a loss when the value rounds to zero', () => {
+    expect(toneClass(-0.001, 2)).toBe('pos');
+    expect(toneClass(-0.01, 2)).toBe('neg');
   });
 });
