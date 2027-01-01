@@ -597,7 +597,7 @@ label.settings-row {
   border-radius: var(--radius-round);
   background: var(--surface-3);
   color: var(--ink-2);
-  font-size: var(--fs-10);
+  font-size: var(--fs-9);
   font-weight: 600;
   font-style: normal;
   cursor: help;

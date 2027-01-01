@@ -176,6 +176,7 @@ const DOM_FIXTURE = `
     <div id="port-table"></div>
     <div class="chart-wrap"><div id="c-port-donut"></div></div>
     <div id="port-summary"></div>
+    <p id="port-value-note"></p>
     <div id="port-drift"></div>
     <div id="port-pagination"></div>
   </div>
@@ -378,7 +379,7 @@ describe('renderPortfolio', () => {
     expect(row.textContent).not.toContain('2 accounts');
     expect(row.textContent).not.toContain('partial');
     expect(row.querySelectorAll('[role="cell"]')[7].textContent).not.toBe('-');
-    expect(document.getElementById('port-summary')!.textContent).toContain('Total return');
+    expect(document.getElementById('port-kpis')!.textContent).toContain('Total return');
     expect(document.getElementById('port-drift')!.textContent).not.toContain('purchase cost');
     (row as HTMLElement).click();
     expect(document.querySelector('.hold-detail-accounts')).toBeNull();
@@ -511,8 +512,8 @@ describe('renderPortfolio', () => {
     const kpis = document.getElementById('port-kpis')!.textContent!;
     expect(kpis).toContain('Purchase cost');
     expect(kpis).toContain('Market value');
-    expect(kpis).toContain('Unrealized gain');
     expect(kpis).toContain('Total return');
+    expect(kpis).toContain('Annual fee drag');
   });
 
   it('shows "-" for Market value when no snapshots are provided', () => {
@@ -527,11 +528,11 @@ describe('renderPortfolio', () => {
     const kpis = document.getElementById('port-kpis')!.textContent!;
     const kpisHtml = document.getElementById('port-kpis')!.innerHTML;
     expect(kpis).toContain('1.200,00');
-    expect(kpisHtml).toContain('Unrealized gain');
+    expect(document.getElementById('port-summary')!.textContent).toContain('Unrealized gain');
     expect(kpisHtml).toContain('>-<');
   });
 
-  it('uses ETF market values for unrealized gain and shows option-2 summary rows', () => {
+  it('uses ETF market values for unrealized gain and splits the return into its parts', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1600, 'position:acct1:IE00B4L5Y983': 1200 };
     renderPortfolio(makePD(), [snap]);
 
@@ -543,7 +544,7 @@ describe('renderPortfolio', () => {
     expect(summary).toContain('Not in recorded holdings');
     expect(summary).toContain('1.600,00');
     expect(summary).toContain('400,00');
-    expect(summary).toContain('Unrealized gain (positions)');
+    expect(summary).toContain('Unrealized gain');
   });
 
   it('hides Account value row when no Holdings breakdown', () => {
@@ -553,13 +554,12 @@ describe('renderPortfolio', () => {
     expect(summary).not.toContain('Account value (snapshot)');
     expect(summary).not.toContain('Not in recorded holdings');
     expect(summary).toContain('Unrealized gain');
-    expect(summary).not.toContain('Unrealized gain (positions)');
   });
 
   it('treats an explicit zero ETF market value as recorded rather than omitted', () => {
     renderPortfolio(makePD(), [{ date: '2026-06', acct1: 1200, 'position:acct1:IE00B4L5Y983': 0 }]);
     const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Unrealized gain (positions)');
+    expect(summary).toContain('Unrealized gain');
     expect(summary).toContain('Not in recorded holdings');
   });
 
@@ -624,34 +624,30 @@ describe('renderPortfolio', () => {
     expect(kpis).toContain('100,00');
   });
 
-  it('shows section headers and Total return after income and costs', () => {
-    const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
-    renderPortfolio(makePD(), [snap]);
-    const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Fees and taxes');
-    expect(summary).toContain('Total return');
-    expect(summary.indexOf('Fees')).toBeLessThan(summary.indexOf('Total return'));
+  it('splits Total return into its four parts', () => {
+    renderPortfolio(makePD(), [{ date: '2026-06-01', acct1: 1200 }]);
+    const labels = document.querySelector('#port-summary')!.textContent!;
+    for (const label of ['Unrealized', 'Realized', 'Dividends (gross)', 'Fees and'])
+      expect(labels).toContain(label);
+    expect(document.querySelectorAll('#port-summary .kpi-group-row')).toHaveLength(4);
   });
 
   it('Total return equals unrealized plus realized plus dividends minus fees, without savings interest', () => {
-    const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
-    renderPortfolio(makePD(), [snap]);
-    const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('223,00');
+    renderPortfolio(makePD(), [{ date: '2026-06-01', acct1: 1200 }]);
+    expect(document.getElementById('port-kpis')!.textContent).toContain('223,00');
   });
 
   it('does not subtract trade fees again from Total return', () => {
     const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
     renderPortfolio(makePD({ totalFees: 40, standaloneFees: 2 }), [snap]);
-    expect(document.getElementById('port-summary')!.textContent).toContain('223,00');
+    expect(document.getElementById('port-kpis')!.textContent).toContain('223,00');
   });
 
   it('shows Total return as an amount only, without a percentage', () => {
-    const snap: Snapshot = { date: '2026-06-01', acct1: 1200 };
-    renderPortfolio(makePD(), [snap]);
-    const summary = document.getElementById('port-summary')!.textContent!;
-    expect(summary).toContain('Total return');
-    expect(summary).not.toContain('223,00 (22,3%)');
+    renderPortfolio(makePD(), [{ date: '2026-06-01', acct1: 1200 }]);
+    const kpis = document.getElementById('port-kpis')!.textContent!;
+    expect(kpis).toContain('Total return');
+    expect(kpis).not.toContain('223,00 (22,3%)');
   });
 
   it('shows a gross dividend row and no savings interest, so taxes read as separate deductions', () => {
@@ -1068,7 +1064,7 @@ describe('renderPortfolio', () => {
     renderPortfolio(makePD(), []);
     renderPortfolio(makePD(), []);
     const kpis = document.getElementById('port-kpis')!;
-    expect(kpis.children.length).toBe(5);
+    expect(kpis.children.length).toBe(4);
     const rows = document.getElementById('port-table')!.querySelectorAll('.hold-row:not(.th)');
     expect(rows.length).toBe(1);
   });

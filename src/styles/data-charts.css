@@ -333,7 +333,7 @@ body.chart-expanded-open {
   justify-content: space-between;
   gap: var(--space-3);
   height: 32px;
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 600;
   color: var(--ink);
 }

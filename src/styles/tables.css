@@ -31,7 +31,7 @@
   width: 9px;
   height: 9px;
   line-height: 9px;
-  font-size: var(--fs-10);
+  font-size: var(--fs-9);
   text-align: center;
   color: var(--brand);
   vertical-align: middle;
@@ -327,7 +327,7 @@
 }
 .snap-total {
   font-weight: 500;
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
 }
 .snap-sub {
   max-width: 100%;

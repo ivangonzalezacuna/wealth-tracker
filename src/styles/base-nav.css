@@ -16,7 +16,7 @@ body {
   margin: 0 auto;
 }
 h1 {
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   font-weight: 500;
 }
 header {
@@ -529,7 +529,7 @@ code,
   color: var(--ink-3);
 }
 .ret-stat-value {
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 500;
 }
 .ret-tiles {

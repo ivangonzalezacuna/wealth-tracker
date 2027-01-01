@@ -7,13 +7,13 @@ import {
   fmtMon,
   fmtShares,
   fmtEurNeg,
-  fmtPctNeg,
   fmtEurSigned,
   fmtPctSigned,
   fmtPctVal,
   esc,
   safeColor,
   kpiTile,
+  kpiGroup,
   showNote,
 } from '../utils';
 import {
@@ -77,10 +77,6 @@ type HoldingRow =
     });
 
 let _holdingSnapshot: Snapshot | null = null;
-
-function summaryRow(label: string, value: string, tone = ''): string {
-  return `<div class="row"><div class="row-label">${label}</div><div class="row-val ${tone}">${value}</div></div>`;
-}
 
 function positionAccounts(isin: string): ReturnType<typeof getAccounts> {
   if (!_holdingSnapshot) return [];
@@ -830,8 +826,6 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
     summaryGain !== null && pd.totalInv > 0 ? (summaryGain / pd.totalInv) * 100 : null;
   const cashUnallocated =
     curVal !== null && snapMarketValue !== null ? curVal - snapMarketValue : null;
-  const gainLabel =
-    snapMarketValue !== null ? t.portfolio.unrealizedGainPositions : t.portfolio.unrealizedGain;
   const totalDivGross = pd.totalDivNet + pd.totalTax;
   const unrealized = hasKnownPositionValues ? gain : summaryGain;
   const unrealizedPct = hasKnownPositionValues ? gainPct : summaryGainPct;
@@ -885,23 +879,15 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
             : t.portfolio.addSnapshot,
     }),
     kpiTile({
-      label: `${t.portfolio.purchaseCost}${infoTip(t.portfolio.costKpiTip)}`,
-      value: fmtEur2(pd.totalInv),
-      sub: t.portfolio.stillOwned,
-    }),
-    kpiTile({
-      label: `${t.portfolio.unrealizedGain}${infoTip(unrealizedTip)}`,
-      value: unrealized !== null ? fmtEurSigned(unrealized, 2) : '-',
-      valueClass: unrealized === null ? '' : unrealized >= 0 ? 'pos' : 'neg',
-      sub: [unrealizedPct !== null ? fmtPctNeg(unrealizedPct) : '', unrealizedBasis]
-        .filter(Boolean)
-        .join(' · '),
-    }),
-    kpiTile({
       label: `${t.portfolio.totalReturn}${infoTip(t.portfolio.totalReturnTip)}`,
       value: unrealized !== null ? fmtEurSigned(totalReturn, 2) : '-',
       valueClass: unrealized === null ? '' : totalReturn >= 0 ? 'pos' : 'neg',
       sub: t.portfolio.inclIncome,
+    }),
+    kpiTile({
+      label: `${t.portfolio.purchaseCost}${infoTip(t.portfolio.costKpiTip)}`,
+      value: fmtEur2(pd.totalInv),
+      sub: t.portfolio.stillOwned,
     }),
     kpiTile(
       feeDrag !== null
@@ -968,43 +954,48 @@ export function renderPortfolio(pd: PortfolioData | null, snaps: Snapshot[], asO
       drawAllocation();
     };
   drawAllocation();
-  const acctRow =
-    cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
-      ? summaryRow(t.portfolio.accountValueRow, fmtEur2(curVal!))
-      : '';
-  const cashRow =
-    cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
-      ? summaryRow(
-          `${t.portfolio.notInHoldings} ${infoTip(t.portfolio.notInHoldingsTip)}`,
-          fmtEurNeg(cashUnallocated, 2),
-          cashUnallocated < 0 ? 'neg' : '',
-        )
-      : '';
   const toneOf = (n: number) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
-  const totalReturnRow =
-    unrealized !== null
-      ? `<div class="row"><div class="u-semibold row-label">${t.portfolio.totalReturn} ${infoTip(t.portfolio.totalReturnLongTip)}</div><div class="u-semibold row-val ${totalReturn >= 0 ? 'pos' : 'neg'}">${fmtEurSigned(totalReturn, 2)}</div></div>`
-      : '';
-
+  const figure = (label: string, n: number) => ({
+    label,
+    value: fmtEurSigned(n, 2) || fmtEur2(0),
+    valueClass: toneOf(n),
+  });
+  const unrealizedLabel = `${t.portfolio.unrealizedGain}${infoTip(unrealizedTip)}`;
   // foldInto has never run on a real event; check Realized gain by hand (README, fund mergers).
-  const phoneRow = (label: string, value: string) =>
-    `<div class="row phone-only"><div class="row-label">${label}</div><div class="row-val">${value}</div></div>`;
-  const costsNet = -pd.totalTax - pd.otherTax - pd.standaloneFees;
-  const unrealizedRow =
+  const returnParts = [
     unrealized !== null
-      ? `<div class="row"><div class="row-label">${gainLabel} ${infoTip(unrealizedTip)}${unrealizedPct !== null ? ` <span class="sum-pct">${fmtPctSigned(unrealizedPct)}</span>` : ''}</div><div class="row-val ${toneOf(unrealized)}">${fmtEurSigned(unrealized, 2) || fmtEur2(0)}</div></div>`
-      : '';
-  document.getElementById('port-summary')!.innerHTML = `
-    ${unrealizedRow}
-    ${summaryRow(`${t.portfolio.realizedGain} ${infoTip(t.portfolio.realizedTip)}`, fmtEurSigned(pd.realizedPnL, 2) || fmtEur2(0), toneOf(pd.realizedPnL))}
-    ${summaryRow(t.portfolio.dividendsGross, fmtEur2(totalDivGross))}
-    ${summaryRow(`${t.portfolio.feesAndTaxes} ${infoTip(t.portfolio.feesAndTaxesTip)}`, fmtEurSigned(costsNet, 2) || fmtEur2(0), toneOf(costsNet))}
-    ${totalReturnRow ? `<div class="sum-total">${totalReturnRow}</div>` : ''}
-    <div class="sum-recon">${phoneRow(t.portfolio.purchaseCost, fmtEur2(pd.totalInv))}${acctRow}${cashRow}${feeDrag !== null ? phoneRow(t.portfolio.feeDrag, fmtEur2(feeDrag.annualCost)) : ''}</div>
-    <p class="note">${valueNote}</p>
-  `;
-  const portSummary = document.getElementById('port-summary');
-  if (portSummary) attachInfoTips(portSummary);
+      ? {
+          ...figure(unrealizedLabel, unrealized),
+          sub: [unrealizedPct !== null ? fmtPctSigned(unrealizedPct) : '', unrealizedBasis]
+            .filter(Boolean)
+            .join(' · '),
+        }
+      : { label: unrealizedLabel, value: '-' },
+    figure(`${t.portfolio.realizedGain}${infoTip(t.portfolio.realizedTip)}`, pd.realizedPnL),
+    { label: t.portfolio.dividendsGross, value: fmtEur2(totalDivGross) },
+    figure(
+      `${t.portfolio.feesAndTaxes}${infoTip(t.portfolio.feesAndTaxesTip)}`,
+      -pd.totalTax - pd.otherTax - pd.standaloneFees,
+    ),
+  ];
+  const unallocated =
+    cashUnallocated !== null && Math.abs(cashUnallocated) > 0.01
+      ? [
+          { label: t.portfolio.accountValueRow, value: fmtEur2(curVal!) },
+          {
+            label: `${t.portfolio.notInHoldings}${infoTip(t.portfolio.notInHoldingsTip)}`,
+            value: fmtEurNeg(cashUnallocated, 2),
+            valueClass: cashUnallocated < 0 ? 'neg' : '',
+          },
+        ]
+      : [];
+  const portSummary = document.getElementById('port-summary')!;
+  portSummary.innerHTML = [returnParts, unallocated]
+    .filter((items) => items.length > 0)
+    .map((items) => kpiGroup('', items, { result: false }))
+    .join('');
+  attachInfoTips(portSummary);
+  document.getElementById('port-value-note')!.textContent = valueNote;
 }
 
 let _redrawDrift: ((keepRebalanceOpen?: boolean) => void) | null = null;
