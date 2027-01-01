@@ -122,7 +122,7 @@
     flex-wrap: wrap;
   }
   .proj-answer-value {
-    font-size: var(--fs-12);
+    font-size: var(--fs-3);
   }
   .forecast-scenario-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 5.5rem) minmax(0, 5.5rem);
@@ -153,7 +153,7 @@
   gap: var(--space-3);
   cursor: pointer;
   list-style: none;
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 600;
   user-select: none;
   -webkit-user-select: none;
@@ -391,7 +391,7 @@
     padding: 0.75rem 0.5rem;
   }
   h1 {
-    font-size: var(--fs-4);
+    font-size: var(--fs-11);
   }
   .sub {
     font-size: var(--fs-7);
@@ -421,7 +421,12 @@
     white-space: normal;
   }
   .kpi-val {
-    font-size: var(--fs-4);
+    font-size: var(--fs-3);
+  }
+  @container (max-width: 145px) {
+    .kpi-val {
+      font-size: var(--fs-11);
+    }
   }
   .kpi-sub {
     font-size: var(--fs-8);
@@ -484,7 +489,7 @@
     padding: var(--space-2) 10px;
   }
   .badge {
-    font-size: var(--fs-10);
+    font-size: var(--fs-9);
     padding: 1px 5px;
   }
   .tbl {

@@ -333,7 +333,7 @@
   background: var(--surface-2);
 }
 .snapd-live-total {
-  font-size: var(--fs-4);
+  font-size: var(--fs-11);
   font-weight: 600;
 }
 .snapd-live .goal-progress-bar {
@@ -390,7 +390,7 @@
   }
   aside.snapd-live > .snapd-live-total {
     margin-left: auto;
-    font-size: var(--fs-4);
+    font-size: var(--fs-11);
   }
   aside.snapd-live > span:not(.note, .snapd-live-copied) {
     flex-basis: 100%;
@@ -862,7 +862,7 @@ body.signed-out {
 }
 .kpi-figures .kpi-group-row .row-val {
   order: 1;
-  font-size: var(--fs-3);
+  font-size: var(--fs-11);
   text-align: left;
 }
 .kpi-figures .kpi-group-sub {
@@ -1175,7 +1175,7 @@ body.signed-out {
   margin-bottom: var(--space-1);
 }
 #nw-planning-card .proj-answer-value {
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
 }
 #nw-planning-card .proj-inflation {
   display: flex;
@@ -1307,7 +1307,7 @@ body.signed-out {
 
 @container (min-width: 200px) {
   :is(#port-kpis, #dca-kpis, #div-kpis) .kpi-val {
-    font-size: var(--fs-14);
+    font-size: var(--fs-1);
     font-weight: 400;
     letter-spacing: -0.01em;
   }
@@ -1334,11 +1334,11 @@ body.signed-out {
   align-items: baseline;
 }
 .annual-year {
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 500;
 }
 .annual-net {
-  font-size: var(--fs-5);
+  font-size: var(--fs-6);
   font-weight: 500;
 }
 .annual-split {
@@ -1758,7 +1758,7 @@ body.signed-out {
     color: var(--sync-color);
   }
   .sync-card-title {
-    font-size: var(--fs-5, 14px);
+    font-size: var(--fs-6);
     font-weight: 600;
     line-height: 1.3;
   }
@@ -1840,7 +1840,7 @@ body.signed-out {
   }
   nav.nav button {
     padding-inline: 0;
-    font-size: var(--fs-10);
+    font-size: var(--fs-9);
     letter-spacing: -0.01em;
   }
 }

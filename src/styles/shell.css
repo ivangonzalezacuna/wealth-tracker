@@ -59,7 +59,7 @@
     position: fixed;
     top: var(--space-5);
     left: var(--space-5);
-    font-size: var(--fs-5);
+    font-size: var(--fs-6);
     gap: var(--space-3);
   }
   header h1 > span {
