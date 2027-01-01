@@ -125,7 +125,12 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const dl = (g.targetDate || '').trim();
     if (!/^\d{4}-\d{2}$/.test(dl)) return;
     const targetNW = parseGoalAmount(g.targetNetWorth);
-    if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
+    if (
+      !isNaN(targetNW) &&
+      targetNW > 0 &&
+      snaps.some((sn) => sn.date.slice(0, 7) >= (g.since ?? '') && snapTotal(sn) >= targetNW)
+    )
+      return;
     const time = monthToTime(dl);
     if (time < histStart || time > horizonEnd) return;
     goalDeadlines.push({

@@ -346,7 +346,6 @@ function _monthsLabel(months: number, suffix?: (duration: string) => string): st
 
 function _renderMilestonesSection(
   milestones: GoalMilestone[],
-  liquidTotal: number,
   target: number,
   accountInputs: AccountForecastInput[],
   firstMet: (amount: number) => string | null,
@@ -366,7 +365,8 @@ function _renderMilestonesSection(
   const items = valid
     .map((ms) => {
       const msAmt = parseGoalAmount(ms.targetAmount);
-      const reached = liquidTotal >= msAmt;
+      const metIn = firstMet(msAmt);
+      const reached = metIn !== null;
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
       let status: string;
       if (reached) {
@@ -390,7 +390,6 @@ function _renderMilestonesSection(
           status = `<span class="note">${t.networth.noEta}</span>`;
         }
       }
-      const metIn = reached ? firstMet(msAmt) : null;
       return `<li class="goal-ms${reached ? ' is-reached' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
@@ -417,8 +416,6 @@ function _renderGoalCards(): void {
   const allTotal = snapTotal(s);
   const lockedTotal = allTotal - liquidTotal;
   const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
-  const firstMet = (amount: number): string | null =>
-    snaps.find((snap) => liquidIn(snap) >= amount)?.date ?? null;
 
   const goalEl = document.getElementById('nw-goal');
   if (!goalEl) return;
@@ -429,20 +426,32 @@ function _renderGoalCards(): void {
   }
 
   const panels: string[] = [];
+  let open = false;
 
   for (const goal of goals) {
     const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
-    if (liquidTotal >= target) {
-      const met = firstMet(target);
+    const since = goal.since ?? '';
+    const firstMet = (amount: number): string | null =>
+      snaps.find((snap) => snap.date.slice(0, 7) >= since && liquidIn(snap) >= amount)?.date ??
+      null;
+    // A goal stays reached once a snapshot since its start got there, even if spent later.
+    const title = goal.label ? esc(goal.label) : t.networth.goal;
+    const met = firstMet(target);
+    if (met) {
       panels.push(`<section class="goal-block">
-        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : t.networth.goal}</h3><strong class="pos">${t.networth.reached}</strong></div>
+        <div class="goal-head"><h3>${title}</h3><strong class="pos">${t.networth.reached}</strong></div>
         <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
-        <p class="note">${t.networth.goalReached(fmtEur(target), met ? fmtMon(met) : '', fmtEur(liquidTotal))}</p>
+        <p class="note">${t.networth.goalReached(
+          fmtEur(target),
+          met.slice(0, 7) === goal.since ? '' : fmtMon(met),
+          fmtEur(liquidTotal),
+        )}</p>
       </section>`);
       continue;
     }
 
+    open = true;
     const ratio = Math.max(0, Math.min(100, (liquidTotal / target) * 100));
     const pctComplete = Math.round(ratio);
     const remaining = Math.max(0, target - liquidTotal);
@@ -475,7 +484,6 @@ function _renderGoalCards(): void {
         : t.networth.unableToEstimate;
     }
 
-    const title = goal.label ? esc(goal.label) : t.networth.goal;
     const etaLine = `<p class="note goal-eta">${etaText}</p>`;
     const pct = fmtPctVal(ratio);
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
@@ -484,7 +492,7 @@ function _renderGoalCards(): void {
         const msAmt = parseGoalAmount(ms.targetAmount);
         if (!isFinite(msAmt) || msAmt <= 0 || msAmt >= target) return '';
         const msPos = Math.min(100, (msAmt / target) * 100);
-        return `<span class="goal-tick${liquidTotal >= msAmt ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
+        return `<span class="goal-tick${firstMet(msAmt) ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
       })
       .join('');
     panels.push(`<section class="goal-block">
@@ -494,7 +502,7 @@ function _renderGoalCards(): void {
       </div>
       <p class="note">${t.networth.progress(fmtEur(liquidTotal), fmtEur(target), fmtEur(remaining))}</p>
       ${etaLine}
-      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs, firstMet)}
+      ${_renderMilestonesSection(goal.milestones ?? [], target, accountInputs, firstMet)}
     </section>`);
   }
 
@@ -508,9 +516,7 @@ function _renderGoalCards(): void {
     monthly > 0 ? t.networth.assumePlanned(fmtEur(monthly)) : t.networth.assumeNone;
   const nominal = nw._inflationRate > 0 ? ` ${t.networth.ignoreInflation}` : '';
   const foot = [
-    goals.some((g) => parseGoalAmount(g.targetNetWorth) > liquidTotal)
-      ? `${assumption}${nominal}`
-      : '',
+    open ? `${assumption}${nominal}` : '',
     lockedTotal > 0 ? t.networth.lockedNotCounted(fmtEur(lockedTotal)) : '',
   ]
     .filter(Boolean)
