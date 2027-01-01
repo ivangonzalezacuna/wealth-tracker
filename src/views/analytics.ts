@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { countryLabel } from '../model/countryCurrency';
 import { DEFAULT_ITEM_COLOR } from '../colors';
 import { allocationGroup, type AllocationDim } from '../model/allocation';
 import { renderReturns } from './returns';
@@ -86,7 +87,7 @@ function _getCountrySlices(
   for (const a of accounts) {
     const value = (s[a.id || ''] as number) || 0;
     if (value <= 0 && mode === 'active') continue;
-    const label = (a.country || '').trim() || t.analytics.unspecified;
+    const label = countryLabel(a.country || '') || t.analytics.unspecified;
     const existing = buckets.get(label);
     if (existing) {
       existing.value += value;

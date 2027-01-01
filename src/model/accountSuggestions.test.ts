@@ -1,3 +1,4 @@
+import { canonicalCountry, countryLabel } from './countryCurrency';
 import { describe, expect, it } from 'vitest';
 import {
   accountCountryLinks,
@@ -44,8 +45,8 @@ describe('account suggestions', () => {
   });
   it('builds country options from stored countries, then uncovered built-in ones', () => {
     const options = countryOptions(['Alemania'], { Alemania: 'USD' });
-    expect(options[0]).toEqual({ value: 'Alemania', hint: 'USD' });
-    expect(options.some((o) => o.value === 'Germany')).toBe(false);
+    expect(options[0]).toEqual({ value: 'Germany', hint: 'USD' });
+    expect(options.some((o) => o.value === 'Alemania')).toBe(false);
     expect(options).toContainEqual({ value: 'Switzerland', hint: 'CHF' });
   });
 
@@ -62,5 +63,27 @@ describe('account suggestions', () => {
     expect(after.institutionSuggestions).toEqual(['Broker', 'New Bank']);
     expect(after.groupSuggestions).toEqual(['Fun money']);
     expect(after.countrySuggestions).toEqual([]);
+  });
+});
+
+describe('countries in other languages', () => {
+  it('saves the English name whatever language it was typed in', () => {
+    for (const typed of ['Germany', 'Deutschland', 'alemania']) {
+      expect(canonicalCountry(typed)).toBe('Germany');
+    }
+    expect(canonicalCountry(' Atlantis ')).toBe('Atlantis');
+    expect(canonicalCountry('')).toBe('');
+  });
+
+  it('shows a saved country in the app language', () => {
+    expect(countryLabel('Germany', 'de')).toBe('Deutschland');
+    expect(countryLabel('Germany', 'es')).toBe('Alemania');
+    expect(countryLabel('Atlantis', 'de')).toBe('Atlantis');
+  });
+
+  it('suggests each country once, in the app language', () => {
+    const values = countryOptions(['Germany'], {}, 'es').map((o) => o.value);
+    expect(values.filter((v) => v === 'Alemania')).toHaveLength(1);
+    expect(values).not.toContain('Germany');
   });
 });

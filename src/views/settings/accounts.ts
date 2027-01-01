@@ -1,4 +1,5 @@
 import { combineList } from '../../app/combineDraft';
+import { countryLabel } from '../../model/countryCurrency';
 import { accountRows, rowsToAccounts } from '../../sync/entryRows';
 import { t } from '../../i18n';
 import {
@@ -87,6 +88,7 @@ function filterSettingsAccounts(all: Account[], omit?: 'type' | 'lifecycle'): Ac
         a.institution,
         a.group,
         a.country,
+        countryLabel(a.country || ''),
         a.currency,
         accountTypeChipLabel(accountTypeKey(a)),
       ],
