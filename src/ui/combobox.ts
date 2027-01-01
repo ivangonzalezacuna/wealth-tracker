@@ -1,3 +1,4 @@
+import { CHEVRON_DOWN_ICON } from '../views/icons';
 import { t } from '../i18n';
 
 export interface ComboOption {
@@ -90,8 +91,7 @@ export function attachCombobox(
   toggle.className = 'combo-toggle';
   toggle.tabIndex = 0;
   toggle.setAttribute('aria-label', t.dialogs.showOptions);
-  toggle.innerHTML =
-    '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  toggle.innerHTML = CHEVRON_DOWN_ICON;
   wrap.appendChild(toggle);
 
   const list = document.createElement('ul');

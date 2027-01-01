@@ -10,7 +10,6 @@ export const DELETE_ICON = outline24(
   'btn-icon-svg',
   '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',
 );
-export const CLEAR_ICON = outline24('btn-icon-svg', '<path d="M18 6L6 18M6 6l12 12"/>');
 export const SCENARIOS_ICON = outline24(
   'btn-icon-svg',
   '<path d="M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 16c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
@@ -27,8 +26,9 @@ export const UNDO_ICON = outline24(
 const symbol = (body: string) => outline24('ui-icon', body);
 export const X_ICON = symbol('<path d="M18 6L6 18M6 6l12 12"/>');
 export const CHECK_ICON = symbol('<path d="M5 12l5 5L20 7"/>');
-export const ARROW_LEFT_ICON = symbol('<path d="M5 12h14M5 12l5-5M5 12l5 5"/>');
-export const ARROW_RIGHT_ICON = symbol('<path d="M5 12h14M19 12l-5-5M19 12l-5 5"/>');
+export const CHEVRON_LEFT_ICON = symbol('<path d="M15 6l-6 6 6 6"/>');
+export const CHEVRON_RIGHT_ICON = symbol('<path d="M9 6l6 6-6 6"/>');
+export const CHEVRON_DOWN_ICON = symbol('<path d="M6 9l6 6 6-6"/>');
 export const CIRCLE_ICON = symbol('<circle cx="12" cy="12" r="8"/>');
 export const ARROW_CIRCLE_ICON = symbol(
   '<circle cx="12" cy="12" r="8"/><path d="M8.5 12h7M13 9l3 3-3 3"/>',

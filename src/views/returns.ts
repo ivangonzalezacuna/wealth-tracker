@@ -3,7 +3,7 @@ import { annualReturnsFromMonthlyReturns, type InvestmentReturnPoint } from '../
 import { attachInfoTips, infoTip } from '../ui/infoTip';
 import { createDialogController, openDialogShell } from '../ui/modalShell';
 import { esc, fmtEurSigned, fmtFixed } from '../utils';
-import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
+import { CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON } from './icons';
 import { createPageSizePref, DEFAULT_PAGE_SIZES, renderPagination, rowsFor } from './pagination';
 
 const MIN_MONTHS = 24;
@@ -142,9 +142,9 @@ function openYear(year: number): void {
   overlay.className = 'dialog-overlay returns-dialog-overlay';
   overlay.innerHTML = `<div class="dialog-card dialog-sm" role="dialog" aria-modal="true" aria-labelledby="returns-dialog-title">
     <div class="dialog-header ret-nav">
-      <button type="button" class="btn btn-ghost js-ret-prev" aria-label="${t.dialogs.previousYear}">${ARROW_LEFT_ICON}</button>
+      <button type="button" class="btn btn-ghost js-ret-prev" aria-label="${t.dialogs.previousYear}">${CHEVRON_LEFT_ICON}</button>
       <div class="dialog-title" id="returns-dialog-title" aria-live="polite"></div>
-      <button type="button" class="btn btn-ghost js-ret-next" aria-label="${t.dialogs.nextYear}">${ARROW_RIGHT_ICON}</button>
+      <button type="button" class="btn btn-ghost js-ret-next" aria-label="${t.dialogs.nextYear}">${CHEVRON_RIGHT_ICON}</button>
     </div>
     <div class="dialog-body js-ret-body"></div>
     <div class="dialog-actions"><p class="note ret-note js-ret-note"></p><button type="button" class="btn btn-sm btn-ghost js-ret-close">${t.common.close}</button></div>

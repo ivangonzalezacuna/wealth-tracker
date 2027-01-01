@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { ARROW_LEFT_ICON, ARROW_RIGHT_ICON } from './icons';
+import { CHEVRON_LEFT_ICON, CHEVRON_RIGHT_ICON } from './icons';
 
 interface PaginationExtras {
   totalItems: number;
@@ -150,7 +150,7 @@ export function renderPagination(
   const navHtml =
     totalPages > 1
       ? `<span class="pagination-nav">
-    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="${t.common.pagination.previous}" ${page <= 1 ? 'disabled' : ''}>${ARROW_LEFT_ICON}</button>
+    <button class="btn btn-sm btn-ghost js-page-prev" aria-label="${t.common.pagination.previous}" ${page <= 1 ? 'disabled' : ''}>${CHEVRON_LEFT_ICON}</button>
     <span class="page-info sr-only" aria-live="polite">${page} / ${totalPages}</span>
     ${pageNumbers(page, totalPages)
       .map((n) =>
@@ -159,7 +159,7 @@ export function renderPagination(
           : '<span class="page-gap" aria-hidden="true">…</span>',
       )
       .join('')}
-    <button class="btn btn-sm btn-ghost js-page-next" aria-label="${t.common.pagination.next}" ${page >= totalPages ? 'disabled' : ''}>${ARROW_RIGHT_ICON}</button>
+    <button class="btn btn-sm btn-ghost js-page-next" aria-label="${t.common.pagination.next}" ${page >= totalPages ? 'disabled' : ''}>${CHEVRON_RIGHT_ICON}</button>
   </span>`
       : '';
 
