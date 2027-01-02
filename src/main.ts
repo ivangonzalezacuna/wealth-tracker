@@ -35,6 +35,7 @@ import {
   cancelPendingUpload,
   SyncConflictError,
   getPendingSyncConflict,
+  isDriveNewer,
   hasSyncedCopy,
   listPendingChanges,
   hasPendingChanges,
@@ -78,6 +79,7 @@ import {
   getSettingsView,
   refreshSyncRecoveryControls,
 } from './views/settings';
+import { openNewerDrive } from './views/settings/newerDrive';
 import { SETTINGS_TABS } from './views/settings/shared';
 import { renderLog, applyLogView, setImportPanelOpen, isImportPanelOpen } from './views/log';
 import {
@@ -522,6 +524,7 @@ function initNav() {
     document.getElementById('btn-add-snap')?.click();
   };
   const restore = () => {
+    if (isDriveNewer()) return void openNewerDrive();
     showSection('settings', document.querySelector('.nav button[data-section="settings"]'));
     document.getElementById('settings-tab-advanced')?.click();
     const header = document.getElementById('settings-heading-backup');
@@ -792,6 +795,7 @@ function renderHeaderStatus(): void {
       pending: hasPendingChanges(),
       conflict: !!getPendingSyncConflict(),
       refreshRequired: _conflictRecovery.needsRefresh(),
+      driveNewer: isDriveNewer(),
       signedIn: isSignedIn(),
       changes: hasPendingChanges() && hasSyncedCopy() && !getPendingSyncConflict(),
     }),
@@ -832,6 +836,8 @@ function initAuth() {
     ?.addEventListener('click', () => void connectAndSync());
   document.getElementById('sync-status')?.addEventListener('click', () => {
     if (isSyncBusy()) return;
+    if (document.getElementById('sync-status')?.dataset.action === 'newer')
+      return void openNewerDrive();
     if (getPendingSyncConflict() || _conflictRecovery.needsRefresh()) {
       void openSyncConflictResolver();
       return;

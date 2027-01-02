@@ -68,6 +68,13 @@ function confirmUpdated(): void {
   show();
 }
 
+let worker: ServiceWorkerRegistration | undefined;
+
+export async function checkForUpdate(): Promise<boolean> {
+  await worker?.update().catch(() => {});
+  return !!(worker?.installing || worker?.waiting);
+}
+
 /** Applies a waiting update when nothing can be lost, and asks otherwise. */
 export function initPwaUpdate(guards: UpdateGuards): void {
   // Held by every open tab, to count them.
@@ -82,7 +89,6 @@ export function initPwaUpdate(guards: UpdateGuards): void {
   let waiting = false;
   let applied = false;
   let newerData = false;
-  let worker: ServiceWorkerRegistration | undefined;
   const lookForUpdate = (): void => void worker?.update().catch(() => {});
 
   onNewerData(() => {
