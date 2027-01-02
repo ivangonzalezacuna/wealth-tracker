@@ -496,9 +496,7 @@ function _renderGoalCards(): void {
     open.push({
       key: `goal:${goal.label || goal.targetNetWorth}`,
       head: `<div class="goal-head"><h3>${title}${tag}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
-      <div class="goal-progress" aria-hidden="true">
-        <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>
-      </div>`,
+      <div class="goal-progress-bar" aria-hidden="true"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>`,
       lateLine: late
         ? `<p class="goal-ms is-late"><span class="goal-ms-dot" aria-hidden="true"></span><span>${t.networth.milestonesLate(late)}</span></p>`
         : '',

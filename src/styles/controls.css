@@ -190,26 +190,6 @@ summary.section-label {
   color: var(--neg);
 }
 
-.goal-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0.6rem 0;
-}
-.goal-progress-bar {
-  flex: 1;
-  min-width: 0;
-}
-.goal-eta {
-  margin: 0 0 0.25rem;
-  font-size: var(--fs-7);
-  color: var(--ink);
-  overflow-wrap: break-word;
-}
-.goal-eta .note {
-  display: block;
-  font-size: var(--fs-8);
-}
 .planning-caveat {
   margin-top: 0.5rem;
 }
