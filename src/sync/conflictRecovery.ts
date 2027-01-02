@@ -34,7 +34,7 @@ interface RecoveryOptions {
 
 type Conflict = NonNullable<ReturnType<typeof getPendingSyncConflict>>;
 
-function confirmation(choice: ConflictChoice, conflict: Conflict, exported: boolean) {
+function confirmation(choice: ConflictChoice, conflict: Conflict, exported: boolean, keeps = true) {
   const when = (iso: string) => formatDateTime(new Date(iso));
   const date = when(conflict.cloudModifiedTime);
   const local = choice === 'keep-local';
@@ -42,7 +42,7 @@ function confirmation(choice: ConflictChoice, conflict: Conflict, exported: bool
   return {
     title: local ? text.overwriteTitle : text.replaceTitle,
     body: local
-      ? text.overwriteBody(date)
+      ? (keeps ? text.overwriteBody : text.overwriteResetBody)(date)
       : conflict.lastSyncedAt
         ? text.replaceBodySince(when(conflict.lastSyncedAt), date)
         : text.replaceBody(date),
@@ -101,7 +101,8 @@ export function createConflictRecovery(options: RecoveryOptions) {
       });
       if (remove === null) return null;
       if (!remove) {
-        if (await confirmDialog(confirmation('keep-local', conflict, exported))) return false;
+        if (await confirmDialog(confirmation('keep-local', conflict, exported, false)))
+          return false;
         continue;
       }
       const sure = await confirmDialog({
@@ -128,7 +129,11 @@ export function createConflictRecovery(options: RecoveryOptions) {
       let choices = {};
       if (found.conflicts.length) {
         const rows = describeConflicts(found.conflicts, found.sides);
-        const picked = await conflictReviewDialog(rows, { onExport: exportCopy, notice });
+        const picked = await conflictReviewDialog(rows, {
+          onExport: exportCopy,
+          notice,
+          keepsPoint: true,
+        });
         if (!picked) return true;
         choices = picked;
       }

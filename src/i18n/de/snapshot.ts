@@ -20,6 +20,7 @@ export const snapshot: typeof En.snapshot = {
     'Löse offene Synchronisierungskonflikte, melde dich an und warte das laufende Synchronisieren oder Speichern ab, bevor du die Zuordnung speicherst.',
   deletingNext: (month) => `Danach wird ${month} gelöscht.`,
   deleteTitle: (month) => `Monatsstand für ${month} löschen?`,
+  keptFirst: 'Vorher wird ein Wiederherstellungspunkt gesichert.',
   cannotUndo: 'Das kann nicht rückgängig gemacht werden.',
   removing: 'Wird gelöscht...',
   deleteFailed: 'Löschen fehlgeschlagen: ',

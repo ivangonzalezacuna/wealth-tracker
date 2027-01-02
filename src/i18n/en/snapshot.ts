@@ -19,6 +19,7 @@ export const snapshot = {
     'Resolve any pending sync conflict, sign in, and wait for the current sync/save before saving the mapping.',
   deletingNext: (month: string) => `Deleting ${month} next.`,
   deleteTitle: (month: string) => `Delete snapshot for ${month}?`,
+  keptFirst: 'A restore point is saved first.',
   cannotUndo: 'This cannot be undone.',
   removing: 'Removing...',
   deleteFailed: 'Delete failed: ',

@@ -1,5 +1,6 @@
 import { mergeTransactions, selectNewTransactions, saveImportMeta } from '../db';
 import { scheduleUpload } from '../sync/engine';
+import { keepPoint } from '../sync/restorePoints';
 import { detectProfile } from '../import/parse';
 import { t } from '../i18n';
 import { builtInProfiles } from '../import/profiles/index';
@@ -128,6 +129,7 @@ async function confirmCsvImport(result: CsvImportResult): Promise<boolean> {
   const before = state.txs.length;
   setSyncing(true);
   try {
+    await keepPoint('import');
     await mergeTransactions(state.txs, newTxs);
     const today = new Date().toISOString().slice(0, 10);
     await saveImportMeta(today);

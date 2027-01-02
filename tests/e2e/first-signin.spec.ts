@@ -8,6 +8,7 @@ import {
   preparePage,
   snapshotRow,
   waitForSyncIdle,
+  isPointUpload,
 } from './helpers';
 
 // A new browser must load Drive data, never conflict with or overwrite it.
@@ -25,6 +26,7 @@ async function cloudDbWithSnapshot(browser: Browser): Promise<CloudFile> {
   await preparePage(page);
   let uploaded: CloudFile | null = null;
   await page.route('https://www.googleapis.com/upload/**', async (route) => {
+    if (isPointUpload(route.request())) return route.fulfill({ json: { id: 'point' } });
     const body = route.request().postDataBuffer()!;
     const start = body.indexOf('SQLite format 3');
     const end = body.lastIndexOf(Buffer.from('\r\n--'));
@@ -63,6 +65,7 @@ async function fakeGoogleSignIn(page: Page): Promise<void> {
 async function driveWith(page: Page, cloud: CloudFile): Promise<string[]> {
   const uploads: string[] = [];
   await page.route('https://www.googleapis.com/**', async (route) => {
+    if (isPointUpload(route.request())) return route.fulfill({ json: { id: 'point' } });
     const url = route.request().url();
     const isList = url.includes('/drive/v3/files?');
     await new Promise((r) => setTimeout(r, isList ? 1000 : 100));

@@ -235,6 +235,14 @@ cache. Restore asks for confirmation, replaces local data and explicitly replace
 the Drive copy when sync succeeds. Export a backup before destructive recovery.
 The app flags backups older than 30 days.
 
+Restore points are compressed database copies kept in the Drive app-data folder.
+Each calendar month with changes keeps its final state, and is listed once the
+month is over. The last 12 are kept, and the last 10 points are taken before a CSV import,
+a restore, removing an account or holding, deleting snapshots or several
+transactions, and resolving a sync conflict. Offline they wait on the device.
+Each row says how the point differs from what is on the device now. Tap it to
+restore, which works like restoring a file. Delete all data removes them.
+
 When this device and Drive both changed, sync pauses and asks which copy to keep.
 Pick one, then confirm. You can export a backup from the same dialog first.
 

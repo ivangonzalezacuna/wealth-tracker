@@ -19,6 +19,7 @@ export const compare = {
   apply: 'Aplicar y sincronizar',
   later: 'Más tarde',
   syncNow: 'Sincronizar ahora',
+  keptFirst: 'Lo que reemplaces se guarda como punto de restauración.',
   export: 'Exportar copia',
   showFull: 'Ver texto completo',
   showLess: 'Ver menos',

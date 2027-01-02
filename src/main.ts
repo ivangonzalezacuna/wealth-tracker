@@ -48,6 +48,7 @@ import {
   onSyncStatus,
   isSyncing as isEngineSyncing,
 } from './sync/engine';
+import { flushPoints } from './sync/restorePoints';
 import { createNetworkRetry } from './sync/networkRetry';
 import { createConflictRecovery } from './sync/conflictRecovery';
 import {
@@ -1190,6 +1191,7 @@ async function syncInBackground({ userInitiated = false } = {}) {
     await backupCollapseToSettings();
     settleSyncStatus();
     networkRetry.stop();
+    void flushPoints();
   } catch (err) {
     if (err instanceof NeedsAuthError) {
       updateAuthUI(false);
@@ -1266,6 +1268,7 @@ async function loadAllData(opts: { clearCaches?: boolean } = {}): Promise<string
     registerConfigListener();
     await backupCollapseToSettings();
     settleSyncStatus();
+    void flushPoints();
   } catch (err) {
     if (err instanceof NeedsAuthError) {
       updateAuthUI(false);

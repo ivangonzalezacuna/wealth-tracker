@@ -1,3 +1,4 @@
+import { keepPoint } from '../sync/restorePoints';
 import {
   loadAccounts as dbLoadAccounts,
   saveAccounts as dbSaveAccounts,
@@ -192,11 +193,25 @@ export async function loadConfig(): Promise<void> {
   void flushPendingRetiredIds();
 }
 
+const accountId = (a: Account) => a.id || a.key;
+
+async function keepIfRemoved<T>(
+  reason: 'account' | 'holding',
+  before: T[],
+  after: T[],
+  id: (item: T) => unknown,
+): Promise<void> {
+  const kept = new Set(after.map(id));
+  if (before.some((item) => !kept.has(id(item)))) await keepPoint(reason);
+}
+
 export async function setAccounts(accounts: Account[]): Promise<void> {
   const previous = _accounts;
   _accounts = accounts;
   try {
-    const changes = diffAccounts(await dbLoadAccounts(), accounts);
+    const stored = await dbLoadAccounts();
+    const changes = diffAccounts(stored, accounts);
+    await keepIfRemoved('account', stored, accounts, accountId);
     await dbSaveAccounts(accounts);
     await logConfigChanges(changes);
     scheduleUpload();
@@ -210,10 +225,9 @@ export async function saveAccountLifecycle(
   accounts: Account[],
   settingsPatch: Record<string, string>,
 ): Promise<void> {
-  const changes = [
-    ...diffAccounts(await dbLoadAccounts(), accounts),
-    ...diffSettings(_settings, settingsPatch),
-  ];
+  const stored = await dbLoadAccounts();
+  const changes = [...diffAccounts(stored, accounts), ...diffSettings(_settings, settingsPatch)];
+  await keepIfRemoved('account', stored, accounts, accountId);
   await saveAccountConfiguration(accounts, settingsPatch, changes);
   _accounts = accounts;
   _settings = { ..._settings, ...settingsPatch };
@@ -225,7 +239,9 @@ export async function setHoldings(holdings: Holding[]): Promise<void> {
   const previous = _holdings;
   _holdings = holdings;
   try {
-    const changes = diffHoldings(await dbLoadHoldings(), holdings);
+    const stored = await dbLoadHoldings();
+    const changes = diffHoldings(stored, holdings);
+    await keepIfRemoved('holding', stored, holdings, (h) => h.isin);
     await dbSaveHoldings(holdings);
     await logConfigChanges(changes);
     scheduleUpload();

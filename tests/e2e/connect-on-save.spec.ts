@@ -7,6 +7,7 @@ import {
   ensureCardExpanded,
   expectToast,
   gotoApp,
+  isPointUpload,
   monthOffsetValue,
   openTab,
   openTransactionDialog,
@@ -53,6 +54,8 @@ async function openDevice(browser: Browser, drive: ReturnType<typeof sharedDrive
     const url = request.url();
     if (url.includes('/about')) {
       await route.fulfill({ json: { user: { emailAddress: drive.email } } });
+    } else if (isPointUpload(request)) {
+      await route.fulfill({ json: { id: 'point' } });
     } else if (url.includes('/upload/')) {
       let body = request.postDataBuffer()!;
       if (request.method() === 'POST') {

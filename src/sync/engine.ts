@@ -30,6 +30,7 @@ import {
 import { downloadDbFile, uploadDbFile, findDbFile, getCloudModifiedTime } from './drive';
 import { isBusy } from './lock';
 import { recordSyncError, type SyncStep } from './lastError';
+import { dropQueuedMonths, keepMonth, keepPoint, noteUpload } from './restorePoints';
 import { diffCopies, mergeCopies, type MergeResult, type Side } from './merge';
 
 let _uploadTimer: ReturnType<typeof setTimeout> | null = null;
@@ -309,6 +310,7 @@ async function commitMerge(
   const modifiedTime = await uploadDbFile(data, cloudFile);
   clearPendingConflict();
   await finalizeSuccessfulSync(modifiedTime, startedAt, generation, { onDrive: data });
+  void noteUpload(data);
   return true;
 }
 
@@ -345,6 +347,10 @@ export async function applyReview(
       return 'changed';
     }
     if (!attempt.data) return 'invalid';
+    const picked = Object.values(choices);
+    const local = exportDb();
+    if (local && picked.includes('cloud')) await keepPoint('conflict', local);
+    if (picked.includes('local')) await keepPoint('conflict', attempt.cloud.data);
     return (await commitMerge(attempt)) ? 'done' : 'changed';
   } catch (err) {
     reportError('[sync] applying the choices failed:', err, 'review');
@@ -521,6 +527,7 @@ export async function pushToCloud(
     setStatus('uploading');
     const modifiedTime = await uploadDbFile(data, cloudFile);
     await finalizeSuccessfulSync(modifiedTime, syncStartedAt, generation, { onDrive: data });
+    void noteUpload(data);
     return true;
   } catch (err) {
     if (err instanceof SyncConflictError) throw err;
@@ -567,6 +574,7 @@ function armUpload(): void {
 }
 
 export function markLocalChange(): void {
+  void keepMonth();
   _changeGeneration++;
   setPending(true);
   const changedAt = new Date().toISOString();
@@ -605,8 +613,20 @@ export function summarizeLocalCopy(): Promise<DbSummary | null> {
   return data ? summarizeDb(data) : Promise.resolve(null);
 }
 
-export function overwriteCloudWithLocal(replaceNewer = false): Promise<boolean> {
+export async function overwriteCloudWithLocal(replaceNewer = false): Promise<boolean> {
   cancelPendingUpload();
+  // Newer data cannot be read here, so replacing it must not depend on keeping it.
+  if (_pendingConflict && !replaceNewer) {
+    // Drive's copy is not overwritten unless it could be read and kept first.
+    try {
+      const cloud = await downloadDbFile();
+      if (cloud) await keepPoint('conflict', cloud.data);
+    } catch (err) {
+      if (err instanceof NeedsAuthError) setStatus('idle');
+      else reportError('[sync] Drive copy not kept:', err, 'download');
+      return false;
+    }
+  }
   return pushToCloud({ skipConflictCheck: true, replaceNewer });
 }
 
@@ -623,6 +643,10 @@ export async function replaceLocalWithCloud(): Promise<boolean> {
       throw new Error(t.misc.driveUnavailable);
     }
     const reset = !!(await unseenResetId(result.data));
+    // After a reset the local copy is deleted data, which must not live on in a point.
+    const local = reset ? null : exportDb();
+    if (local) await keepPoint('conflict', local);
+    if (_uploadRequested) await dropQueuedMonths();
     await importDb(result.data, { preserveLocalTransactions: false });
     if (reset) await _onDataReset?.();
     await finalizeSuccessfulSync(result.modifiedTime, result.modifiedTime, generation, {

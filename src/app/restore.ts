@@ -33,6 +33,15 @@ import {
 } from '../sync/engine';
 import { destroyDb } from '../db/connection';
 import { confirmDialog } from '../ui/confirmDialog';
+import { SCHEMA_VERSION } from '../db/schema';
+import {
+  keepPoint,
+  readPoint,
+  clearPointQueue,
+  deleteAllPoints,
+  pointName,
+  type RestorePoint,
+} from '../sync/restorePoints';
 import {
   loadConfig,
   getCostBasisMethod,
@@ -174,13 +183,40 @@ export async function restoreFromBackup(
   }
   const parsed = validateBackup(raw);
   if (!parsed) throw new Error(t.misc.notBackup);
-  const backup = migrateBackup(parsed);
+  return compareAndApply(migrateBackup(parsed), { fileName: file.name }, run);
+}
+registerBridge({ restoreFromBackup });
+
+async function restoreFromPoint(
+  point: RestorePoint,
+  run: RestoreRunner = (apply) => apply(),
+  /** Runs once the point is read; false means the person has moved on. */
+  opened: () => Promise<boolean> = () => Promise.resolve(true),
+): Promise<'cancelled' | 'busy' | Applied> {
+  if (!isSignedIn()) throw new Error(t.misc.connectFirst);
+  if (!allowSyncWrite()) return 'cancelled';
+  if (point.schema > SCHEMA_VERSION) throw new Error(t.settings.points.newer);
+  const backup = await readPoint(point);
+  if (!(await opened())) return 'cancelled';
+  // The point is not a file the person holds, so it says nothing about their last export.
+  const { last_backup_at: _old, ...settings } = backup.data.settings;
+  const current = getSettings()['last_backup_at'];
+  backup.data.settings = current ? { ...settings, last_backup_at: current } : settings;
+  return compareAndApply(backup, { fileName: pointName(point), point: true }, run);
+}
+registerBridge({ restoreFromPoint });
+
+async function compareAndApply(
+  backup: BackupFile,
+  source: { fileName: string; point?: boolean },
+  run: RestoreRunner,
+): Promise<'cancelled' | 'busy' | Applied> {
   // Reject a ledger the app cannot compute before replacing anything.
   const problem = ledgerProblem(backup.data.transactions);
   if (problem) throw new Error(t.misc.cannotRestore(problem));
 
   const ok = await restoreDialog({
-    fileName: file.name,
+    ...source,
     exportedAt: new Date(backup.exportedAt),
     device: summarizeData({
       accounts: getAccounts(),
@@ -194,6 +230,7 @@ export async function restoreFromBackup(
     onExport: exportBackup,
   });
   if (!ok) return 'cancelled';
+  const replaceNewer = isDriveNewer();
   const s = t.settings.newerDrive;
   const sure = replaceNewer
     ? await confirmDialog({
@@ -205,12 +242,18 @@ export async function restoreFromBackup(
       })
     : allowSyncWrite();
   if (!sure) return 'cancelled';
-  const applied = await run(() => applyBackup(backup, replaceNewer));
+  const applied = await run(async () => {
+    await keepPoint('restore');
+    return applyBackup(backup, replaceNewer, !source.point);
+  });
   return applied ?? 'busy';
 }
-registerBridge({ restoreFromBackup });
 
-async function applyBackup(backup: BackupFile, replaceNewer: boolean): Promise<Applied> {
+async function applyBackup(
+  backup: BackupFile,
+  replaceNewer: boolean,
+  markExported: boolean,
+): Promise<Applied> {
   setSyncing(true);
   // Never push stale data.
   cancelPendingUpload();
@@ -271,7 +314,9 @@ async function applyBackup(backup: BackupFile, replaceNewer: boolean): Promise<A
           )
         : Promise.resolve(),
     ]);
-    await setSetting('last_backup_at', new Date().toISOString(), { log: false });
+    if (markExported) {
+      await setSetting('last_backup_at', new Date().toISOString(), { log: false });
+    }
     // A device whose first sync was refused is not listening for edits yet.
     registerConfigListener();
     renderSettings();
@@ -309,6 +354,7 @@ export async function removeDeviceData(): Promise<void> {
 
 onDataReset(async () => {
   dropDrafts();
+  await clearPointQueue();
   await forgetStoredCopies();
 });
 
@@ -324,6 +370,7 @@ export async function deleteAllData(): Promise<boolean> {
   setSyncing(true);
   try {
     if (!(await deleteEverywhere())) return false;
+    await deleteAllPoints();
     await refreshStateFromLocalDb({ clearCaches: true });
     renderSettings();
     renderAll();

@@ -1,3 +1,4 @@
+import type { RestorePoint } from '../sync/restorePoints';
 /** Avoids an import cycle. */
 /** What to say when a connect does not go through, if not the wording for a save. */
 export interface ConnectRefusal {
@@ -18,6 +19,11 @@ export interface AppBridge {
   exportBackup(): Promise<void>;
   deleteAllData(): Promise<boolean>;
   restoreFromBackup(file: File, run?: RestoreRunner): Promise<'cancelled' | 'busy' | Applied>;
+  restoreFromPoint(
+    point: RestorePoint,
+    run?: RestoreRunner,
+    opened?: () => Promise<boolean>,
+  ): Promise<'cancelled' | 'busy' | Applied>;
 }
 
 const registered: Partial<AppBridge> = {};
@@ -74,3 +80,6 @@ export function deleteAllData(): Promise<boolean> {
 
 export const restoreFromBackup: AppBridge['restoreFromBackup'] = (file, run) =>
   required('restoreFromBackup')(file, run);
+
+export const restoreFromPoint: AppBridge['restoreFromPoint'] = (point, run, opened) =>
+  required('restoreFromPoint')(point, run, opened);

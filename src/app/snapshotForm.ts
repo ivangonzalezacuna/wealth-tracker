@@ -13,6 +13,7 @@ import {
   deleteTransactions,
 } from '../db';
 import { scheduleUpload } from '../sync/engine';
+import { keepPoint } from '../sync/restorePoints';
 import {
   getAccounts,
   getACCTS,
@@ -244,7 +245,7 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
   const ok = await confirmDialog({
     title: t.snapshot.deleteTitle(fmtMon(date)),
     detailsHtml: snapDetailsHtml(snap, snapshotBefore(date.slice(0, 7))),
-    body: t.snapshot.cannotUndo,
+    body: t.snapshot.keptFirst,
     confirmLabel: t.common.delete,
     danger: true,
   });
@@ -258,6 +259,7 @@ export async function delSnap(date: string, btn?: HTMLButtonElement) {
     keepDisabledOnSuccess: true,
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
+      await keepPoint('snapshot');
       const previous = state.snaps;
       state.snaps = state.snaps.filter((s) => s.date !== date);
       try {
@@ -285,7 +287,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
   const ok = await confirmDialog({
     title: t.snapshot.deleteManyTitle(selectedDates.length),
     detailsHtml: snapListHtml(selected),
-    body: t.snapshot.cannotUndo,
+    body: t.snapshot.keptFirst,
     confirmLabel: t.common.delete,
     danger: true,
   });
@@ -299,6 +301,7 @@ export async function delSnapsBulk(dates: string[], btn?: HTMLButtonElement) {
     keepDisabledOnSuccess: true,
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
+      await keepPoint('snapshot');
       const previous = state.snaps;
       const removed = new Set(selectedDates);
       state.snaps = state.snaps.filter((s) => !removed.has(s.date));
@@ -523,7 +526,7 @@ export async function delTransactionsBulk(
   const ok = await confirmDialog({
     title: t.txActions.deleteManyTitle(uniqueIds.length),
     detailsHtml: txListHtml(selectedTxs),
-    body: t.snapshot.cannotUndo,
+    body: t.snapshot.keptFirst,
     confirmLabel: t.common.delete,
     danger: true,
   });
@@ -550,6 +553,7 @@ export async function delTransactionsBulk(
     keepDisabledOnSuccess: true,
     errorPrefix: t.snapshot.deleteFailed,
     action: async () => {
+      await keepPoint('transactions');
       await deleteTransactions(currentIds);
       await persistTransactionsState(nextPd);
       scheduleUpload();

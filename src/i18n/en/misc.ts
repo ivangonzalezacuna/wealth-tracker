@@ -85,12 +85,14 @@ export const misc = {
     resetKeep: 'Keep this device\u2019s data',
     overwriteTitle: 'Overwrite the Drive copy?',
     replaceTitle: 'Replace data on this device?',
-    overwriteBody: (date: string) =>
+    overwriteResetBody: (date: string) =>
       `The Google Drive copy from ${date} will be discarded. This device's data takes its place.`,
+    overwriteBody: (date: string) =>
+      `This device's data replaces the Google Drive copy from ${date}, which is saved as a restore point first.`,
     replaceBodySince: (since: string, date: string) =>
-      `Changes made here since ${since} will be lost. The Google Drive copy from ${date} takes their place.`,
+      `The Google Drive copy from ${date} replaces your changes made here since ${since}. This device's data is saved as a restore point first.`,
     replaceBody: (date: string) =>
-      `Unsynced changes on this device will be lost. The Google Drive copy from ${date} takes their place.`,
+      `The Google Drive copy from ${date} replaces the unsynced changes on this device. They are saved as a restore point first.`,
     noBackup: 'No backup exported while resolving this conflict.',
     overwrite: 'Overwrite Drive',
     replace: 'Replace device data',

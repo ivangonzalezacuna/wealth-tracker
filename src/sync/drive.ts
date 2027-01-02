@@ -4,8 +4,8 @@ import { getToken, type Account } from '../auth/google';
 import { ownsDatabase } from '../db/tabOwner';
 import type { SyncStep } from './lastError';
 
-const DRIVE_API = 'https://www.googleapis.com/drive/v3';
-const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
+export const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+export const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 const DB_FILENAME = 'wealth-tracker.db';
 
 export interface DriveFile {
@@ -20,7 +20,7 @@ const RETRY_BASE_MS = 500;
 // Drive also reports rate limits as 403.
 const RATE_LIMIT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded']);
 
-async function withRetry<T>(step: SyncStep, fn: () => Promise<T>): Promise<T> {
+export async function withRetry<T>(step: SyncStep, fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     if (attempt > 0) {
@@ -65,7 +65,7 @@ async function isRateLimit(res: Response): Promise<boolean> {
   return Array.isArray(errors) && errors.some((e) => RATE_LIMIT_REASONS.has(e?.reason));
 }
 
-async function checkedFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
+export async function checkedFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
   const res = await fetch(input, init);
   if (
     !res.ok &&
@@ -126,6 +126,20 @@ export async function downloadDbFile(): Promise<{ data: Uint8Array; modifiedTime
   });
 }
 
+export function multipart(metadata: object, type: string, data: Uint8Array) {
+  const boundary = '----WealthTrackerBoundary' + crypto.randomUUID();
+  const prefix = new TextEncoder().encode(
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${type}\r\n\r\n`,
+  );
+  const suffix = new TextEncoder().encode(`\r\n--${boundary}--`);
+  const body = new Uint8Array(prefix.length + data.length + suffix.length);
+  body.set(prefix, 0);
+  body.set(data, prefix.length);
+  body.set(suffix, prefix.length + data.length);
+  return { contentType: `multipart/related; boundary=${boundary}`, body };
+}
+
 export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null): Promise<string> {
   // Another tab has newer data than this one.
   if (!(await ownsDatabase())) throw new Error(t.misc.openElsewhere);
@@ -149,36 +163,20 @@ export async function uploadDbFile(data: Uint8Array, existing: DriveFile | null)
   } else {
     return withRetry('create', async () => {
       const token = await getToken();
-      const metadata = JSON.stringify({
-        name: DB_FILENAME,
-        parents: ['appDataFolder'],
-      });
-
-      const boundary = '----WealthTrackerBoundary' + Date.now();
-      const bodyParts = [
-        `--${boundary}\r\n`,
-        'Content-Type: application/json; charset=UTF-8\r\n\r\n',
-        metadata,
-        `\r\n--${boundary}\r\n`,
-        'Content-Type: application/x-sqlite3\r\n\r\n',
-      ].join('');
-
-      const encoder = new TextEncoder();
-      const prefix = encoder.encode(bodyParts);
-      const suffix = encoder.encode(`\r\n--${boundary}--`);
-      const combined = new Uint8Array(prefix.length + data.length + suffix.length);
-      combined.set(prefix, 0);
-      combined.set(data, prefix.length);
-      combined.set(suffix, prefix.length + data.length);
+      const { contentType, body } = multipart(
+        { name: DB_FILENAME, parents: ['appDataFolder'] },
+        'application/x-sqlite3',
+        data,
+      );
 
       const url = `${UPLOAD_API}/files?uploadType=multipart&fields=id%2CmodifiedTime`;
       const res = await checkedFetch(url, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': `multipart/related; boundary=${boundary}`,
+          'Content-Type': contentType,
         },
-        body: combined as BodyInit,
+        body: body as BodyInit,
       });
       if (!res.ok)
         throw new DriveError(res.status, t.misc.driveCreate(`${res.status} ${await res.text()}`));
