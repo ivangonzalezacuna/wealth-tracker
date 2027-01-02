@@ -1005,6 +1005,16 @@ body.signed-out {
   background: var(--pos);
   border-color: var(--pos);
 }
+.goal-ms.is-late .goal-ms-dot {
+  border-color: var(--warn);
+}
+.goal-fold > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.goal-fold[open] > summary .goal-ms {
+  display: none;
+}
 .goal-ms-status {
   text-align: right;
   color: var(--ink-3);
@@ -1466,9 +1476,11 @@ body.signed-out {
   cursor: pointer;
   list-style: none;
 }
+.goal-fold > summary::-webkit-details-marker,
 .hold-detail-accounts > summary::-webkit-details-marker {
   display: none;
 }
+.goal-fold[open] > summary .row-expand-chevron,
 .hold-detail-accounts[open] > summary .row-expand-chevron {
   transform: rotate(90deg);
 }

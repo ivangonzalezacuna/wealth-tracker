@@ -26,12 +26,11 @@ export const networth = {
   noEta: 'No ETA',
   reached: 'Reached',
   milestones: 'Milestones',
+  milestonesLate: (n: number) => `${n} ${n === 1 ? 'milestone' : 'milestones'} late`,
   goal: 'Goal',
   numberedGoal: (n: number) => `Goal ${n}`,
   goals: 'Goals',
   cashOnly: 'Cash and savings only',
-  goalReached: (target: string, met: string, now: string) =>
-    `${target} goal${met ? ` · first met ${met}` : ' · already met when added'} · now ${now}`,
   onTrack: (month: string) => `On track for ${month}`,
   etaBoth: (duration: string, month: string) => `(ETA ${duration}, ${month})`,
   behind: 'Behind schedule',

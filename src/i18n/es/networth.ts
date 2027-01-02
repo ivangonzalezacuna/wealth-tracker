@@ -22,12 +22,11 @@ export const networth: typeof En.networth = {
   noEta: 'Sin estimación',
   reached: 'Alcanzado',
   milestones: 'Hitos',
+  milestonesLate: (n) => `${n} ${n === 1 ? 'hito' : 'hitos'} con retraso`,
   goal: 'Objetivo',
   numberedGoal: (n) => `Objetivo ${n}`,
   goals: 'Objetivos',
   cashOnly: 'Solo efectivo y ahorro',
-  goalReached: (target, met, now) =>
-    `Objetivo de ${target}${met ? ` · alcanzado por primera vez en ${met}` : ' · ya alcanzado al crearlo'} · ahora ${now}`,
   onTrack: (month) => `En plazo para ${month}`,
   etaBoth: (duration, month) => `(previsto en ${duration}, ${month})`,
   behind: 'Con retraso',

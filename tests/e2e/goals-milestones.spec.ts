@@ -211,7 +211,7 @@ test('a cash-only goal skips investments and stays reached after the money is sp
   await addSnapshot(page, { month: monthOffsetValue(-2), accountValues: { Savings: 6000 } });
   await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Savings: 500 } });
   await openTab(page, 'tab-networth');
-  await expect(page.locator('#nw-goal .goal-head')).toContainText('Reached');
+  await expect(page.locator('#nw-goal .section-label')).toHaveText('Reached');
 
   // Editing keeps the start month.
   await openTab(page, 'tab-settings');
@@ -221,7 +221,7 @@ test('a cash-only goal skips investments and stays reached after the money is sp
   await page.click('.js-goald-submit');
   await saveSettings(page, 'goal', 'Goals saved');
   await openTab(page, 'tab-networth');
-  await expect(page.locator('#nw-goal .goal-head')).toContainText('Reached');
+  await expect(page.locator('#nw-goal .section-label')).toHaveText('Reached');
 });
 
 test('money you had before adding a goal does not reach it', async ({ page }) => {
@@ -236,5 +236,26 @@ test('money you had before adding a goal does not reach it', async ({ page }) =>
 
   await addGoal(page, { label: 'Bike', targetNetWorth: '5000' });
   await openTab(page, 'tab-networth');
-  await expect(page.locator('#nw-goal')).toContainText('already met when added');
+  await expect(page.locator('#nw-goal .section-label')).toHaveText('Reached');
+  await expect(page.locator('#nw-goal .goal-fold')).toHaveCount(0);
+});
+
+test('three or more open goals fold and remember what is open', async ({ page }) => {
+  await gotoApp(page);
+  await addAccount(page, { label: 'Broker', institution: 'TR', primary: true });
+  await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Broker: 1000 } });
+  for (const label of ['Car', 'Boat', 'House']) {
+    await addGoal(page, { label, targetNetWorth: '8000' });
+  }
+  await openTab(page, 'tab-networth');
+  const folds = page.locator('#nw-goal .goal-fold');
+  await expect(folds).toHaveCount(3);
+  await expect(folds.nth(0)).toHaveAttribute('open', '');
+  await folds.nth(0).locator('summary').click();
+  await folds.nth(1).locator('summary').click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await openTab(page, 'tab-networth');
+  await expect(folds.nth(1)).toHaveAttribute('open', '');
+  await expect(folds.nth(0)).not.toHaveAttribute('open');
 });
