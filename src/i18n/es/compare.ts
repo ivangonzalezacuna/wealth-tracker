@@ -91,6 +91,7 @@ export const compare = {
     notes: 'notas',
     targetNetWorth: 'objetivo',
     targetDate: 'fecha',
+    counts: 'qué cuenta',
     milestones: 'hitos',
     value: 'valor',
     share: 'participación',

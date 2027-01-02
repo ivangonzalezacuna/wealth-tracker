@@ -29,8 +29,9 @@ export const networth = {
   goal: 'Goal',
   numberedGoal: (n: number) => `Goal ${n}`,
   goals: 'Goals',
+  cashOnly: 'Cash and savings only',
   goalReached: (target: string, met: string, now: string) =>
-    `${target} goal${met ? ` · first met ${met}` : ''} · now ${now}`,
+    `${target} goal${met ? ` · first met ${met}` : ' · already met when added'} · now ${now}`,
   onTrack: (month: string) => `On track for ${month}`,
   etaBoth: (duration: string, month: string) => `(ETA ${duration}, ${month})`,
   behind: 'Behind schedule',

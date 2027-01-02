@@ -1,6 +1,6 @@
 import { t } from '../../i18n';
 import { formatNumberInput, parseNumberInput } from '../../number';
-import { parseGoalAmount } from '../../model/goals';
+import { firstMonthReached, goalAccounts, parseGoalAmount } from '../../model/goals';
 import { snapTotal, fmtEur, fmtEur2, fmtMon, fmtEurSigned, esc, fmtFixed } from '../../utils';
 import { readGoalPalette } from '../../theme';
 import { getContributionBudgetAmount, getContributionInterval, getGoals } from '../../store/config';
@@ -125,7 +125,8 @@ export function _renderForecastChart(snaps: Snapshot[], accounts: Account[]): vo
     const dl = (g.targetDate || '').trim();
     if (!/^\d{4}-\d{2}$/.test(dl)) return;
     const targetNW = parseGoalAmount(g.targetNetWorth);
-    if (!isNaN(targetNW) && targetNW > 0 && snapTotal(latestSnap) >= targetNW) return;
+    if (targetNW > 0 && firstMonthReached(snaps, goalAccounts(g, accounts), targetNW, g.since))
+      return;
     const time = monthToTime(dl);
     if (time < histStart || time > horizonEnd) return;
     goalDeadlines.push({

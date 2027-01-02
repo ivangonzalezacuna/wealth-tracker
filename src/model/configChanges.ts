@@ -33,6 +33,7 @@ export type ChangeValue =
         | 'strategy'
         | 'accountType'
         | 'country'
+        | 'counts'
         | 'kind'
         | 'status'
       ),
@@ -98,6 +99,8 @@ function valueText(value: ChangeValue): string {
       return raw === 'avgco' ? t.changes.averageCost : raw.toUpperCase();
     case 'strategy':
       return (DD_STRATEGY_LABELS as Record<string, string>)[raw] ?? raw;
+    case 'counts':
+      return raw ? t.dialogs.goal.countsCash : t.dialogs.goal.countsAll;
     case 'accountType':
       return shortAccountType(raw);
     case 'country':
@@ -344,6 +347,12 @@ function diffGoals(previous: string, next: string): StoredChange[] {
         ['field', after.label, 'date'],
         asMonth(before.targetDate),
         asMonth(after.targetDate),
+      ),
+      ...changed(
+        area,
+        ['field', after.label, 'counts'],
+        ['counts', before.counts ?? ''],
+        ['counts', after.counts ?? ''],
       ),
       ...(milestones(before) === milestones(after)
         ? []

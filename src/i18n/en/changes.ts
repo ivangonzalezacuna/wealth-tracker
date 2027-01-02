@@ -9,6 +9,7 @@ export const changes = {
   propertyRemoved: (name: string) => `Property removed: ${name}`,
   field: (name: string, field: string) => `${name} ${field}`,
   fields: {
+    counts: 'counts',
     name: 'name',
     shortName: 'short name',
     type: 'type',

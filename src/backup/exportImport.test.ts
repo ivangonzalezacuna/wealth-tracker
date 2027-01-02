@@ -431,6 +431,14 @@ describe('backup schema 7 holdings', () => {
     expect(migrateBackup(migrated).data.transactions[0].amount).toBe(0.24);
   });
 
+  it('gives goals in a schema 8 backup the latest snapshot month', () => {
+    const b = { ...validBackupObj(), schemaVersion: 8 };
+    b.data.snapshots = [{ date: '2026-11' }, { date: '2026-10' }] as never;
+    b.data.settings = { goals: JSON.stringify([{ label: 'A' }]) };
+    const migrated = migrateBackup(b);
+    expect(JSON.parse(migrated.data.settings.goals!)).toEqual([{ label: 'A', since: '2026-11' }]);
+  });
+
   it('restores a schema 6 backup, turning commodity funds into ETCs', () => {
     const b = { ...validBackupObj(), schemaVersion: 6 };
     b.data.holdings = [legacy as never];

@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import { formatNumberInput, parseNumberInput, numberFieldError } from '../number';
 import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
 import { shortAccountType } from '../model/accountTypes';
-import { parseGoalAmount } from '../model/goals';
+import { accountsTotal, firstMonthReached, goalAccounts, parseGoalAmount } from '../model/goals';
 import {
   snapTotal,
   fmtEur,
@@ -346,7 +346,6 @@ function _monthsLabel(months: number, suffix?: (duration: string) => string): st
 
 function _renderMilestonesSection(
   milestones: GoalMilestone[],
-  liquidTotal: number,
   target: number,
   accountInputs: AccountForecastInput[],
   firstMet: (amount: number) => string | null,
@@ -366,11 +365,13 @@ function _renderMilestonesSection(
   const items = valid
     .map((ms) => {
       const msAmt = parseGoalAmount(ms.targetAmount);
-      const reached = liquidTotal >= msAmt;
+      const metIn = firstMet(msAmt);
+      const reached = metIn !== null;
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
-      let status: string;
+      // Parts stay whole when a narrow row wraps.
+      let status: string[];
       if (reached) {
-        status = `<span class="pos">${t.networth.reached}</span>`;
+        status = [`<span class="pos">${t.networth.reached}</span>`, fmtMon(metIn)];
       } else {
         const etaMonths = forecastMonthsToTargetMulti(accountInputs, msAmt);
         if (etaMonths !== null) {
@@ -379,22 +380,22 @@ function _renderMilestonesSection(
           const etaStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           if (validDate) {
             const diff = _monthDiff(validDate, etaStr);
-            status =
+            const [tone, label] =
               diff <= 0
-                ? `<span class="pos">${fmtMon(etaStr)} · ${_monthsLabel(-diff, t.networth.early)}</span>`
-                : `<span class="neg">${fmtMon(etaStr)} · ${_monthsLabel(diff, t.networth.late)}</span>`;
+                ? ['pos', _monthsLabel(-diff, t.networth.early)]
+                : ['neg', _monthsLabel(diff, t.networth.late)];
+            status = [fmtMon(etaStr), label].map((part) => `<span class="${tone}">${part}</span>`);
           } else {
-            status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths));
+            status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths)).split(' · ');
           }
         } else {
-          status = `<span class="note">${t.networth.noEta}</span>`;
+          status = [`<span class="note">${t.networth.noEta}</span>`];
         }
       }
-      const metIn = reached ? firstMet(msAmt) : null;
       return `<li class="goal-ms${reached ? ' is-reached' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
-        <span class="goal-ms-status">${status}${metIn ? ` · ${fmtMon(metIn)}` : ''}</span>
+        <span class="goal-ms-status">${status.map((part) => `<span class="goal-ms-part">${part}</span>`).join(' · ')}</span>
       </li>`;
     })
     .join('');
@@ -407,18 +408,7 @@ function _renderGoalCards(): void {
   if (snaps.length === 0) return;
   const s = snaps[snaps.length - 1];
 
-  const currentYear = new Date().getFullYear();
-  const liquidAccounts = accounts.filter(
-    (a) => !a.locked || (a.lockedUntil ? parseInt(a.lockedUntil, 10) <= currentYear : false),
-  );
-  const liquidIn = (snap: Snapshot): number =>
-    liquidAccounts.reduce((sum, a) => sum + ((snap[a.id || ''] as number) || 0), 0);
-  const liquidTotal = liquidIn(s);
-  const allTotal = snapTotal(s);
-  const lockedTotal = allTotal - liquidTotal;
-  const accountInputs = _buildAccountForecastInputs(s, liquidAccounts);
-  const firstMet = (amount: number): string | null =>
-    snaps.find((snap) => liquidIn(snap) >= amount)?.date ?? null;
+  const lockedTotal = snapTotal(s) - accountsTotal(s, goalAccounts({}, accounts));
 
   const goalEl = document.getElementById('nw-goal');
   if (!goalEl) return;
@@ -429,20 +419,38 @@ function _renderGoalCards(): void {
   }
 
   const panels: string[] = [];
+  const used = new Set<Account>();
+  let open = false;
 
   for (const goal of goals) {
     const target = parseGoalAmount(goal.targetNetWorth);
     if (isNaN(target) || target <= 0) continue;
-    if (liquidTotal >= target) {
-      const met = firstMet(target);
+    const counted = goalAccounts(goal, accounts);
+    const liquidTotal = accountsTotal(s, counted);
+    const firstMet = (amount: number): string | null =>
+      firstMonthReached(snaps, counted, amount, goal.since);
+    const tag =
+      goal.counts === 'cash'
+        ? ` <span class="badge b-closed goal-tag" title="${t.networth.cashOnly}">${t.accountTypes.cash}<span class="sr-only">: ${t.networth.cashOnly}</span></span>`
+        : '';
+    const title = goal.label ? esc(goal.label) : t.networth.goal;
+    const met = firstMet(target);
+    if (met) {
       panels.push(`<section class="goal-block">
-        <div class="goal-head"><h3>${goal.label ? esc(goal.label) : t.networth.goal}</h3><strong class="pos">${t.networth.reached}</strong></div>
+        <div class="goal-head"><h3>${title}${tag}</h3><strong class="pos">${t.networth.reached}</strong></div>
         <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
-        <p class="note">${t.networth.goalReached(fmtEur(target), met ? fmtMon(met) : '', fmtEur(liquidTotal))}</p>
+        <p class="note">${t.networth.goalReached(
+          fmtEur(target),
+          met.slice(0, 7) === goal.since ? '' : fmtMon(met),
+          fmtEur(liquidTotal),
+        )}</p>
       </section>`);
       continue;
     }
 
+    open = true;
+    counted.forEach((a) => used.add(a));
+    const accountInputs = _buildAccountForecastInputs(s, counted);
     const ratio = Math.max(0, Math.min(100, (liquidTotal / target) * 100));
     const pctComplete = Math.round(ratio);
     const remaining = Math.max(0, target - liquidTotal);
@@ -475,7 +483,6 @@ function _renderGoalCards(): void {
         : t.networth.unableToEstimate;
     }
 
-    const title = goal.label ? esc(goal.label) : t.networth.goal;
     const etaLine = `<p class="note goal-eta">${etaText}</p>`;
     const pct = fmtPctVal(ratio);
     const barColor = isOnTrack === false ? 'var(--warn)' : 'var(--brand)';
@@ -484,17 +491,17 @@ function _renderGoalCards(): void {
         const msAmt = parseGoalAmount(ms.targetAmount);
         if (!isFinite(msAmt) || msAmt <= 0 || msAmt >= target) return '';
         const msPos = Math.min(100, (msAmt / target) * 100);
-        return `<span class="goal-tick${liquidTotal >= msAmt ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
+        return `<span class="goal-tick${firstMet(msAmt) ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
       })
       .join('');
     panels.push(`<section class="goal-block">
-      <div class="goal-head"><h3>${title}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
+      <div class="goal-head"><h3>${title}${tag}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
       <div class="goal-progress" aria-hidden="true">
         <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>
       </div>
       <p class="note">${t.networth.progress(fmtEur(liquidTotal), fmtEur(target), fmtEur(remaining))}</p>
       ${etaLine}
-      ${_renderMilestonesSection(goal.milestones ?? [], liquidTotal, target, accountInputs, firstMet)}
+      ${_renderMilestonesSection(goal.milestones ?? [], target, accountInputs, firstMet)}
     </section>`);
   }
 
@@ -503,14 +510,13 @@ function _renderGoalCards(): void {
     return;
   }
 
-  const monthly = Math.round(accountInputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
+  const inputs = _buildAccountForecastInputs(s, [...used]);
+  const monthly = Math.round(inputs.reduce((sum, a) => sum + a.annualContrib, 0) / 12);
   const assumption =
     monthly > 0 ? t.networth.assumePlanned(fmtEur(monthly)) : t.networth.assumeNone;
   const nominal = nw._inflationRate > 0 ? ` ${t.networth.ignoreInflation}` : '';
   const foot = [
-    goals.some((g) => parseGoalAmount(g.targetNetWorth) > liquidTotal)
-      ? `${assumption}${nominal}`
-      : '',
+    open ? `${assumption}${nominal}` : '',
     lockedTotal > 0 ? t.networth.lockedNotCounted(fmtEur(lockedTotal)) : '',
   ]
     .filter(Boolean)

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   addAccount,
+  addGoal,
   addSnapshot,
   ensureCardExpanded,
   gotoApp,
@@ -9,6 +10,7 @@ import {
   preparePage,
   expectToast,
   openDialogTab,
+  saveSettings,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -176,4 +178,63 @@ test('deleting a goal is staged with undo and never saves other drafts', async (
   await ensureCardExpanded(page, 'settings-card-goal');
   await expect(table).not.toContainText('Goal A');
   await expect(table).toContainText('Goal B');
+});
+
+test('a cash-only goal skips investments and stays reached after the money is spent', async ({
+  page,
+}) => {
+  await gotoApp(page);
+  await addAccount(page, { label: 'Broker', institution: 'TR', primary: true });
+  await addAccount(page, { label: 'Savings', institution: 'N26' });
+  await page.locator('.js-edit-acct').nth(1).click();
+  await page.selectOption('#acctd-type', 'cash');
+  await page.click('.js-acctd-submit');
+  await saveSettings(page, 'accts', 'Accounts saved');
+  await addSnapshot(page, {
+    month: monthOffsetValue(-3),
+    accountValues: { Broker: 8000, Savings: 3000 },
+  });
+
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-goal');
+  await page.click('#btn-add-goal');
+  await page.fill('#goald-label', 'Sofa');
+  await page.fill('#goald-target', '5000');
+  await page.selectOption('#goald-counts', 'cash');
+  await page.click('.js-goald-submit');
+  await saveSettings(page, 'goal', 'Goals saved');
+
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#nw-goal .goal-tag')).toContainText('Cash');
+  await expect(page.locator('#nw-goal')).toContainText('60%');
+
+  await addSnapshot(page, { month: monthOffsetValue(-2), accountValues: { Savings: 6000 } });
+  await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Savings: 500 } });
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#nw-goal .goal-head')).toContainText('Reached');
+
+  // Editing keeps the start month.
+  await openTab(page, 'tab-settings');
+  await ensureCardExpanded(page, 'settings-card-goal');
+  await page.locator('.js-edit-goal').first().click();
+  await page.fill('#goald-label', 'New sofa');
+  await page.click('.js-goald-submit');
+  await saveSettings(page, 'goal', 'Goals saved');
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#nw-goal .goal-head')).toContainText('Reached');
+});
+
+test('money you had before adding a goal does not reach it', async ({ page }) => {
+  await gotoApp(page);
+  await addAccount(page, { label: 'Broker', institution: 'TR', primary: true });
+  await addSnapshot(page, { month: monthOffsetValue(-2), accountValues: { Broker: 9000 } });
+  await addSnapshot(page, { month: monthOffsetValue(-1), accountValues: { Broker: 7000 } });
+
+  await addGoal(page, { label: 'Car', targetNetWorth: '8000' });
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#nw-goal .goal-head')).toContainText('87,5%');
+
+  await addGoal(page, { label: 'Bike', targetNetWorth: '5000' });
+  await openTab(page, 'tab-networth');
+  await expect(page.locator('#nw-goal')).toContainText('already met when added');
 });

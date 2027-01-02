@@ -128,6 +128,11 @@ export const dialogs: typeof En.dialogs = {
     dateTip: 'Opcional. Déjala vacía para seguir el progreso y la fecha prevista sin plazo.',
     dateLabel: 'Fecha objetivo',
     clearDate: 'Borrar la fecha objetivo',
+    counts: 'Qué cuenta',
+    countsTip:
+      '«Efectivo y ahorro» deja fuera inversiones y pensiones, para algo que quieres pagar sin vender.',
+    countsAll: 'Todo el dinero',
+    countsCash: 'Efectivo y ahorro',
     milestonesTip:
       'Metas intermedias opcionales. Cada importe debe ser menor que el objetivo. Aparecen como marcas en la barra de progreso.',
     addMilestone: '+ Añadir hito',

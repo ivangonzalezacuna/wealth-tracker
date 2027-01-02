@@ -193,4 +193,13 @@ export const MIGRATIONS: string[][] = [
     `UPDATE transactions SET amount = ROUND(amount + tax, 8)
      WHERE source = 'trade_republic' AND type IN ('DIVIDEND', 'INTEREST') AND tax != 0`,
   ],
+  [
+    // Goals saved before they had a start month start at the latest snapshot.
+    `UPDATE settings SET value = (
+       SELECT json_group_array(json(json_insert(g.value, '$.since', COALESCE(
+         (SELECT substr(MAX(date), 1, 7) FROM snapshots),
+         strftime('%Y-%m', 'now', 'start of month', '-1 day')))))
+       FROM json_each(settings.value) AS g WHERE g.type = 'object')
+     WHERE key = 'goals' AND json_valid(value)`,
+  ],
 ];

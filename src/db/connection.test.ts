@@ -351,6 +351,24 @@ describe('db importDb local-preservation merge', () => {
     expect((await loadSnapshots()).map((s) => s.date)).toEqual(['2026-01', '2026-02']);
   });
 
+  it('gives goals saved before a start month the latest snapshot month', async () => {
+    await upsertSnapshot({ date: '2026-11', 'acct-main': 1000 });
+    await setSetting('goals', JSON.stringify([{ label: 'A' }, { label: 'B', since: '2025-01' }]));
+    const db = await getDb();
+    db.run("UPDATE meta SET value = '19' WHERE key = 'schema_version'");
+    await persistDb(db);
+    const old = idbStore.get('main.db')!;
+    await destroyDb();
+    idbStore.set('main.db', old);
+
+    const migrated = await getDb();
+    const [[value]] = migrated.exec("SELECT value FROM settings WHERE key = 'goals'")[0].values;
+    expect(JSON.parse(String(value))).toEqual([
+      { label: 'A', since: '2026-11' },
+      { label: 'B', since: '2025-01' },
+    ]);
+  });
+
   it('persists applied schema migrations so later loads see the upgraded schema', async () => {
     const db = await getDb();
     db.run('ALTER TABLE accounts DROP COLUMN closed_periods_json');
