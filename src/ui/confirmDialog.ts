@@ -16,6 +16,7 @@ interface ConfirmOptions {
   cancelLabel?: string;
   danger?: boolean;
   warning?: string;
+  typeToConfirm?: string;
   onExport?: () => Promise<void>;
 }
 
@@ -37,6 +38,12 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
         ${opts.detailsHtml ?? ''}
         ${opts.body ? `<div class="confirm-body">${esc(opts.body)}</div>` : ''}
         ${opts.warning ? `<p class="dialog-warning">${esc(opts.warning)}</p>` : ''}
+        ${
+          opts.typeToConfirm
+            ? `<label class="dialog-field"><span class="form-label">${esc(t.dialogs.typeToConfirm(opts.typeToConfirm))}</span>
+               <input type="text" class="form-input js-confirm-word" autocomplete="off" autocapitalize="characters"></label>`
+            : ''
+        }
         ${opts.onExport ? exportRowHtml(t.dialogs.deleteAll.exportFirst) : ''}
         </div>
         <div class="dialog-actions">
@@ -45,11 +52,22 @@ export function choiceDialog(opts: ConfirmOptions): Promise<boolean | null> {
         </div>
       </div>`;
     if (opts.onExport) bindExportButton(overlay, opts.onExport);
+    const word = overlay.querySelector<HTMLInputElement>('.js-confirm-word');
+    const ok = overlay.querySelector<HTMLButtonElement>('.js-confirm-ok')!;
+    if (word) {
+      ok.disabled = true;
+      word.addEventListener(
+        'input',
+        () => (ok.disabled = word.value.trim().toUpperCase() !== opts.typeToConfirm),
+      );
+    }
     openDialogShell(_dialog, {
       overlay,
       onDismiss: () => _dismiss(null),
       onCancel: () => _dismiss(false),
-      onSubmit: () => _dismiss(true),
+      onSubmit: () => {
+        if (!ok.disabled) _dismiss(true);
+      },
       cancelSelector: '.js-confirm-cancel',
       submitSelector: '.js-confirm-ok',
       // Dialogs can open without a tap, where a focused button shows a ring on phones.
