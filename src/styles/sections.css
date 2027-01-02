@@ -748,8 +748,11 @@ body.signed-out {
     margin: 0 0 var(--space-3) auto;
   }
 }
-.goal-block + .goal-block {
-  margin-top: var(--space-4);
+.goal-block {
+  padding-block: var(--space-2);
+}
+.goal-block + .goal-block,
+.goal-block + .section-label {
   border-top: 1px solid var(--line-2);
 }
 .goal-head {
@@ -955,9 +958,6 @@ body.signed-out {
   line-height: 1.35;
 }
 
-.goal-block {
-  padding-block: var(--space-2);
-}
 .goal-progress-bar {
   position: relative;
   height: 6px;
@@ -979,7 +979,9 @@ body.signed-out {
   transform: translateX(-50%);
 }
 .goal-block .goal-eta {
-  margin-top: 0;
+  font-size: var(--fs-7);
+  color: var(--ink);
+  overflow-wrap: break-word;
 }
 .goal-ms-list {
   list-style: none;
@@ -1005,6 +1007,16 @@ body.signed-out {
   background: var(--pos);
   border-color: var(--pos);
 }
+.goal-ms.is-late .goal-ms-dot {
+  border-color: var(--warn);
+}
+.goal-fold > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.goal-fold[open] > summary .goal-ms {
+  display: none;
+}
 .goal-ms-status {
   text-align: right;
   color: var(--ink-3);
@@ -1015,7 +1027,7 @@ body.signed-out {
   white-space: nowrap;
 }
 .goal-foot {
-  margin-top: var(--space-2);
+  margin-top: 0;
   padding-top: var(--space-2);
   border-top: 1px solid var(--line-2);
 }
@@ -1466,9 +1478,11 @@ body.signed-out {
   cursor: pointer;
   list-style: none;
 }
+.goal-fold > summary::-webkit-details-marker,
 .hold-detail-accounts > summary::-webkit-details-marker {
   display: none;
 }
+.goal-fold[open] > summary .row-expand-chevron,
 .hold-detail-accounts[open] > summary .row-expand-chevron {
   transform: rotate(90deg);
 }

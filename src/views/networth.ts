@@ -1,4 +1,6 @@
 import { fieldErrorHtml, makeDialogHelpers } from '../ui/modalShell';
+import { ROW_DISCLOSURE_ICON } from './icons';
+import { isCollapsed, setCollapsed } from '../ui/collapseState';
 import { t } from '../i18n';
 import { formatNumberInput, parseNumberInput, numberFieldError } from '../number';
 import { missingMonths, monthRange, monthRunLabel, shiftMonth } from '../model/monthCalendar';
@@ -370,6 +372,7 @@ function _renderMilestonesSection(
       const validDate = ms.targetDate && /^\d{4}-\d{2}$/.test(ms.targetDate) ? ms.targetDate : null;
       // Parts stay whole when a narrow row wraps.
       let status: string[];
+      let late = false;
       if (reached) {
         status = [`<span class="pos">${t.networth.reached}</span>`, fmtMon(metIn)];
       } else {
@@ -380,10 +383,10 @@ function _renderMilestonesSection(
           const etaStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           if (validDate) {
             const diff = _monthDiff(validDate, etaStr);
-            const [tone, label] =
-              diff <= 0
-                ? ['pos', _monthsLabel(-diff, t.networth.early)]
-                : ['neg', _monthsLabel(diff, t.networth.late)];
+            late = diff > 0;
+            const [tone, label] = !late
+              ? ['pos', _monthsLabel(-diff, t.networth.early)]
+              : ['neg', _monthsLabel(diff, t.networth.late)];
             status = [fmtMon(etaStr), label].map((part) => `<span class="${tone}">${part}</span>`);
           } else {
             status = t.networth.eta(fmtMon(etaStr), _monthsLabel(etaMonths)).split(' · ');
@@ -392,7 +395,7 @@ function _renderMilestonesSection(
           status = [`<span class="note">${t.networth.noEta}</span>`];
         }
       }
-      return `<li class="goal-ms${reached ? ' is-reached' : ''}">
+      return `<li class="goal-ms${reached ? ' is-reached' : ''}${late ? ' is-late' : ''}">
         <span class="goal-ms-dot" aria-hidden="true"></span>
         <span class="goal-ms-amt">${fmtEur(msAmt)}${ms.label ? infoTip(ms.label) : ''}</span>
         <span class="goal-ms-status">${status.map((part) => `<span class="goal-ms-part">${part}</span>`).join(' · ')}</span>
@@ -418,9 +421,9 @@ function _renderGoalCards(): void {
     return;
   }
 
-  const panels: string[] = [];
+  const open: { key: string; head: string; lateLine: string; body: string }[] = [];
+  const reached: string[] = [];
   const used = new Set<Account>();
-  let open = false;
 
   for (const goal of goals) {
     const target = parseGoalAmount(goal.targetNetWorth);
@@ -436,19 +439,13 @@ function _renderGoalCards(): void {
     const title = goal.label ? esc(goal.label) : t.networth.goal;
     const met = firstMet(target);
     if (met) {
-      panels.push(`<section class="goal-block">
-        <div class="goal-head"><h3>${title}${tag}</h3><strong class="pos">${t.networth.reached}</strong></div>
-        <div class="goal-progress" aria-hidden="true"><div class="goal-progress-bar"><div class="goal-progress-fill" style="width:100%;background:var(--pos)"></div></div></div>
-        <p class="note">${t.networth.goalReached(
-          fmtEur(target),
-          met.slice(0, 7) === goal.since ? '' : fmtMon(met),
-          fmtEur(liquidTotal),
-        )}</p>
+      reached.push(`<section class="goal-block">
+        <div class="goal-head"><h3>${title}${tag}</h3><strong>${fmtEur(target)}</strong></div>
+        <p class="note">${fmtMon(met)}</p>
       </section>`);
       continue;
     }
 
-    open = true;
     counted.forEach((a) => used.add(a));
     const accountInputs = _buildAccountForecastInputs(s, counted);
     const ratio = Math.max(0, Math.min(100, (liquidTotal / target) * 100));
@@ -494,18 +491,22 @@ function _renderGoalCards(): void {
         return `<span class="goal-tick${firstMet(msAmt) ? ' is-reached' : ''}" style="left:${msPos}%" title="${esc(ms.label || fmtEur(msAmt))}"></span>`;
       })
       .join('');
-    panels.push(`<section class="goal-block">
-      <div class="goal-head"><h3>${title}${tag}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
-      <div class="goal-progress" aria-hidden="true">
-        <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>
-      </div>
-      <p class="note">${t.networth.progress(fmtEur(liquidTotal), fmtEur(target), fmtEur(remaining))}</p>
+    const msList = _renderMilestonesSection(goal.milestones ?? [], target, accountInputs, firstMet);
+    const late = msList.split('is-late').length - 1;
+    open.push({
+      key: `goal:${goal.label || goal.targetNetWorth}`,
+      head: `<div class="goal-head"><h3>${title}${tag}</h3><strong>${pct}<span class="sr-only"> ${t.networth.complete}</span></strong></div>
+      <div class="goal-progress-bar" aria-hidden="true"><div class="goal-progress-fill" style="width:${pctComplete}%;background:${barColor}"></div>${ticks}</div>`,
+      lateLine: late
+        ? `<p class="goal-ms is-late"><span class="goal-ms-dot" aria-hidden="true"></span><span>${t.networth.milestonesLate(late)}</span></p>`
+        : '',
+      body: `<p class="note">${t.networth.progress(fmtEur(liquidTotal), fmtEur(target), fmtEur(remaining))}</p>
       ${etaLine}
-      ${_renderMilestonesSection(goal.milestones ?? [], target, accountInputs, firstMet)}
-    </section>`);
+      ${msList}`,
+    });
   }
 
-  if (panels.length === 0) {
+  if (open.length === 0 && reached.length === 0) {
     goalEl.innerHTML = '';
     return;
   }
@@ -516,13 +517,33 @@ function _renderGoalCards(): void {
     monthly > 0 ? t.networth.assumePlanned(fmtEur(monthly)) : t.networth.assumeNone;
   const nominal = nw._inflationRate > 0 ? ` ${t.networth.ignoreInflation}` : '';
   const foot = [
-    open ? `${assumption}${nominal}` : '',
+    open.length ? `${assumption}${nominal}` : '',
     lockedTotal > 0 ? t.networth.lockedNotCounted(fmtEur(lockedTotal)) : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const fold = open.length > 2;
+  const isOpen = (key: string, i: number) =>
+    isCollapsed(`${key}:open`) || (i === 0 && !isCollapsed(`${key}:closed`));
+  const panels = open.map(({ key, head, lateLine, body }, i) =>
+    fold
+      ? `<details class="goal-block goal-fold" data-key="${esc(key)}"${isOpen(key, i) ? ' open' : ''}><summary>${head.replace('<h3>', `<h3>${ROW_DISCLOSURE_ICON} `)}${lateLine}</summary>${body}</details>`
+      : `<section class="goal-block">${head}${body}</section>`,
+  );
+  if (reached.length) {
+    panels.push(`<p class="section-label">${t.networth.reached}</p>${reached.join('')}`);
+  }
   goalEl.innerHTML = `<div class="card" id="nw-goal-card"><div class="card-title">${t.networth.goals}</div>${panels.join('')}${foot ? `<p class="note goal-foot">${foot}</p>` : ''}</div>`;
   attachInfoTips(goalEl);
+  goalEl.querySelectorAll<HTMLDetailsElement>('.goal-fold').forEach((el, i) => {
+    el.addEventListener('toggle', () => {
+      const key = el.dataset.key!;
+      // Rendering an open <details> also fires toggle; only a real change is saved.
+      if (el.open === isOpen(key, i)) return;
+      setCollapsed(`${key}:open`, el.open);
+      setCollapsed(`${key}:closed`, !el.open);
+    });
+  });
 }
 
 export function resetPlanningTabForTests(): void {
