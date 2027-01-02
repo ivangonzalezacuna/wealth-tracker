@@ -9,6 +9,8 @@ vi.mock('../db/connection', () => ({
   saveSyncedCopy: vi.fn(async () => {}),
   openCopy: vi.fn(),
   RESET_KEY: 'reset:id',
+  assertNotNewer: vi.fn(async () => {}),
+  NewerDataError: class NewerDataError extends Error {},
 }));
 
 vi.mock('../db/repositories/meta', () => ({
@@ -48,6 +50,29 @@ describe('sync engine conflict handling', () => {
   afterEach(async () => {
     (await import('./engine')).cancelPendingUpload();
     vi.useRealTimers();
+  });
+
+  it('flags newer Drive data until it is replaced', async () => {
+    const drive = await import('./drive');
+    const connection = await import('../db/connection');
+    const cloud = { data: new Uint8Array([9]), modifiedTime: '2026-01-03T00:00:00.000Z' };
+    vi.mocked(drive.getCloudModifiedTime).mockResolvedValue(cloud.modifiedTime);
+    vi.mocked(drive.findDbFile).mockResolvedValue(driveFile(cloud.modifiedTime));
+    vi.mocked(drive.downloadDbFile).mockResolvedValue(cloud);
+    vi.mocked(drive.uploadDbFile).mockResolvedValue('2026-01-04T00:00:00.000Z');
+    vi.mocked(connection.exportDb).mockReturnValue(new Uint8Array([1]));
+    vi.mocked(connection.assertNotNewer).mockRejectedValue(new connection.NewerDataError('newer'));
+    const engine = await import('./engine');
+
+    await expect(engine.pullFromCloud()).rejects.toThrow('newer');
+    expect(engine.isDriveNewer()).toBe(true);
+    expect(connection.importDb).not.toHaveBeenCalled();
+
+    expect(await engine.overwriteCloudWithLocal()).toBe(false);
+    expect(drive.uploadDbFile).not.toHaveBeenCalled();
+
+    expect(await engine.overwriteCloudWithLocal(true)).toBe(true);
+    expect(engine.isDriveNewer()).toBe(false);
   });
 
   it('reports a queued upload until its timer has run', async () => {
