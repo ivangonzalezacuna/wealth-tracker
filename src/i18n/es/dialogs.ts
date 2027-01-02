@@ -5,6 +5,7 @@ export const dialogs: typeof En.dialogs = {
   updateDraft: 'Actualizar borrador',
   addToDraft: 'Añadir al borrador',
   optional: '(opcional)',
+  typeToConfirm: (word: string) => `Escribe ${word} para confirmar`,
   sections: 'Secciones',
   showOptions: 'Mostrar opciones',
   monthFormat: 'Usa el formato AAAA-MM, por ejemplo 2035-06.',

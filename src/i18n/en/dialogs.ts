@@ -4,6 +4,7 @@ export const dialogs = {
   updateDraft: 'Update draft',
   addToDraft: 'Add to draft',
   optional: '(optional)',
+  typeToConfirm: (word: string) => `Type ${word} to confirm`,
   sections: 'Sections',
   showOptions: 'Show options',
   monthFormat: 'Use YYYY-MM, for example 2035-06.',

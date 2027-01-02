@@ -226,6 +226,20 @@ export const settings: typeof En.settings = {
     saved: 'Ziele gespeichert',
     saveFailed: (error) => `Ziele konnten nicht gespeichert werden: ${error}`,
   },
+  newerDrive: {
+    fix: 'So behebst du das',
+    title: 'Drive enthält Daten einer neueren Version',
+    body: 'Diese App kann sie nicht lesen, daher ist die Synchronisierung angehalten. Aktualisiere die App oder ersetze die Drive-Daten durch ein Backup.',
+    update: 'App aktualisieren',
+    noUpdate: 'Noch keine neuere Version verfügbar.',
+    replace: 'Durch Backup ersetzen',
+    sureTitle: 'Neuere Drive-Daten ersetzen?',
+    sureBody: 'Änderungen, die nur die neuere Version gespeichert hat, gehen dauerhaft verloren.',
+    confirmWord: 'ERSETZEN',
+    sureConfirm: 'Drive-Daten ersetzen',
+    notReplaced:
+      'Drive wurde nicht ersetzt. Prüfe den Synchronisierungsstatus und versuche es erneut.',
+  },
   backup: {
     title: 'Sichern & Wiederherstellen',
     summary: 'Exportieren oder wiederherstellen',

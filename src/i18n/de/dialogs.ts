@@ -5,6 +5,7 @@ export const dialogs: typeof En.dialogs = {
   updateDraft: 'Entwurf aktualisieren',
   addToDraft: 'Zum Entwurf hinzufügen',
   optional: '(optional)',
+  typeToConfirm: (word: string) => `Zum Bestätigen ${word} eingeben`,
   sections: 'Abschnitte',
   showOptions: 'Optionen anzeigen',
   monthFormat: 'Im Format JJJJ-MM, zum Beispiel 2035-06.',

@@ -85,9 +85,11 @@ export function onNewerData(fn: () => void): void {
   _onNewerData = fn;
 }
 
-function newerDataError(message: string): Error {
+export class NewerDataError extends Error {}
+
+function newerDataError(message: string): NewerDataError {
   _onNewerData?.();
-  return new Error(message);
+  return new NewerDataError(message);
 }
 
 function getDbVersion(db: Database): number {

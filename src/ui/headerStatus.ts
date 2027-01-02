@@ -18,7 +18,7 @@ export type SyncStatus =
   | 'conflict'
   | 'error';
 
-type SyncChipAction = 'sync' | 'resolve' | 'refresh' | null;
+type SyncChipAction = 'sync' | 'resolve' | 'refresh' | 'newer' | null;
 
 type SyncRing = 'spin' | 'dotted' | 'dashed' | 'solid' | 'double';
 
@@ -49,6 +49,7 @@ interface SyncChipInput {
   pending?: boolean;
   conflict?: boolean;
   refreshRequired?: boolean;
+  driveNewer?: boolean;
   signedIn?: boolean;
   /** The waiting changes can be listed. */
   changes?: boolean;
@@ -103,6 +104,10 @@ function cardFor(v: SyncChipView, input: SyncChipInput): SyncCard {
         button: input.signedIn === false ? t.sync.signInAndSync : t.sync.syncNow,
       };
     case 'error':
+      if (input.driveNewer) {
+        const s = t.settings.newerDrive;
+        return { heading: s.title, detail: s.body, button: s.fix };
+      }
       return {
         heading: input.refreshRequired ? t.sync.updateFailed : t.sync.syncFailedHeading,
         detail: t.sync.errorDetail(shortSyncError(input.msg), safe),
@@ -172,7 +177,13 @@ function baseView(input: SyncChipInput): SyncChipView | null {
         title: input.refreshRequired
           ? t.sync.refreshFailedTitle(reason)
           : t.sync.failedTitle(reason, !!input.pending, !!input.conflict),
-        action: input.refreshRequired ? 'refresh' : input.conflict ? 'resolve' : 'sync',
+        action: input.driveNewer
+          ? 'newer'
+          : input.refreshRequired
+            ? 'refresh'
+            : input.conflict
+              ? 'resolve'
+              : 'sync',
         busy: false,
       };
     }

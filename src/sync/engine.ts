@@ -7,6 +7,7 @@ import {
   buildEmptyDb,
   unseenResetId,
   assertNotNewer,
+  NewerDataError,
   loadSyncedCopy,
   saveSyncedCopy,
   RESET_KEY,
@@ -46,6 +47,7 @@ let _hasCopy = false;
 let _mayMerge = () => true;
 let _deferred = false;
 let _summarized = '';
+let _driveNewer = false;
 let _onMerged: (() => Promise<void>) | null = null;
 
 const UPLOAD_DEBOUNCE_MS = 5_000;
@@ -93,6 +95,20 @@ export function setMergeGate(mayMerge: () => boolean): void {
 
 export function onDataMerged(fn: () => Promise<void>): void {
   _onMerged = fn;
+}
+
+export function isDriveNewer(): boolean {
+  return _driveNewer;
+}
+
+async function assertReadable(data: Uint8Array): Promise<void> {
+  try {
+    await assertNotNewer(data);
+    _driveNewer = false;
+  } catch (err) {
+    if (err instanceof NewerDataError) _driveNewer = true;
+    throw err;
+  }
 }
 
 export function getPendingSyncConflict(): SyncConflict | null {
@@ -208,6 +224,7 @@ async function finalizeSuccessfulSync(
   }
   setPending(!settled);
   clearPendingConflict();
+  _driveNewer = false;
   setStatus(settled ? 'done' : 'pending');
 }
 
@@ -239,7 +256,7 @@ async function keepCopyIfInStep(version: string): Promise<void> {
 async function assertMayReplace(cloudTime: string): Promise<void> {
   if (cloudTime === _summarized || cloudTime === (await getDriveVersion())) return;
   const cloud = await downloadDbFile();
-  if (cloud) await assertNotNewer(cloud.data);
+  if (cloud) await assertReadable(cloud.data);
 }
 
 interface Attempt extends MergeResult {
@@ -253,7 +270,9 @@ async function attemptMerge(choices?: Record<string, Side>, loud = false): Promi
     const synced = await loadSyncedCopy();
     if (!synced || synced.version !== (await getDriveVersion())) return null;
     const cloud = await downloadDbFile();
-    if (!cloud || (await unseenResetId(cloud.data))) return null;
+    if (!cloud) return null;
+    await assertReadable(cloud.data);
+    if (await unseenResetId(cloud.data)) return null;
     await _localChangeWrite;
     const generation = _changeGeneration;
     const local = exportDb();
@@ -265,7 +284,7 @@ async function attemptMerge(choices?: Record<string, Side>, loud = false): Promi
     }
     return { ...merged, generation, cloud };
   } catch (err) {
-    if (loud || err instanceof NeedsAuthError) throw err;
+    if (loud || err instanceof NeedsAuthError || err instanceof NewerDataError) throw err;
     console.warn('[sync] merge not possible:', err);
     return null;
   }
@@ -407,6 +426,7 @@ export async function pullFromCloud(): Promise<boolean> {
     if (!result) {
       throw new Error(t.misc.driveGone);
     }
+    await assertReadable(result.data);
 
     const reset = !neverSynced && !!(await unseenResetId(result.data));
     const keepSettings = reset ? [] : await getDeviceOnlyKeys();
@@ -445,7 +465,7 @@ export async function pullFromCloud(): Promise<boolean> {
 }
 
 export async function pushToCloud(
-  opts: { skipConflictCheck?: boolean; throwOnError?: boolean } = {},
+  opts: { skipConflictCheck?: boolean; throwOnError?: boolean; replaceNewer?: boolean } = {},
 ): Promise<boolean> {
   if (_syncing) return false;
   if (_pendingConflict && !opts.skipConflictCheck) throw new SyncConflictError(_pendingConflict);
@@ -490,7 +510,7 @@ export async function pushToCloud(
       return true;
     }
 
-    if (cloudTime) await assertMayReplace(cloudTime);
+    if (cloudTime && !opts.replaceNewer) await assertMayReplace(cloudTime);
 
     const data = exportDb();
     if (!data) {
@@ -574,6 +594,7 @@ export function cancelPendingUpload(): void {
 export async function summarizeCloudCopy(): Promise<DbSummary | null> {
   const result = await downloadDbFile();
   if (!result) return null;
+  await assertReadable(result.data);
   const summary = await summarizeDb(result.data);
   _summarized = result.modifiedTime;
   return summary;
@@ -584,9 +605,9 @@ export function summarizeLocalCopy(): Promise<DbSummary | null> {
   return data ? summarizeDb(data) : Promise.resolve(null);
 }
 
-export function overwriteCloudWithLocal(): Promise<boolean> {
+export function overwriteCloudWithLocal(replaceNewer = false): Promise<boolean> {
   cancelPendingUpload();
-  return pushToCloud({ skipConflictCheck: true });
+  return pushToCloud({ skipConflictCheck: true, replaceNewer });
 }
 
 export async function replaceLocalWithCloud(): Promise<boolean> {

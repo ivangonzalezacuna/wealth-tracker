@@ -53,35 +53,45 @@ export function attachBackupListeners(root: HTMLElement): void {
   });
   const fileInput = root.querySelector('#backup-file-input') as HTMLInputElement | null;
   root.querySelector('#btn-restore-backup')?.addEventListener('click', () => fileInput?.click());
-  fileInput?.addEventListener('change', async () => {
+  fileInput?.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     fileInput.value = '';
-    if (!file) return;
-    try {
-      // The file picker used up the tap; signing in needs a new one.
-      if (needsConnect()) {
-        const ok = await confirmDialog({
-          title: t.settings.backup.connectTitle,
-          body: t.settings.backup.connectBody(file.name),
-          confirmLabel: t.settings.backup.connectConfirm,
-        });
-        if (!ok || !(await connectForEdit('backup-msg', t.settings.backup.comparingNext))) return;
-      }
-      const btn = document.querySelector('#btn-restore-backup') as HTMLButtonElement;
-      const result = await restoreFromBackup(file, (apply) =>
-        withCardGuard('backup', btn, apply, { busyText: t.settings.backup.restoring }),
-      );
-      if (result === 'busy') {
-        toastResult('backup-msg', t.settings.backup.busy, 'error');
-      } else if (result === 'cancelled') {
-        toastResult('backup-msg', t.settings.backup.cancelled, 'info');
-      } else if (result === 'not-uploaded') {
-        toastResult('backup-msg', t.settings.backup.notUploaded, 'info');
-      } else if (result === 'done') {
-        toastResult('backup-msg', t.settings.backup.complete, 'success');
-      }
-    } catch (err) {
-      toastResult('backup-msg', t.settings.backup.restoreFailed(errorText(err)), 'error');
-    }
+    if (file) void restoreFromFile(file);
   });
+}
+
+export async function restoreFromFile(file: File): Promise<void> {
+  try {
+    // The file picker used up the tap; signing in needs a new one.
+    if (needsConnect()) {
+      const ok = await confirmDialog({
+        title: t.settings.backup.connectTitle,
+        body: t.settings.backup.connectBody(file.name),
+        confirmLabel: t.settings.backup.connectConfirm,
+      });
+      if (!ok || !(await connectForEdit('backup-msg', t.settings.backup.comparingNext))) return;
+    }
+    const btn =
+      document.querySelector<HTMLButtonElement>('#btn-restore-backup') ??
+      document.createElement('button');
+    const result = await restoreFromBackup(file, (apply) =>
+      withCardGuard('backup', btn, apply, {
+        busyText: t.settings.backup.restoring,
+        allowDuringConflict: true,
+      }),
+    );
+    if (result === 'busy') {
+      toastResult('backup-msg', t.settings.backup.busy, 'error');
+    } else if (result === 'cancelled') {
+      toastResult('backup-msg', t.settings.backup.cancelled, 'info');
+    } else if (result === 'not-replaced') {
+      toastResult('backup-msg', t.settings.newerDrive.notReplaced, 'error');
+    } else if (result === 'not-uploaded') {
+      toastResult('backup-msg', t.settings.backup.notUploaded, 'info');
+    } else if (result === 'done') {
+      toastResult('backup-msg', t.settings.backup.complete, 'success');
+    }
+  } catch (err) {
+    toastResult('backup-msg', t.settings.backup.restoreFailed(errorText(err)), 'error');
+  }
 }
