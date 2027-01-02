@@ -5,7 +5,7 @@ export interface ConnectRefusal {
   needsOwner(email: string): string;
 }
 
-export type Applied = 'done' | 'not-uploaded';
+export type Applied = 'done' | 'not-uploaded' | 'not-replaced';
 export type RestoreRunner = (apply: () => Promise<Applied>) => Promise<Applied | undefined>;
 
 export interface AppBridge {

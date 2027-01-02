@@ -23,6 +23,7 @@ import {
   getPendingSyncConflict,
   overwriteCloudWithLocal,
   markLocalChange,
+  isDriveNewer,
   deleteAllData as deleteEverywhere,
   onDataMerged,
   onDataReset,
@@ -31,6 +32,7 @@ import {
   getSyncError,
 } from '../sync/engine';
 import { destroyDb } from '../db/connection';
+import { confirmDialog } from '../ui/confirmDialog';
 import {
   loadConfig,
   getCostBasisMethod,
@@ -77,6 +79,7 @@ import {
   refreshConflictAccess,
   renderAll,
   showCacheWriteWarning,
+  registerConfigListener,
 } from '../main';
 
 export async function exportBackup(): Promise<void> {
@@ -160,7 +163,9 @@ export async function restoreFromBackup(
   run: RestoreRunner = (apply) => apply(),
 ): Promise<'cancelled' | 'busy' | Applied> {
   if (!isSignedIn()) throw new Error(t.misc.connectFirst);
-  if (!allowSyncWrite()) return 'cancelled';
+  // A conflict with newer data cannot be settled first, so replacing skips that gate.
+  const replaceNewer = isDriveNewer();
+  if (!replaceNewer && !allowSyncWrite()) return 'cancelled';
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
@@ -189,13 +194,23 @@ export async function restoreFromBackup(
     onExport: exportBackup,
   });
   if (!ok) return 'cancelled';
-  if (!allowSyncWrite()) return 'cancelled';
-  const applied = await run(() => applyBackup(backup));
+  const s = t.settings.newerDrive;
+  const sure = replaceNewer
+    ? await confirmDialog({
+        title: s.sureTitle,
+        body: s.sureBody,
+        typeToConfirm: s.confirmWord,
+        confirmLabel: s.sureConfirm,
+        danger: true,
+      })
+    : allowSyncWrite();
+  if (!sure) return 'cancelled';
+  const applied = await run(() => applyBackup(backup, replaceNewer));
   return applied ?? 'busy';
 }
 registerBridge({ restoreFromBackup });
 
-async function applyBackup(backup: BackupFile): Promise<Applied> {
+async function applyBackup(backup: BackupFile, replaceNewer: boolean): Promise<Applied> {
   setSyncing(true);
   // Never push stale data.
   cancelPendingUpload();
@@ -229,8 +244,9 @@ async function applyBackup(backup: BackupFile): Promise<Applied> {
     // A device that never finished a sync lets Drive win, which would undo the restore.
     if (!(await getDriveVersion())) await setDriveVersion('restored');
     markLocalChange();
-    const uploaded = await overwriteCloudWithLocal();
-    if (!uploaded) scheduleUpload();
+    const uploaded = await overwriteCloudWithLocal(replaceNewer);
+    // A later upload would be refused again while Drive is still newer.
+    if (!uploaded && !replaceNewer) scheduleUpload();
 
     state.snaps = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
     state.txs = await loadTransactions();
@@ -256,9 +272,12 @@ async function applyBackup(backup: BackupFile): Promise<Applied> {
         : Promise.resolve(),
     ]);
     await setSetting('last_backup_at', new Date().toISOString(), { log: false });
+    // A device whose first sync was refused is not listening for edits yet.
+    registerConfigListener();
     renderSettings();
     renderAll();
-    return uploaded ? 'done' : 'not-uploaded';
+    if (uploaded) return 'done';
+    return replaceNewer ? 'not-replaced' : 'not-uploaded';
   } finally {
     setSyncing(false);
     app._lastSyncAt = Date.now();

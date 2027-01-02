@@ -1278,7 +1278,7 @@ async function loadAllData(opts: { clearCaches?: boolean } = {}): Promise<string
   }
 }
 
-function registerConfigListener(): void {
+export function registerConfigListener(): void {
   onConfigChange(async (changed) => {
     if (changed === 'accounts') {
       await refreshStateFromLocalDb({ requireCache: true });
