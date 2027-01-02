@@ -289,6 +289,8 @@ code,
   font-weight: 500;
   white-space: nowrap;
   container-type: inline-size;
+  /* Stretched in a subgrid row, WebKit collapses it on tap and the page scrolls. */
+  align-self: start;
 }
 .kpi-val > span {
   display: block;
